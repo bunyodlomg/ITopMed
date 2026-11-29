@@ -144,7 +144,7 @@ export function DeskWizard({
   };
 
   return (
-    <div ref={root} data-wizard-active={active} onKeyDown={onKeyDown} onInput={() => requestAnimationFrame(read)} onChange={() => requestAnimationFrame(read)} className="scroll-mt-4 space-y-4">
+    <div ref={root} data-wizard-active={active} onKeyDown={onKeyDown} onInput={() => requestAnimationFrame(read)} onChange={() => requestAnimationFrame(read)} className="scroll-mt-4 space-y-3">
       <nav aria-label={t("label")}>
         <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
           {steps.map((s, i) => {
@@ -155,7 +155,7 @@ export function DeskWizard({
                   type="button"
                   onClick={() => go(i)}
                   aria-current={state === "active" ? "step" : undefined}
-                  className={`flex h-full w-full min-w-0 items-center gap-2.5 rounded-[16px] border px-3 py-2.5 text-left transition-colors ${
+                  className={`flex h-full w-full min-w-0 items-center gap-2.5 rounded-[16px] border px-3 py-2 text-left transition-colors ${
                     state === "active" ? "border-accent bg-accent-soft" : state === "done" ? "border-border bg-surface hover:border-border-strong" : "border-border bg-surface-2 hover:border-border-strong"
                   }`}
                 >

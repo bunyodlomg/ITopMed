@@ -181,18 +181,22 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
     );
   };
 
+  const stats = [
+    [t("clinic.desk.statPatients"), `${queue.length}`, ""],
+    [t("clinic.desk.statWaiting"), `${waiting.length}`, ""],
+    [t("clinic.desk.statPaid"), money(paidSum, ctx.tenant.currency), "text-success"],
+    [t("clinic.desk.statDebt"), money(debtSum, ctx.tenant.currency), debtSum > 0n ? "text-danger" : ""],
+  ] as const;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <AutoRefresh seconds={20} />
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      {/* On a desktop the top bar already names the page and the figures sit beside the queue,
+          so the whole check-in fits one screen without scrolling. */}
+      <header className="flex flex-wrap items-center justify-between gap-3 lg:sr-only">
         <h1 className="text-[28px] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[32px]">{t("clinic.desk.title")}</h1>
         <dl aria-label={t("clinic.desk.today")} className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-          {[
-            [t("clinic.desk.statPatients"), `${queue.length}`, ""],
-            [t("clinic.desk.statWaiting"), `${waiting.length}`, ""],
-            [t("clinic.desk.statPaid"), money(paidSum, ctx.tenant.currency), "text-success"],
-            [t("clinic.desk.statDebt"), money(debtSum, ctx.tenant.currency), debtSum > 0n ? "text-danger" : ""],
-          ].map(([label, value, tone]) => (
+          {stats.map(([label, value, tone]) => (
             <div key={label} className="flex min-w-0 flex-wrap items-baseline gap-x-2 rounded-[16px] bg-surface px-3 py-1.5 shadow-card sm:rounded-full sm:px-4 sm:py-2">
               <dt className="text-[12.5px] text-text-2">{label}</dt>
               <dd className={`text-[15px] font-bold tabular-nums ${tone}`}>{value}</dd>
@@ -240,23 +244,25 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
         </Card>
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-6">
         <div className="min-w-0">
         <DeskWizard key={done?.id ?? chosen?.id ?? "new"} steps={wizardSteps} initial={chosen ? 1 : 0} formId="desk-form" patientLabel={chosen ? patientName(chosen) : undefined} prices={Object.fromEntries(priced.map((p) => [p.id, p.priceMinor]))} currency={ctx.tenant.currency}>
         {!chosen ? (
           <Card data-step={0}>
-            <CardHeader title={t("clinic.desk.step1")} description={t("clinic.desk.searchHint")} />
-            <CardBody>
+            {/* The step bar above already says "1. Patient"; the field's placeholder says what it finds. */}
+            <h2 className="sr-only">{t("clinic.desk.step1")}</h2>
+            <CardBody className="py-3 sm:py-3">
+              <p className="sr-only">{t("clinic.desk.searchHint")}</p>
               <PatientPicker results={results} q={sp.q ?? ""} keep={{}} baseHref={`${base}/desk`} visits={visitInfo} timeZone={tz} />
             </CardBody>
           </Card>
         ) : null}
-        <Form id="desk-form" action={deskCheckInAction} className="space-y-4">
+        <Form id="desk-form" action={deskCheckInAction} className="space-y-3">
           <input type="hidden" name="$slug" value={ctx.tenant.slug} />
 
           <Card data-step={0}>
-            <CardHeader title={chosen ? t("clinic.desk.step1") : t("clinic.desk.newPatient")} />
-            <CardBody className="space-y-4">
+            <CardBody className="space-y-3 py-4 sm:py-4">
+              <h2 className="text-balance text-[18px] font-semibold tracking-[-0.02em]">{chosen ? t("clinic.desk.step1") : t("clinic.desk.newPatient")}</h2>
               {chosen ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-accent bg-accent-soft px-4 py-3">
                   <input type="hidden" name="patientId" value={chosen.id} />
@@ -281,15 +287,15 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                 </div>
               ) : (
                 <>
-                  <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="grid gap-x-4 gap-y-3 sm:grid-cols-3">
                     <TextField name="lastName" label={t("clinic.patients.lastName")} autoComplete="off" required />
                     <TextField name="firstName" label={t("clinic.patients.firstName")} autoComplete="off" required />
                     <TextField name="middleName" label={t("clinic.patients.middleName")} autoComplete="off" optionalLabel={t("common.optional")} />
-                    <TextField name="birthDate" label={t("clinic.desk.birth")} hint={t("clinic.desk.birthHint")} placeholder="1947" inputMode="numeric" autoComplete="off" required />
+                    <TextField name="birthDate" label={t("clinic.desk.birth")} hint={t("clinic.desk.birthHint")} quietHint placeholder="1947 · 12.03.1947" inputMode="numeric" autoComplete="off" required />
                     <SelectField name="sex" label={t("clinic.patients.sex")} defaultValue="UNKNOWN" options={(["FEMALE", "MALE", "UNKNOWN"] as const).map((s) => ({ value: s, label: t(`sex.${s}`) }))} />
                     <TextField name="phone" type="tel" label={t("clinic.patients.phone")} inputMode="tel" placeholder="+998" autoComplete="off" optionalLabel={t("common.optional")} />
                   </div>
-                  <details className="group rounded-[var(--radius-control)] border border-border px-4 py-2">
+                  <details className="group rounded-[var(--radius-control)] border border-border px-4 py-1">
                     <summary className="flex min-h-9 cursor-pointer items-center text-[13.5px] font-medium text-text-2">{t("clinic.desk.wizard.more")}</summary>
                   <div className="grid gap-4 pb-2 pt-3 sm:grid-cols-3">
                     <TextField name="address" label={t("clinic.patients.address")} autoComplete="off" optionalLabel={t("common.optional")} className="sm:col-span-3" />
@@ -378,8 +384,18 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
         </DeskWizard>
         </div>
 
-        <div className="h-fit min-w-0 space-y-4 xl:sticky xl:top-4">
-        <section aria-label={t("clinic.desk.nextUp")} className="rounded-[var(--radius-card)] bg-accent-solid p-5 text-on-accent">
+        {/* Beside the form on a desktop: always in view, never taller than the screen. Only a long
+            queue scrolls, inside its own card. */}
+        <div className="h-fit min-w-0 space-y-3 lg:sticky lg:top-0 lg:flex lg:max-h-[calc(100dvh-8.5rem)] lg:flex-col">
+        <dl aria-hidden className="hidden shrink-0 grid-cols-2 gap-2 lg:grid">
+          {stats.map(([label, value, tone]) => (
+            <div key={label} className="min-w-0 rounded-[16px] bg-surface px-3 py-2 shadow-card">
+              <dt className="truncate text-[12px] text-text-2">{label}</dt>
+              <dd className={`text-[15px] font-bold tabular-nums ${tone}`}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <section aria-label={t("clinic.desk.nextUp")} className="shrink-0 rounded-[var(--radius-card)] bg-accent-solid p-4 text-on-accent">
           <p className="text-[13px] font-semibold opacity-80">{t("clinic.desk.nextUp")}</p>
           {next ? (
             // Compact: the number and the patient side by side, so today's queue below stays in view.
@@ -401,12 +417,12 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
             <p className="mt-2 text-pretty text-[14px] opacity-80">{t("clinic.desk.nextNone")}</p>
           )}
         </section>
-        <Card>
+        <Card className="lg:flex lg:min-h-0 lg:flex-col">
           <CardHeader title={t("clinic.desk.today")} description={todayIso(format, today)} />
           {queue.length === 0 ? (
             <EmptyState icon={<ConciergeBell className="size-6" />} title={t("clinic.desk.emptyToday")} />
           ) : (
-            <div className="max-h-[75vh] overflow-y-auto" tabIndex={0} aria-label={t("clinic.desk.today")}>
+            <div className="pt-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto" tabIndex={0} aria-label={t("clinic.desk.today")}>
               <p className="flex flex-wrap gap-x-3 gap-y-1 border-b border-border px-4 pb-3 text-[13px] text-text-2">
                 {groups
                   .filter((g) => g.rows.length && g.key !== "other")
