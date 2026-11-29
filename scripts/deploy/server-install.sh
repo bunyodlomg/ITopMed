@@ -314,6 +314,14 @@ install -m 0755 "$(dirname "$0")/itopmed-admin.sh" "$BASE/bin/itopmed-admin" 2>/
 install -m 0755 "$(dirname "$0")/itopmed-clinic.sh" "$BASE/bin/itopmed-clinic" 2>/dev/null || true
 # Forced command of the GitHub Actions deploy key (see docs/DEPLOYMENT.md); kept up to date by every release.
 install -m 0755 "$(dirname "$0")/itopmed-deploy.sh" "$BASE/bin/itopmed-deploy" 2>/dev/null || true
+# `ssh root@<server> itopmed-update` pulls the latest CI-built release (taken from the
+# tarball itself, so it arrives even when an older itopmed-deploy extracted only its own files).
+if tar -xzOf "$TARBALL" ./itopmed-update.sh > "$BASE/bin/itopmed-update.new" 2>/dev/null; then
+  chmod 0755 "$BASE/bin/itopmed-update.new" && mv -f "$BASE/bin/itopmed-update.new" "$BASE/bin/itopmed-update"
+  ln -sfn "$BASE/bin/itopmed-update" /usr/local/bin/itopmed-update
+else
+  rm -f "$BASE/bin/itopmed-update.new"
+fi
 
 log "Old releases (keep the latest 3)"
 ls -1dt "$BASE"/releases/* | tail -n +4 | xargs -r rm -rf

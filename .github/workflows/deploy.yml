@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write # publishes the checked build to the "main-latest" release
 
 jobs:
   deploy:
@@ -45,6 +45,18 @@ jobs:
         run: |
           npm run setup   # throwaway .env for the build only (random keys, never used on the server)
           npm run package:linux
+
+      # Lets the server update itself in one line (`ssh root@<server> itopmed-update`,
+      # scripts/deploy/itopmed-update.sh). The release carries no settings or secrets
+      # (stripPrivate refuses to package any .env) - only what the public source builds.
+      - name: Publish the release for itopmed-update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f=dist/itopmed-linux.tar.gz
+          sha256sum "$f" | sed 's|dist/||' > "$f.sha256"
+          gh release view main-latest >/dev/null 2>&1 || gh release create main-latest --prerelease --title "main (latest checked build)" --notes "Built by CI from main after all checks. Installed on the server by itopmed-update."
+          gh release upload main-latest "$f" "$f.sha256" --clobber
 
       - name: Deploy
         env:

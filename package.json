@@ -38,6 +38,7 @@
     "docs:pdf": "tsx scripts/docs/build-pdf.ts",
     "package:win": "tsx scripts/package/build-win.ts",
     "package:linux": "tsx scripts/package/build-linux.ts",
+    "deploy:vps": "tsx scripts/deploy-vps.ts",
     "ui:audit": "tsx scripts/ui-audit.ts",
     "e2e:walkthrough": "tsx scripts/e2e-walkthrough.ts",
     "telegram:setup": "tsx --conditions=react-server scripts/telegram-setup.ts"
