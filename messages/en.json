@@ -388,6 +388,15 @@
       "voided": "Voided.",
       "settingsSaved": "Rules saved.",
       "superOnly": "Visible to the SuperAdmin only."
+    },
+    "clinicLogins": {
+      "title": "Staff logins and passwords",
+      "hint": "For when nobody in the clinic can sign in (e.g. the owner's password is lost). The member's open sessions are signed out; the change is written to the clinic's audit trail.",
+      "login": "Login",
+      "password": "New password",
+      "passwordHint": "Leave empty to keep it. At least 8 characters.",
+      "save": "Save",
+      "saved": "Saved. Give the new login and password to the staff member."
     }
   },
   "clinic": {

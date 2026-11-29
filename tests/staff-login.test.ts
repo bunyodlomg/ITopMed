@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { loginClinicUser, validateClinicSession } from "@/server/auth/clinic-auth";
 import { addStaffMember, listStaff } from "@/server/clinic/admin";
 import { changeOwnAccount, setMemberLogin } from "@/server/clinic/members";
+import { listClinicLogins, setClinicLogin } from "@/server/platform/clinic-logins";
+import { platformDb } from "@/server/db";
 import { META, PASSWORD, clinicContext, clinicWithOwner, platformActor, uniq } from "./helpers/fixtures";
 
 /** The clinic's administrator manages every login and password from the Staff page. */
@@ -48,5 +50,34 @@ describe("logins and passwords from the clinic", () => {
     const again = await clinicContext(login, o.slug).catch(() => null);
     expect(again).toBeNull(); // the fixture signs in with the old shared password
     await expect(changeOwnAccount(o.ctx, { currentPassword: "Synthetic-new-1", username: login, password: "short" }, META)).rejects.toThrow();
+  });
+
+  it("the SuperAdmin sets the owner's and staff's logins and passwords when nobody can sign in; audited in the clinic", async () => {
+    const admin = await platformActor();
+    const o = await clinicWithOwner(admin);
+    const desk = uniq("desk");
+    await addStaffMember(o.ctx, { fullName: "Synthetic Desk", username: desk, password: PASSWORD, roleKeys: ["receptionist"] }, META);
+    const list = await listClinicLogins(admin, o.tenantId);
+    expect(list.map((m) => m.username).sort()).toEqual([o.ownerLogin, desk].map((x) => x.toLowerCase()).sort());
+    const own = list.find((m) => m.roleKeys.includes("clinic_owner"))!;
+    const d = list.find((m) => m.username === desk.toLowerCase())!;
+
+    const [ol, dl] = [uniq("farhodake").toLowerCase(), uniq("farhodqabul").toLowerCase()];
+    await setClinicLogin(admin, o.tenantId, own.membershipId, { username: ol, password: "Synthetic-own-12" }, META);
+    await setClinicLogin(admin, o.tenantId, d.membershipId, { username: dl, password: "Synthetic-desk-12" }, META);
+    expect((await loginClinicUser(ol, "Synthetic-own-12", META)).ok).toBe(true);
+    expect((await loginClinicUser(dl, "Synthetic-desk-12", META)).ok).toBe(true);
+    expect((await loginClinicUser(o.ownerLogin, PASSWORD, META)).ok).toBe(false);
+    expect(await validateClinicSession((await loginClinicUser(ol, "Synthetic-own-12", META).then((r) => (r.ok ? r.token : "")))) ).not.toBeNull();
+    const ev = await platformDb().$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM "AuditEvent" WHERE "tenantId" = ${o.tenantId}::uuid AND action = 'membership.login_set' AND "actorType" = 'PLATFORM_USER'`;
+    expect(Number(ev[0]!.n)).toBe(2);
+
+    // Other platform roles cannot; a member of another clinic cannot be reached; a taken login is refused.
+    const support = await platformActor("SUPPORT");
+    await expect(setClinicLogin(support, o.tenantId, d.membershipId, { username: uniq("z").toLowerCase() }, META)).rejects.toThrow("errors.forbidden");
+    await expect(listClinicLogins(support, o.tenantId)).rejects.toThrow("errors.forbidden");
+    const other = await clinicWithOwner(admin);
+    await expect(setClinicLogin(admin, other.tenantId, d.membershipId, { username: uniq("z").toLowerCase() }, META)).rejects.toThrow("errors.notFound");
+    await expect(setClinicLogin(admin, o.tenantId, d.membershipId, { username: ol }, META)).rejects.toThrow("errors.usernameTaken");
   });
 });

@@ -10,11 +10,12 @@ import { platformDb } from "@/server/db";
 import { env } from "@/server/env";
 import { MODULES } from "@/server/modules/catalog";
 import { getTenantDetail } from "@/server/tenancy/provisioning";
-import { clinicBotAction, recordPaymentAction, voidBillingEntryAction, moduleAction, planAction, supportRequestAction, tenantStatusAction } from "../../../actions";
+import { clinicBotAction, clinicLoginAction, recordPaymentAction, voidBillingEntryAction, moduleAction, planAction, supportRequestAction, tenantStatusAction } from "../../../actions";
 import { clinicBotStatus } from "@/server/telegram/clinic-bot";
 import { clinicActivity, clinicBillingDetail } from "@/server/platform/billing";
 import { moneyFormatter } from "@/components/money";
 import { effectiveStatus, listGrantsForPlatform } from "@/server/support/access";
+import { listClinicLogins } from "@/server/platform/clinic-logins";
 
 const LIFECYCLE: Record<TenantStatus, ("activate" | "suspend" | "reactivate" | "archive")[]> = {
   PROVISIONING: [],
@@ -48,6 +49,7 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
   const isSuper = role === "SUPER_ADMIN";
   const [billing, activityMap, money] = await Promise.all([isSuper ? clinicBillingDetail(p, tenant.id) : null, clinicActivity(), moneyFormatter()]);
   const activity = activityMap.get(tenant.id) ?? null;
+  const logins = isSuper ? await listClinicLogins(p, tenant.id) : [];
   const today = new Date().toISOString().slice(0, 10);
   const canManage = platformCan(role, "tenants.manage");
   const appBase = env().APP_URL.replace(/\/$/, "");
@@ -197,6 +199,28 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
               />
             </CardBody>
           </Card>
+
+          {isSuper && logins.length ? (
+            <Card id="logins">
+              <CardHeader title={t("admin.clinicLogins.title")} description={t("admin.clinicLogins.hint")} />
+              <CardBody className="space-y-5">
+                {logins.map((m) => (
+                  <Form key={m.membershipId} action={clinicLoginAction} className="space-y-3 border-t border-border pt-4 first:border-t-0 first:pt-0">
+                    <input type="hidden" name="tenantId" value={tenant.id} />
+                    <input type="hidden" name="membershipId" value={m.membershipId} />
+                    <p className="text-[14px] font-semibold">
+                      {m.fullName} <span className="font-normal text-text-2">· {m.roleKeys.map((k) => t(`roles.${k}` as never)).join(", ")}</span>
+                    </p>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <TextField name="username" label={t("admin.clinicLogins.login")} defaultValue={m.username} autoComplete="off" required />
+                      <TextField name="password" label={t("admin.clinicLogins.password")} hint={t("admin.clinicLogins.passwordHint")} autoComplete="new-password" />
+                    </div>
+                    <SubmitButton variant="secondary">{t("admin.clinicLogins.save")}</SubmitButton>
+                  </Form>
+                ))}
+              </CardBody>
+            </Card>
+          ) : null}
 
           <Card id="telegram-bot">
             <CardHeader title={t("admin.clinicBot.title")} description={t("admin.clinicBot.hint")} />

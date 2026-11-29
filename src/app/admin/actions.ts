@@ -1,5 +1,6 @@
 "use server";
 
+import { setClinicLogin } from "@/server/platform/clinic-logins";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
@@ -109,6 +110,19 @@ export async function clinicBotAction(_: FormState, fd: FormData): Promise<FormS
   }
   revalidatePath(`/admin/clinics/${tenantId}`);
   return { ok: true, nonce: Date.now() };
+}
+
+/** A clinic member's login and/or password, set by the SuperAdmin (e.g. the owner's password is lost). */
+export async function clinicLoginAction(_: FormState, fd: FormData): Promise<FormState> {
+  const actor = await requirePlatform("tenants.manage");
+  const tenantId = String(fd.get("tenantId") ?? "");
+  try {
+    await setClinicLogin(actor, tenantId, String(fd.get("membershipId") ?? ""), { username: fd.get("username"), password: fd.get("password") ?? "" }, await requestMeta());
+  } catch (e) {
+    return toFormState(e, fd);
+  }
+  revalidatePath(`/admin/clinics/${tenantId}`);
+  return { ok: true, message: "admin.clinicLogins.saved", nonce: Date.now() };
 }
 
 // ───────────── Billing of clinics (SuperAdmin) ─────────────

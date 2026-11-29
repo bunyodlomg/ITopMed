@@ -388,6 +388,15 @@
       "voided": "Bekor qilindi.",
       "settingsSaved": "Qoidalar saqlandi.",
       "superOnly": "Faqat SuperAdmin ko'radi."
+    },
+    "clinicLogins": {
+      "title": "Xodimlarning login va paroli",
+      "hint": "Klinikada hech kim kira olmasa (masalan, egasining paroli yo'qolgan). Xodimning ochiq seanslari yopiladi, o'zgarish klinikaning audit jurnaliga yoziladi.",
+      "login": "Login",
+      "password": "Yangi parol",
+      "passwordHint": "Bo'sh qoldirsangiz, parol o'zgarmaydi. Kamida 8 belgi.",
+      "save": "Saqlash",
+      "saved": "Saqlandi. Yangi login va parolni xodimga bering."
     }
   },
   "clinic": {
