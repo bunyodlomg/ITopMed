@@ -190,7 +190,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
 
   return (
     <div className="space-y-4">
-      <AutoRefresh seconds={20} />
+      <AutoRefresh seconds={10} />
       {/* On a desktop the top bar already names the page and the figures sit beside the queue,
           so the whole check-in fits one screen without scrolling. */}
       <header className="flex flex-wrap items-center justify-between gap-3 lg:sr-only">

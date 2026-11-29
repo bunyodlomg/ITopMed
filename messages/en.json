@@ -516,10 +516,19 @@
       "statusChanged": "Access status updated.",
       "selfNote": "You cannot change your own access. Ask another owner or administrator.",
       "ownerNote": "Only a clinic owner can change an owner’s access.",
-      "passwordTitle": "Give a new password",
+      "passwordTitle": "Login and password",
       "passwordHint": "If the person forgot their password: set a new one and hand it over yourself. All their open sessions are signed out.",
       "passwordSubmit": "Change password",
-      "passwordSet": "Password changed. Give the new password to the staff member."
+      "passwordSet": "Password changed. Give the new password to the staff member.",
+      "ownTitle": "My login and password",
+      "ownHint": "Type your current password to change your login or password. Your sessions on other devices are signed out.",
+      "newPassword": "New password",
+      "newPasswordHint": "Leave empty to keep it. At least 8 characters.",
+      "currentPassword": "Current password",
+      "loginHint": "The staff member signs in with this login. Changing it signs out their open sessions.",
+      "loginSubmit": "Save login",
+      "loginSet": "Login changed. Tell the staff member the new login.",
+      "ownSaved": "Saved."
     },
     "supportAccess": {
       "title": "Support access",
@@ -1881,6 +1890,15 @@
         "labs": "Lab results",
         "vitals": "Latest measurements"
       }
+    },
+    "patientDelete": {
+      "title": "Delete patient",
+      "hint": "For a patient entered by mistake or twice. Clinic owner only.",
+      "warning": "Their queue entries, visits, notes, diagnoses, prescriptions, lab orders, invoices and payments are deleted with the patient. This cannot be undone.",
+      "confirm": "I understand: this patient and all their data will be deleted permanently.",
+      "working": "Deleting…",
+      "submit": "Delete patient",
+      "deleted": "Patient deleted."
     }
   },
   "status": {

@@ -44,11 +44,20 @@ function detect() {
     }
     return false;
   };
+  // Visually hidden for screen readers only (sr-only, also as a responsive variant like lg:sr-only):
+  // a 1×1 px absolutely positioned box that hides its overflow. Nothing in it is seen.
+  const srOnly = (el: Element) => {
+    for (let p: Element | null = el; p; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.position === "absolute" && s.width === "1px" && s.height === "1px" && s.overflow === "hidden") return true;
+    }
+    return false;
+  };
   const root = document.querySelector("main") ?? document.body;
   for (const el of Array.from(root.querySelectorAll("*"))) {
     if (!(el instanceof HTMLElement) || !el.getClientRects().length) continue;
     const cs = getComputedStyle(el);
-    if (cs.position === "fixed" || el.closest("[aria-hidden=true],.sr-only")) continue;
+    if (cs.position === "fixed" || el.closest("[aria-hidden=true],.sr-only") || srOnly(el)) continue;
     if (["inline", "contents"].includes(cs.display) || el.tagName === "svg") continue;
     const r = el.getBoundingClientRect();
     if (cs.overflowX === "visible" && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && !inScroller(el))
@@ -64,10 +73,16 @@ function detect() {
     const d = el.closest("details:not([open])");
     return !!d && el.closest("summary")?.parentElement !== d;
   };
+  // A sticky or fixed action bar floats over the content as it scrolls: what it passes is not "beside" it.
+  const floating = (el: Element): Element | null => {
+    for (let p: Element | null = el; p && p !== root; p = p.parentElement) if (["sticky", "fixed"].includes(getComputedStyle(p).position)) return p;
+    return null;
+  };
   const fields = Array.from(root.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select")).filter((f) => f.getClientRects().length && !folded(f));
   for (const b of Array.from(root.querySelectorAll("button, a[class*='rounded-full']"))) {
     if (!(b instanceof HTMLElement) || !b.getClientRects().length || folded(b) || b.closest("[aria-hidden=true],.sr-only,nav,dialog:not([open])")) continue;
     const br = b.getBoundingClientRect();
+    const bar = floating(b);
     if (br.height < 30) continue;
     for (const f of fields) {
       const fr = f.getBoundingClientRect();
@@ -75,7 +90,7 @@ function detect() {
       const near = Math.min(Math.abs(fr.right - br.left), Math.abs(br.right - fr.left)) < 48;
       const overlap = Math.min(fr.bottom, br.bottom) - Math.max(fr.top, br.top);
       // Same layer only: a page button behind an open drawer is not beside the drawer's field.
-      if (!sideBySide || !near || overlap <= 0 || b.closest("dialog") !== f.closest("dialog")) continue;
+      if (!sideBySide || !near || overlap <= 0 || b.closest("dialog") !== f.closest("dialog") || (bar && !bar.contains(f))) continue;
       const dTop = Math.abs(fr.top - br.top);
       const dBottom = Math.abs(fr.bottom - br.bottom);
       if (dTop > 3 && dBottom > 3) found.push({ kind: "MISALIGNED", el: b, detail: `top ${Math.round(dTop)}px bottom ${Math.round(dBottom)}px vs field` });
@@ -127,7 +142,7 @@ function routes(ids: Awaited<ReturnType<typeof sampleIds>>): string[] {
     "/admin", "/admin/clinics", "/admin/clinics/new", `/admin/clinics/${ids.tenant}`, "/admin/networks", ...(ids.network ? [`/admin/networks/${ids.network}`] : []), "/admin/staff", "/admin/audit", "/admin/security",
     "/clinics", "/account/security",
     c, `${c}/control`, `${c}/setup`, `${c}/patients`, `${c}/patients/new`, `${c}/appointments`, `${c}/queue`, `${c}/desk`, `${c}/my-queue`, `${c}/my-schedule`, `${c}/nurse`,
-    `${c}/lab`, `${c}/lab/tests`, `${c}/billing`, `${c}/cash`, `${c}/reports`, `${c}/expenses`, `${c}/inventory`, `${c}/inventory/suppliers`,
+    `${c}/lab`, `${c}/lab/tests`, `${c}/billing`, `${c}/cash`, `${c}/checkout`, `${c}/reports`, `${c}/expenses`, `${c}/inventory`, `${c}/inventory/suppliers`,
     `${c}/hr`, `${c}/doctors`, `${c}/services`, `${c}/staff`, `${c}/roles`, `${c}/facilities`, `${c}/branches`, `${c}/integrations`,
     `${c}/settings`, `${c}/audit`, `${c}/support-access`, `${c}/templates`,
     // Right-hand drawers (create over a list).

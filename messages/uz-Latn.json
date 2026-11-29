@@ -516,10 +516,19 @@
       "statusChanged": "Kirish holati yangilandi.",
       "selfNote": "Oʻz kirish huquqingizni oʻzgartira olmaysiz. Boshqa ega yoki administratorga murojaat qiling.",
       "ownerNote": "Klinika egasining kirishini faqat klinika egasi oʻzgartira oladi.",
-      "passwordTitle": "Yangi parol berish",
+      "passwordTitle": "Login va parol",
       "passwordHint": "Xodim parolini unutsa: yangi parol bering va uni xodimga oʻzingiz yetkazing. Uning barcha ochiq seanslari yopiladi.",
       "passwordSubmit": "Parolni almashtirish",
-      "passwordSet": "Parol almashtirildi. Yangi parolni xodimga bering."
+      "passwordSet": "Parol almashtirildi. Yangi parolni xodimga bering.",
+      "ownTitle": "Mening login va parolim",
+      "ownHint": "Loginni yoki parolni o'zgartirish uchun hozirgi parolingizni yozing. Boshqa qurilmalardagi seanslaringiz yopiladi.",
+      "newPassword": "Yangi parol",
+      "newPasswordHint": "Bo'sh qoldirsangiz, parol o'zgarmaydi. Kamida 8 belgi.",
+      "currentPassword": "Hozirgi parol",
+      "loginHint": "Xodim shu login bilan kiradi. O'zgartirilsa, uning ochiq seanslari yopiladi.",
+      "loginSubmit": "Loginni saqlash",
+      "loginSet": "Login o'zgartirildi. Yangi loginni xodimga ayting.",
+      "ownSaved": "Saqlandi."
     },
     "supportAccess": {
       "title": "Qoʻllab-quvvatlash kirishi",
@@ -1881,6 +1890,15 @@
         "labs": "Tahlil natijalari",
         "vitals": "Oxirgi ko'rsatkichlar"
       }
+    },
+    "patientDelete": {
+      "title": "Bemorni o'chirish",
+      "hint": "Xato yoki ikki marta kiritilgan bemor uchun. Faqat klinika egasi.",
+      "warning": "Bemor bilan birga uning navbatlari, qabullari, ko'rik yozuvlari, tashxislari, retseptlari, tahlillari, hisoblari va to'lovlari ham o'chadi. Qaytarib bo'lmaydi.",
+      "confirm": "Tushunaman: bu bemor va uning barcha ma'lumotlari butunlay o'chiriladi.",
+      "working": "O'chirilmoqda…",
+      "submit": "Bemorni o'chirish",
+      "deleted": "Bemor o'chirildi."
     }
   },
   "status": {

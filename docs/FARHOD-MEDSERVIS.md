@@ -52,7 +52,12 @@ Faqat klinika egasi bajara oladi (dastur va ma'lumotlar bazasi ikkalasi tekshira
 - **Farhod aka** — klinika egasi va shifokor (rollar: egasi, shifokor, bosh shifokor, registrator). **Pul qabul qilmaydi**: qabul paytida qo'shgan xizmati (EhoKG, EKG…) to'lanmagan holda Kassaga tushadi.
 - **Qabulxona** (rol: Registrator) — bemorni yozadi, xizmatlarni belgilaydi, bosim/vazn/bo'y/pulsni yozadi, talon beradi. Registrator roliga qo'shilgan: «Xizmatlarni hisobga qo'shish» (`billing.charge`) va «Hayotiy ko'rsatkichlarni kiritish» (`vitals.write`). Pul olmaydi, tibbiy yozuvlarni ko'rmaydi.
 - **Kassa** (rol: Kassir) — **Kassa: to'lov** sahifasida bemorning hamma to'lanmagan xizmatlari: to'liq / aralash / bir qismi, chek; kun boshida smenani ochadi, oxirida yopadi.
-- Yangi xodim: **Xodimlar → Xodim qo'shish** → ism, rol, login, parol. Parolni unutsa: xodimni oching → **Yangi parol berish**.
+- Yangi xodim: **Xodimlar → Xodim qo'shish** → ism, rol, login, parol.
+- **Login va parol** (29.11.2026): **Xodimlar** → xodimni oching → **Login va parol** kartasida loginni ham, parolni ham Farhod aka o'zi o'zgartiradi. Xodimning ochiq seanslari yopiladi.
+- **O'z login va parolim:** Farhod aka **Xodimlar** ro'yxatidan o'zini ochadi → **Mening login va parolim** → hozirgi parolni yozib saqlaydi.
+- **Bo'limlar:** **Rollar** sahifasida kassa va qabulxona rolini ochib, qaysi bo'limlar ko'rinishini belgilaydi. Yangi rol yaratish yoki keraksiz rolni o'chirish ham shu yerda.
+- **Bitta bemorni o'chirish:** bemor sahifasining pastida **Bemorni o'chirish** bo'limi bor, uni faqat klinika egasi ko'radi. Bemor uning qabullari, yozuvlari, hisoblari va to'lovlari bilan birga o'chadi. Qaytarib bo'lmaydi.
+- Qabulxona yozgan bemor shifokorning **Bugungi bemorlarim** ro'yxatida va **Kassa**da ~8 soniyada paydo bo'ladi. Oynaga qaytilganda esa darhol paydo bo'ladi.
 
 Serverda (egasining paroli kerak emas, har bir amal ilovadagi tekshiruvlar va audit bilan):
 ```bash

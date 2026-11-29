@@ -64,7 +64,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
           </div>
         </Card>
       ) : null}
-      <AutoRefresh seconds={20} />
+      <AutoRefresh seconds={8} />
       <Card className="overflow-hidden">
         {mine.length === 0 ? (
           <EmptyState icon={<Stethoscope className="size-6" />} title={t("clinic.visit.emptyQueue")} />

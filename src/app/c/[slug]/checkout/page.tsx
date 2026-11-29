@@ -36,7 +36,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
 
   return (
     <div className="space-y-6">
-      <AutoRefresh seconds={30} />
+      <AutoRefresh seconds={8} />
       <PageHeader title={t("clinic.checkout.title")} description={t("clinic.checkout.subtitle")} count={debtors.length} />
 
       <div className="grid gap-6 xl:grid-cols-[380px_minmax(0,1fr)]">

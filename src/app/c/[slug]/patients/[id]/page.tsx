@@ -15,6 +15,7 @@ import { todayMoney } from "@/server/reception/desk";
 import { moneyFormatter } from "@/components/money";
 import { ageOn, patientVisitSummaries } from "@/server/patients/overview";
 import { todayIn } from "@/server/scheduling/time";
+import { DeletePatientCard } from "./delete-card";
 
 export default async function PatientPage({ params, searchParams }: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ registered?: string; saved?: string; booked?: string }> }) {
   const { slug, id } = await params;
@@ -183,6 +184,8 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
         timeZone={tz}
       />
       ) : null}
+
+      <DeletePatientCard ctx={ctx} patientId={p.id} />
     </div>
   );
 }

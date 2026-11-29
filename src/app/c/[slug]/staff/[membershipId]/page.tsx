@@ -7,7 +7,7 @@ import { listOperationalBranches } from "@/server/clinic/context";
 import { getMember } from "@/server/clinic/members";
 import { listRoles } from "@/server/clinic/roles";
 import { DomainError } from "@/server/tenancy/provisioning";
-import { memberAccessAction, memberPasswordAction, memberStatusAction } from "../../../../clinic-actions";
+import { memberAccessAction, memberLoginAction, memberPasswordAction, memberStatusAction, ownAccountAction } from "../../../../clinic-actions";
 import { suggestPassword } from "@/server/security/password";
 
 const choice =
@@ -36,6 +36,22 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
       <PageHeader eyebrow={t("clinic.staff.title")} title={member.user.fullName} description={member.user.username} action={<Badge tone={STATUS_TONE[member.status]}>{t(`status.${member.status}`)}</Badge>} />
 
       {isSelf ? <div className="mb-6"><Alert tone="neutral">{t("clinic.member.selfNote")}</Alert></div> : null}
+      {isSelf ? (
+        <Card className="mb-6">
+          <CardHeader title={t("clinic.member.ownTitle")} description={t("clinic.member.ownHint")} />
+          <CardBody>
+            <Form action={ownAccountAction}>
+              <input type="hidden" name="$slug" value={ctx.tenant.slug} />
+              <div className="grid gap-4 sm:grid-cols-3">
+                <TextField name="username" label={t("security.login")} defaultValue={member.user.username} autoComplete="username" required />
+                <TextField name="password" label={t("clinic.member.newPassword")} hint={t("clinic.member.newPasswordHint")} autoComplete="new-password" optionalLabel={t("common.optional")} />
+                <TextField name="currentPassword" type="password" label={t("clinic.member.currentPassword")} autoComplete="current-password" required />
+              </div>
+              <SubmitButton>{t("common.save")}</SubmitButton>
+            </Form>
+          </CardBody>
+        </Card>
+      ) : null}
       {!isSelf && targetIsOwner && !callerIsOwner ? <div className="mb-6"><Alert tone="neutral">{t("clinic.member.ownerNote")}</Alert></div> : null}
 
       <Card className="mb-6">
@@ -125,7 +141,15 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
       {canEdit && member.status !== "REMOVED" ? (
         <Card className="mt-6">
           <CardHeader title={t("clinic.member.passwordTitle")} description={t("clinic.member.passwordHint")} />
-          <CardBody>
+          <CardBody className="space-y-6">
+            <Form action={memberLoginAction}>
+              <input type="hidden" name="$slug" value={ctx.tenant.slug} />
+              <input type="hidden" name="membershipId" value={member.id} />
+              <div className="max-w-sm">
+                <TextField name="username" label={t("security.login")} hint={t("clinic.member.loginHint")} defaultValue={member.user.username} autoComplete="off" required />
+              </div>
+              <SubmitButton variant="secondary">{t("clinic.member.loginSubmit")}</SubmitButton>
+            </Form>
             <Form action={memberPasswordAction}>
               <input type="hidden" name="$slug" value={ctx.tenant.slug} />
               <input type="hidden" name="membershipId" value={member.id} />

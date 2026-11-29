@@ -5,7 +5,8 @@ import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { withAppContext, type Tx } from "../db";
 import { hashIp } from "../security/crypto";
-import { hashPassword, passwordSchema } from "../security/password";
+import { hashPassword, passwordSchema, verifyPassword } from "../security/password";
+import { usernameSchema } from "@/lib/validation";
 import { DomainError } from "../tenancy/provisioning";
 
 const OWNER = "clinic_owner";
@@ -142,3 +143,52 @@ const RESET_ERRORS: Record<string, string> = {
   owner_only: "errors.ownerOnly",
   other_clinics: "errors.passwordOtherClinics",
 };
+
+const LOGIN_ERRORS: Record<string, string> = { ...RESET_ERRORS, taken: "errors.usernameTaken", invalid: "validation.username" };
+
+/**
+ * Gives a member a new login chosen by the administrator. Guardrails re-checked in the
+ * database (app_set_member_login); the member's sessions are signed out. Audited without the value.
+ */
+export async function setMemberLogin(ctx: ClinicContext, membershipId: string, raw: unknown, meta: RequestMeta) {
+  const username = usernameSchema.parse((raw as { username?: unknown })?.username);
+  await inClinic(ctx, async (tx) => {
+    const target = await loadTarget(tx, ctx, membershipId);
+    assertCanModify(ctx, target);
+    if (target.status === "REMOVED") throw new DomainError("errors.invalidTransition");
+    const rows = await tx.$queryRaw<{ result: string }[]>`SELECT app_set_member_login(${target.userId}::uuid, ${username}) AS result`;
+    const result = rows[0]?.result ?? "forbidden";
+    if (result !== "ok") throw new DomainError(LOGIN_ERRORS[result] ?? "errors.forbidden");
+    await audit(tx, ctx, meta, "membership.login_set", membershipId);
+  });
+}
+
+export const ownAccountSchema = z.object({
+  currentPassword: z.string().min(1, "validation.required").max(128),
+  username: usernameSchema,
+  password: z.union([z.literal(""), passwordSchema]).default(""),
+});
+
+/**
+ * Anyone's own login and password, after typing the current password (the session alone is not
+ * enough). Own row only (RLS); the other sessions of the account are signed out.
+ */
+export async function changeOwnAccount(ctx: ClinicContext, raw: unknown, meta: RequestMeta) {
+  const input = ownAccountSchema.parse(raw);
+  const userId = ctx.principal.user.id;
+  const me = await inClinic(ctx, (tx) => tx.user.findUnique({ where: { id: userId }, select: { username: true, passwordHash: true } }));
+  if (!me || !(await verifyPassword(me.passwordHash, input.currentPassword))) throw new DomainError("errors.currentPasswordWrong");
+  const login = input.username !== me.username ? input.username : undefined;
+  if (!login && !input.password) return;
+  const hash = input.password ? await hashPassword(input.password) : undefined;
+  await inClinic(ctx, async (tx) => {
+    if (login) {
+      const taken = await tx.$queryRaw<{ taken: boolean }[]>`SELECT app_username_taken(${login}) AS taken`;
+      if (taken[0]?.taken) throw new DomainError("errors.usernameTaken");
+    }
+    await tx.user.update({ where: { id: userId }, data: { ...(login ? { username: login } : {}), ...(hash ? { passwordHash: hash } : {}) } });
+    await tx.session.updateMany({ where: { userId, revokedAt: null, id: { not: ctx.principal.sessionId } }, data: { revokedAt: new Date() } });
+    const m = await tx.membership.findFirst({ where: { tenantId: ctx.tenant.id, userId }, select: { id: true } });
+    await audit(tx, ctx, meta, "membership.own_account_changed", m?.id ?? userId, { loginChanged: Boolean(login), signInReset: Boolean(hash) });
+  });
+}

@@ -30,3 +30,30 @@ export async function purgeTestPatients(ctx: ClinicContext, raw: unknown, meta: 
     return counts;
   });
 }
+
+export type DeletedPatientCounts = { appointments: number; encounters: number; invoices: number };
+
+/**
+ * Removes ONE patient (entered by mistake or twice) with their queue entries, visits, record,
+ * invoices and payments (app_delete_patient). Irreversible, so: clinic owner only (checked here and
+ * again in PostgreSQL), with an explicit confirmation. Audited with the id and counts only.
+ */
+export async function deletePatient(ctx: ClinicContext, patientId: string, raw: unknown, meta: RequestMeta): Promise<DeletedPatientCounts> {
+  requirePermission(ctx, "clinic.settings.manage");
+  if (!ctx.roleKeys.includes("clinic_owner")) throw new DomainError("errors.ownerOnly");
+  if (!z.uuid().safeParse(patientId).success) throw new DomainError("errors.notFound");
+  if ((raw as { confirm?: unknown })?.confirm !== "on") throw new DomainError("validation.confirmRequired");
+  return inClinic(ctx, async (tx) => {
+    let c: Partial<DeletedPatientCounts>;
+    try {
+      const rows = await tx.$queryRaw<{ counts: Partial<DeletedPatientCounts> }[]>`SELECT app_delete_patient(${patientId}::uuid) AS counts`;
+      c = rows[0]?.counts ?? {};
+    } catch (e) {
+      if (String((e as Error)?.message).includes("not_found")) throw new DomainError("errors.notFound");
+      throw e;
+    }
+    const counts: DeletedPatientCounts = { appointments: Number(c.appointments ?? 0), encounters: Number(c.encounters ?? 0), invoices: Number(c.invoices ?? 0) };
+    await auditClinic(tx, ctx, meta, { action: "patient.deleted", entityType: "Patient", entityId: patientId, metadata: counts });
+    return counts;
+  });
+}

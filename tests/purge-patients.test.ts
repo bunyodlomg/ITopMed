@@ -5,7 +5,7 @@ import { addInvoiceLine, createInvoice, issueInvoice, recordPayment, refundPayme
 import { openShift } from "@/server/billing/cash";
 import { addStaffMember, listBranches, listStaff } from "@/server/clinic/admin";
 import { saveDoctorProfile } from "@/server/clinic/doctors";
-import { purgeTestPatients } from "@/server/clinic/purge";
+import { deletePatient, purgeTestPatients } from "@/server/clinic/purge";
 import { createService, listServices } from "@/server/clinic/resources";
 import { withAppContext } from "@/server/db";
 import { addDiagnosticResult } from "@/server/emr/diagnostics";
@@ -110,5 +110,39 @@ describe("removing test patients before real work", () => {
     // Running it twice is harmless.
     await purgeTestPatients(a.ctx, { confirm: a.slug }, META);
     expect(await purgeTestPatients(a.ctx, { confirm: a.slug }, META)).toEqual({ patients: 0, appointments: 0, encounters: 0, invoices: 0 });
+  });
+});
+
+describe("removing one patient", () => {
+  it("owner only, confirmed; removes that patient with all their data, nothing else; guards stay on", async () => {
+    const admin = await platformActor();
+    const a = await clinicWithOwner(admin);
+    const b = await clinicWithOwner(admin);
+    const one = await fullVisit(a);
+    const two = await fullVisit(a);
+    const other = await fullVisit(b);
+    const before = await count(a.ctx.tenant.id);
+
+    // Not the owner, no confirmation, another clinic's patient: refused, nothing removed.
+    await expect(deletePatient(one.reception.ctx, one.patientId, { confirm: "on" }, META)).rejects.toThrow();
+    await expect(deletePatient(a.ctx, one.patientId, {}, META)).rejects.toThrow("validation.confirmRequired");
+    await expect(deletePatient(a.ctx, other.patientId, { confirm: "on" }, META)).rejects.toThrow("errors.notFound");
+    expect(await count(a.ctx.tenant.id)).toEqual(before);
+
+    const r = await deletePatient(a.ctx, one.patientId, { confirm: "on" }, META);
+    expect(r).toEqual({ appointments: 1, encounters: 1, invoices: 1 });
+    const after = await count(a.ctx.tenant.id);
+    expect(after).toEqual({ ...before, patients: before.patients - 1, appointments: before.appointments - 1, encounters: before.encounters - 1, notes: before.notes - 1, prescriptions: before.prescriptions - 1, diagnostics: before.diagnostics - 1, invoices: before.invoices - 1, payments: before.payments - 1 });
+    // The other patient of this clinic and the other clinic are untouched.
+    const still = await withAppContext({ tenantId: a.ctx.tenant.id }, (tx) => tx.patient.count({ where: { id: two.patientId } }));
+    expect(still).toBe(1);
+    expect((await count(b.ctx.tenant.id)).patients).toBe(1);
+    // Audited with the id only.
+    const ev = await withAppContext({ tenantId: a.ctx.tenant.id }, (tx) => tx.auditEvent.findFirst({ where: { action: "patient.deleted", entityId: one.patientId } }));
+    expect(ev).not.toBeNull();
+    // The guards are back on: the app still cannot delete clinical rows itself.
+    await expect(withAppContext({ tenantId: a.ctx.tenant.id, userId: a.ctx.principal.user.id }, (tx) => tx.invoice.deleteMany({ where: { patientId: two.patientId } }))).rejects.toThrow();
+    // Twice: the patient is gone.
+    await expect(deletePatient(a.ctx, one.patientId, { confirm: "on" }, META)).rejects.toThrow("errors.notFound");
   });
 });

@@ -15,7 +15,7 @@ import { addStaffMember, createBranch, updateClinicSettings } from "@/server/cli
 import { requestMeta } from "@/server/http";
 import { safeNext } from "@/lib/safe-next";
 import { createRole, deleteRole, updateRole } from "@/server/clinic/roles";
-import { setMemberPassword, setMemberStatus, updateMemberAccess, type MemberStatusAction } from "@/server/clinic/members";
+import { changeOwnAccount, setMemberLogin, setMemberPassword, setMemberStatus, updateMemberAccess, type MemberStatusAction } from "@/server/clinic/members";
 import { decideGrant, type GrantDecision } from "@/server/support/access";
 
 async function applyLocale(token: string) {
@@ -175,6 +175,33 @@ export async function memberPasswordAction(_: FormState, fd: FormData): Promise<
     return toFormState(e);
   }
   return { ok: true, message: "clinic.member.passwordSet", nonce: Date.now() };
+}
+
+/** The administrator gives a member a new login (the member's sessions are signed out). */
+export async function memberLoginAction(_: FormState, fd: FormData): Promise<FormState> {
+  const slug = String(fd.get("$slug"));
+  const ctx = await requireClinic(slug, "staff.manage");
+  const membershipId = String(fd.get("membershipId"));
+  try {
+    await setMemberLogin(ctx, membershipId, { username: fd.get("username") }, await requestMeta());
+  } catch (e) {
+    return toFormState(e, fd);
+  }
+  revalidatePath(`/c/${slug}/staff`, "layout");
+  return { ok: true, message: "clinic.member.loginSet", nonce: Date.now() };
+}
+
+/** Anyone's own login and password, after typing the current password. */
+export async function ownAccountAction(_: FormState, fd: FormData): Promise<FormState> {
+  const slug = String(fd.get("$slug"));
+  const ctx = await requireClinic(slug);
+  try {
+    await changeOwnAccount(ctx, { currentPassword: fd.get("currentPassword") ?? "", username: fd.get("username"), password: fd.get("password") ?? "" }, await requestMeta());
+  } catch (e) {
+    return toFormState(e, fd);
+  }
+  revalidatePath(`/c/${slug}`, "layout");
+  return { ok: true, message: "clinic.member.ownSaved", nonce: Date.now() };
 }
 
 // ───────────── Support access decisions ─────────────

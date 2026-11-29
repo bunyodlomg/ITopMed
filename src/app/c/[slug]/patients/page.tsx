@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { formatBirthDate, patientName } from "@/components/patients";
-import { Badge, ButtonLink, Card, CardHeader, EmptyState, PageHeader, Table, Td, Th, buttonClass } from "@/components/ui/primitives";
+import { Alert, Badge, ButtonLink, Card, CardHeader, EmptyState, PageHeader, Table, Td, Th, buttonClass } from "@/components/ui/primitives";
 import { SearchBox } from "@/components/ui/search-box";
 import { FilterChips, Toolbar, hrefWith } from "@/components/ui/toolbar";
 import { requireClinic } from "@/server/auth/guards";
@@ -20,7 +20,7 @@ const FILTERS: PatientListFilter[] = ["recent", "today", "debt", "new"];
  * shows what tells patients apart at the desk: age, phone, visits, the last
  * visit, today's queue and debt, with the next step one click away.
  */
-export default async function PatientsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; f?: string }> }) {
+export default async function PatientsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; f?: string; deleted?: string }> }) {
   const { slug } = await params;
   const ctx = await requireClinic(slug, "patients.read");
   const sp = await searchParams;
@@ -59,6 +59,7 @@ export default async function PatientsPage({ params, searchParams }: { params: P
           ) : null
         }
       />
+      {sp.deleted ? <div className="mb-4"><Alert tone="success">{t("clinic.patientDelete.deleted")}</Alert></div> : null}
       <Toolbar
         search={<SearchBox placeholder={t("clinic.patients.searchPlaceholder")} label={t("common.search")} clearLabel={t("common.clearSearch")} minLength={2} autoFocus />}
         filters={<FilterChips chips={chips} label={t("clinic.patients.filterLabel")} />}
