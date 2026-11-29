@@ -10,6 +10,24 @@ import fs from "node:fs";
 import path from "node:path";
 import pg from "pg";
 
+/**
+ * Migrations in `dir` not yet applied to a database that already has some (0 for a brand-new
+ * database, whose first start has nothing to back up).
+ */
+export async function pendingMigrations(databaseUrl: string, dir: string): Promise<number> {
+  const c = new pg.Client({ connectionString: databaseUrl });
+  await c.connect();
+  try {
+    const exists = (await c.query(`SELECT to_regclass('"_prisma_migrations"') IS NOT NULL AS ok`)).rows[0]?.ok === true;
+    if (!exists) return 0;
+    const done = new Set((await c.query(`SELECT migration_name FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`)).rows.map((r) => r.migration_name as string));
+    if (done.size === 0) return 0;
+    return fs.readdirSync(dir).filter((n) => fs.existsSync(path.join(dir, n, "migration.sql")) && !done.has(n)).length;
+  } finally {
+    await c.end();
+  }
+}
+
 export async function applyMigrations(databaseUrl: string, dir: string, log: (m: string) => void = () => undefined): Promise<number> {
   const c = new pg.Client({ connectionString: databaseUrl });
   await c.connect();

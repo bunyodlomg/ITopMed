@@ -35,7 +35,7 @@ import pg from "pg";
 import { ensureCertificates as issueCertificates } from "./lib/certs";
 import { startEmbeddedDb } from "./lib/embedded-db";
 import { createEnvFile } from "./lib/env-file";
-import { applyMigrations } from "./lib/migrate";
+import { applyMigrations, pendingMigrations } from "./lib/migrate";
 import { createBackup, backupKey } from "./lib/backup";
 import { lanAddresses } from "../src/server/local/lan";
 
@@ -407,7 +407,17 @@ async function main() {
   log("Applying database migrations…");
   if (PACKAGED) {
     // No Prisma CLI in the package: same migrations, same bookkeeping table, then the plan catalog.
-    await retry("Migrations", () => applyMigrations(process.env.MIGRATION_DATABASE_URL!, path.join(ROOT, "migrations"), log), 4);
+    // A new version with database changes: an encrypted backup first (no backup, no update).
+    const migrationsDir = path.join(ROOT, "migrations");
+    if ((await pendingMigrations(process.env.MIGRATION_DATABASE_URL!, migrationsDir)) > 0) {
+      const dir = path.join(DATA, "backups");
+      fs.mkdirSync(dir, { recursive: true });
+      const file = path.join(dir, `itopmed-${new Date().toISOString().replace(/[:.]/g, "-")}-before-update.itmbk`);
+      log("Saving a backup before updating the database…");
+      await createBackup({ databaseUrl: process.env.MIGRATION_DATABASE_URL!, file, key: backupKey(process.env.BACKUP_ENCRYPTION_KEY) });
+      log(`Backup saved: ${file}`);
+    }
+    await retry("Migrations", () => applyMigrations(process.env.MIGRATION_DATABASE_URL!, migrationsDir, log), 4);
     await runOnce("seed", [path.join(ROOT, "seed.mjs")], process.env);
   } else {
     await retry("Migrations", () => runOnce("migrate", [bin.prisma, "migrate", "deploy"], process.env), 4);

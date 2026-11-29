@@ -58,9 +58,15 @@ function detect() {
       found.push({ kind: "CLIPPED", el, detail: `${el.scrollWidth}>${el.clientWidth}` });
   }
   // A button beside a field in one row must line up with it (top and bottom), e.g. "Ulush, % [   ] [Saqlash]".
-  const fields = Array.from(root.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select")).filter((f) => f.getClientRects().length);
+  // Chromium still lays out the content of a closed <details> (content-visibility), so it has boxes
+  // although nobody sees it: such elements are not "beside" anything.
+  const folded = (el: Element) => {
+    const d = el.closest("details:not([open])");
+    return !!d && el.closest("summary")?.parentElement !== d;
+  };
+  const fields = Array.from(root.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select")).filter((f) => f.getClientRects().length && !folded(f));
   for (const b of Array.from(root.querySelectorAll("button, a[class*='rounded-full']"))) {
-    if (!(b instanceof HTMLElement) || !b.getClientRects().length || b.closest("[aria-hidden=true],.sr-only,nav,dialog:not([open])")) continue;
+    if (!(b instanceof HTMLElement) || !b.getClientRects().length || folded(b) || b.closest("[aria-hidden=true],.sr-only,nav,dialog:not([open])")) continue;
     const br = b.getBoundingClientRect();
     if (br.height < 30) continue;
     for (const f of fields) {
@@ -170,6 +176,9 @@ async function main() {
             continue;
           }
           const issues = await page.evaluate(detect);
+          // The same screen with every fold opened (debt payment, vitals, …): what a user sees after a click.
+          if (await page.evaluate(() => Array.from(document.querySelectorAll("details:not([open])")).map((d) => ((d as HTMLDetailsElement).open = true)).length))
+            issues.push(...(await page.evaluate(detect)).map((i) => `(opened) ${i}`));
           if (issues.length) {
             total += issues.length;
             console.log(`[${scheme}/${w.name}] ${url}`);

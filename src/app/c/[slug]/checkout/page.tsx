@@ -48,7 +48,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
           {debtors.length === 0 ? (
             <EmptyState icon={<Wallet className="size-6" />} title={t("clinic.checkout.nobody")} />
           ) : (
-            <ul className="max-h-[70vh] divide-y divide-border overflow-y-auto border-t border-border" tabIndex={0} aria-label={t("clinic.checkout.owing")}>
+            <ul className="divide-y divide-border border-t border-border" aria-label={t("clinic.checkout.owing")}>
               {debtors.map((d) => {
                 const on = d.patient.id === patientId;
                 return (

@@ -7,6 +7,7 @@ import { platformDb } from "@/server/db";
 import { createNetwork, listNetworks, setTenantNetwork } from "@/server/platform/networks";
 import { createPlatformAccount } from "@/server/platform/staff";
 import { uuidv7 } from "@/server/security/crypto";
+import { listGrantsForPlatform } from "@/server/support/access";
 import { suggestPassword } from "@/server/security/password";
 import { changeTenantStatus, createClinicWithOwner, getTenantDetail, listTenants, platformOverview } from "@/server/tenancy/provisioning";
 import { META, PASSWORD, clinicContext, clinicWithOwner, platformActor, uniq } from "./helpers/fixtures";
@@ -102,6 +103,9 @@ describe("networks and network admins", () => {
     expect(ids).not.toContain(outside.tenantId);
     expect(await getTenantDetail(na, outside.tenantId)).toBeNull();
     await expect(changeTenantStatus(na, outside.tenantId, "suspend", "Synthetic reason", META)).rejects.toThrow("errors.notFound");
+    // Support-access requests of another network's clinic are not theirs to read either.
+    await expect(listGrantsForPlatform(na, outside.tenantId)).rejects.toThrow("errors.notFound");
+    expect(await listGrantsForPlatform(na, inside.tenantId)).toEqual([]);
     await changeTenantStatus(na, inside.tenantId, "suspend", "Synthetic reason", META);
     expect((await platformOverview(na)).counts.SUSPENDED).toBe(1);
 

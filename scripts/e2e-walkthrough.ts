@@ -40,6 +40,27 @@ async function ok(page: Page, label: string, check: () => Promise<unknown>) {
 }
 
 /** The submit button of the appointment form in the row (inside <main>) that shows the given patient name. */
+/**
+ * The visit is a stepper (visit sheet → measurements → studies → complaints → finish); only one
+ * step is visible. A #hash naming a step opens it (VisitStepper); clearing it first makes the
+ * same hash fire again after a reload restored another step.
+ */
+async function visitStep(page: Page, id: "sheet" | "measurements" | "studies" | "complaints" | "finish") {
+  // Right after a navigation the stepper may not listen yet (hydration): try again until it opens.
+  for (let i = 0; ; i++) {
+    await page.evaluate((h) => {
+      window.location.hash = "";
+      window.location.hash = h;
+    }, id);
+    try {
+      await page.locator(`#step-${id}`).waitFor({ state: "visible", timeout: 1_000 });
+      return;
+    } catch (e) {
+      if (i >= 15) throw e;
+    }
+  }
+}
+
 function rowButton(page: Page, text: string) {
   return page
     .locator("main")
@@ -104,6 +125,7 @@ async function main() {
   });
 
   await ok(page, "doctor writes and signs the note", async () => {
+    await visitStep(page, "complaints");
     await page.fill('textarea[name="complaints"]', "Sintetik: ko'krak qafasida bosim, hansirash.");
     await page.fill('textarea[name="examination"]', "Sintetik: AQB 150/95, puls 88.");
     await page.fill('textarea[name="assessment"]', "Sintetik: arterial gipertenziya.");
@@ -113,6 +135,7 @@ async function main() {
   });
 
   await ok(page, "diagnosis (ICD-10)", async () => {
+    await visitStep(page, "sheet");
     await page.fill('input[name="icd10Code"]', "I10");
     await page.fill('form:has(input[name="icd10Code"]) [name="description"]', "Essential hypertension (synthetic)");
     await page.locator('form:has(input[name="icd10Code"]) button[type="submit"]').click();
@@ -120,6 +143,7 @@ async function main() {
   });
 
   await ok(page, "vital signs", async () => {
+    await visitStep(page, "measurements");
     await page.fill('input[name="SYSTOLIC_BP"]', "150");
     await page.fill('input[name="DIASTOLIC_BP"]', "95");
     await page.fill('input[name="HEART_RATE"]', "88");
@@ -128,6 +152,7 @@ async function main() {
   });
 
   await ok(page, "prescription", async () => {
+    await visitStep(page, "sheet");
     await page.fill('input[name="drug"]', "Amlodipine 5 mg");
     await page.fill('input[name="dose"]', "1 tabletka");
     await page.fill('input[name="frequency"]', "kuniga 1 marta");
@@ -151,13 +176,15 @@ async function main() {
       await page.waitForLoadState("networkidle");
     }
     await page.goto(encounterUrl);
-    await page.locator("#documents a").first().click();
+    await visitStep(page, "finish");
+    await page.locator(`#documents a[href*="/document/"]`).first().click();
     await page.waitForURL(/\/document\//);
     await page.getByText(firstName).first().waitFor();
     await page.goto(encounterUrl);
   });
 
   await ok(page, "doctor finishes the visit", async () => {
+    await visitStep(page, "finish");
     await page.locator('form:has(button) >> text=/Qabulni yakunlash|Finish/').first().waitFor().catch(() => undefined);
     const finish = page.locator("form").filter({ has: page.locator('input[name="encounterId"]') }).last().locator('button[type="submit"]').last();
     await finish.click();

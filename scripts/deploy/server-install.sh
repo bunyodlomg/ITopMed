@@ -204,6 +204,16 @@ if [ -n "$DBPID" ] && [ "$DBPID" != 0 ] && [ "$(readlink "/proc/$DBPID/exe" 2>/d
   systemctl restart itopmed-db.service
 fi
 for i in $(seq 1 30); do (exec 3<>"/dev/tcp/127.0.0.1/$DB_PORT") 2>/dev/null && break; sleep 1; done
+# Update: an encrypted backup of today's data before any migration runs (the daily timer alone
+# could leave a whole working day without a restore point). Taken by the running release, which
+# matches the current schema. No backup, no update.
+if [ "$UPDATE" = 1 ]; then
+  log "Backup before migrating"
+  if ! systemctl start itopmed-backup.service; then
+    echo "The backup before the update failed: nothing was changed; $REL removed." >&2
+    rm -rf "$REL"; exit 1
+  fi
+fi
 if ! ( set -a; . "$ETC/itopmed.env"; set +a; cd "$REL/app"; runuser -p -u itopmed -- "$NODE" tasks.mjs migrate ); then
   echo "Migration with the new release failed: the running version stays live; $REL removed." >&2
   rm -rf "$REL"; exit 1

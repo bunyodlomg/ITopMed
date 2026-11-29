@@ -7,7 +7,7 @@ import type { PlatformPrincipal, RequestMeta } from "../auth/platform-auth";
 import { platformCan } from "../authz/platform";
 import { platformDb, withAppContext, withPlatform } from "../db";
 import { hashIp, uuidv7 } from "../security/crypto";
-import { DomainError } from "../tenancy/provisioning";
+import { DomainError, assertTenantInScope } from "../tenancy/provisioning";
 
 /** Unanswered requests lapse after this long. */
 export const REQUEST_TTL_MS = 24 * 60 * 60 * 1000;
@@ -45,6 +45,7 @@ export async function requestSupportAccess(actor: PlatformPrincipal, tenantId: s
   if (input.scope === "CLINICAL_READ" && !CLINICAL_SUPPORT_ACCESS_ENABLED) throw new DomainError("errors.clinicalAccessDisabled");
   const id = uuidv7();
   await withPlatform(async (tx) => {
+    await assertTenantInScope(tx, actor, tenantId);
     const tenant = await tx.tenant.findUnique({ where: { id: tenantId }, select: { status: true } });
     if (!tenant || tenant.status === "ARCHIVED") throw new DomainError("errors.notFound");
     await tx.supportAccessGrant.create({
@@ -76,7 +77,10 @@ export async function requestSupportAccess(actor: PlatformPrincipal, tenantId: s
 
 export async function listGrantsForPlatform(actor: PlatformPrincipal, tenantId: string) {
   if (!platformCan(actor.user.role, "tenants.read")) throw new DomainError("errors.forbidden");
-  return platformDb().supportAccessGrant.findMany({ where: { tenantId }, orderBy: { requestedAt: "desc" }, take: 20 });
+  return withPlatform(async (tx) => {
+    await assertTenantInScope(tx, actor, tenantId);
+    return tx.supportAccessGrant.findMany({ where: { tenantId }, orderBy: { requestedAt: "desc" }, take: 20 });
+  });
 }
 
 /**

@@ -72,6 +72,9 @@ Odatda bu registratura kompyuteri bo'ladi, chunki u kun bo'yi yoniq turadi.
 4. Windows ruxsat so'rasa, **Ha** ni bosing. Busiz boshqa qurilmalar ulana olmaydi.
 5. **Sozlamalar → «Ma'lumotlar qayerda saqlanadi»** bo'limida **Lokal** belgilangan bo'ladi. Bu holatda internetga hech narsa ketmaydi.
 
+### Yangi versiyaga o'tish
+Dasturni yoping, papkadagi eski fayllarni yangi zip ichidagilar bilan almashtiring va **ITop Med.exe** ni qayta oching. Ma'lumotlar `%LOCALAPPDATA%\ITopMed` papkasida turadi, ularga tegilmaydi. Yangi versiya bazani o'zgartirsa, dastur avval `backups` papkasiga `…-before-update.itmbk` zaxirasini yozadi, keyin yangilaydi.
+
 ### Shifokor va registratorni qo'shish
 1-yo'ldagi kabi: **Xodimlar → «Parolni hozir beraman»**.
 
