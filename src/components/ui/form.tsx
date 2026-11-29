@@ -63,6 +63,8 @@ interface FieldProps {
   name: string;
   label: string;
   hint?: string;
+  /** Keep the hint for screen readers only (the placeholder already shows it), so dense forms stay short. */
+  quietHint?: boolean;
   optionalLabel?: string;
   className?: string;
 }
@@ -74,7 +76,7 @@ function useField(name: string) {
   return { error: err ? t(err as never) : undefined, value: state.values?.[name] };
 }
 
-function FieldShell({ id, label, hint, optionalLabel, error, children, className }: FieldProps & { id: string; error?: string; children: ReactNode }) {
+function FieldShell({ id, label, hint, quietHint, optionalLabel, error, children, className }: FieldProps & { id: string; error?: string; children: ReactNode }) {
   return (
     <div className={cx("space-y-1.5", className)}>
       <label htmlFor={id} className="block text-[13px] font-medium text-text">
@@ -87,7 +89,7 @@ function FieldShell({ id, label, hint, optionalLabel, error, children, className
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-[12.5px] text-text-3">
+        <p id={`${id}-hint`} className={quietHint ? "sr-only" : "text-[12.5px] text-text-3"}>
           {hint}
         </p>
       ) : null}

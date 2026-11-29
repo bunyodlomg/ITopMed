@@ -27,8 +27,8 @@ export default async function FacilitiesPage({ params }: { params: Promise<{ slu
   return (
     <>
       <PageHeader title={t("clinic.facilities.title")} description={t("clinic.facilities.subtitle")} />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-6">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
           <Card>
             <CardHeader title={t("clinic.facilities.departments")} />
             {departments.length === 0 ? (
@@ -62,7 +62,7 @@ export default async function FacilitiesPage({ params }: { params: Promise<{ slu
           ) : null}
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-4">
           <Card>
             <CardHeader title={t("clinic.facilities.rooms")} />
             {rooms.length === 0 ? (
@@ -90,8 +90,10 @@ export default async function FacilitiesPage({ params }: { params: Promise<{ slu
                 <Form action={createRoomAction}>
                   <input type="hidden" name="$slug" value={ctx.tenant.slug} />
                   <TextField name="name" label={t("clinic.facilities.roomName")} required />
-                  <SelectField name="branchId" label={t("clinic.facilities.branch")} options={branches.map((b) => ({ value: b.id, label: b.name }))} />
-                  <SelectField name="kind" label={t("clinic.facilities.roomKind")} options={ROOM_KINDS.map((k) => ({ value: k, label: t(`roomKind.${k}`) }))} />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <SelectField name="branchId" label={t("clinic.facilities.branch")} options={branches.map((b) => ({ value: b.id, label: b.name }))} />
+                    <SelectField name="kind" label={t("clinic.facilities.roomKind")} options={ROOM_KINDS.map((k) => ({ value: k, label: t(`roomKind.${k}`) }))} />
+                  </div>
                   <SubmitButton full variant="secondary">{t("clinic.facilities.addRoom")}</SubmitButton>
                 </Form>
               </CardBody>

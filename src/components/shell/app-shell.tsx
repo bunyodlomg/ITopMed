@@ -164,7 +164,7 @@ export async function AppShell({
           {/* The only scrolling area on desktop (side padding keeps card shadows from being clipped). */}
           <main id="main" data-scroll-root className={cx("min-w-0 flex-1 lg:relative lg:-mx-4 lg:overflow-y-auto lg:px-4 lg:[scrollbar-gutter:stable]", primary && primary.length > 1 && "pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0")}>
             {banner}
-            <div className="page-enter px-4 pb-8 pt-2 sm:px-6 lg:px-0 lg:pb-10 lg:pt-1">{children}</div>
+            <div className="page-enter px-4 pb-8 pt-2 sm:px-6 lg:px-0 lg:pb-6 lg:pt-1">{children}</div>
           </main>
         </div>
       </div>
