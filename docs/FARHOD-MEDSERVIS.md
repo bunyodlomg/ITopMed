@@ -58,7 +58,17 @@ Serverda (egasining paroli kerak emas, har bir amal ilovadagi tekshiruvlar va au
 ```bash
 sudo /opt/itopmed/bin/itopmed-clinic farhod-medservis --admin /root/ops.json   # scripts/lib/clinic-admin.ts
 ```
-`ops.json` — amallar ro'yxati: `role-permissions`, `owner-roles`, `remove-member`, `add-staff` (birinchi parol bir marta ekranga chiqadi), `purge-patients`.
+`ops.json` — amallar ro'yxati: `role-permissions`, `owner-roles`, `remove-member`, `add-staff` (birinchi parol bir marta ekranga chiqadi), `purge-patients`, `set-login`.
+
+**Login va parolni klinika tanlaganiga o'zgartirish** (`set-login`): xodim `login` yoki `role` bo'yicha topiladi. Rol bo'yicha qidirishda ega hisobga olinmaydi, faqat `"clinic_owner"` bo'lsa ega topiladi. Parol faqat `ops.json` ichida turadi: bazaga xeshlangan holda yoziladi, ekranga chiqmaydi, eski sessiyalar yopiladi.
+```json
+[
+  { "op": "set-login", "role": "clinic_owner", "newLogin": "yangi.login", "password": "…" },
+  { "op": "set-login", "role": "receptionist", "newLogin": "…", "password": "…" },
+  { "op": "set-login", "role": "cashier", "newLogin": "…", "password": "…" }
+]
+```
+Parollar repoga yozilmaydi. `ops.json` faylini serverda yarating, buyruqni ishga tushiring, keyin faylni o'chiring: `shred -u /root/ops.json`.
 
 To'liq qo'llanma rasmlar bilan: `docs/pdf/ITopMed-Farhod-MedServis-qollanma.pdf` (rasmlar: `scripts/docs/farhod-screenshots.ts`).
 

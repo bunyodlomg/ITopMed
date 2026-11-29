@@ -76,4 +76,51 @@ describe("server task: the owner's administration (go-live of a three-person cli
     // Unknown permissions or roles are refused before anything runs.
     await expect(runClinicAdmin(slug, [{ op: "role-permissions", role: "receptionist", add: ["everything"] }])).rejects.toThrow();
   });
+
+  it("set-login: the clinic's chosen logins and passwords for owner, desk and till; sessions out; audited without values", async () => {
+    await platformActor();
+    const slug = uniq("setlogin").toLowerCase();
+    const spec = JSON.parse(fs.readFileSync("scripts/deploy/clinics/farhod-medservis.json", "utf8"));
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "itm-spec-")), "spec.json");
+    fs.writeFileSync(file, JSON.stringify({ ...spec, name: "Synthetic SetLogin", slug }));
+    fs.copyFileSync(path.join("scripts/deploy/clinics", spec.logoFile), path.join(path.dirname(file), spec.logoFile));
+    const owner = uniq("owner");
+    await createClinicFromSpec(file, owner, "Synthetic Owner Doctor", PASSWORD);
+    const octx = await clinicContext(owner, slug);
+    const desk = uniq("desk");
+    const till = uniq("till");
+    await addStaffMember(octx, { fullName: "Synthetic Desk", username: desk, password: PASSWORD, roleKeys: ["receptionist"] }, META);
+    await addStaffMember(octx, { fullName: "Synthetic Till", username: till, password: PASSWORD, roleKeys: ["cashier"] }, META);
+    const oldSession = await loginClinicUser(desk, PASSWORD, META);
+    if (!oldSession.ok) throw new Error("desk login");
+
+    const [o2, d2, t2] = [uniq("ownernew").toLowerCase(), uniq("desknew").toLowerCase(), uniq("tillnew").toLowerCase()];
+    const out = await runClinicAdmin(slug, [
+      { op: "set-login", role: "clinic_owner", newLogin: o2, password: "Synthetic-owner-1" },
+      // The owner also holds the receptionist role; "role" picks the one non-owner member.
+      { op: "set-login", role: "receptionist", newLogin: d2, password: "Synthetic-desk-1" },
+      { op: "set-login", login: till, newLogin: t2, password: "Synthetic-till-1" },
+    ]);
+    expect(out.map((o) => o.detail)).toEqual([`${owner.toLowerCase()} -> ${o2} (new password)`, `${desk.toLowerCase()} -> ${d2} (new password)`, `${till.toLowerCase()} -> ${t2} (new password)`]);
+    expect(JSON.stringify(out)).not.toContain("Synthetic-");
+
+    for (const [login, pw] of [[o2, "Synthetic-owner-1"], [d2, "Synthetic-desk-1"], [t2, "Synthetic-till-1"]]) expect((await loginClinicUser(login!, pw!, META)).ok).toBe(true);
+    expect((await loginClinicUser(desk, PASSWORD, META)).ok).toBe(false);
+    expect(await validateClinicSession(oldSession.token)).toBeNull();
+    // The owner keeps the clinic (same account, same roles).
+    const ol = await loginClinicUser(o2, "Synthetic-owner-1", META);
+    if (!ol.ok) throw new Error("owner login");
+    expect((await resolveClinic((await validateClinicSession(ol.token))!, slug))!.roleKeys).toContain("clinic_owner");
+
+    const tenantId = octx.tenant.id;
+    const rows = await platformDb().$queryRaw<{ metadata: unknown }[]>`SELECT metadata FROM "AuditEvent" WHERE "tenantId" = ${tenantId}::uuid AND action = 'membership.login_set'`;
+    expect(rows).toHaveLength(3);
+    expect(JSON.stringify(rows)).not.toMatch(/Synthetic-|desknew|tillnew|ownernew/i);
+
+    // Refused before anything changes: a taken login, an ambiguous or unknown member, a short password.
+    await expect(runClinicAdmin(slug, [{ op: "set-login", login: d2, newLogin: t2 }])).rejects.toThrow("already taken");
+    await expect(runClinicAdmin(slug, [{ op: "set-login", role: "doctor", password: "Synthetic-x-12" }])).rejects.toThrow("active members match");
+    await expect(runClinicAdmin(slug, [{ op: "set-login", login: t2, password: "short" }])).rejects.toThrow();
+    expect((await loginClinicUser(t2, "Synthetic-till-1", META)).ok).toBe(true);
+  });
 });

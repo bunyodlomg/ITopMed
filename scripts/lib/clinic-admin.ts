@@ -12,6 +12,10 @@
  *   { "op": "add-staff", "fullName": "Ism Familiya", "login": "kassa", "roleKeys": ["cashier"] }
  *        a first password is generated and returned once (handed over in person; never stored in clear)
  *   { "op": "purge-patients" }                                         removes every patient (test data before go-live)
+ *   { "op": "set-login", "role": "cashier", "newLogin": "kassa1", "password": "…" }
+ *        a member's login and/or password, chosen by the clinic. The member is found by "login" or by
+ *        "role" (exactly one active member; the owner only for "clinic_owner"). The password is only
+ *        in the ops list (stdin); it is stored hashed and never printed. Sessions are signed out.
  *
  * Runs as the clinic's first active owner; a SYSTEM audit event "clinic.server_task" records
  * that a server task did it (operation names only).
@@ -27,7 +31,8 @@ import { setMemberStatus } from "../../src/server/clinic/members";
 import { purgeTestPatients } from "../../src/server/clinic/purge";
 import { listRoles, updateRole } from "../../src/server/clinic/roles";
 import { platformDb, withAppContext } from "../../src/server/db";
-import { suggestPassword } from "../../src/server/security/password";
+import { hashPassword, passwordSchema, suggestPassword } from "../../src/server/security/password";
+import { usernameSchema } from "../../src/lib/validation";
 
 const META: RequestMeta = { ip: "127.0.0.1", userAgent: "itopmed-clinic (server task)", requestId: null };
 
@@ -40,6 +45,10 @@ export const clinicAdminOpsSchema = z.array(
     z.object({ op: z.literal("remove-member"), login: z.string().min(1) }),
     z.object({ op: z.literal("add-staff"), fullName: z.string().min(2), login: z.string().min(3), roleKeys: z.array(z.string()).min(1) }),
     z.object({ op: z.literal("purge-patients") }),
+    z
+      .object({ op: z.literal("set-login"), login: z.string().min(1).optional(), role: z.string().min(1).optional(), newLogin: usernameSchema.optional(), password: passwordSchema.optional() })
+      .refine((o) => Boolean(o.login) !== Boolean(o.role), "set-login: give either login or role")
+      .refine((o) => o.newLogin || o.password, "set-login: nothing to change"),
   ]),
 );
 export type ClinicAdminOp = z.infer<typeof clinicAdminOpsSchema>[number];
@@ -106,6 +115,8 @@ export async function runClinicAdmin(slug: string, raw: unknown): Promise<Clinic
       const password = suggestPassword();
       await addStaffMember(ctx, { fullName: op.fullName, username: op.login, password, roleKeys: op.roleKeys }, META);
       out.push({ op: op.op, detail: `${op.login} (${op.roleKeys.join(", ")})`, password });
+    } else if (op.op === "set-login") {
+      out.push({ op: op.op, detail: await setLogin(ctx, op) });
     } else {
       const c = await purgeTestPatients(ctx, { confirm: ctx.tenant.slug }, META);
       out.push({ op: op.op, detail: `patients ${c.patients}, visits ${c.appointments}, encounters ${c.encounters}, invoices ${c.invoices}` });
@@ -116,4 +127,39 @@ export async function runClinicAdmin(slug: string, raw: unknown): Promise<Clinic
     recordAudit(tx, { tenantId: ctx.tenant.id, actorType: "SYSTEM", action: "clinic.server_task", entityType: "Tenant", entityId: ctx.tenant.id, metadata: { ops: ops.map((o) => o.op) } }),
   );
   return out;
+}
+
+/**
+ * A member's own account row, changed as that member (RLS lets a user update only their own row,
+ * so no wider grant is needed): login and/or password, failed sign-ins cleared, every session
+ * signed out. Only for someone who works in this clinic alone (the login is global). Audited
+ * without the values.
+ */
+async function setLogin(ctx: ClinicContext, op: Extract<ClinicAdminOp, { op: "set-login" }>): Promise<string> {
+  const members = (await listStaff(ctx)).members.filter((m) => m.status === "ACTIVE");
+  const isOwner = (m: (typeof members)[number]) => m.roles.some((r) => r.role.key === "clinic_owner");
+  const found = op.login
+    ? members.filter((m) => m.user.username === op.login!.trim().toLowerCase())
+    : members.filter((m) => m.roles.some((r) => r.role.key === op.role) && (op.role === "clinic_owner" || !isOwner(m)));
+  if (found.length !== 1) throw new Error(`set-login: ${found.length} active members match ${op.login ? `login ${op.login}` : `role ${op.role}`} (${found.map((m) => m.user.username).join(", ") || "none"})`);
+  const m = found[0]!;
+  const userId = m.user.id;
+  const from = m.user.username;
+  const login = op.newLogin && op.newLogin !== from ? op.newLogin : undefined;
+  if (login) {
+    const taken = await withAppContext({ tenantId: ctx.tenant.id, userId }, (tx) => tx.$queryRaw<{ taken: boolean }[]>`SELECT app_username_taken(${login}) AS taken`);
+    if (taken[0]?.taken) throw new Error(`set-login: login ${login} is already taken`);
+  }
+  const hash = op.password ? await hashPassword(op.password) : undefined;
+  await withAppContext({ tenantId: ctx.tenant.id, userId }, async (tx) => {
+    const elsewhere = await tx.membership.count({ where: { userId, tenantId: { not: ctx.tenant.id }, status: { not: "REMOVED" } } });
+    if (elsewhere) throw new Error(`set-login: ${from} also works in another clinic; change it there by its administrator`);
+    await tx.user.update({
+      where: { id: userId },
+      data: { ...(login ? { username: login } : {}), ...(hash ? { passwordHash: hash, telegramId: null, telegramLinkedAt: null } : {}), failedLoginCount: 0, lockedUntil: null },
+    });
+    await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+    await recordAudit(tx, { tenantId: ctx.tenant.id, actorType: "SYSTEM", action: "membership.login_set", entityType: "Membership", entityId: m.id, metadata: { loginChanged: Boolean(login), signInReset: Boolean(hash), by: "server-task" } });
+  });
+  return `${from} -> ${login ?? from}${hash ? " (new password)" : ""}`;
 }
