@@ -8,6 +8,8 @@ import { PatientPicker, formatBirthDate, patientName } from "@/components/patien
 import { ageOn, patientVisitSummaries } from "@/server/patients/overview";
 import { ServicePicker } from "@/components/service-picker";
 import { DoctorCodeInput } from "@/components/doctor-code";
+import { DuplicateConfirm } from "@/components/duplicate-confirm";
+import { SexChoice } from "@/components/sex-choice";
 import { DeskWizard, type DeskWizardStep } from "@/components/desk-wizard";
 import { Form, SelectField, SubmitButton, TextField } from "@/components/ui/form";
 import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, EmptyState, STATUS_TONE, buttonClass } from "@/components/ui/primitives";
@@ -137,11 +139,13 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
             {m ? (
               m.paidMinor >= m.totalMinor ? (
                 <Badge tone="success">{t("clinic.desk.payPaid")}</Badge>
-              ) : (
+              ) : canPay ? (
                 <Badge tone={m.paidMinor === 0n ? "danger" : "warning"}>{t("clinic.desk.payDue", { amount: money(m.totalMinor - m.paidMinor, m.currency) })}</Badge>
+              ) : (
+                <Badge tone="danger">{t("clinic.desk.notPaid")}</Badge>
               )
             ) : null}
-            {owes > (m ? m.totalMinor - m.paidMinor : 0n) ? <Badge tone="danger">{t("clinic.desk.debtShort", { amount: money(owes, ctx.tenant.currency) })}</Badge> : null}
+            {canPay && owes > (m ? m.totalMinor - m.paidMinor : 0n) ? <Badge tone="danger">{t("clinic.desk.debtShort", { amount: money(owes, ctx.tenant.currency) })}</Badge> : null}
             {owes > 0n && canPay && ctx.permissions.has("billing.read") ? (
               <Link href={`${base}/checkout?patient=${a.patientId}`} className="text-[13px] font-semibold text-accent hover:underline">
                 {t("clinic.checkout.openCheckout")}
@@ -181,12 +185,17 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
     );
   };
 
-  const stats = [
+  // Money figures only for whoever takes the money; the front desk sees people, not sums.
+  const stats: (readonly [string, string, string])[] = [
     [t("clinic.desk.statPatients"), `${queue.length}`, ""],
     [t("clinic.desk.statWaiting"), `${waiting.length}`, ""],
-    [t("clinic.desk.statPaid"), money(paidSum, ctx.tenant.currency), "text-success"],
-    [t("clinic.desk.statDebt"), money(debtSum, ctx.tenant.currency), debtSum > 0n ? "text-danger" : ""],
-  ] as const;
+    ...(canPay
+      ? ([
+          [t("clinic.desk.statPaid"), money(paidSum, ctx.tenant.currency), "text-success"],
+          [t("clinic.desk.statDebt"), money(debtSum, ctx.tenant.currency), debtSum > 0n ? "text-danger" : ""],
+        ] as const)
+      : []),
+  ];
 
   return (
     <div className="space-y-4">
@@ -287,18 +296,19 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                 </div>
               ) : (
                 <>
-                  <div className="grid gap-x-4 gap-y-3 sm:grid-cols-3">
+                  {/* Only what the doctor's paper needs: name, year of birth, sex (it picks the women's or men's blank). */}
+                  <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
                     <TextField name="lastName" label={t("clinic.patients.lastName")} autoComplete="off" required />
                     <TextField name="firstName" label={t("clinic.patients.firstName")} autoComplete="off" required />
-                    <TextField name="middleName" label={t("clinic.patients.middleName")} autoComplete="off" optionalLabel={t("common.optional")} />
-                    <TextField name="birthDate" label={t("clinic.desk.birth")} hint={t("clinic.desk.birthHint")} quietHint placeholder="1947 · 12.03.1947" inputMode="numeric" autoComplete="off" required />
-                    <SelectField name="sex" label={t("clinic.patients.sex")} defaultValue="UNKNOWN" options={(["FEMALE", "MALE", "UNKNOWN"] as const).map((s) => ({ value: s, label: t(`sex.${s}`) }))} />
+                    <TextField name="birthDate" label={t("clinic.desk.birth")} hint={t("clinic.desk.birthHint")} quietHint placeholder="1958" inputMode="numeric" autoComplete="off" required />
+                    <SexChoice legend={t("clinic.patients.sex")} labels={{ FEMALE: t("sex.FEMALE"), MALE: t("sex.MALE") }} />
                     <TextField name="phone" type="tel" label={t("clinic.patients.phone")} inputMode="tel" placeholder="+998" autoComplete="off" optionalLabel={t("common.optional")} />
+                    <TextField name="address" label={t("clinic.patients.address")} autoComplete="off" optionalLabel={t("common.optional")} />
                   </div>
                   <details className="group rounded-[var(--radius-control)] border border-border px-4 py-1">
                     <summary className="flex min-h-9 cursor-pointer items-center text-[13.5px] font-medium text-text-2">{t("clinic.desk.wizard.more")}</summary>
                   <div className="grid gap-4 pb-2 pt-3 sm:grid-cols-3">
-                    <TextField name="address" label={t("clinic.patients.address")} autoComplete="off" optionalLabel={t("common.optional")} className="sm:col-span-3" />
+                    <TextField name="middleName" label={t("clinic.patients.middleName")} autoComplete="off" optionalLabel={t("common.optional")} />
                     <SelectField
                       name="referralSource"
                       label={t("clinic.desk.referral")}
@@ -311,10 +321,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                     ) : null}
                   </div>
                   </details>
-                  <label className="flex items-start gap-2 text-[13px] text-text-2">
-                    <input type="checkbox" name="confirmNotDuplicate" className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
-                    <span>{t("clinic.desk.confirmNew")}</span>
-                  </label>
+                  <DuplicateConfirm label={t("clinic.desk.confirmNew")} />
                 </>
               )}
             </CardBody>

@@ -1610,10 +1610,11 @@
         "servicesSummary": "{count} ta · {total}",
         "bpSummary": "Bosim {bp}",
         "filledSummary": "{count} ta o'lchov",
-        "more": "Qo'shimcha: manzil, kim yubordi, imtiyoz",
+        "more": "Qo'shimcha: otasining ismi, kim yubordi, imtiyoz",
         "check": "Tekshiring",
         "empty": "—"
-      }
+      },
+      "notPaid": "To'lanmagan"
     },
     "data": {
       "title": "Maʼlumotlar qayerda saqlanadi",
@@ -3484,7 +3485,8 @@
     "openVisit": "Koʻrikni ochish",
     "doneToday": "Bugun bajarilgan",
     "studyHint": "Blankani toʻldiring va «Tayyor»ni bosing — natija qabulxonada chop etishga tayyor boʻladi.",
-    "ready": "Tayyor"
+    "ready": "Tayyor",
+    "chooseBlank": "Qaysi blanka?"
   },
   "bot": {
     "welcome": "Assalomu alaykum! Bu — ITop Med, klinikalar uchun boshqaruv tizimi.\n\nTizimni ochish uchun quyidagi tugmani bosing.",
@@ -3807,5 +3809,51 @@
       "E66": "Semizlik",
       "Z72_0": "Tamaki chekish"
     }
+  },
+  "workMode": {
+    "doctor": "Shifokor",
+    "admin": "Admin",
+    "group": "Ish rejimi"
+  },
+  "visitSheet": {
+    "complaints": "Shikoyati",
+    "history": "Anamnez",
+    "examination": "Ko'rik (obyektiv holat)",
+    "dxPrimary": "Tashxis",
+    "dxSecondary": "Hamroh",
+    "dxComplication": "Asorati",
+    "plan": "Tavsiya",
+    "planHint": "Dorilar, rejim, ovqatlanish — Word'dagi kabi erkin yozing.",
+    "addHistory": "Anamnez qo'shish",
+    "dxHint": "Bir nechta bo'lsa — har biri yangi qatorda.",
+    "frequent": "Ko'p qo'yiladigan tashxislar (bir bosish)",
+    "phrases": "Tez iboralar",
+    "nextVisit": "Keyingi kelish:",
+    "clear": "Olib tashlash",
+    "unsaved": "Saqlanmagan o'zgarishlar bor",
+    "keys": "Ctrl+S — saqlash · Ctrl+Enter — yakunlash",
+    "save": "Saqlash",
+    "finish": "Yakunlash",
+    "fieldError": "Bu maydonni tekshiring",
+    "copyPrevious": "Oldingi ko'rikdan ({date})",
+    "copyPreviousHint": "Faqat bo'sh maydonlar to'ldiriladi",
+    "restored": "Saqlanmagan matn qaytarildi",
+    "bmi": "TMI",
+    "backToQueue": "Bugungi bemorlar",
+    "fullRecord": "Kengaytirilgan (barcha vositalar)",
+    "backToSheet": "Ko'rik varag'i",
+    "todayWork": "Bugun nima uchun keldi",
+    "finishedNote": "Qabul yakunlangan. Hujjatlar qabulxonada chop etiladi.",
+    "readOnly": "Bu qabulni faqat ko'rish mumkin.",
+    "hasAmendments": "Tuzatishlar: {count} ta (kengaytirilgan ko'rinishda)",
+    "papers": "Bemorga qog'oz:"
+  },
+  "reportEditor": {
+    "freeTextLabel": "Xulosa matni (chop etilganidek)",
+    "conclusionHint": "Birinchi qatorga xulosani yozing; tavsiya pastda.",
+    "freeText": "Butun matnni erkin tahrirlash",
+    "backToBlank": "Blankaga qaytish",
+    "keysHint": "Bo'sh joyni bosing va yozing. Enter yoki Tab — keyingi bo'sh joy.",
+    "freeTextHint": "Matn aynan shu ko'rinishda chop etiladi. Blankaga qaytsangiz, bu tahrir bekor bo'ladi."
   }
 }

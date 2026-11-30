@@ -28,6 +28,20 @@ sudo /opt/itopmed/bin/itopmed-clinic farhod-medservis --update
 ```
 Keyin **Shablonlar** sahifasida eski «Kardiolog ko'ruvi» hujjati kerak bo'lmasa — arxivlang.
 
+## 0.1.1. Shifokor, qabulxona va kassa uchun soddalashtirish (30.11.2026)
+Klinikadagi fikr: dastur chalkash, admin va shifokor ishi aralashgan, davolash bo'limida vaqt ketadi. Qilingan ishlar:
+- **Ikki rejim (Farhod aka uchun):** yuqoridagi **Shifokor | Admin** tugmasi.
+  - *Shifokor* — faqat **Bugungi bemorlarim**, **Bemorlar**, **Mening jadvalim**. Kirganda to'g'ri bugungi bemorlarga ochiladi.
+  - *Admin* — klinikani boshqarish: bosh sahifa (moliya), qabulxona, kassa, hisobotlar, xodimlar, narxlar, shablonlar, sozlamalar. Shifokorning shaxsiy ish sahifalari bu yerda ko'rinmaydi.
+  - Rejim faqat ko'rinishni o'zgartiradi; ruxsatlar serverda avvalgidek tekshiriladi.
+- **Qabulxona** (registrator) faqat: Qabulxona, Navbat, Bemorlar, Qabulga yozish — kirganda qabulxona ochiladi. Pul summalari (bugun to'landi, qarzdorlik) faqat pul oladiganlarga ko'rinadi; registratorga faqat «To'langan / To'lanmagan».
+- **Yangi bemor:** familiya, ism, tug'ilgan yil, jinsi (ikki katta tugma: Ayol / Erkak — UTT blankasini tanlaydi), telefon va manzil (ixtiyoriy). Otasining ismi, kim yubordi, imtiyoz — «Qo'shimcha» ichida. «Bu yangi bemor» belgisi faqat o'xshash bemor topilganda chiqadi.
+- **Kassa:** sahifa ochilganda bugun to'lashi kerak bo'lgan birinchi bemor darhol ochiq turadi.
+- **Ko'rik varag'i** (qabul sahifasi) — Word'dagi kabi bitta varaq: Shikoyati, Ko'rik (blanka matni bilan tayyor), Tashxis / Hamroh / Asorati (erkin matn, har biri yangi qatorda; ko'p qo'yiladigan tashxislar bir bosishda), Tavsiya, keyingi kelish. Ikki tugma: **Saqlash** (Ctrl+S) va **Yakunlash** (Ctrl+Enter). Yozilgan matn brauzerda ham saqlanib turadi — sahifa yopilsa yo'qolmaydi. «Oldingi ko'rikdan» faqat bo'sh joylarni to'ldiradi. Retsept quruvchi, laboratoriya, kalkulyatorlar, tish kartasi, dispanser — **Kengaytirilgan** ko'rinishda (bir bosish).
+- **UTT / EXO blankasi** — qog'ozdagidek: shifokorning asl matni, me'yoriy so'zlar oldindan yozilgan, bo'sh joy matn ichida. Bo'sh joyni bosib yoziladi, **Enter/Tab** — keyingi bo'sh joy; me'yordan tashqari son darhol qizil. «Butun matnni erkin tahrirlash» — har qanday so'zni o'zgartirish, chop etilganda aynan shunday chiqadi. Xulosa birinchi qatorda, tavsiya pastida.
+- **Blankalar asl kirill yozuvida:** D diskdagi 16 ta Word fayldan 12 ta tekshiruv blankasi, «Кардиолог кўруви» va «Маълумотнома» hujjatlari, «Кардиолог кўруви» ko'rik shabloni — shifokor yozganidek (22.11 dagi lotin nusxalar o'rnida). Kirill blankaning chop etilgan varag'ida yorliqlar ham kirillda (Бемор, Сана, Хулоса).
+- **Serverda:** `itopmed-clinic farhod-medservis --update` yangi blankalarni qo'shadi va 22.11 dagi lotin blankalarni arxivlaydi — **faqat klinika ularni o'zgartirmagan bo'lsa** (aks holda tegmaydi; Shablonlar sahifasida qo'lda arxivlash mumkin). Eski natijalar o'z blankasi bilan saqlanib qoladi.
+
 ## 0.2. Ishga tushirish kuni: sinov bemorlarini tozalash
 Sinab ko'rishda kiritilgan bemorlar haqiqiy ish boshlanishidan oldin o'chiriladi:
 1. Farhod aka (klinika egasi) **Sozlamalar** → **«Sinov bemorlarini tozalash»** kartasini ochadi.

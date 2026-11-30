@@ -15,6 +15,7 @@ import { addDiagnosticResult, markDiagnosticError } from "@/server/emr/diagnosti
 import { requestMeta } from "@/server/http";
 import { addPrescription, applyPrescriptionScheme, cancelPrescription } from "@/server/emr/prescriptions";
 import { applyNoteTemplate } from "@/server/emr/documents";
+import { saveVisitSheet } from "@/server/emr/visit-sheet";
 import { copyPreviousNote } from "@/server/emr/assist";
 import { closeDispensary, enrollDispensary, markFollowUpDone } from "@/server/emr/dispensary";
 import { addNursingRecord, getPatientHistory, savePatientHistory } from "@/server/emr/history";
@@ -279,6 +280,26 @@ export async function clinicalStatusAction(_: FormState, fd: FormData): Promise<
   }
   revalidatePath(`/c/${slug}`, "layout");
   return ok("clinic.visit.statusUpdated");
+}
+
+/**
+ * The visit sheet: one form, one save. "save" keeps a draft; "finish" signs
+ * the note, closes the visit and goes back to today's patients.
+ */
+export async function visitSheetAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { slug, ctx } = await clinicFrom(fd);
+  const encounterId = str(fd, "encounterId");
+  const keys = ["complaints", "history", "examination", "plan", "dxPrimary", "dxSecondary", "dxComplication", "nextVisitDate"] as const;
+  const values = Object.fromEntries(keys.map((k) => [k, str(fd, k)]));
+  const finish = fd.get("op") === "finish";
+  try {
+    await saveVisitSheet(ctx, encounterId, values, finish, await requestMeta());
+  } catch (e) {
+    return { ...toFormState(e), values };
+  }
+  if (finish) redirect(`/c/${slug}/my-queue?finished=1`);
+  revalidatePath(`/c/${slug}/encounters/${encounterId}`);
+  return { ...ok("clinic.visit.draftSaved"), values };
 }
 
 export async function finishVisitAction(_: FormState, fd: FormData): Promise<FormState> {

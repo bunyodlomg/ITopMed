@@ -17,6 +17,7 @@ import { safeNext } from "@/lib/safe-next";
 import { createRole, deleteRole, updateRole } from "@/server/clinic/roles";
 import { changeOwnAccount, setMemberLogin, setMemberPassword, setMemberStatus, updateMemberAccess, type MemberStatusAction } from "@/server/clinic/members";
 import { decideGrant, type GrantDecision } from "@/server/support/access";
+import { modeHome, storeWorkMode, switchableModes } from "@/server/clinic/work-mode";
 
 async function applyLocale(token: string) {
   // Priority: saved account preference → language chosen in this browser → clinic default.
@@ -39,6 +40,16 @@ export async function clinicLoginAction(_: FormState, fd: FormData): Promise<For
   const slug = String(fd.get("$slug") ?? "");
   const ctx = p && /^[a-z0-9-]{3,48}$/.test(slug) ? await resolveClinic(p, slug) : null;
   redirect(ctx ? homeForRoles(ctx.tenant.slug, ctx.roleKeys) : (safeNext(fd.get("next")) ?? "/clinics"));
+}
+
+/** The owner-doctor switches between the doctor's work and running the clinic (a view choice only). */
+export async function setWorkModeAction(fd: FormData) {
+  const slug = String(fd.get("$slug") ?? "");
+  const ctx = await requireClinic(slug);
+  const mode = fd.get("mode") === "admin" ? "admin" : "doctor";
+  if (!switchableModes(ctx).includes(mode)) redirect(`/c/${ctx.tenant.slug}`);
+  await storeWorkMode(ctx.tenant.slug, mode);
+  redirect(modeHome(ctx.tenant.slug, mode));
 }
 
 export async function clinicLogoutAction() {

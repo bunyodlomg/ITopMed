@@ -9,6 +9,9 @@ import { clinicLogoutAction } from "../../clinic-actions";
 import { moneyFormatter } from "@/components/money";
 import { Alert } from "@/components/ui/primitives";
 import { subscriptionDue } from "@/server/clinic/subscription";
+import { currentWorkMode, switchableModes, type WorkMode } from "@/server/clinic/work-mode";
+import { ModeSwitch } from "@/components/shell/mode-switch";
+import { setWorkModeAction } from "../../clinic-actions";
 
 export default async function ClinicLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -18,8 +21,11 @@ export default async function ClinicLayout({ children, params }: { children: Rea
   const can = (p: Permission) => ctx.permissions.has(p);
   const isDoctor = ctx.roleKeys.some((r) => (DOCTOR_ROLE_KEYS as readonly string[]).includes(r));
 
+  const mode = await currentWorkMode(ctx);
+  const modes = switchableModes(ctx);
+
   // Navigation is derived from permissions; every page re-checks on the server.
-  const nav: NavItem[] = [
+  const all: NavItem[] = [
     { href: base, label: t("nav.dashboard"), icon: "dashboard", group: "daily" as const, exact: true },
     ...(can("queue.manage") ? [{ href: `${base}/desk`, label: t("nav.desk"), icon: "desk" as const, group: "daily" as const }] : []),
     ...(can("billing.payment") && can("billing.read") ? [{ href: `${base}/checkout`, label: t("nav.checkout"), icon: "cash" as const, group: "daily" as const }] : []),
@@ -53,6 +59,8 @@ export default async function ClinicLayout({ children, params }: { children: Rea
     ...(can("support_access.decide") ? [{ href: `${base}/support-access`, label: t("nav.supportAccess"), icon: "support" as const, group: "admin" as const }] : []),
     ...(can("audit.read") ? [{ href: `${base}/audit`, label: t("nav.clinicAudit"), icon: "audit" as const, group: "admin" as const }] : []),
   ];
+  // Each work mode shows only its own screens (a view choice; pages still check permissions).
+  const nav = all.filter((i) => inMode(mode, i.href === base ? "" : i.href.slice(base.length + 1)));
   // Subscription payment overdue: only those who manage the clinic see it.
   const due = await subscriptionDue(ctx);
   const money = due ? await moneyFormatter() : null;
@@ -71,6 +79,11 @@ export default async function ClinicLayout({ children, params }: { children: Rea
       signOut={clinicLogoutAction}
       securityHref={`/account/security?next=${encodeURIComponent(base)}`}
       primary={nav.slice(0, 4)}
+      modeSwitch={
+        modes.length === 2 && (mode === "doctor" || mode === "admin") ? (
+          <ModeSwitch slug={ctx.tenant.slug} mode={mode} action={setWorkModeAction} labels={{ doctor: t("workMode.doctor"), admin: t("workMode.admin"), group: t("workMode.group") }} />
+        ) : undefined
+      }
     >
       {due && money ? (
         <div className="mb-6" role="status">
@@ -82,4 +95,19 @@ export default async function ClinicLayout({ children, params }: { children: Rea
       {children}
     </AppShell>
   );
+}
+
+/** Screens of each work mode, by the path under /c/<slug> ("" is the dashboard). */
+const MODE_PAGES: Record<Exclude<WorkMode, "general" | "admin">, readonly string[]> = {
+  doctor: ["my-queue", "patients", "my-schedule"],
+  desk: ["desk", "queue", "patients", "appointments", "checkout"],
+  cashier: ["checkout", "cash", "billing", "reports"],
+};
+/** Admin: running the clinic — everything except the doctor's own work screens. */
+const NOT_ADMIN = new Set(["my-queue", "my-schedule", "my-earnings", "nurse", "studies", "dispensary"]);
+
+function inMode(mode: WorkMode, page: string): boolean {
+  if (mode === "general") return true;
+  if (mode === "admin") return !NOT_ADMIN.has(page);
+  return MODE_PAGES[mode].includes(page);
 }

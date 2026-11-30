@@ -59,6 +59,7 @@ export async function AppShell({
   children,
   banner,
   primary,
+  modeSwitch,
 }: {
   context: string;
   nav: NavItem[];
@@ -72,6 +73,8 @@ export async function AppShell({
   banner?: ReactNode;
   /** Up to 4 primary screens for the phone/tablet bottom bar. */
   primary?: NavItem[];
+  /** The owner-doctor's Doctor / Admin switch (top bar and phone menu). */
+  modeSwitch?: ReactNode;
 }) {
   const t = await getTranslations();
   const theme = await currentTheme();
@@ -103,6 +106,7 @@ export async function AppShell({
           <div className="flex min-w-0 flex-1">
             {sections ? <SectionTopNav items={nav} groups={navGroups!} label={t("a11y.mainNav")} /> : <TopNav items={top} label={t("a11y.mainNav")} />}
           </div>
+          {modeSwitch}
           <AccountMenu name={user.name} detail={user.detail} signOut={signOut} securityHref={securityHref} />
         </header>
 
@@ -116,6 +120,7 @@ export async function AppShell({
             </span>
           </summary>
           <div className="animate-drop max-h-[calc(100dvh-4rem)] space-y-4 overflow-y-auto border-t border-border px-4 pb-5 pt-4">
+            {modeSwitch}
             <NavLinks items={nav} groups={navGroups} label={t("a11y.mainNav")} />
             <div className="space-y-2.5 rounded-[24px] bg-surface p-3">
               <InstallApp />

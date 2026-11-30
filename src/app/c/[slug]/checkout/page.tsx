@@ -28,8 +28,11 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
   const [t, format, money] = await Promise.all([getTranslations(), getFormatter(), moneyFormatter()]);
   const tz = ctx.tenant.timezone;
   const base = `/c/${ctx.tenant.slug}/checkout`;
-  const patientId = sp.patient && UUID.test(sp.patient) ? sp.patient : undefined;
-  const [debtors, account] = await Promise.all([listDebtors(ctx, { q: sp.q }), patientId ? patientAccount(ctx, patientId) : Promise.resolve(null)]);
+  const chosen = sp.patient && UUID.test(sp.patient) ? sp.patient : undefined;
+  const debtors = await listDebtors(ctx, { q: sp.q });
+  // Nobody chosen: the first of today's patients waiting to pay opens at once (one click less per patient).
+  const patientId = chosen ?? (!sp.q && !sp.paid ? debtors.find((d) => d.today)?.patient.id : undefined);
+  const account = patientId ? await patientAccount(ctx, patientId) : null;
   const todayCount = debtors.filter((d) => d.today).length;
   const keepQ = sp.q ? `&q=${encodeURIComponent(sp.q)}` : "";
   const paidMsg = sp.paid && /^[\d ]{1,20}$/.test(sp.paid) ? sp.paid : null;

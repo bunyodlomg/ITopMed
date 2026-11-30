@@ -16,7 +16,7 @@ import { registerPatient } from "@/server/patients/patients";
 import { META, PASSWORD, clinicContext, clinicWithOwner, platformActor, uniq } from "./helpers/fixtures";
 
 const SPEC = JSON.parse(fs.readFileSync("scripts/deploy/clinics/farhod-medservis.json", "utf8"));
-const TRIMESTER23 = "UTT: homiladorlik II–III trimestri";
+const TRIMESTER23 = "УТТ: Хомиладорлик II–III уч ойлиги";
 
 describe("diagnostic template format", () => {
   it("parses fields, keeps the clinic's ranges, flags values and renders the report", () => {
@@ -50,19 +50,19 @@ describe("diagnostic template format", () => {
     const spec = clinicSpecSchema.parse(SPEC);
     const all = specTemplates(spec);
     expect(all.filter((t) => t.kind === "DIAGNOSTIC")).toHaveLength(12);
-    expect(all.filter((t) => t.kind === "DOCUMENT").map((t) => t.name)).toEqual(["Kardiolog ko'ruvi varag'i", "Ambulator davolanish haqida ma'lumotnoma"]);
+    expect(all.filter((t) => t.kind === "DOCUMENT").map((t) => t.name)).toEqual(["Кардиолог кўруви", "Маълумотнома"]);
     expect(all.filter((t) => t.kind === "NOTE")).toHaveLength(1);
     expect(new Set(all.map((t) => `${t.kind}:${t.name}`)).size).toBe(all.length);
     const byName = new Map(spec.diagnosticTemplates.map((t) => [t.name, parseFieldLines(t.fields).fields]));
     // Spot checks against the forms.
-    expect(byName.get("UTT: qalqonsimon bez")!.find((f) => f.key === "rlWidth")).toMatchObject({ unit: "sm", min: 1.3, max: 1.8 });
-    expect(byName.get("Transtorakal exokardiografiya")!.find((f) => f.key === "efTeich")).toMatchObject({ min: 55, max: 70 });
-    expect(byName.get("UTT: qorin bo'shlig'i umumiy (ayollar)")!.find((f) => f.key === "portalVein")).toMatchObject({ min: 8, max: 14 });
-    expect(byName.get("UTT: yorg'oq")!.find((f) => f.key === "ltVolume")).toMatchObject({ min: 10, max: 20 });
+    expect(byName.get("УТТ: Қалқонсимон без")!.find((f) => f.key === "rlWidth")).toMatchObject({ unit: "см", min: 1.3, max: 1.8 });
+    expect(byName.get("Трансторакал эхокардиография текшируви")!.find((f) => f.key === "efTeich")).toMatchObject({ min: 55, max: 70 });
+    expect(byName.get("УТТ: Қорин бўшлиғи умумий (аёллар)")!.find((f) => f.key === "portalVein")).toMatchObject({ min: 8, max: 14 });
+    expect(byName.get("УТТ: Ёрғоқ")!.find((f) => f.key === "ltVolume")).toMatchObject({ min: 10, max: 20 });
     // A report filled with "normal" text only keeps every sentence readable.
-    const t = spec.diagnosticTemplates.find((x) => x.name === "UTT: hazm tizimi")!;
+    const t = spec.diagnosticTemplates.find((x) => x.name === "УТТ: Хазм системаси")!;
     const normal = Object.fromEntries(byName.get(t.name)!.filter((f) => f.normal).map((f) => [f.key, f.normal!]));
-    expect(renderReport(t.body, normal).text).toContain("Jigar: o'lchamlari me'yorda.");
+    expect(renderReport(t.body, normal).text).toContain("Жигар: Ўлчамлари: меъёрда.");
   });
 
   it("the doctor's price list: every line is read, ultrasound/echo are imaging", () => {
@@ -95,7 +95,7 @@ describe("clinic templates in use", () => {
     expect(testis.id).toBe(before.find((s) => s.name === "Moyaklar UZI")!.id);
     expect(Number(testis.priceMinor) / 100).toBe(80000);
     expect((await listServices(o.ctx)).some((s) => s.name === "Umumiy erkaklar UZI")).toBe(false);
-    expect(await applyClinicExtras(spec, "scripts/deploy/clinics")).toEqual({ templatesAdded: 0, letterhead: [], services: { created: 0, updated: 0, renamed: 0, retired: 0 }, templatesBound: 0, medicinesAdded: 0 });
+    expect(await applyClinicExtras(spec, "scripts/deploy/clinics")).toEqual({ templatesAdded: 0, templatesReplaced: 0, letterhead: [], services: { created: 0, updated: 0, renamed: 0, retired: 0 }, templatesBound: 0, medicinesAdded: 0 });
 
     const tpl = (await listTemplates(o.ctx, { kind: "DIAGNOSTIC" })).find((x) => x.name === TRIMESTER23)!;
     expect(parseTemplateContent(tpl.content)?.study).toBe("ULTRASOUND");
@@ -125,6 +125,6 @@ describe("clinic templates in use", () => {
     const snap = printed.result.templateSnapshot as { fields: { key: string; min?: number; max?: number }[]; body: string };
     expect(snap.fields.find((f) => f.key === "fhr")).toMatchObject({ min: 115, max: 160 });
     expect(flagOf(snap.fields.find((f) => f.key === "fhr")! as never, printed.result.data.fhr)).toBe("HIGH");
-    expect(renderReport(snap.body, printed.result.data as Record<string, string>).text).toContain("1 daqiqada 172 marta");
+    expect(renderReport(snap.body, printed.result.data as Record<string, string>).text).toContain("1 минутда 172 маротаба");
   });
 });

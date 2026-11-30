@@ -35,6 +35,12 @@ export const resultSchema = z.object({
   templateId: z.union([z.literal("").transform(() => undefined), uuid]).optional(),
   title: z.string().trim().min(1, "validation.required").max(120, "validation.tooLong"),
   conclusion: z.string().trim().min(1, "validation.required").max(10_000, "validation.tooLong"),
+  /** The whole report as the doctor edited it freely (a clinic template only): printed exactly as written. */
+  reportText: z
+    .string()
+    .max(20_000, "validation.tooLong")
+    .optional()
+    .transform((v) => (v && v.trim() ? v.replace(/\r\n/g, "\n").replace(/\{\{/g, "{ {").trimEnd() : undefined)),
 });
 
 /** Doctors (emr.write) or the functional-diagnostics room (diagnostics.record) enter study results. */
@@ -54,7 +60,8 @@ export async function addDiagnosticResult(ctx: ClinicContext, patientId: string,
     if (parsed.errors.length) throw new DomainError("errors.diagnosticValue");
     kind = content.study;
     data = parsed.values;
-    snapshot = { name: t.name, fields: content.fields, body: content.body };
+    // Free-edited text replaces the blank's wording; the typed values stay as data (search, trends).
+    snapshot = { name: t.name, fields: content.fields, body: input.reportText ?? content.body };
   } else {
     const parsed = parseDiagnosticData(kind, raw);
     if (parsed.errors.length) throw new DomainError("errors.diagnosticValue");

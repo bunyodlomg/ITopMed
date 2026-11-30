@@ -1610,10 +1610,11 @@
         "servicesSummary": "{count} · {total}",
         "bpSummary": "BP {bp}",
         "filledSummary": "{count} measured",
-        "more": "More: address, referral, benefit",
+        "more": "More: middle name, referral, benefit",
         "check": "Check",
         "empty": "—"
-      }
+      },
+      "notPaid": "Not paid"
     },
     "data": {
       "title": "Where the data is kept",
@@ -3484,7 +3485,8 @@
     "openVisit": "Open the visit",
     "doneToday": "Done today",
     "studyHint": "Fill in the form and press Done — the result is then ready to print at the desk.",
-    "ready": "Done"
+    "ready": "Done",
+    "chooseBlank": "Which blank?"
   },
   "bot": {
     "welcome": "Hello! This is ITop Med, the management system for clinics.\n\nTap the button below to open it.",
@@ -3807,5 +3809,51 @@
       "E66": "Obesity",
       "Z72_0": "Tobacco use"
     }
+  },
+  "workMode": {
+    "doctor": "Doctor",
+    "admin": "Admin",
+    "group": "Work mode"
+  },
+  "visitSheet": {
+    "complaints": "Complaints",
+    "history": "History",
+    "examination": "Examination",
+    "dxPrimary": "Diagnosis",
+    "dxSecondary": "Accompanying",
+    "dxComplication": "Complication",
+    "plan": "Recommendations",
+    "planHint": "Medicines, regimen, diet — write freely, as in Word.",
+    "addHistory": "Add history",
+    "dxHint": "Several? One per line.",
+    "frequent": "Frequent diagnoses (one click)",
+    "phrases": "Quick phrases",
+    "nextVisit": "Next visit:",
+    "clear": "Clear",
+    "unsaved": "Unsaved changes",
+    "keys": "Ctrl+S — save · Ctrl+Enter — finish",
+    "save": "Save",
+    "finish": "Finish visit",
+    "fieldError": "Check this field",
+    "copyPrevious": "From the last visit ({date})",
+    "copyPreviousHint": "Fills empty fields only",
+    "restored": "Unsaved text restored",
+    "bmi": "BMI",
+    "backToQueue": "Today's patients",
+    "fullRecord": "Full record (all tools)",
+    "backToSheet": "Visit sheet",
+    "todayWork": "Here today for",
+    "finishedNote": "Visit finished. The front desk prints the papers.",
+    "readOnly": "This visit is read-only.",
+    "hasAmendments": "Amendments: {count} (in the full record)",
+    "papers": "Papers for the patient:"
+  },
+  "reportEditor": {
+    "freeTextLabel": "Report text (as it will print)",
+    "conclusionHint": "Write the conclusion on the first line; the advice is below.",
+    "freeText": "Edit the whole text",
+    "backToBlank": "Back to the blank",
+    "keysHint": "Click a blank and type. Enter or Tab — next blank.",
+    "freeTextHint": "The text prints exactly like this. Going back to the blank drops this edit."
   }
 }

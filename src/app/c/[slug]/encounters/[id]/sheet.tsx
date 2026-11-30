@@ -1,0 +1,264 @@
+import { Check, FileText, Printer, Stethoscope } from "lucide-react";
+import Link from "next/link";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { AllergyBanner } from "@/components/clinical";
+import { patientName } from "@/components/patients";
+import { Form } from "@/components/ui/form";
+import { Alert, ButtonLink, Card, CardBody, buttonClass } from "@/components/ui/primitives";
+import { VisitSheet, type SheetTemplate, type SheetValues } from "@/components/visit-sheet";
+import { bmi as bmiCalc } from "@/lib/calculators";
+import { rxDrugLabel } from "@/lib/rx";
+import type { ClinicContext } from "@/server/auth/clinic-auth";
+import { printOnlyAtDesk } from "@/server/clinic/policy";
+import { listTemplates, templatesForVisit } from "@/server/clinic/templates";
+import { withAppContext } from "@/server/db";
+import { frequentDiagnoses } from "@/server/emr/assist";
+import { todayStudies } from "@/server/emr/diagnostics";
+import type { getEncounter } from "@/server/emr/record";
+import { previousVisitSheet } from "@/server/emr/visit-sheet";
+import { doctorQueueTasks } from "@/server/emr/visit-tasks";
+import type { RequestMeta } from "@/server/auth/platform-auth";
+import { patientVisitSummaries } from "@/server/patients/overview";
+import { addDays, instantToLocalDate } from "@/server/scheduling/time";
+import { openTaskAction, visitSheetAction } from "../../../../care-actions";
+
+type EncounterData = Awaited<ReturnType<typeof getEncounter>>;
+
+/**
+ * The visit as the doctor works it: who the patient is (one line), what they
+ * came for today (each study one button, done ones ticked), and the visit
+ * sheet — one paper-like form, already filled with the clinic's own text.
+ * Everything else (prescription builder, lab orders, calculators, dental
+ * chart, dispensary…) lives in the full record, one click away.
+ */
+export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; data: EncounterData; meta: RequestMeta }) {
+  const [t, tv, format] = await Promise.all([getTranslations(), getTranslations("visitSheet"), getFormatter()]);
+  const { encounter: e, allergies, isOwn } = data;
+  const s = ctx.tenant.slug;
+  const tz = ctx.tenant.timezone;
+  const open = e.status === "OPEN";
+  const canWrite = isOwn && open && ctx.permissions.has("emr.write");
+  const db = { tenantId: ctx.tenant.id, userId: ctx.principal.user.id };
+
+  // What the patient came (and paid) for today, as the queue shows it.
+  const appt = e.appointmentId ? await withAppContext(db, (tx) => tx.appointment.findUnique({ where: { id: e.appointmentId! }, select: { id: true, serviceId: true, status: true } })) : null;
+  const tasks = appt ? ((await doctorQueueTasks(ctx, [{ appointmentId: appt.id, patientId: e.patient.id, sex: e.patient.sex, serviceId: appt.serviceId, status: appt.status }])).get(appt.id) ?? []).filter((x) => x.target !== "visit") : [];
+  const [studies, visits, previous, frequent, deskOnly] = await Promise.all([
+    ctx.permissions.has("emr.write") ? todayStudies(ctx, e.patient.id, meta) : Promise.resolve(null),
+    patientVisitSummaries(ctx, [e.patient.id]),
+    canWrite ? previousVisitSheet(ctx, { id: e.id, patientId: e.patient.id, startedAt: e.startedAt }) : Promise.resolve(null),
+    canWrite ? frequentDiagnoses(ctx, 10) : Promise.resolve([]),
+    printOnlyAtDesk(ctx),
+  ]);
+  const serviceIds = appt?.serviceId ? [appt.serviceId] : [];
+  const templates = e.doctorProfileId ? await templatesForVisit(ctx, { doctorProfileId: e.doctorProfileId, serviceIds }) : await listTemplates(ctx);
+  // Newest first: the clinic's own blank (added after the starter set) opens the sheet.
+  const noteTemplates: SheetTemplate[] = templates
+    .filter((x) => x.kind === "NOTE")
+    .sort((a, b) => +b.createdAt - +a.createdAt)
+    .map((x) => {
+      let c: Record<string, string> = {};
+      try {
+        c = JSON.parse(x.content) as Record<string, string>;
+      } catch {
+        /* a broken template offers nothing */
+      }
+      return { id: x.id, name: x.name, values: { complaints: c.complaints ?? "", history: c.history ?? "", examination: c.examination ?? "", plan: c.plan ?? "", dxPrimary: c.assessment ?? "" } };
+    });
+  const docTemplates = templates.filter((x) => x.kind === "DOCUMENT");
+  const canPrintHere = !deskOnly || ctx.permissions.has("documents.print");
+
+  // Today's measurements (the desk takes them) in one line.
+  const latest = new Map<string, number>();
+  for (const v of e.vitals) if (!latest.has(v.kind)) latest.set(v.kind, Number(v.value));
+  const bmiNow = bmiCalc({ weightKg: latest.get("WEIGHT"), heightCm: latest.get("HEIGHT") });
+  const vitals = [
+    latest.has("SYSTOLIC_BP") ? `${t("clinic.desk.bp")} ${latest.get("SYSTOLIC_BP")}/${latest.get("DIASTOLIC_BP") ?? "—"}` : null,
+    latest.has("HEART_RATE") ? `${t("clinic.desk.pulse")} ${latest.get("HEART_RATE")}` : null,
+    latest.has("WEIGHT") ? `${t("clinic.desk.weight")} ${latest.get("WEIGHT")}` : null,
+    latest.has("HEIGHT") ? `${t("clinic.desk.height")} ${latest.get("HEIGHT")}` : null,
+    bmiNow.ok ? `${tv("bmi")} ${bmiNow.value.bmi}` : null,
+  ].filter(Boolean);
+  const year = Number(instantToLocalDate(new Date(), tz).slice(0, 4));
+  const age = year - e.patient.birthDate.getUTCFullYear();
+  const visit = visits.get(e.patient.id);
+
+  const note = e.notes.find((n) => n.status === "DRAFT" && n.authorId === ctx.principal.user.id) ?? null;
+  const signed = e.notes.filter((n) => n.status === "SIGNED");
+  const dx = (k: string) => e.diagnoses.filter((d) => d.kind === k).map((d) => d.description).join("\n");
+  const initial: SheetValues = {
+    complaints: note?.complaints ?? "",
+    history: note?.history ?? "",
+    examination: note?.examination ?? "",
+    plan: note?.plan ?? "",
+    dxPrimary: dx("PRIMARY"),
+    dxSecondary: dx("SECONDARY"),
+    dxComplication: dx("COMPLICATION"),
+    nextVisitDate: e.nextVisitDate ? e.nextVisitDate.toISOString().slice(0, 10) : "",
+  };
+  const today = instantToLocalDate(new Date(), tz);
+  const tvAll = await getTranslations("clinic.visit");
+  const doneStudies = (studies?.results ?? []).filter((r) => !r.enteredInErrorAt);
+
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-4">
+      {/* The patient in one block */}
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[30px]">{patientName(e.patient)}</h1>
+          <p className="mt-1 text-[15px] text-text-2">
+            {t("clinic.desk.age", { age })} ({e.patient.birthDate.getUTCFullYear()}) · {t(`sex.${e.patient.sex}`)}
+            {e.patient.address ? ` · ${e.patient.address}` : ""}
+          </p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
+            {visit?.lastEarlier ? (
+              <span className="text-text-2">{t("clinic.patients.returning", { count: visit.earlier, date: format.dateTime(visit.lastEarlier.at, { dateStyle: "medium", timeZone: tz }), doctor: visit.lastEarlier.doctor })}</span>
+            ) : (
+              <span className="font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>
+            )}
+            {vitals.length ? <span className="font-semibold tabular-nums">{vitals.join(" · ")}</span> : null}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink href={`/c/${s}/my-queue`} variant="secondary" size="sm">
+            {tv("backToQueue")}
+          </ButtonLink>
+          <ButtonLink href={`/c/${s}/encounters/${e.id}?view=full`} variant="ghost" size="sm">
+            {tv("fullRecord")}
+          </ButtonLink>
+        </div>
+      </header>
+      <AllergyBanner allergies={allergies} />
+
+      {/* Today's studies: one button each */}
+      {tasks.length || doneStudies.length ? (
+        <Card>
+          <CardBody className="space-y-3 py-4 sm:py-4">
+            <p className="text-[14px] font-semibold">{tv("todayWork")}</p>
+            <div className="flex flex-wrap gap-2">
+              {open && canWrite
+                ? tasks.map((task) => (
+                    <Form key={`${task.serviceId}-${task.target}`} action={openTaskAction} className="space-y-0">
+                      <input type="hidden" name="$slug" value={s} />
+                      <input type="hidden" name="appointmentId" value={appt!.id} />
+                      <input type="hidden" name="target" value={task.target} />
+                      <button className={buttonClass(task.done ? "secondary" : "primary", "md", task.done ? "text-success" : "")}>
+                        {task.done ? <Check aria-hidden className="size-4" /> : <Stethoscope aria-hidden className="size-4" />}
+                        {task.name}
+                      </button>
+                    </Form>
+                  ))
+                : null}
+            </div>
+            {doneStudies.length ? (
+              <ul className="space-y-1.5">
+                {doneStudies.map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-[14px]">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Check aria-hidden className="size-4 shrink-0 text-success" />
+                      <span className="font-medium">{r.title}</span>
+                      <span className="text-text-3">{format.dateTime(r.performedAt, { timeStyle: "short", timeZone: tz })}</span>
+                    </span>
+                    {canPrintHere ? (
+                      <Link href={`/c/${s}/diagnostics/${r.id}/print`} className={buttonClass("ghost", "sm")}>
+                        <Printer aria-hidden className="size-4" /> {t("diagnostics.print")}
+                      </Link>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </CardBody>
+        </Card>
+      ) : null}
+
+      {canWrite && note ? (
+        <VisitSheet
+          action={visitSheetAction}
+          slug={s}
+          encounterId={e.id}
+          initial={initial}
+          templates={noteTemplates}
+          previous={previous ? { ...previous, nextVisitDate: "", when: format.dateTime(previous.signedAt ?? new Date(), { dateStyle: "medium", timeZone: tz }) } : null}
+          frequent={frequent.map((f) => f.description)}
+          phrases={{ complaints: tvAll.raw("complaints") as string[], examination: [...(tvAll.raw("heart") as string[]), ...(tvAll.raw("lungs") as string[]), ...(tvAll.raw("edema") as string[])] }}
+          canFinish={ctx.permissions.has("emr.sign")}
+          minNextVisit={addDays(today, 1)}
+        />
+      ) : (
+        <>
+          {!open ? <Alert tone="success">{tv("finishedNote")}</Alert> : canWrite ? null : <Alert tone="neutral">{tv("readOnly")}</Alert>}
+          {signed.length || e.diagnoses.length ? (
+            <Card>
+              <CardBody className="space-y-4">
+                {signed.map((n) => (
+                  <dl key={n.id} className="space-y-3 text-[15px]">
+                    {(["complaints", "history", "examination"] as const).map((k) =>
+                      n[k].trim() ? (
+                        <div key={k}>
+                          <dt className="font-semibold">{tv(k)}</dt>
+                          <dd className="whitespace-pre-wrap text-text-2">{n[k]}</dd>
+                        </div>
+                      ) : null,
+                    )}
+                    {(["PRIMARY", "SECONDARY", "COMPLICATION"] as const).map((k) =>
+                      dx(k) ? (
+                        <div key={k}>
+                          <dt className="font-semibold">{tv(k === "PRIMARY" ? "dxPrimary" : k === "SECONDARY" ? "dxSecondary" : "dxComplication")}</dt>
+                          <dd className="whitespace-pre-wrap font-medium">{dx(k)}</dd>
+                        </div>
+                      ) : null,
+                    )}
+                    {n.plan.trim() ? (
+                      <div>
+                        <dt className="font-semibold">{tv("plan")}</dt>
+                        <dd className="whitespace-pre-wrap text-text-2">{n.plan}</dd>
+                      </div>
+                    ) : null}
+                    {n.amendments.length ? <p className="text-[13px] text-text-3">{tv("hasAmendments", { count: n.amendments.length })}</p> : null}
+                  </dl>
+                ))}
+              </CardBody>
+            </Card>
+          ) : null}
+        </>
+      )}
+
+      {/* Prescriptions written in the full record stay visible here */}
+      {e.prescriptions.some((p) => p.status === "ACTIVE") ? (
+        <Card>
+          <CardBody className="space-y-2 py-4 sm:py-4">
+            <p className="text-[14px] font-semibold">{t("clinic.rx.title")}</p>
+            <ul className="space-y-1 text-[14px]">
+              {e.prescriptions
+                .filter((p) => p.status === "ACTIVE")
+                .map((p) => (
+                  <li key={p.id}>
+                    <span className="font-medium">{rxDrugLabel(p)}</span>
+                    <span className="text-text-2"> · {[p.dose, p.frequency, p.durationDays ? t("clinic.rx.days", { count: p.durationDays }) : null].filter(Boolean).join(" · ")}</span>
+                  </li>
+                ))}
+            </ul>
+          </CardBody>
+        </Card>
+      ) : null}
+
+      {/* Papers for the patient (when this clinic lets the doctor print) */}
+      {canPrintHere && (docTemplates.length || signed.length) ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[13px] font-medium text-text-2">{tv("papers")}</span>
+          {docTemplates.map((d) => (
+            <ButtonLink key={d.id} href={`/c/${s}/encounters/${e.id}/document/${d.id}`} variant="secondary" size="sm">
+              <FileText aria-hidden className="size-4" /> {d.name}
+            </ButtonLink>
+          ))}
+          <ButtonLink href={`/c/${s}/encounters/${e.id}/summary`} variant="ghost" size="sm">
+            {t("clinic.summary.title")}
+          </ButtonLink>
+        </div>
+      ) : deskOnly && !canPrintHere ? (
+        <p className="text-[13px] text-text-3">{t("clinic.deskPrint.doctorHint")}</p>
+      ) : null}
+    </div>
+  );
+}

@@ -17,6 +17,7 @@ import { moneyFormatter } from "@/components/money";
 import { incomeSummary } from "@/server/reception/desk";
 import { FinanceOverview } from "@/components/finance-overview";
 import { resolvePeriod } from "@/lib/finance-period";
+import { currentWorkMode, modeHome } from "@/server/clinic/work-mode";
 
 /**
  * One dashboard, composed from role-specific sections:
@@ -29,6 +30,9 @@ export default async function ClinicDashboard({ params, searchParams }: { params
   const ctx = await requireClinic(slug);
   // A clinic created by the platform with a preset is finished for its field on the owner's first visit.
   if (await applyPendingSetup(ctx, await requestMeta())) redirect(`/c/${slug}?setup=ready`);
+  // The doctor, the front desk and the cashier start on their own working screen.
+  const mode = await currentWorkMode(ctx);
+  if (mode === "doctor" || mode === "desk" || mode === "cashier") redirect(modeHome(ctx.tenant.slug, mode));
   const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
   const has = (p: Parameters<typeof ctx.permissions.has>[0]) => ctx.permissions.has(p);
   const tz = ctx.tenant.timezone;

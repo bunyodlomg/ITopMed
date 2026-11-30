@@ -47,13 +47,14 @@ import { parseTemplateContent } from "@/lib/diagnostic-template";
 import { VisitStepper, type VisitStep } from "@/components/visit-stepper";
 import { MedicinePicker } from "@/components/medicine-picker";
 import { DiagnosisPicker } from "@/components/diagnosis-picker";
+import { VisitSheetPage } from "./sheet";
 
 /**
  * The doctor's visit workspace, in steps (see VisitStepper): complaints and
  * history → measurements → diagnosis → studies → treatment → finish.
  * Every load is an audited record access.
  */
-export default async function EncounterPage({ params, searchParams }: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ tooth?: string; dentition?: string; files?: string }> }) {
+export default async function EncounterPage({ params, searchParams }: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ tooth?: string; dentition?: string; files?: string; view?: string }> }) {
   const { slug, id } = await params;
   const sp = await searchParams;
   const ctx = await requireClinic(slug, "emr.read");
@@ -62,6 +63,8 @@ export default async function EncounterPage({ params, searchParams }: { params: 
     if (e instanceof DomainError) notFound();
     throw e;
   });
+  // The doctor works on the visit sheet; the full record (every tool) is one click away.
+  if (sp.view !== "full" && !sp.tooth && !sp.files) return <VisitSheetPage ctx={ctx} data={data} meta={await requestMeta()} />;
   const { encounter: e, allergies, labOrders, dental, isOwn } = data;
   const labTests = ctx.permissions.has("orders.create") ? (await listLabTests(ctx)).filter((x) => x.labAnalytes.length > 0) : [];
   const tz = ctx.tenant.timezone;
@@ -152,6 +155,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
         action={
           <>
             <Badge tone={STATUS_TONE[e.status]}>{t(`status.${e.status}`)}</Badge>
+            <ButtonLink href={`/c/${s}/encounters/${e.id}`} size="sm">{t("visitSheet.backToSheet")}</ButtonLink>
             {canWrite ? (
               <ButtonLink href={`/c/${s}/encounters/${e.id}/history`} size="sm">
                 {tv("historyWizard")}

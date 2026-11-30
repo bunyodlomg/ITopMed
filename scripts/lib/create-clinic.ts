@@ -8,6 +8,7 @@
  * Used by `node tasks.mjs create-clinic <spec.json> <owner-login> "<Owner Name>"`
  * on the server (see scripts/deploy/itopmed-clinic.sh).
  */
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
@@ -78,6 +79,11 @@ export const clinicSpecSchema = z.object({
    * to `to` (keeping its visits and invoices) while no service is called `to` yet.
    */
   serviceRenames: z.array(z.object({ from: z.string().min(2), to: z.string().min(2) })).default([]),
+  /**
+   * Live clinic: templates this spec shipped before and now replaces (kind + name + SHA-256 of
+   * the content as shipped). Each is archived only while the clinic has not changed it.
+   */
+  replacedTemplates: z.array(z.object({ kind: z.enum(["DIAGNOSTIC", "DOCUMENT", "NOTE"]), name: z.string().min(2), contentSha256: z.string().regex(/^[0-9a-f]{64}$/) })).default([]),
   /** Live clinic: services (exact names) no longer on the price list are archived (restorable on the Services page). */
   retiredServices: z.array(z.string().min(2)).default([]),
   /** Printed on the owner-doctor's documents as {{doctor.phone}}; filled only while empty. */
@@ -163,6 +169,8 @@ export async function createClinicFromSpec(specFile: string, ownerLogin: string,
 
 export interface ExtrasResult {
   templatesAdded: number;
+  /** Earlier spec templates archived because this spec replaces them (unchanged by the clinic). */
+  templatesReplaced: number;
   letterhead: string[];
   services: { created: number; updated: number; renamed: number; retired: number };
   /** Spec forms bound to their services; starter medicines added. */
@@ -195,6 +203,18 @@ export async function applyClinicExtras(spec: ClinicSpec, specDir?: string): Pro
     const owner = await tx.membership.findFirst({ where: { tenantId: tenant.id, status: "ACTIVE", roles: { some: { role: { key: "clinic_owner" } } } }, select: { id: true, userId: true }, orderBy: { createdAt: "asc" } });
     if (!owner) throw new Error("The clinic has no active owner");
     const audit = (e: AuditEntry) => recordAudit(tx, { ...e, tenantId: tenant.id, actorType: "SYSTEM", metadata: { ...e.metadata, by: "clinic-spec" } });
+
+    // Templates the spec replaces: archived (restorable) only while exactly as shipped.
+    let templatesReplaced = 0;
+    for (const r of spec.replacedTemplates) {
+      const old = await tx.clinicTemplate.findMany({ where: { tenantId: tenant.id, kind: r.kind, name: r.name, archivedAt: null }, select: { id: true, content: true } });
+      for (const o of old) {
+        if (createHash("sha256").update(o.content, "utf8").digest("hex") !== r.contentSha256) continue;
+        await tx.clinicTemplate.update({ where: { id: o.id }, data: { archivedAt: new Date() }, select: { id: true } });
+        await audit({ action: "template.archived", entityType: "ClinicTemplate", entityId: o.id, metadata: { reason: "replaced_by_spec" } });
+        templatesReplaced++;
+      }
+    }
 
     let templatesAdded = 0;
     for (const c of templates) {
@@ -237,10 +257,10 @@ export async function applyClinicExtras(spec: ClinicSpec, specDir?: string): Pro
       medicinesAdded++;
     }
     if (templatesBound || medicinesAdded) await audit({ action: "clinic.spec_catalog", entityType: "Tenant", entityId: tenant.id, metadata: { templatesBound: String(templatesBound), medicinesAdded: String(medicinesAdded) } });
-    if (templatesAdded || letterhead.length) {
-      await recordAudit(tx, { tenantId: tenant.id, actorType: "SYSTEM", action: "clinic.spec_applied", entityType: "Tenant", entityId: tenant.id, metadata: { templatesAdded, letterhead } });
+    if (templatesAdded || templatesReplaced || letterhead.length) {
+      await recordAudit(tx, { tenantId: tenant.id, actorType: "SYSTEM", action: "clinic.spec_applied", entityType: "Tenant", entityId: tenant.id, metadata: { templatesAdded, templatesReplaced, letterhead } });
     }
-    return { templatesAdded, letterhead, services, templatesBound, medicinesAdded };
+    return { templatesAdded, templatesReplaced, letterhead, services, templatesBound, medicinesAdded };
   });
 }
 

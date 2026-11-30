@@ -50,16 +50,16 @@ describe("doctor's queue: one button per paid service, the study's own form", ()
     expect(tasks.find((t) => t.target === "visit")?.name).toBe("Kardiolog ko'ruvi");
     const templates = await withAppContext({ tenantId: doc.tenant.id, userId: doc.principal.user.id }, (tx) => tx.clinicTemplate.findMany({ where: { kind: "DIAGNOSTIC" }, select: { id: true, name: true } }));
     const idOf = (n: string) => templates.find((t) => t.name === n)!.id;
-    expect(echo.target).toBe(`template:${idOf("Transtorakal exokardiografiya")}`);
+    expect(echo.target).toBe(`template:${idOf("Трансторакал эхокардиография текшируви")}`);
     // A man gets the men's abdominal form.
-    expect(abdomen.target).toBe(`template:${idOf("UTT: qorin bo'shlig'i umumiy (erkaklar)")}`);
+    expect(abdomen.target).toBe(`template:${idOf("УТТ: Қорин бўшлиғи умумий (эркаклар)")}`);
     expect(echo.done).toBe(false);
 
     const enc = await startVisit(doc, visit.appointmentId, META);
-    expect(taskPath(slug, enc, echo.target)).toBe(`/c/${slug}/encounters/${enc}/study?template=${idOf("Transtorakal exokardiografiya")}`);
+    expect(taskPath(slug, enc, echo.target)).toBe(`/c/${slug}/encounters/${enc}/study?template=${idOf("Трансторакал эхокардиография текшируви")}`);
     expect(taskPath(slug, enc, "visit")).toBe(`/c/${slug}/encounters/${enc}`);
     expect(taskPath(slug, enc, "javascript:alert(1)")).toBe(`/c/${slug}/encounters/${enc}`);
-    await addDiagnosticResult(doc, visit.patientId, { templateId: idOf("Transtorakal exokardiografiya"), kind: "ECHO", title: "Transtorakal exokardiografiya", conclusion: "Sintetik xulosa.", encounterId: enc }, META);
+    await addDiagnosticResult(doc, visit.patientId, { templateId: idOf("Трансторакал эхокардиография текшируви"), kind: "ECHO", title: "Трансторакал эхокардиография текшируви", conclusion: "Sintetik xulosa.", encounterId: enc }, META);
     const after = (await doctorQueueTasks(doc, [row])).get(visit.appointmentId)!;
     expect(after.find((t) => t.name === "EhoKG (transtorakal)")!.done).toBe(true);
     expect(after.find((t) => t.name === "Umumiy qorin bo'shlig'i a'zolari UTT")!.done).toBe(false);

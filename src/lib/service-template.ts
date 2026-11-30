@@ -11,12 +11,25 @@ export interface MatchTemplate {
   serviceId: string | null;
 }
 
+const WOMEN = /ayollar|аёллар|женщин/i;
+const MEN = /erkaklar|эркаклар|мужчин/i;
+
 /** Words that say nothing about the organ studied. */
-const NOISE = new Set(["utt", "uzi", "uzd", "va", "bilan", "umumiy", "a'zolari", "a'zolar", "tizimi", "+", "-", "–"]);
+const NOISE = new Set(["utt", "uzi", "uzd", "va", "bilan", "umumiy", "a'zolari", "a'zolar", "tizimi", "tekshiruvi", "diagnostika", "+", "-", "–"]);
+
+/**
+ * Uzbek Cyrillic letters in Latin, for COMPARING names only (a service written in Latin
+ * finds a blank the doctor named in Cyrillic: "Yorg'oq UTT" ~ "УТТ: Ёрғоқ"). Names and
+ * clinical text are never changed by it.
+ */
+const CYR: Record<string, string> = {
+  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "j", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "x", ц: "ts", ч: "ch", ш: "sh", щ: "sh", ъ: "'", ы: "i", ь: "", э: "e", ю: "yu", я: "ya", ў: "o'", қ: "q", ғ: "g'", ҳ: "h",
+};
+// "x" and "h" compared alike: doctors write Хазм and Ҳазм, Хомила and Ҳомила.
+const latin = (s: string) => s.replace(/[а-яёўқғҳ]/g, (c) => CYR[c] ?? c).replace(/x/g, "h");
 
 export function nameWords(s: string): string[] {
-  return s
-    .toLowerCase()
+  return latin(s.toLowerCase())
     .replace(/[ʻʼ’‘`´]/g, "'")
     .replace(/[(),.:;/]/g, " ")
     .split(/\s+/)
@@ -30,10 +43,11 @@ export function templatesForService<T extends MatchTemplate>(service: { id: stri
   // Words in brackets are details ("… (jigar, o't pufagi, …)"); used only when the main name finds nothing.
   if (!found.length) found = byWords(nameWords(service.name), templates);
   if (found.length > 1 && (sex === "MALE" || sex === "FEMALE")) {
-    const own = sex === "FEMALE" ? "ayollar" : "erkaklar";
-    const other = sex === "FEMALE" ? "erkaklar" : "ayollar";
-    const kept = found.filter((t) => !t.name.toLowerCase().includes(other));
-    if (kept.length) found = kept.some((t) => t.name.toLowerCase().includes(own)) ? kept.filter((t) => t.name.toLowerCase().includes(own)) : kept;
+    // Latin or Cyrillic names ("… (ayollar)" / "… (аёллар)").
+    const own = sex === "FEMALE" ? WOMEN : MEN;
+    const other = sex === "FEMALE" ? MEN : WOMEN;
+    const kept = found.filter((t) => !other.test(t.name));
+    if (kept.length) found = kept.some((t) => own.test(t.name)) ? kept.filter((t) => own.test(t.name)) : kept;
   }
   return found;
 }

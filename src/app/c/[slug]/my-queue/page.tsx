@@ -125,7 +125,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                     <Badge tone={STATUS_TONE[a.status]}>{t(`status.${a.status}`)}</Badge>
                     {enc ? (
                       <Link href={`/c/${ctx.tenant.slug}/encounters/${enc}`} className={buttonClass(a.status === "IN_PROGRESS" ? "primary" : "secondary", "sm")}>
-                        {t("clinic.visit.continue")}
+                        {a.status === "COMPLETED" ? t("common.view") : t("clinic.visit.continue")}
                       </Link>
                     ) : a.status === "BOOKED" || a.status === "CHECKED_IN" ? (
                       <Form action={startVisitAction} className="space-y-0">
