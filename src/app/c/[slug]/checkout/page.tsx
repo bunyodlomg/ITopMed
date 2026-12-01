@@ -45,6 +45,12 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
       <AutoRefresh seconds={8} />
       <PageHeader title={t("clinic.checkout.title")} description={t("clinic.checkout.subtitle")} count={debtors.length} />
 
+      {debtors.length === 0 && !sp.q && !account && !paidMsg ? (
+        // Nothing to take: one calm message instead of an empty list beside an empty panel.
+        <Card>
+          <EmptyState icon={<CheckCircle2 className="size-6 text-success" />} title={t("clinic.checkout.nobody")} description={t("clinic.checkout.nobodyHint")} />
+        </Card>
+      ) : (
       <div className="grid gap-6 xl:grid-cols-[380px_minmax(0,1fr)]">
         <Card className="h-fit min-w-0">
           <CardHeader title={t("clinic.checkout.owing")} description={todayCount ? t("clinic.checkout.todayCount", { count: todayCount }) : undefined} />
@@ -210,6 +216,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

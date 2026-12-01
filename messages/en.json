@@ -1890,7 +1890,8 @@
       "chargeHint": "The chosen services are added to the patient's bill as unpaid. The patient pays everything at the cashier.",
       "addToBill": "Add to the patient's bill",
       "labChargeHint": "Priced tests are added to the patient's bill (those already billed at the desk today are not added again).",
-      "openCheckout": "Pay at the cashier"
+      "openCheckout": "Pay at the cashier",
+      "nobodyHint": "When a service is added, the patient appears here by itself."
     },
     "dxPicker": {
       "search": "Find a diagnosis",
@@ -4039,6 +4040,7 @@
     "keyChoose": "choose",
     "keyOpen": "open",
     "keySlash": "“/” or Ctrl K anywhere",
-    "newPatient": "Add a new patient"
+    "newPatient": "Add a new patient",
+    "recent": "Recent"
   }
 }

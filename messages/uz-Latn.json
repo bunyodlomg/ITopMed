@@ -1890,7 +1890,8 @@
       "chargeHint": "Tanlangan xizmatlar bemor hisobiga to'lanmagan holda qo'shiladi. Bemor hammasini kassada to'laydi.",
       "addToBill": "Bemor hisobiga qo'shish",
       "labChargeHint": "Narxi bor tahlillar bemor hisobiga qo'shiladi (bugun registraturada to'langanlari qayta qo'shilmaydi).",
-      "openCheckout": "Kassada to'lash"
+      "openCheckout": "Kassada to'lash",
+      "nobodyHint": "Yangi xizmat qoʻshilsa, bemor shu yerda oʻzi paydo boʻladi."
     },
     "dxPicker": {
       "search": "Tashxisni qidirish",
@@ -4039,6 +4040,7 @@
     "keyChoose": "tanlash",
     "keyOpen": "ochish",
     "keySlash": "Istalgan joyda «/» yoki Ctrl K",
-    "newPatient": "Yangi bemor qoʻshish"
+    "newPatient": "Yangi bemor qoʻshish",
+    "recent": "Soʻnggi ochilganlar"
   }
 }

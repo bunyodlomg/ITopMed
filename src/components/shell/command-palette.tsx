@@ -26,10 +26,28 @@ export interface PaletteProps {
 }
 
 type Item =
-  | { kind: "link"; key: string; href: string; label: string; hint?: string; icon?: IconName; section: "actions" | "pages" }
+  | { kind: "link"; key: string; href: string; label: string; hint?: string; icon?: IconName; section: "recent" | "actions" | "pages" }
   | { kind: "patient"; key: string; href: string; label: string; hint: string; section: "patients" };
 
 /** Matches every word of the query anywhere in the label, ignoring case and Uzbek apostrophes. */
+const RECENT_KEY = "itm-palette-recent";
+/** Screens opened from the palette, newest first (addresses of screens only — never patients). */
+function readRecent(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 4) : [];
+  } catch {
+    return [];
+  }
+}
+function rememberRecent(href: string) {
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify([href, ...readRecent().filter((h) => h !== href)].slice(0, 4)));
+  } catch {
+    /* private mode or storage off: no recents */
+  }
+}
+
 export function matches(label: string, query: string): boolean {
   const norm = (s: string) => s.toLowerCase().replace(/[ʻʼ'‘’`]/g, "");
   const hay = norm(label);
@@ -96,6 +114,7 @@ export function CommandPalette({ pages, actions = [], patientSearchUrl, patientH
   const [active, setActive] = useState(0);
   const [patients, setPatients] = useState<{ id: string; mrn: string; name: string; birth: string }[]>([]);
   const [searching, setSearching] = useState(false);
+  const [recent, setRecent] = useState<string[]>([]);
 
   const show = useCallback(() => {
     const d = dialog.current;
@@ -103,6 +122,7 @@ export function CommandPalette({ pages, actions = [], patientSearchUrl, patientH
     setQ("");
     setPatients([]);
     setActive(0);
+    setRecent(readRecent());
     d.showModal();
     requestAnimationFrame(() => input.current?.focus());
   }, []);
@@ -163,8 +183,16 @@ export function CommandPalette({ pages, actions = [], patientSearchUrl, patientH
       .filter((p) => !query || matches(p.label, query) || (p.group ? matches(`${p.group} ${p.label}`, query) : false))
       .slice(0, query ? 8 : 12)
       .map<Item>((p) => ({ kind: "link", key: `g:${p.href}`, href: p.href, label: p.label, hint: p.group, icon: p.icon, section: "pages" }));
-    return [...pts, ...acts, ...pgs];
-  }, [q, actions, pages, patients, wantPatients, patientHref]);
+    // Empty box: the screens opened last come first (like Spotlight's recents).
+    const rec = query
+      ? []
+      : recent.flatMap((href) => {
+          const p = pages.find((x) => x.href === href);
+          return p ? [{ kind: "link" as const, key: `r:${p.href}`, href: p.href, label: p.label, hint: p.group, icon: p.icon, section: "recent" as const }] : [];
+        });
+    const seen = new Set(rec.map((r) => r.href));
+    return [...rec, ...pts, ...acts, ...pgs.filter((p) => !seen.has(p.href))];
+  }, [q, actions, pages, patients, wantPatients, patientHref, recent]);
 
   useEffect(() => {
     list.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
@@ -172,6 +200,7 @@ export function CommandPalette({ pages, actions = [], patientSearchUrl, patientH
 
   const go = (item: Item | undefined) => {
     if (!item) return;
+    if (item.kind === "link" && item.section !== "actions") rememberRecent(item.href);
     hide();
     router.push(item.href);
   };
@@ -189,7 +218,7 @@ export function CommandPalette({ pages, actions = [], patientSearchUrl, patientH
     }
   };
 
-  const sectionTitle = { patients: t("patients"), actions: t("actions"), pages: t("pages") } as const;
+  const sectionTitle = { recent: t("recent"), patients: t("patients"), actions: t("actions"), pages: t("pages") } as const;
   const shownQuery = q.trim();
 
   return (

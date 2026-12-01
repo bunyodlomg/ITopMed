@@ -402,8 +402,8 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
             </div>
           ))}
         </dl>
-        <section aria-label={t("clinic.desk.nextUp")} className="shrink-0 rounded-[var(--radius-card)] bg-accent-solid p-4 text-on-accent">
-          <p className="text-[13px] font-semibold opacity-80">{t("clinic.desk.nextUp")}</p>
+        <section aria-label={t("clinic.desk.nextUp")} className={`shrink-0 rounded-[var(--radius-card)] p-4 ${next ? "bg-accent-solid text-on-accent" : "bg-surface text-text-2 shadow-card"}`}>
+          <p className={`text-[13px] font-semibold ${next ? "opacity-80" : "text-text-3"}`}>{t("clinic.desk.nextUp")}</p>
           {next ? (
             // Compact: the number and the patient side by side, so today's queue below stays in view.
             <div className="mt-2 flex items-center gap-4">
@@ -421,7 +421,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
               </Link>
             </div>
           ) : (
-            <p className="mt-2 text-pretty text-[14px] opacity-80">{t("clinic.desk.nextNone")}</p>
+            <p className="mt-2 text-pretty text-[14px]">{t("clinic.desk.nextNone")}</p>
           )}
         </section>
         <Card className="lg:flex lg:min-h-0 lg:flex-col">
