@@ -1477,7 +1477,43 @@
         "with food",
         "with water",
         "swallow whole"
-      ]
+      ],
+      "slot": {
+        "morning": "Morning",
+        "noon": "Noon",
+        "evening": "Evening",
+        "bedtime": "Bedtime"
+      },
+      "whenLabel": "When to take",
+      "whenHint": "Tap — the clock times and \"times a day\" are filled in.",
+      "perDay": "{count, plural, one {once a day} other {# times a day}}",
+      "doseLabel": "Single dose",
+      "doseOther": "Other dose: 5 ml, 10 drops…",
+      "foodLabel": "With food",
+      "foodPresets": [
+        "before meals",
+        "with meals",
+        "after meals"
+      ],
+      "foodAny": "Any time",
+      "daysLabel": "How many days",
+      "daysOther": "Other",
+      "notePresets": [
+        "with water",
+        "swallow whole",
+        "under the tongue"
+      ],
+      "noteLabel": "Extra instruction",
+      "more": "More: generic name, route, type the hours",
+      "preview": "On the prescription",
+      "total": "For the whole course: {amount} {unit}",
+      "totalShort": "{amount} {unit} in total",
+      "tableTitle": "When and how much",
+      "course": "Course",
+      "rxForPatient": "Medicine schedule",
+      "addToSheet": "Add medicine",
+      "sheetTitle": "Medicines (prescription)",
+      "sheetHint": "Find the medicine, tap the dose and the times — it goes on the prescription and the visit paper."
     },
     "telegram": {
       "title": "Telegram bot",
@@ -3842,7 +3878,7 @@
     "dxSecondary": "Accompanying",
     "dxComplication": "Complication",
     "plan": "Recommendations",
-    "planHint": "Medicines, regimen, diet — write freely, as in Word.",
+    "planHint": "Regimen, diet, tests — free text. Add medicines in the Medicines section below: they print as a schedule table.",
     "addHistory": "Add history",
     "dxHint": "Several? One per line.",
     "frequent": "Frequent diagnoses (one click)",

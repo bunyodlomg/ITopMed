@@ -71,3 +71,10 @@ export async function saveLetterhead(ctx: ClinicContext, raw: { licenseText?: un
     await auditClinic(tx, ctx, meta, { action: "clinic.letterhead_updated", entityType: "Tenant", entityId: ctx.tenant.id, metadata: { logo: logo === undefined ? "kept" : logo === null ? "removed" : "uploaded" } });
   });
 }
+
+/** The clinic's logo as bytes (for the cached /c/<slug>/logo image), or null when it has none. */
+export async function clinicLogo(ctx: ClinicContext): Promise<{ mime: string; bytes: Buffer } | null> {
+  const t = await inClinic(ctx, (tx) => tx.tenant.findUniqueOrThrow({ where: { id: ctx.tenant.id }, select: { logoDataUrl: true } }));
+  const m = t.logoDataUrl ? /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(t.logoDataUrl) : null;
+  return m ? { mime: m[1]!, bytes: Buffer.from(m[2]!, "base64") } : null;
+}

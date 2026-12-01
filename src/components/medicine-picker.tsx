@@ -1,14 +1,19 @@
 "use client";
 
-import { Pill } from "lucide-react";
+import { Moon, Pill, Sun, Sunrise, Sunset } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { useFormResult } from "@/components/ui/form";
 import { medicineLabel, type MedicineOption } from "@/lib/medicines";
+import { rxHowText, type RxWords } from "@/lib/rx";
+import { SLOT_TIME, SLOTS, slotsOf, type Slot } from "@/lib/rx-schedule";
+import { TabletFractionPicture } from "@/components/tablet-fraction";
+
+const SLOT_ICON = { morning: Sunrise, noon: Sun, evening: Sunset, bedtime: Moon } as const;
 
 const inputClass =
   "block h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-4 text-[15px] text-text placeholder:text-text-3 transition-[background-color,border-color,box-shadow] duration-150 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)] aria-[invalid=true]:border-danger";
-const chipClass = "inline-flex min-h-8 items-center rounded-full border border-border bg-surface px-3 text-[12.5px] font-medium hover:border-accent hover:text-accent";
+const chipClass = "inline-flex min-h-8 items-center rounded-full border border-border-strong bg-surface-2 px-3 text-[12.5px] font-medium text-text hover:border-accent hover:text-accent";
 
 type Fields = { drug: string; inn: string; dose: string; frequency: string; route: string; durationDays: string; times: string; instructions: string };
 const EMPTY: Fields = { drug: "", inn: "", dose: "", frequency: "", route: "", durationDays: "", times: "", instructions: "" };
@@ -87,12 +92,43 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
   };
   const tErr = useTranslations();
   const listId = `${id}-list`;
-  const freq = t.raw("freqPresets") as string[];
-  const notes = t.raw("instructionPresets") as string[];
-  const timeSets = ["08:00", "08:00, 20:00", "08:00, 14:00, 20:00", "22:00"];
+  const food = t.raw("foodPresets") as string[];
+  const notes = t.raw("notePresets") as string[];
+  const words: RxWords = {
+    slot: Object.fromEntries(SLOTS.map((s) => [s, t(`slot.${s}`)])) as RxWords["slot"],
+    perDay: (count) => t("perDay", { count }),
+    days: (count) => t("days", { count }),
+    total: (amount, unit) => t("totalShort", { amount, unit: unit || tabletWord }),
+  };
 
-  const field = (k: keyof Fields, label: string, opts: { hint?: string; placeholder?: string; optional?: boolean; inputMode?: "numeric"; list?: string; required?: boolean } = {}) => (
-    <div className="min-w-0 space-y-1.5">
+  // When: the four times of the day. A slot keeps the doctor's own clock time if one was typed.
+  const chosen = slotsOf(f.times);
+  const [autoFreq, setAutoFreq] = useState(true);
+  const toggleSlot = (slot: Slot) => {
+    const has = chosen.some((c) => c.slot === slot);
+    const next = has ? chosen.filter((c) => c.slot !== slot) : [...chosen, { slot, time: SLOT_TIME[slot] }];
+    const ordered = SLOTS.flatMap((s) => next.filter((c) => c.slot === s));
+    setF((p) => ({
+      ...p,
+      times: ordered.map((c) => c.time).join(", "),
+      // "kuniga 2 mahal" follows the ticks until the doctor writes the frequency by hand.
+      frequency: autoFreq || !p.frequency.trim() ? (ordered.length ? t("perDay", { count: ordered.length }) : "") : p.frequency,
+    }));
+  };
+  // With food: one choice, kept at the start of the instructions.
+  const foodNow = food.find((x) => f.instructions.toLocaleLowerCase().includes(x.toLocaleLowerCase())) ?? null;
+  const setFood = (x: string | null) => {
+    let rest = f.instructions;
+    for (const o of food) rest = rest.replace(new RegExp(`\\s*${o.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*,?`, "i"), " ");
+    rest = rest.replace(/^[\s,]+|[\s,]+$/g, "").replace(/\s{2,}/g, " ");
+    set("instructions", [x, rest].filter(Boolean).join(", "));
+  };
+  const addNote = (x: string) => set("instructions", f.instructions.toLocaleLowerCase().includes(x.toLocaleLowerCase()) ? f.instructions : [f.instructions.trim(), x].filter(Boolean).join(", "));
+  const dayChoices = [3, 5, 7, 10, 14, 30];
+  const preview = f.drug.trim() && f.dose.trim() ? `${f.drug.trim()}${f.inn.trim() ? ` (${f.inn.trim()})` : ""} — ${rxHowText({ ...f, durationDays: Number(f.durationDays) || null }, words)}` : "";
+
+  const field = (k: keyof Fields, label: string, opts: { hint?: string; placeholder?: string; optional?: boolean; inputMode?: "numeric"; required?: boolean; className?: string; onEdit?: () => void } = {}) => (
+    <div className={`min-w-0 space-y-1.5 ${opts.className ?? ""}`}>
       <label htmlFor={`${id}-${k}`} className="block text-[13px] font-medium">
         {label}
         {opts.optional ? <span className="ml-1 font-normal text-text-3">({tm("optional")})</span> : null}
@@ -101,10 +137,12 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
         id={`${id}-${k}`}
         name={k}
         value={f[k]}
-        onChange={(e) => set(k, e.target.value)}
+        onChange={(e) => {
+          set(k, e.target.value);
+          opts.onEdit?.();
+        }}
         placeholder={opts.placeholder}
         inputMode={opts.inputMode}
-        list={opts.list}
         required={opts.required}
         autoComplete="off"
         aria-invalid={err(k) ? true : undefined}
@@ -112,19 +150,27 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
         className={inputClass}
       />
       {err(k) ? (
-        <p id={`${id}-${k}-msg`} className="text-[13px] text-danger">{tErr(err(k) as never)}</p>
+        <p id={`${id}-${k}-msg`} className="text-[13px] text-danger">
+          {tErr(err(k) as never)}
+        </p>
       ) : opts.hint ? (
-        <p id={`${id}-${k}-msg`} className="text-[12.5px] text-text-3">{opts.hint}</p>
+        <p id={`${id}-${k}-msg`} className="text-[12.5px] text-text-3">
+          {opts.hint}
+        </p>
       ) : null}
     </div>
   );
 
+  const groupLabel = "mb-2 block text-[13.5px] font-semibold text-text";
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <input type="hidden" name="medicineId" value={medicineId} />
       <div className="relative">
-        <label htmlFor={`${id}-drug`} className="block text-[13px] font-medium">{t("drug")}</label>
-        <div className="relative mt-1.5">
+        <label htmlFor={`${id}-drug`} className={groupLabel}>
+          {t("drug")}
+        </label>
+        <div className="relative">
           {picked?.hasPhoto ? (
             // eslint-disable-next-line @next/next/no-img-element -- small private thumbnail served by our own route
             <img src={`/c/${slug}/medicines/${picked.id}/photo`} alt="" className="pointer-events-none absolute left-2 top-1/2 size-8 -translate-y-1/2 rounded-[6px] object-cover" />
@@ -169,16 +215,20 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
                 choose(items[active]!);
               } else if (e.key === "Escape") setOpen(false);
             }}
-            className={`${inputClass} pl-12`}
+            className={`${inputClass} h-12 pl-12 text-[16px] font-medium`}
           />
         </div>
         {err("drug") ? (
-          <p id={`${id}-drug-msg`} className="mt-1.5 text-[13px] text-danger">{tErr(err("drug") as never)}</p>
+          <p id={`${id}-drug-msg`} className="mt-1.5 text-[13px] text-danger">
+            {tErr(err("drug") as never)}
+          </p>
         ) : (
-          <p id={`${id}-drug-msg`} className="mt-1.5 text-[12.5px] text-text-3">{picked ? tm("pickedHint") : tm("searchHint")}</p>
+          <p id={`${id}-drug-msg`} className="mt-1.5 text-[12.5px] text-text-3">
+            {picked ? tm("pickedHint") : tm("searchHint")}
+          </p>
         )}
         {open && items.length > 0 ? (
-          <ul id={listId} role="listbox" aria-label={tm("results")} className="absolute inset-x-0 top-[4.6rem] z-30 max-h-80 overflow-y-auto rounded-[var(--radius-control)] border border-border bg-surface p-1 shadow-lg">
+          <ul id={listId} role="listbox" aria-label={tm("results")} className="absolute inset-x-0 top-[5rem] z-30 max-h-80 overflow-y-auto rounded-[var(--radius-control)] border border-border-strong bg-surface p-1 shadow-lg">
             {items.map((m, i) => (
               <li
                 key={m.id}
@@ -196,16 +246,16 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
                   // eslint-disable-next-line @next/next/no-img-element -- small private thumbnail served by our own route
                   <img src={`/c/${slug}/medicines/${m.id}/photo`} alt="" className="size-10 shrink-0 rounded-[8px] border border-border object-cover" loading="lazy" />
                 ) : (
-                  <span className="grid size-10 shrink-0 place-items-center rounded-[8px] bg-sunken text-text-3"><Pill aria-hidden className="size-5" /></span>
+                  <span className="grid size-10 shrink-0 place-items-center rounded-[8px] bg-surface-2 text-text-3">
+                    <Pill aria-hidden className="size-5" />
+                  </span>
                 )}
                 <span className="min-w-0">
                   <span className="block truncate text-[14px] font-semibold">
                     {medicineLabel(m)}
                     {m.inn ? <span className="font-normal text-text-2"> ({m.inn})</span> : null}
                   </span>
-                  <span className="block truncate text-[12.5px] text-text-3">
-                    {[tm(`form.${m.form}` as never), m.drugGroup, m.defaultDose, m.defaultFrequency].filter(Boolean).join(" · ")}
-                  </span>
+                  <span className="block truncate text-[12.5px] text-text-3">{[tm(`form.${m.form}` as never), m.drugGroup, m.defaultDose, m.defaultFrequency].filter(Boolean).join(" · ")}</span>
                 </span>
               </li>
             ))}
@@ -219,47 +269,155 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
         </label>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {field("inn", t("inn"), { hint: t("innHint"), optional: true })}
-        {field("dose", t("dose"), { placeholder: t("dosePlaceholder"), hint: t("doseHint"), list: `${id}-dose`, required: true })}
-        <datalist id={`${id}-dose`}>
-          {doseSuggestions.map((d) => (
-            <option key={d} value={`${d} ${tabletWord}`} />
-          ))}
-        </datalist>
-        <div className="min-w-0 space-y-2">
-          {field("frequency", t("frequency"), { placeholder: t("frequencyPlaceholder"), required: true })}
-          <div className="flex flex-wrap gap-1.5" aria-label={t("frequency")}>
-            {freq.map((x) => (
-              <button key={x} type="button" onClick={() => set("frequency", x)} className={chipClass}>{x}</button>
-            ))}
-          </div>
+      {/* Dose: the tablet piece as a picture, one tap */}
+      <fieldset>
+        <legend className={groupLabel}>{t("doseLabel")}</legend>
+        <div className="flex flex-wrap items-center gap-2">
+          {doseSuggestions.map((d) => {
+            const v = `${d} ${tabletWord}`;
+            const on = f.dose.trim() === v;
+            return (
+              <button key={d} type="button" aria-pressed={on} onClick={() => set("dose", v)} className={pick(on, "min-h-11 gap-2 px-3")}>
+                <TabletFractionPicture dose={d} wholeToo />
+                <span className="text-[15px] font-bold tabular-nums">{d.replace("1/2", "½").replace("1/4", "¼").replace("3/4", "¾").replace("1/8", "⅛")}</span>
+              </button>
+            );
+          })}
+          <input
+            name="dose"
+            aria-label={t("doseLabel")}
+            value={f.dose}
+            onChange={(e) => set("dose", e.target.value)}
+            required
+            placeholder={t("doseOther")}
+            autoComplete="off"
+            aria-invalid={err("dose") ? true : undefined}
+            className={`${inputClass} h-11 w-auto min-w-[12rem] flex-1`}
+          />
         </div>
-        <div className="min-w-0 space-y-2">
-          {field("times", t("timesLabel"), { placeholder: "08:00, 20:00", hint: t("timesHint"), optional: true })}
-          <div className="flex flex-wrap gap-1.5" aria-label={t("timesLabel")}>
-            {timeSets.map((x) => (
-              <button key={x} type="button" onClick={() => set("times", x)} className={chipClass}>{x}</button>
-            ))}
-          </div>
+        {err("dose") ? <p className="mt-1.5 text-[13px] text-danger">{tErr(err("dose") as never)}</p> : null}
+      </fieldset>
+
+      {/* When: morning / noon / evening / bedtime */}
+      <fieldset>
+        <legend className={groupLabel}>{t("whenLabel")}</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {SLOTS.map((s) => {
+            const c = chosen.find((x) => x.slot === s);
+            const Icon = SLOT_ICON[s];
+            return (
+              <button key={s} type="button" aria-pressed={Boolean(c)} onClick={() => toggleSlot(s)} className={pick(Boolean(c), "min-h-14 flex-col justify-center gap-0.5 px-2 py-2")}>
+                <span className="flex items-center gap-1.5 text-[14px] font-semibold">
+                  <Icon aria-hidden className="size-4" />
+                  {t(`slot.${s}`)}
+                </span>
+                <span className="text-[12.5px] tabular-nums opacity-80">{c?.time ?? SLOT_TIME[s]}</span>
+              </button>
+            );
+          })}
         </div>
-        {field("route", t("route"), { placeholder: t("routePlaceholder"), optional: true })}
-        {field("durationDays", t("duration"), { inputMode: "numeric", optional: true })}
+        <p className="mt-1.5 text-[12.5px] text-text-3">{chosen.length ? <strong className="font-semibold text-text">{f.frequency || t("perDay", { count: chosen.length })}</strong> : t("whenHint")}</p>
+        <input type="hidden" name="frequency" value={f.frequency || (chosen.length ? t("perDay", { count: chosen.length }) : "")} />
+        <input type="hidden" name="times" value={f.times} />
+        {err("frequency") ? <p className="mt-1.5 text-[13px] text-danger">{tErr(err("frequency") as never)}</p> : null}
+      </fieldset>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        {/* With food */}
+        <fieldset>
+          <legend className={groupLabel}>{t("foodLabel")}</legend>
+          <div className="flex flex-wrap gap-2">
+            {food.map((x) => (
+              <button key={x} type="button" aria-pressed={foodNow === x} onClick={() => setFood(foodNow === x ? null : x)} className={pick(foodNow === x, "min-h-10 px-3 text-[13.5px] font-medium")}>
+                {x}
+              </button>
+            ))}
+            <button type="button" aria-pressed={!foodNow} onClick={() => setFood(null)} className={pick(!foodNow, "min-h-10 px-3 text-[13.5px] font-medium")}>
+              {t("foodAny")}
+            </button>
+          </div>
+        </fieldset>
+
+        {/* How many days */}
+        <fieldset>
+          <legend className={groupLabel}>{t("daysLabel")}</legend>
+          <div className="flex flex-wrap items-center gap-2">
+            {dayChoices.map((n) => (
+              <button key={n} type="button" aria-pressed={f.durationDays === String(n)} onClick={() => set("durationDays", String(n))} className={pick(f.durationDays === String(n), "min-h-10 min-w-11 justify-center px-2.5 text-[14px] font-semibold tabular-nums")}>
+                {n}
+              </button>
+            ))}
+            <input
+              name="durationDays"
+              aria-label={t("duration")}
+              inputMode="numeric"
+              value={f.durationDays}
+              onChange={(e) => set("durationDays", e.target.value.replace(/\D/g, "").slice(0, 3))}
+              placeholder={t("daysOther")}
+              className={`${inputClass} h-10 w-24`}
+            />
+          </div>
+          {err("durationDays") ? <p className="mt-1.5 text-[13px] text-danger">{tErr(err("durationDays") as never)}</p> : null}
+        </fieldset>
       </div>
+
       <div className="space-y-2">
-        <label htmlFor={`${id}-instructions`} className="block text-[13px] font-medium">
-          {t("instructions")}
+        <label htmlFor={`${id}-instructions`} className={groupLabel}>
+          {t("noteLabel")}
           <span className="ml-1 font-normal text-text-3">({tm("optional")})</span>
         </label>
         <textarea id={`${id}-instructions`} name="instructions" rows={2} value={f.instructions} onChange={(e) => set("instructions", e.target.value)} className={`${inputClass} h-auto py-2.5`} />
         <div className="flex flex-wrap gap-1.5">
           {notes.map((x) => (
-            <button key={x} type="button" onClick={() => set("instructions", f.instructions.includes(x) ? f.instructions : [f.instructions.trim(), x].filter(Boolean).join(", "))} className={chipClass}>
+            <button key={x} type="button" onClick={() => addNote(x)} className={chipClass}>
               + {x}
             </button>
           ))}
         </div>
       </div>
+
+      <details className="group rounded-[var(--radius-control)] border border-border">
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-[13.5px] font-medium text-text-2">{t("more")}</summary>
+        <div className="grid gap-3 border-t border-border p-4 sm:grid-cols-2">
+          {field("inn", t("inn"), { hint: t("innHint"), optional: true, className: "sm:col-span-2" })}
+          {field("route", t("route"), { placeholder: t("routePlaceholder"), optional: true })}
+          <div className="min-w-0 space-y-1.5">
+            <label htmlFor={`${id}-times-edit`} className="block text-[13px] font-medium">
+              {t("timesLabel")}
+            </label>
+            <input id={`${id}-times-edit`} value={f.times} onChange={(e) => set("times", e.target.value)} placeholder="08:00, 20:00" className={inputClass} />
+            <p className="text-[12.5px] text-text-3">{t("timesHint")}</p>
+          </div>
+          <div className="min-w-0 space-y-1.5 sm:col-span-2">
+            <label htmlFor={`${id}-freq-edit`} className="block text-[13px] font-medium">
+              {t("frequency")}
+            </label>
+            <input
+              id={`${id}-freq-edit`}
+              value={f.frequency}
+              onChange={(e) => {
+                set("frequency", e.target.value);
+                setAutoFreq(false);
+              }}
+              placeholder={t("frequencyPlaceholder")}
+              className={inputClass}
+            />
+          </div>
+        </div>
+      </details>
+
+      {/* What the patient will read */}
+      {preview ? (
+        <div className="rounded-[var(--radius-control)] border border-accent/40 bg-accent-soft px-4 py-3" aria-live="polite">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.04em] text-accent">{t("preview")}</p>
+          <p className="mt-1 text-[15px] font-medium text-text">{preview}</p>
+        </div>
+      ) : null}
     </div>
   );
+}
+
+/** A toggle tile: chosen = accent, otherwise a plain bordered tile, clear in light and dark. */
+function pick(on: boolean, extra: string) {
+  return `inline-flex items-center rounded-[12px] border transition-colors ${on ? "border-accent bg-accent-soft text-accent ring-1 ring-accent" : "border-border-strong bg-surface-2 text-text hover:border-accent"} ${extra}`;
 }

@@ -1,13 +1,17 @@
-import { Check, FileText, Printer, Stethoscope } from "lucide-react";
+import { Check, FileText, Plus, Printer, Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AllergyBanner } from "@/components/clinical";
 import { patientName } from "@/components/patients";
-import { Form } from "@/components/ui/form";
+import { Form, SubmitButton } from "@/components/ui/form";
+import { MedicinePicker } from "@/components/medicine-picker";
+import { TabletFractionPicture } from "@/components/tablet-fraction";
+import { DOSE_SUGGESTIONS } from "@/lib/tablet-fraction";
 import { Alert, ButtonLink, Card, CardBody, buttonClass } from "@/components/ui/primitives";
 import { VisitSheet, type SheetTemplate, type SheetValues } from "@/components/visit-sheet";
 import { bmi as bmiCalc } from "@/lib/calculators";
-import { rxDrugLabel } from "@/lib/rx";
+import { rxDrugLabel, rxHowText } from "@/lib/rx";
+import { rxWords } from "@/server/papers/visit-values";
 import type { ClinicContext } from "@/server/auth/clinic-auth";
 import { printOnlyAtDesk } from "@/server/clinic/policy";
 import { listTemplates, templatesForVisit } from "@/server/clinic/templates";
@@ -20,15 +24,16 @@ import { doctorQueueTasks } from "@/server/emr/visit-tasks";
 import type { RequestMeta } from "@/server/auth/platform-auth";
 import { patientVisitSummaries } from "@/server/patients/overview";
 import { addDays, instantToLocalDate } from "@/server/scheduling/time";
-import { openTaskAction, visitSheetAction } from "../../../../care-actions";
+import { cancelPrescriptionAction, openTaskAction, prescriptionAction, visitSheetAction } from "../../../../care-actions";
 
 type EncounterData = Awaited<ReturnType<typeof getEncounter>>;
 
 /**
  * The visit as the doctor works it: who the patient is (one line), what they
  * came for today (each study one button, done ones ticked), and the visit
- * sheet — one paper-like form, already filled with the clinic's own text.
- * Everything else (prescription builder, lab orders, calculators, dental
+ * sheet — one paper-like form, already filled with the clinic's own text —
+ * and the medicines (dose as a tablet piece, the four times of the day).
+ * Everything else (prescription schemes, lab orders, calculators, dental
  * chart, dispensary…) lives in the full record, one click away.
  */
 export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; data: EncounterData; meta: RequestMeta }) {
@@ -38,6 +43,9 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   const tz = ctx.tenant.timezone;
   const open = e.status === "OPEN";
   const canWrite = isOwn && open && ctx.permissions.has("emr.write");
+  const canPrescribe = isOwn && open && ctx.permissions.has("prescriptions.write");
+  const activeRx = e.prescriptions.filter((p) => p.status === "ACTIVE");
+  const words = rxWords(t as unknown as Parameters<typeof rxWords>[0]);
   const db = { tenantId: ctx.tenant.id, userId: ctx.principal.user.id };
 
   // What the patient came (and paid) for today, as the queue shows it.
@@ -242,23 +250,71 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
         </>
       )}
 
-      {/* Prescriptions written in the full record stay visible here */}
-      {e.prescriptions.some((p) => p.status === "ACTIVE") ? (
-        <Card>
-          <CardBody className="space-y-2 py-4 sm:py-4">
-            <p className="text-[14px] font-semibold">{t("clinic.rx.title")}</p>
-            <ul className="space-y-1 text-[14px]">
-              {e.prescriptions
-                .filter((p) => p.status === "ACTIVE")
-                .map((p) => (
-                  <li key={p.id}>
-                    <span className="font-medium">{rxDrugLabel(p)}</span>
-                    <span className="text-text-2"> · {[p.dose, p.frequency, p.durationDays ? t("clinic.rx.days", { count: p.durationDays }) : null].filter(Boolean).join(" · ")}</span>
-                  </li>
-                ))}
-            </ul>
-          </CardBody>
-        </Card>
+      {/* ⑤ Medicines: written here, printed on the prescription and the clinic's visit paper */}
+      {canPrescribe || activeRx.length ? (
+        <section aria-labelledby="sheet-rx" className="overflow-hidden rounded-[18px] border border-border-strong bg-surface shadow-card">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-5 sm:px-7">
+            <h2 id="sheet-rx" className="flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.01em]">
+              <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold ${activeRx.length ? "bg-success-soft text-success" : "bg-accent-soft text-accent"}`}>
+                {activeRx.length ? <Check className="size-4" /> : 5}
+              </span>
+              {t("clinic.rx.sheetTitle")}
+            </h2>
+            {activeRx.length && canPrintHere ? (
+              <ButtonLink href={`/c/${s}/encounters/${e.id}/prescription`} variant="secondary" size="sm">
+                <Printer aria-hidden className="size-4" /> {t("clinic.rx.print")}
+              </ButtonLink>
+            ) : null}
+          </div>
+          {activeRx.length ? (
+            <ol className="mx-4 mt-4 divide-y divide-border rounded-[12px] border border-border sm:mx-7">
+              {activeRx.map((p, i) => (
+                <li key={p.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15.5px] font-semibold">
+                      <span className="mr-1.5 tabular-nums text-text-2">{i + 1}.</span>
+                      {rxDrugLabel(p)}
+                    </p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[14px] text-text-2">
+                      <TabletFractionPicture dose={p.dose} wholeToo />
+                      {rxHowText(p, words)}
+                    </p>
+                  </div>
+                  {p.prescribedById === ctx.principal.user.id && canPrescribe ? (
+                    <Form action={cancelPrescriptionAction} className="space-y-0">
+                      <input type="hidden" name="$slug" value={s} />
+                      <input type="hidden" name="encounterId" value={e.id} />
+                      <input type="hidden" name="prescriptionId" value={p.id} />
+                      <button className="min-h-9 rounded-[8px] px-2 text-[13px] font-medium text-text-2 hover:bg-danger-soft hover:text-danger">{t("clinic.rx.cancel")}</button>
+                    </Form>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          {canPrescribe ? (
+            <Form action={prescriptionAction} className="space-y-4 px-4 pb-6 pt-4 sm:px-7">
+              <p className="text-[13px] text-text-2">{t("clinic.rx.sheetHint")}</p>
+              <input type="hidden" name="$slug" value={s} />
+              <input type="hidden" name="encounterId" value={e.id} />
+              <MedicinePicker slug={s} canManage={ctx.permissions.has("medicines.manage")} doseSuggestions={[...DOSE_SUGGESTIONS]} tabletWord={t("clinic.rx.tabletWord")} />
+              {allergies.length > 0 ? (
+                <div className="space-y-2 rounded-[var(--radius-control)] border border-danger/40 bg-danger-soft p-3 text-[14px]">
+                  <p className="font-medium text-danger">{t("clinic.rx.allergyCheck", { list: allergies.map((a) => a.substance).join(", ") })}</p>
+                  <label className="flex items-start gap-2">
+                    <input type="checkbox" name="allergyOverride" className="mt-0.5 size-4 accent-[var(--accent)]" />
+                    <span>{t("clinic.rx.allergyConfirm")}</span>
+                  </label>
+                </div>
+              ) : null}
+              <SubmitButton>
+                <Plus aria-hidden className="size-4" /> {t("clinic.rx.addToSheet")}
+              </SubmitButton>
+            </Form>
+          ) : (
+            <div className="h-5" />
+          )}
+        </section>
       ) : null}
 
       {/* Papers for the patient (when this clinic lets the doctor print) */}

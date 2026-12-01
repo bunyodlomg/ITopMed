@@ -51,6 +51,13 @@ Lokal nusxada (sintetik bemorlar) qabulxona → shifokor → UTT blankasi → ka
 - **Qabulxona, xizmatlar:** ayol bemorga prostata / yorg'oq UTT, erkakka bachadon / homiladorlik UTT ro'yxat oxirida, «Faqat erkaklar uchun / Faqat ayollar uchun» belgisi bilan (xato belgilansa qizil). EhoKG EKGsiz belgilansa — narxnomadagi «EKG bo'lishi shart» eslatmasi. Hech narsa taqiqlanmaydi, faqat eslatma.
 - **Qalqonsimon bez UTT:** ikkala bo'lak o'lchamlari yozilganda «Суммар ҳажми» o'zi hisoblanadi (0,479 × U×Q×E o'ng + chap, sm³); shifokor o'z sonini yozsa — o'shanisi qoladi.
 
+## 0.1.3. Dorilar, retsept qog'ozi va klinika nomi hamma joyda (01.12.2026)
+- **Dori yozish ko'rik varag'ining o'zida** (5-bo'lim «Dorilar (retsept)»): dorini qidirish → doza tugmasi tabletka rasmi bilan (¼, ½, ¾, 1, 1½, 2 yoki «5 ml») → **Ertalab / Tushlik / Kechqurun / Uxlashdan oldin** (soat va «kuniga N mahal» o'zi yoziladi) → ovqatdan oldin / bilan / keyin → 3, 5, 7, 10, 14, 30 kun. Pastida «Retseptda shunday chiqadi» satri va **jami kurs uchun nechta tabletka** (½ × 2 mahal × 14 kun = 14 tabletka).
+- **Retsept qog'ozi:** blank (logotip, FARHOD MEDSERVIS), bemor ramkada, har dori uchun kun jadvali — qaysi vaqtda qancha (tabletka rasmi) va soat qizil ramkada; kurs, ovqatga nisbatan, jami; imzo, muhr joyi. Bemorlar «kuniga 2 marta»dan ko'ra «ertalab 1 ta, kechqurun 1 ta»ni to'g'ri tushunadi (Universal Medication Schedule tadqiqotlari).
+- **«Кардиолог кўруви» va boshqa hujjatlarda** dori satri: «Amlodipin 5 mg — 1/2 tabletka — ertalab 08:00, kechqurun 20:00 · ovqatdan keyin · 14 kun · jami 14 tabletka». Telegram'ga yuboriladigan PDF/Word ham shunday.
+- **Klinika nomi va logotipi:** har bir qog'oz tepasida katta «FARHOD MEDSERVIS», ostida «"DOCTORLAR NFF" XK», litsenziya, manzil, telefon; pastida nom va telefon. Dastur sarlavhasida va brauzer yorlig'ida ham klinika logotipi va nomi.
+- **Qog'oz qorong'i rejimda ham oq** (ekranda ham, chop etilganda ham — avval qorong'i rejimda chop etilsa matn xira chiqardi).
+
 ## 0.2. Ishga tushirish kuni: sinov bemorlarini tozalash
 Sinab ko'rishda kiritilgan bemorlar haqiqiy ish boshlanishidan oldin o'chiriladi:
 1. Farhod aka (klinika egasi) **Sozlamalar** → **«Sinov bemorlarini tozalash»** kartasini ochadi.

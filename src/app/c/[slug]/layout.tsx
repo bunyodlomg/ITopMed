@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { roleLabel } from "@/lib/role-label";
 import { AppShell } from "@/components/shell/app-shell";
@@ -12,6 +13,14 @@ import { subscriptionDue } from "@/server/clinic/subscription";
 import { currentWorkMode, switchableModes, type WorkMode } from "@/server/clinic/work-mode";
 import { ModeSwitch } from "@/components/shell/mode-switch";
 import { setWorkModeAction } from "../../clinic-actions";
+
+/** The browser tab says the clinic's name and shows its logo ("Bugungi bemorlarim · Farhod MedServis"). */
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const ctx = await requireClinic(slug);
+  const name = ctx.tenant.name;
+  return { title: { absolute: name, template: `%s · ${name}` }, icons: { icon: `/c/${ctx.tenant.slug}/logo` }, appleWebApp: { title: name } };
+}
 
 export default async function ClinicLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -67,6 +76,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
   return (
     <AppShell
       context={ctx.tenant.name}
+      logo={`${base}/logo`}
       nav={nav}
       navGroups={[
         { id: "daily", label: t("nav.groupDaily"), icon: "dashboard" },

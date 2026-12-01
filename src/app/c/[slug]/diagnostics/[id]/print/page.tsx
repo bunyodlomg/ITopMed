@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { Letterhead } from "@/components/letterhead";
+import { Letterhead, PaperFooter } from "@/components/letterhead";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
 import { formatBirthDate, patientName } from "@/components/patients";
 import { AutoPrint, PrintButton } from "@/components/print-button";
@@ -46,7 +46,7 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
       <div className="flex justify-end print:hidden">
         <PrintButton label={tp("clinic.rx.printNow")} />
       </div>
-      <article className="space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[15px] leading-relaxed print:border-0 print:p-0 print:text-[14px]">
+      <article className="paper space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[15px] leading-relaxed print:border-0 print:p-0 print:text-[14px]">
         <Letterhead data={head} locationLabel={tp("clinic.settings.locationQrLabel")} />
         <h1 className="text-center text-[19px] font-bold uppercase tracking-[0.04em]">{r.title}</h1>
         {r.enteredInErrorAt ? <p className="text-center font-semibold text-danger">{tp("diagnostics.inError")}</p> : null}
@@ -102,6 +102,7 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
         <p className="pt-4">
           {tp("diagnostics.performedBy")}: {d.authorName} ______________
         </p>
+        <PaperFooter data={head} />
       </article>
     </div>
   );

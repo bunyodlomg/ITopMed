@@ -42,7 +42,7 @@ export default async function CheckoutReceiptPage({ params, searchParams }: { pa
         ))}
         <PrintButton label={t("clinic.billing.printReceipt")} />
       </div>
-      <article className={`rounded-[16px] border border-border bg-surface text-[14px] print:border-0 print:p-0 ${width === "a4" ? "p-6" : "p-3 text-[13px]"}`}>
+      <article className={`paper rounded-[16px] border border-border bg-surface text-[14px] print:border-0 print:p-0 ${width === "a4" ? "p-6" : "p-3 text-[13px]"}`}>
         <Letterhead data={head} compact />
         {head.taxId ? <p className="pt-1 text-center text-[12px] text-text-2">STIR / ИНН {head.taxId}</p> : null}
         <div className="space-y-1 border-b border-dashed border-border py-3">

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import QRCode from "qrcode";
-import { Letterhead } from "@/components/letterhead";
+import { Letterhead, PaperFooter } from "@/components/letterhead";
 import { PaperHeading, PaperText } from "@/components/paper-section";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
 import { PrintButton } from "@/components/print-button";
@@ -101,7 +101,7 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
         </div>
       </form>
 
-      <article className="space-y-4 rounded-[16px] border border-border bg-surface p-8 text-[14.5px] leading-relaxed print:border-0 print:p-0 print:text-[13.5px]">
+      <article className="paper space-y-4 rounded-[16px] border border-border bg-surface p-8 text-[14.5px] leading-relaxed print:border-0 print:p-0 print:text-[13.5px]">
         <Letterhead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
         <h1 className="text-center text-[20px] font-extrabold uppercase tracking-[0.06em]">{t("clinic.summary.title")}</h1>
 
@@ -260,6 +260,7 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
             </div>
           ) : null}
         </footer>
+        <PaperFooter data={head} />
       </article>
     </div>
   );

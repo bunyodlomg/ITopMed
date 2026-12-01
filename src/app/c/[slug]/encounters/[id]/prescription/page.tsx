@@ -1,21 +1,31 @@
+import { Moon, Sun, Sunrise, Sunset } from "lucide-react";
 import { notFound } from "next/navigation";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { Letterhead, PaperFooter } from "@/components/letterhead";
+import { DeskPrintRefused, PaperStyle } from "@/components/paper";
+import { formatBirthDate, patientName } from "@/components/patients";
+import { AutoPrint, PrintButton } from "@/components/print-button";
 import { TabletFractionPicture } from "@/components/tablet-fraction";
 import { rxDrugLabel } from "@/lib/rx";
-import { getFormatter, getTranslations } from "next-intl/server";
-import { formatBirthDate, patientName } from "@/components/patients";
-import { PrintButton } from "@/components/print-button";
+import { courseTotal, SLOTS, slotsOf } from "@/lib/rx-schedule";
 import { requireClinic } from "@/server/auth/guards";
+import { getLetterhead } from "@/server/clinic/branding";
 import { withAppContext } from "@/server/db";
 import { prescriptionForPrint } from "@/server/emr/documents";
-import { DeskPrintRefused } from "@/components/paper";
 import { requestMeta } from "@/server/http";
 import { DomainError } from "@/server/tenancy/provisioning";
 
+const SLOT_ICON = { morning: Sunrise, noon: Sun, evening: Sunset, bedtime: Moon } as const;
+const exact = "[print-color-adjust:exact] [-webkit-print-color-adjust:exact]";
+
 /**
- * Printable prescription (A5). Access follows the medical-record rules (care
- * relationship, audited). Only ACTIVE prescriptions are printed. This is a
- * paper prescription signed and stamped by the doctor — not the national
- * electronic prescription system (that needs an official integration).
+ * Printable prescription (A4) on the clinic letterhead. For every medicine a small
+ * table of the four times of the day (morning, noon, evening, bedtime) with the
+ * dose drawn as the tablet piece and the hour in red, the course length and how
+ * much to buy - patients read "1 tablet in the morning" correctly far more often
+ * than "twice daily". Access follows the medical-record rules (care relationship,
+ * audited); only ACTIVE prescriptions are printed. A paper prescription signed and
+ * stamped by the doctor - not the national electronic prescription system.
  */
 export default async function PrescriptionPrintPage({ params }: { params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params;
@@ -36,73 +46,127 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
   // Lab tests ordered in this visit and not yet taken: highlighted so the patient does not skip them.
   const labsToTake = data.labsToTake;
   if (items.length === 0) notFound();
-  const info = await withAppContext({ tenantId: ctx.tenant.id, userId: ctx.principal.user.id }, async (tx) => {
-    const tenant = await tx.tenant.findUniqueOrThrow({ where: { id: ctx.tenant.id }, select: { name: true, legalName: true, address: true, contactPhone: true } });
-    const doctor = e.doctorProfileId
-      ? await tx.doctorProfile.findUnique({ where: { id: e.doctorProfileId }, select: { specialty: true, licenseNumber: true, membership: { select: { user: { select: { fullName: true } } } } } })
-      : null;
-    return { tenant, doctor };
-  });
+  const [head, doctor] = await Promise.all([
+    getLetterhead(ctx),
+    e.doctorProfileId
+      ? withAppContext({ tenantId: ctx.tenant.id, userId: ctx.principal.user.id }, (tx) =>
+          tx.doctorProfile.findUnique({ where: { id: e.doctorProfileId! }, select: { specialty: true, licenseNumber: true, contactPhone: true, membership: { select: { user: { select: { fullName: true } } } } } }),
+        )
+      : Promise.resolve(null),
+  ]);
   const tz = ctx.tenant.timezone;
+  const tabletWord = t("clinic.rx.tabletWord");
 
   return (
-    <div className="mx-auto max-w-xl space-y-4 print:max-w-none">
+    <div className="mx-auto max-w-2xl space-y-4 print:max-w-none">
+      <PaperStyle width="a4" />
+      <AutoPrint />
       <div className="flex justify-end print:hidden">
         <PrintButton label={t("clinic.rx.printNow")} />
       </div>
-      <article className="space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[14px] print:border-0 print:p-0">
-        <header className="border-b border-border pb-3 text-center">
-          <p className="text-[16px] font-semibold">{info.tenant.legalName ?? info.tenant.name}</p>
-          {info.tenant.address ? <p className="text-[12px] text-text-2">{info.tenant.address}</p> : null}
-          {info.tenant.contactPhone ? <p className="text-[12px] text-text-2">{info.tenant.contactPhone}</p> : null}
-        </header>
+      <article className="paper space-y-5 rounded-[16px] border border-border p-7 text-[14px] print:border-0 print:p-0">
+        <Letterhead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
 
-        <div className="text-center">
-          <p className="text-[18px] font-semibold tracking-[0.08em]">{t("clinic.rx.paperTitle")}</p>
-          <p className="text-[13px] text-text-2">{format.dateTime(e.startedAt, { dateStyle: "long", timeZone: tz })}</p>
+        <div className="flex items-end justify-between gap-4">
+          <h1 className="text-[22px] font-bold tracking-[0.12em]">{t("clinic.rx.paperTitle")}</h1>
+          <p className="text-[14px] font-medium">{format.dateTime(e.startedAt, { dateStyle: "long", timeZone: tz })}</p>
         </div>
 
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-          <dt className="text-text-2">{t("clinic.billing.patient")}</dt>
-          <dd className="font-medium">{patientName(e.patient)}</dd>
-          <dt className="text-text-2">{t("clinic.patients.birthDate")}</dt>
-          <dd>{formatBirthDate(e.patient.birthDate)}</dd>
-          <dt className="text-text-2">{t("clinic.patients.mrn")}</dt>
-          <dd className="font-mono">{e.patient.mrn}</dd>
+        <dl className="grid grid-cols-[1fr_auto_auto] gap-x-6 gap-y-0.5 rounded-[10px] border border-[#cfd1d6] px-4 py-3">
+          <dt className="text-[12px] text-[#555a63]">{t("clinic.billing.patient")}</dt>
+          <dt className="text-[12px] text-[#555a63]">{t("clinic.patients.birthDate")}</dt>
+          <dt className="text-[12px] text-[#555a63]">{t("clinic.patients.mrn")}</dt>
+          <dd className="text-[16px] font-semibold">{patientName(e.patient)}</dd>
+          <dd className="text-[15px]">{await formatBirthDate(e.patient.birthDate, e.patient.birthYearOnly)}</dd>
+          <dd className="font-mono text-[15px]">{e.patient.mrn}</dd>
         </dl>
 
-        <ol className="space-y-3">
-          {items.map((p, i) => (
-            <li key={p.id} className="border-t border-border pt-3">
-              <p className="font-semibold">
-                {i + 1}. Rp.: {rxDrugLabel(p)}
-              </p>
-              <p>
-                <TabletFractionPicture dose={p.dose} />{" "}
-                {[p.dose, p.frequency, p.route, p.durationDays ? t("clinic.rx.days", { count: p.durationDays }) : null].filter(Boolean).join(" · ")}
-              </p>
-              {p.times ? (
-                // Intake hours stand out in red, the way doctors mark them by hand, so patients do not miss a dose.
-                <p className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-text-2">{t("clinic.rx.intakeTimes")}:</span>
-                  {p.times.split(",").map((time) => (
-                    <span key={time} data-intake-time className="rounded-[6px] border-2 border-danger px-1.5 font-bold text-danger tabular-nums [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
-                      {time.trim()}
-                    </span>
-                  ))}
-                </p>
-              ) : null}
-              {p.instructions ? <p className="text-text-2">{p.instructions}</p> : null}
-            </li>
-          ))}
+        <ol className="space-y-4">
+          {items.map((p, i) => {
+            const slots = slotsOf(p.times);
+            const total = slots.length ? courseTotal(p.dose, slots.length, p.durationDays) : null;
+            return (
+              <li key={p.id} className="break-inside-avoid overflow-hidden rounded-[12px] border-2 border-[#cfd1d6]">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 bg-[#f3f4f6] px-4 py-2.5">
+                  <p className="min-w-0 text-[16.5px] font-bold">
+                    <span className="mr-2 tabular-nums">{i + 1}.</span>
+                    {rxDrugLabel(p)}
+                  </p>
+                  {p.durationDays ? (
+                    <p className="shrink-0 text-[15px] font-bold">
+                      {t("clinic.rx.course")}: {t("clinic.rx.days", { count: p.durationDays })}
+                    </p>
+                  ) : null}
+                </div>
+                {slots.length ? (
+                  <table className="w-full table-fixed border-collapse text-center">
+                    <caption className="sr-only">{t("clinic.rx.tableTitle")}</caption>
+                    <thead>
+                      <tr>
+                        {SLOTS.map((s) => {
+                          const Icon = SLOT_ICON[s];
+                          return (
+                            <th key={s} scope="col" className="border-b border-r border-[#cfd1d6] px-1 py-1.5 text-[12.5px] font-semibold last:border-r-0">
+                              <span className="inline-flex items-center gap-1">
+                                <Icon aria-hidden className="size-4" />
+                                {t(`clinic.rx.slot.${s}`)}
+                              </span>
+                            </th>
+                          );
+                        })}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        {SLOTS.map((s) => {
+                          const c = slots.find((x) => x.slot === s);
+                          return (
+                            <td key={s} className="border-r border-[#cfd1d6] px-1 py-2.5 align-middle last:border-r-0">
+                              {c ? (
+                                <span className="flex flex-col items-center gap-1">
+                                  <span className="flex items-center gap-1.5 text-[15px] font-bold">
+                                    <TabletFractionPicture dose={p.dose} wholeToo />
+                                    {p.dose}
+                                  </span>
+                                  <span data-intake-time className={`rounded-[6px] border-2 border-danger px-1.5 text-[14px] font-bold tabular-nums text-danger ${exact}`}>
+                                    {c.time}
+                                  </span>
+                                </span>
+                              ) : (
+                                <span className="text-[18px] text-[#9a9ea6]" aria-label="—">
+                                  —
+                                </span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    </tbody>
+                  </table>
+                ) : (
+                  <p className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-[15px]">
+                    <TabletFractionPicture dose={p.dose} wholeToo />
+                    <strong className="font-bold">{p.dose}</strong>
+                    {p.frequency ? <span>· {p.frequency}</span> : null}
+                  </p>
+                )}
+                {p.instructions || p.route || total ? (
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-[#cfd1d6] px-4 py-2 text-[14px]">
+                    <span className="min-w-0 font-semibold">{[p.instructions, p.route].filter(Boolean).join(" · ")}</span>
+                    {total ? <span className="shrink-0 text-[#3d424a]">{t("clinic.rx.total", { amount: total.amount, unit: total.unit || tabletWord })}</span> : null}
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
         </ol>
 
         {labsToTake.length > 0 ? (
-          <section className="space-y-1 border-t border-border pt-3">
+          <section className="break-inside-avoid space-y-1">
             <p className="font-semibold">{t("clinic.rx.labsToTake")}</p>
             <ul className="space-y-1">
               {labsToTake.map((name) => (
-                <li key={name} data-highlight className="border-l-4 border-warning bg-warning-soft px-2 py-0.5 font-semibold [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+                <li key={name} data-highlight className={`border-l-4 border-warning bg-warning-soft px-2 py-0.5 font-semibold ${exact}`}>
                   {name}
                 </li>
               ))}
@@ -110,19 +174,22 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
           </section>
         ) : null}
 
-        <footer className="space-y-6 border-t border-border pt-4">
-          <p>
-            <span className="text-text-2">{t("clinic.rx.doctor")}: </span>
-            <span className="font-medium">{info.doctor?.membership.user.fullName ?? "—"}</span>
-            {info.doctor ? <span className="text-text-2"> · {t(`specialties.${info.doctor.specialty}` as never)}</span> : null}
-            {info.doctor?.licenseNumber ? <span className="text-text-2"> · {t("clinic.rx.license")} {info.doctor.licenseNumber}</span> : null}
+        <footer className="break-inside-avoid space-y-5 pt-2">
+          <p className="text-[14.5px]">
+            <span className="text-[#555a63]">{t("clinic.rx.doctor")}: </span>
+            <span className="font-semibold">{doctor?.membership.user.fullName ?? "—"}</span>
+            {doctor ? <span className="text-[#555a63]"> · {t(`specialties.${doctor.specialty}` as never)}</span> : null}
+            {doctor?.licenseNumber ? <span className="text-[#555a63]"> · {t("clinic.rx.license")} {doctor.licenseNumber}</span> : null}
           </p>
-          <div className="flex flex-wrap justify-between gap-6 text-[13px] text-text-2">
-            <span>{t("clinic.rx.signature")}: ______________________</span>
-            <span>{t("clinic.rx.stamp")}</span>
+          <div className="flex flex-wrap items-end justify-between gap-6 text-[13.5px]">
+            <span>
+              {t("clinic.rx.signature")}: <span className="inline-block w-48 border-b border-[#111214]" />
+            </span>
+            <span className="grid size-20 place-items-center rounded-full border border-dashed border-[#9a9ea6] text-[12px] text-[#6b7079]">{t("clinic.rx.stamp")}</span>
           </div>
-          <p className="text-[12px] text-text-3">{t("clinic.rx.notElectronic")}</p>
+          <p className="text-[11.5px] text-[#6b7079]">{t("clinic.rx.notElectronic")}</p>
         </footer>
+        <PaperFooter data={head} />
       </article>
     </div>
   );

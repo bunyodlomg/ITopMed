@@ -55,7 +55,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
         ))}
         <PrintButton label={t("clinic.desk.printTicket")} />
       </div>
-      <article className="space-y-3 rounded-[24px] bg-surface p-5 text-center shadow-card print:rounded-none print:p-0 print:shadow-none">
+      <article className="paper space-y-3 rounded-[24px] bg-surface p-5 text-center shadow-card print:rounded-none print:p-0 print:shadow-none">
         <Letterhead data={head} compact />
         <p className="text-[14px] font-bold text-text-2">{t("clinic.desk.ticketTitle")}</p>
         <p className="text-[72px] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{a.queueNumber ?? "—"}</p>

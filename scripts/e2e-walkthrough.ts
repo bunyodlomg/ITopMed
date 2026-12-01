@@ -13,7 +13,7 @@
  * development or demo database only.
  */
 import "dotenv/config";
-import { chromium, type Page } from "playwright-core";
+import { chromium, type Locator, type Page } from "playwright-core";
 
 const args = process.argv.slice(2);
 const arg = (n: string, d: string) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1]! : d);
@@ -61,6 +61,15 @@ async function visitStep(page: Page, id: "sheet" | "measurements" | "studies" | 
   }
 }
 
+/** Waits until an input holds the given value (React fills it after a click). */
+async function expectValue(loc: Locator, value: string) {
+  for (let i = 0; i < 40; i++) {
+    if ((await loc.inputValue()) === value) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`expected "${value}", got "${await loc.inputValue()}"`);
+}
+
 function rowButton(page: Page, text: string) {
   return page
     .locator("main")
@@ -92,7 +101,10 @@ async function main() {
     await page.goto(`${C}/patients/new`);
     await page.fill('input[name="lastName"]', lastName);
     await page.fill('input[name="firstName"]', firstName);
-    await page.fill('input[name="birthDate"]', `19${50 + (Date.now() % 40)}-0${1 + (Date.now() % 9)}-1${Date.now() % 10}`);
+    // Year, month and day from different parts of the clock, so two runs rarely share a birth date.
+    const n = Math.floor(Date.now() / 1000);
+    const two = (x: number) => String(x).padStart(2, "0");
+    await page.fill('input[name="birthDate"]', `${1940 + (n % 60)}-${two(1 + (Math.floor(n / 60) % 12))}-${two(1 + (Math.floor(n / 720) % 28))}`);
     await page.selectOption('select[name="sex"]', "MALE");
     await page.locator('form button[type="submit"]').last().click();
     await page.waitForURL(/\/patients\/[0-9a-f-]{36}/);
@@ -162,19 +174,28 @@ async function main() {
     await page.getByText("150").first().waitFor();
   });
 
-  await ok(page, "prescription", async () => {
-    await visitStep(page, "sheet");
-    await page.fill('input[name="drug"]', "Amlodipine 5 mg");
-    await page.fill('input[name="dose"]', "1 tabletka");
-    await page.fill('input[name="frequency"]', "kuniga 1 marta");
-    await page.fill('input[name="durationDays"]', "30");
-    await page.locator('form:has(input[name="drug"]) button[type="submit"]').click();
-    await page.locator("#prescriptions").getByText("Amlodipine 5 mg").waitFor();
+  await ok(page, "prescription on the visit sheet: ½ tablet, morning + evening, 14 days", async () => {
+    await page.goto(encounterUrl.replace("?view=full", ""));
+    const rx = page.locator('form:has(input[name="drug"])');
+    await rx.locator('input[name="drug"]').fill("Amlodipine 5 mg");
+    await rx.locator('input[name="drug"]').press("Escape");
+    await rx.locator('button[aria-pressed]', { hasText: /^\s*½\s*$/ }).click();
+    // The four times of the day: morning and evening (the first and third tile).
+    const when = rx.locator("fieldset").nth(1).locator("button");
+    await when.nth(0).click();
+    await when.nth(2).click();
+    await rx.locator('button[aria-pressed]', { hasText: /^14$/ }).click();
+    await expectValue(rx.locator('input[name="times"]'), "08:00, 20:00");
+    await rx.locator('button[type="submit"]').click();
+    await page.locator('section[aria-labelledby="sheet-rx"] ol').getByText("Amlodipine 5 mg").first().waitFor();
+    await page.goto(encounterUrl);
   });
 
-  await ok(page, "printable prescription", async () => {
-    await page.goto(`${encounterUrl}/prescription`);
+  await ok(page, "printable prescription: letterhead and the intake table", async () => {
+    await page.goto(`${encounterUrl.replace("?view=full", "")}/prescription`);
     await page.getByText("Amlodipine 5 mg").waitFor();
+    await page.locator("[data-intake-time]", { hasText: "08:00" }).waitFor();
+    await page.locator("[data-intake-time]", { hasText: "20:00" }).waitFor();
     await page.getByText(firstName).first().waitFor();
     await page.goto(encounterUrl);
   });

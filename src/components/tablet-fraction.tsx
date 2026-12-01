@@ -37,9 +37,19 @@ function Tablet({ num, den, color }: { num: number; den: number; color: string }
  * Renders nothing for doses that are not a recognised fraction. Decorative: the
  * dose text next to it carries the meaning for screen readers.
  */
-export function TabletFractionPicture({ dose }: { dose: string }) {
+export function TabletFractionPicture({ dose, wholeToo = false }: { dose: string; /** Also draw whole tablets ("1", "2 tabletka"): dose buttons and the intake table. */ wholeToo?: boolean }) {
   const f = parseTabletFraction(dose);
-  if (!f) return null;
+  if (!f) {
+    const n = wholeToo ? /^\s*([1-4])(?![\d/.,])/.exec(dose) : null;
+    if (!n) return null;
+    return (
+      <span className="inline-flex items-center gap-0.5 align-middle text-text" data-tablet-fraction={`${n[1]} 0/1`}>
+        {Array.from({ length: Number(n[1]) }, (_, i) => (
+          <Tablet key={i} num={1} den={1} color={TONE.accent} />
+        ))}
+      </span>
+    );
+  }
   const color = TONE[fractionTone(f)];
   return (
     <span className="inline-flex items-center gap-0.5 align-middle text-text" data-tablet-fraction={`${f.whole} ${f.num}/${f.den}`}>

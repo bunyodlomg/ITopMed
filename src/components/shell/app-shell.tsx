@@ -27,13 +27,33 @@ function Mark({ className = "size-10" }: { className?: string }) {
   );
 }
 
-function Brand({ context }: { context: string }) {
+/** The clinic's own logo in a round white badge (header and phone menu). */
+function ClinicLogo({ src, className = "size-10" }: { src: string; className?: string }) {
+  return (
+    <span aria-hidden className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-white shadow-control ring-1 ring-border ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- the clinic's logo, served by its own cached route */}
+      <img src={src} alt="" className="size-[80%] object-contain" />
+    </span>
+  );
+}
+
+/** In a clinic the clinic is the brand (its logo and name, large); ITop Med is the small print. */
+function Brand({ context, logo }: { context: string; logo?: string | null }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Mark />
+      {logo ? <ClinicLogo src={logo} /> : <Mark />}
       <div className="min-w-0 leading-tight">
-        <p className="text-[16px] font-bold tracking-[-0.02em]">ITop Med</p>
-        <p className="truncate text-[12px] text-text-3">{context}</p>
+        {logo ? (
+          <>
+            <p className="truncate text-[16px] font-bold tracking-[-0.02em]">{context}</p>
+            <p className="text-[12px] text-text-3">ITop Med</p>
+          </>
+        ) : (
+          <>
+            <p className="text-[16px] font-bold tracking-[-0.02em]">ITop Med</p>
+            <p className="truncate text-[12px] text-text-3">{context}</p>
+          </>
+        )}
       </div>
     </div>
   );
@@ -60,8 +80,11 @@ export async function AppShell({
   banner,
   primary,
   modeSwitch,
+  logo,
 }: {
   context: string;
+  /** The clinic's logo (its cached route): the clinic becomes the brand in the header. */
+  logo?: string | null;
   nav: NavItem[];
   /** Titled sections of the navigation (items name theirs with `group`); used by the phone menu. */
   navGroups?: NavGroup[];
@@ -96,12 +119,21 @@ export async function AppShell({
         {/* Desktop top bar */}
         <header data-chrome className="hidden shrink-0 items-center gap-3 lg:flex">
           <Link href={nav[0]?.href ?? "/"} className="flex h-14 min-w-0 shrink-0 items-center gap-3 rounded-full bg-surface py-2 pl-2 pr-2 shadow-control xl:max-w-[260px] xl:pr-5">
-            <Mark />
+            {logo ? <ClinicLogo src={logo} /> : <Mark />}
             <span className="hidden min-w-0 leading-tight xl:block">
-              <span className="block text-[16px] font-bold tracking-[-0.02em]">ITop Med</span>
-              <span className="block truncate text-[12px] text-text-3">{context}</span>
+              {logo ? (
+                <>
+                  <span className="block truncate text-[16px] font-bold tracking-[-0.02em]">{context}</span>
+                  <span className="block text-[12px] text-text-3">ITop Med</span>
+                </>
+              ) : (
+                <>
+                  <span className="block text-[16px] font-bold tracking-[-0.02em]">ITop Med</span>
+                  <span className="block truncate text-[12px] text-text-3">{context}</span>
+                </>
+              )}
             </span>
-            <span className="sr-only xl:hidden">ITop Med · {context}</span>
+            <span className="sr-only xl:hidden">{context} · ITop Med</span>
           </Link>
           <div className="flex min-w-0 flex-1">
             {sections ? <SectionTopNav items={nav} groups={navGroups!} label={t("a11y.mainNav")} /> : <TopNav items={top} label={t("a11y.mainNav")} />}
@@ -113,7 +145,7 @@ export async function AppShell({
         {/* Phone / tablet header */}
         <details data-chrome className="group sticky top-0 z-30 bg-frame lg:hidden">
           <summary className="flex h-16 cursor-pointer list-none items-center justify-between gap-3 px-4 [&::-webkit-details-marker]:hidden">
-            <Brand context={context} />
+            <Brand context={context} logo={logo} />
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface text-text-2 shadow-control group-open:bg-accent-solid group-open:text-on-accent">
               <Menu aria-hidden className="size-5" />
               <span className="sr-only">{t("a11y.openMenu")}</span>

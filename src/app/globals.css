@@ -489,3 +489,48 @@ dialog.drawer[open]::backdrop { animation: itm-fade-in var(--dur-panel) var(--ea
 [data-wizard-active="4"] [data-step]:not([data-step="4"]) {
   display: none;
 }
+
+/* Papers (prescription, visit sheet, study report, receipt, ticket) always look like paper:
+   dark ink on white, on screen in dark mode too and when printed from dark mode. */
+.paper {
+  color-scheme: light;
+  --surface: #ffffff;
+  --surface-2: #f3f3f4;
+  --surface-sunken: #ececee;
+  --tile: #f3f3f4;
+  --text: #111214;
+  --text-2: #3f434a;
+  --text-3: #555a62;
+  --border: rgb(17 18 20 / 0.16);
+  --border-strong: rgb(17 18 20 / 0.3);
+  --accent: #2456d8;
+  --accent-soft: rgb(36 86 216 / 0.1);
+  --success: #12683a;
+  --success-soft: rgb(22 150 80 / 0.12);
+  --warning: #8a4700;
+  --warning-soft: rgb(196 112 0 / 0.14);
+  --danger: #ad1f36;
+  --danger-soft: rgb(196 36 58 / 0.1);
+  background-color: #ffffff;
+  color: #111214;
+}
+@media print {
+  :root,
+  :root[data-theme="dark"],
+  :root:not([data-theme="light"]) {
+    color-scheme: light;
+    --surface: #ffffff;
+    --surface-2: #f3f3f4;
+    --surface-sunken: #ececee;
+    --text: #111214;
+    --text-2: #3f434a;
+    --text-3: #555a62;
+    --border: rgb(17 18 20 / 0.16);
+    --border-strong: rgb(17 18 20 / 0.3);
+    --accent: #2456d8;
+    --accent-soft: rgb(36 86 216 / 0.1);
+    --success: #12683a;
+    --warning: #8a4700;
+    --danger: #ad1f36;
+  }
+}

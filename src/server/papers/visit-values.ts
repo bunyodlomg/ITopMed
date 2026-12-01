@@ -1,4 +1,5 @@
-import { rxDrugLabel } from "@/lib/rx";
+import { rxDrugLabel, rxHowText, type RxWords } from "@/lib/rx";
+import { SLOTS } from "@/lib/rx-schedule";
 import type { Placeholder } from "../clinic/templates";
 import { instantToLocalDate, zoneOffsetMs } from "../scheduling/time";
 
@@ -24,7 +25,7 @@ interface VisitDoc {
     patient: { lastName: string; firstName: string; middleName: string | null; birthDate: Date; birthYearOnly?: boolean; mrn: string; sex: string; address: string | null };
     diagnoses: { kind: string; status?: string; description: string; icd10Code: string | null }[];
     vitals: { kind: string; value: { toString(): string }; measuredAt: Date }[];
-    prescriptions: { status: string; drug: string; inn: string | null; dose: string; frequency: string | null; route: string | null; durationDays: number | null; times: string | null }[];
+    prescriptions: { status: string; drug: string; inn: string | null; dose: string; frequency: string | null; route: string | null; durationDays: number | null; times: string | null; instructions?: string | null }[];
   };
   note: { complaints: string | null; history: string | null; examination: string | null; assessment: string | null; plan: string | null } | null;
   tenant: { name: string; legalName: string | null; address: string | null; contactPhone: string | null };
@@ -34,9 +35,20 @@ interface VisitDoc {
 
 export const fullName = (p: { lastName: string; firstName: string; middleName?: string | null }) => [p.lastName, p.firstName, p.middleName].filter(Boolean).join(" ");
 
-/** "1. Trombonet 75 mg (klopidogrel) 1 tab. 1 marta per os 30 kun" lines. */
+/** The prescription sentence's words in the paper's language. */
+export function rxWords(t: Tr): RxWords {
+  return {
+    slot: Object.fromEntries(SLOTS.map((x) => [x, t(`clinic.rx.slot.${x}`)])) as RxWords["slot"],
+    perDay: (count) => t("clinic.rx.perDay", { count }),
+    days: (count) => t("clinic.rx.days", { count }),
+    total: (amount, unit) => t("clinic.rx.totalShort", { amount, unit: unit || t("clinic.rx.tabletWord") }),
+  };
+}
+
+/** "1. Trombonet 75 mg (klopidogrel) — 1/2 tabletka — ertalab 08:00, kechqurun 20:00 · ovqatdan keyin · 14 kun · jami 14 tabletka" lines. */
 export function prescriptionLines(rx: VisitDoc["encounter"]["prescriptions"], t: Tr): string[] {
-  return rx.map((p, i) => `${i + 1}. ${[rxDrugLabel(p), p.dose, p.frequency, p.route, p.durationDays ? t("clinic.rx.days", { count: p.durationDays }) : null].filter(Boolean).join(" ")}`);
+  const w = rxWords(t);
+  return rx.map((p, i) => `${i + 1}. ${rxDrugLabel(p)} — ${rxHowText(p, w)}`);
 }
 
 /** "08:00 — Veroshpiron 25 mg (spironolakton), 1/2 tabletka" lines, by time of day; medicines without times are not listed here. */

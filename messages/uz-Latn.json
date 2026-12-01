@@ -1477,7 +1477,43 @@
         "ovqat bilan",
         "suv bilan",
         "chaynamasdan yutish"
-      ]
+      ],
+      "slot": {
+        "morning": "Ertalab",
+        "noon": "Tushlik",
+        "evening": "Kechqurun",
+        "bedtime": "Uxlashdan oldin"
+      },
+      "whenLabel": "Qachon ichadi",
+      "whenHint": "Bosing — soat va «kuniga necha mahal» o'zi yoziladi.",
+      "perDay": "{count, plural, other {kuniga # mahal}}",
+      "doseLabel": "Bir martalik doza",
+      "doseOther": "Boshqa doza: 5 ml, 10 tomchi…",
+      "foodLabel": "Ovqatga nisbatan",
+      "foodPresets": [
+        "ovqatdan oldin",
+        "ovqat bilan",
+        "ovqatdan keyin"
+      ],
+      "foodAny": "Farqi yo'q",
+      "daysLabel": "Necha kun",
+      "daysOther": "Boshqa",
+      "notePresets": [
+        "suv bilan",
+        "chaynamasdan yutish",
+        "tilning ostiga"
+      ],
+      "noteLabel": "Qo'shimcha ko'rsatma",
+      "more": "Qo'shimcha: xalqaro nomi, qabul usuli, soatlarni qo'lda yozish",
+      "preview": "Retseptda shunday chiqadi",
+      "total": "Jami kurs uchun: {amount} {unit}",
+      "totalShort": "jami {amount} {unit}",
+      "tableTitle": "Qachon va qancha",
+      "course": "Kurs",
+      "rxForPatient": "Dori ichish jadvali",
+      "addToSheet": "Dori qo'shish",
+      "sheetTitle": "Dorilar (retsept)",
+      "sheetHint": "Dorini qidiring, dozani va vaqtni bosing — retseptga va ko'rik varag'iga o'zi tushadi."
     },
     "telegram": {
       "title": "Telegram bot",
@@ -3842,7 +3878,7 @@
     "dxSecondary": "Hamroh",
     "dxComplication": "Asorati",
     "plan": "Tavsiya",
-    "planHint": "Dorilar, rejim, ovqatlanish — Word'dagi kabi erkin yozing.",
+    "planHint": "Rejim, ovqatlanish, tekshiruvlar — erkin yozing. Dorilarni pastdagi «Dorilar» boʻlimiga qoʻshing: retseptga jadval bilan chiqadi.",
     "addHistory": "Anamnez qo'shish",
     "dxHint": "Bir nechta bo'lsa — har biri yangi qatorda.",
     "frequent": "Ko'p qo'yiladigan tashxislar (bir bosish)",
