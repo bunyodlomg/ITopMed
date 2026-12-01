@@ -243,6 +243,11 @@ async function navigate(event) {
   const network = (async () => (await event.preloadResponse) || fetch(req))();
   const keep = (res) => {
     if (PAGE.test(url.pathname)) {
+      // The session ended: the server sent the clinic page to sign-in. Drop every saved copy at once.
+      if (res.redirected && SIGN_IN.test(new URL(res.url).pathname)) {
+        event.waitUntil(wipePages());
+        return res;
+      }
       event.waitUntil(
         storePage(req.url, res.clone())
           .then((html) => html && cacheStatic(assetsOf(html)))
@@ -309,11 +314,17 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (req.method === "POST" && req.headers.get("next-action")) {
-    // Passed through untouched; a sign-out (or an ended session) sends the user to sign in: copies go.
+    // The server's answer is returned untouched — inspecting it must never turn a
+    // successful action into a failure (the page would then queue and replay it,
+    // running it twice). A sign-out redirect to the login page wipes saved copies.
     event.respondWith(
       fetch(req).then((res) => {
-        const to = (res.headers.get("x-action-redirect") || "").split(";")[0];
-        if (to && SIGN_IN.test(new URL(to, self.location.origin).pathname)) event.waitUntil(wipePages());
+        try {
+          const to = (res.headers.get("x-action-redirect") || "").split(";")[0];
+          if (to && SIGN_IN.test(new URL(to, self.location.origin).pathname)) event.waitUntil(wipePages());
+        } catch {
+          /* never let response inspection fail the action */
+        }
         return res;
       }),
     );
