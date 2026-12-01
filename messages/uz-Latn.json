@@ -89,7 +89,8 @@
     "groupClinic": "Klinika",
     "groupAdmin": "Boshqaruv",
     "checkout": "Kassa: to'lov",
-    "medicines": "Dori bazasi"
+    "medicines": "Dori bazasi",
+    "studies": "Tekshiruvlar (UTT, EXO)"
   },
   "auth": {
     "adminTitle": "ITop Med boshqaruvi",
@@ -784,7 +785,8 @@
       "source": "Yozilish manbai",
       "book": "Yozish",
       "booked": "Bemor qabulga yozildi.",
-      "needPatient": "Avval bemorni tanlang."
+      "needPatient": "Avval bemorni tanlang.",
+      "branch": "Filial"
     },
     "queue": {
       "title": "Bugungi qabullar va navbat",
@@ -1412,7 +1414,9 @@
       "leadHours": "Eng erta, hozirdan necha soat keyin",
       "maxActive": "Bitta bemorga onlayn qabullar soni",
       "printOnlyAtDesk": "Hujjatlar faqat registraturada chop etiladi",
-      "printOnlyAtDeskHint": "Shifokor chop eta olmaydi. Registratura koʻrik varagʻi, retsept va UZI/EXO xulosalarini kassir toʻlovni tasdiqlagandan keyin chop etadi."
+      "printOnlyAtDeskHint": "Shifokor chop eta olmaydi. Registratura koʻrik varagʻi, retsept va UZI/EXO xulosalarini kassir toʻlovni tasdiqlagandan keyin chop etadi.",
+      "telegramDocuments": "Hujjatlarni bemorga Telegram orqali yuborish",
+      "telegramDocumentsHint": "Qabulxona koʻrik varagʻi, retsept va UTT/EXO xulosasini bemorning Telegramiga PDF yoki Word koʻrinishida yuboradi (bemor klinika botiga ulangan boʻlsa)."
     },
     "rx": {
       "title": "Retseptlar",
@@ -1614,7 +1618,10 @@
         "check": "Tekshiring",
         "empty": "—"
       },
-      "notPaid": "To'lanmagan"
+      "notPaid": "To'lanmagan",
+      "forMenOnly": "Faqat erkaklar uchun",
+      "forWomenOnly": "Faqat ayollar uchun",
+      "echoNeedsEcg": "EhoKG uchun EKG boʻlishi shart (narxnoma). EKG belgilanmagan — bemorda tayyor EKG boʻlmasa, EKGni ham qoʻshing."
     },
     "data": {
       "title": "Maʼlumotlar qayerda saqlanadi",
@@ -1685,7 +1692,18 @@
       "locked": "Yopiq",
       "noRecord": "Shifokor bu qabulda koʻrik varagʻini toʻldirmagan: faqat diagnostika xulosalari chop etiladi.",
       "doctorHint": "Bu klinikada hujjatlar, retsept va UZI/EXO xulosalari registraturada, toʻlovdan keyin chop etiladi.",
-      "labReport": "Tahlil"
+      "labReport": "Tahlil",
+      "tgTitle": "Telegram orqali yuborish",
+      "tgHint": "Hujjatlar bemorning Telegramiga klinika boti orqali boradi.",
+      "tgLocked": "Toʻlov tasdiqlangandan keyin yuborish mumkin.",
+      "tgNoBot": "Klinikaning Telegram boti hali sozlanmagan (Sozlamalar → Telegram).",
+      "tgNotLinked": "Bemor klinika botiga ulanmagan. Bemor botni ochib, telefon raqamini yuborsa, hujjatlarni yuborish mumkin boʻladi.",
+      "tgWhich": "Nimalarni yuborish",
+      "tgFormat": "Fayl turi",
+      "tgPdf": "PDF",
+      "tgWord": "Word (DOCX)",
+      "tgSending": "Yuborilmoqda…",
+      "tgSend": "Telegramga yuborish"
     },
     "call": {
       "next": "Keyingi bemor",
@@ -1694,7 +1712,8 @@
       "called": "{number}-raqam chaqirildi: ekranda va ovozda eʼlon qilindi.",
       "nobody": "Navbatda kutayotgan bemor yoʻq.",
       "cabinetSaved": "Kabinet saqlandi.",
-      "calledBadge": "Chaqirildi"
+      "calledBadge": "Chaqirildi",
+      "cabinetExample": "Masalan: 3-xona"
     },
     "screens": {
       "title": "Kutish zali ekrani (televizor)",
@@ -3855,5 +3874,13 @@
     "backToBlank": "Blankaga qaytish",
     "keysHint": "Bo'sh joyni bosing va yozing. Enter yoki Tab — keyingi bo'sh joy.",
     "freeTextHint": "Matn aynan shu ko'rinishda chop etiladi. Blankaga qaytsangiz, bu tahrir bekor bo'ladi."
+  },
+  "studies": {
+    "title": "Tekshiruvlar",
+    "subtitle": "Bugun UTT, EXO va boshqa tekshiruvga kelgan bemorlar. Bemorni tanlang va blankani toʻldiring.",
+    "today": "Bugungi bemorlar",
+    "empty": "Bugun tekshiruvga kelgan bemor yoʻq.",
+    "done": "{count, plural, other {# ta tekshiruv bajarildi}}",
+    "choose": "Chapdagi roʻyxatdan bemorni tanlang."
   }
 }

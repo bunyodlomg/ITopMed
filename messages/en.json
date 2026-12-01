@@ -89,7 +89,8 @@
     "groupClinic": "Clinic",
     "groupAdmin": "Administration",
     "checkout": "Checkout",
-    "medicines": "Medicines"
+    "medicines": "Medicines",
+    "studies": "Studies (ultrasound, echo)"
   },
   "auth": {
     "adminTitle": "ITop Med Administration",
@@ -784,7 +785,8 @@
       "source": "Booked via",
       "book": "Book",
       "booked": "Appointment booked.",
-      "needPatient": "Choose a patient first."
+      "needPatient": "Choose a patient first.",
+      "branch": "Branch"
     },
     "queue": {
       "title": "Today’s appointments and queue",
@@ -1412,7 +1414,9 @@
       "leadHours": "Earliest, hours from now",
       "maxActive": "Max online visits per patient",
       "printOnlyAtDesk": "Documents are printed only at the reception desk",
-      "printOnlyAtDeskHint": "Doctors cannot print. The desk prints the visit sheet, prescription and ultrasound/echo reports once the cashier has confirmed payment."
+      "printOnlyAtDeskHint": "Doctors cannot print. The desk prints the visit sheet, prescription and ultrasound/echo reports once the cashier has confirmed payment.",
+      "telegramDocuments": "Send documents to the patient via Telegram",
+      "telegramDocumentsHint": "The front desk sends the visit sheet, prescription and ultrasound/echo report to the patient's Telegram as PDF or Word (when the patient is linked to the clinic's bot)."
     },
     "rx": {
       "title": "Prescriptions",
@@ -1614,7 +1618,10 @@
         "check": "Check",
         "empty": "—"
       },
-      "notPaid": "Not paid"
+      "notPaid": "Not paid",
+      "forMenOnly": "Men only",
+      "forWomenOnly": "Women only",
+      "echoNeedsEcg": "Echo requires an ECG (price list). No ECG is ticked — add it unless the patient brings a recent ECG."
     },
     "data": {
       "title": "Where the data is kept",
@@ -1685,7 +1692,18 @@
       "locked": "Locked",
       "noRecord": "The doctor did not fill in a visit record: only diagnostic reports are printed.",
       "doctorHint": "In this clinic documents, prescriptions and ultrasound/echo reports are printed at the reception desk after payment.",
-      "labReport": "Lab test"
+      "labReport": "Lab test",
+      "tgTitle": "Send via Telegram",
+      "tgHint": "The documents reach the patient's Telegram through the clinic's bot.",
+      "tgLocked": "Sending is available once the payment is confirmed.",
+      "tgNoBot": "The clinic's Telegram bot is not set up yet (Settings → Telegram).",
+      "tgNotLinked": "The patient is not linked to the clinic's bot. Once the patient opens the bot and shares their phone number, documents can be sent.",
+      "tgWhich": "What to send",
+      "tgFormat": "File format",
+      "tgPdf": "PDF",
+      "tgWord": "Word (DOCX)",
+      "tgSending": "Sending…",
+      "tgSend": "Send to Telegram"
     },
     "call": {
       "next": "Next patient",
@@ -1694,7 +1712,8 @@
       "called": "Number {number} called: shown on the screen and announced.",
       "nobody": "Nobody is waiting in the queue.",
       "cabinetSaved": "Room saved.",
-      "calledBadge": "Called"
+      "calledBadge": "Called",
+      "cabinetExample": "e.g. Room 3"
     },
     "screens": {
       "title": "Waiting-room screen (TV)",
@@ -3855,5 +3874,13 @@
     "backToBlank": "Back to the blank",
     "keysHint": "Click a blank and type. Enter or Tab — next blank.",
     "freeTextHint": "The text prints exactly like this. Going back to the blank drops this edit."
+  },
+  "studies": {
+    "title": "Studies",
+    "subtitle": "Patients who came today for ultrasound, echo and other studies. Choose a patient and fill in the form.",
+    "today": "Today's patients",
+    "empty": "No patients for studies today.",
+    "done": "{count, plural, one {# study done} other {# studies done}}",
+    "choose": "Choose a patient in the list on the left."
   }
 }

@@ -58,7 +58,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
             </div>
             <Form action={cabinetAction} className="flex items-end gap-2">
               <input type="hidden" name="$slug" value={ctx.tenant.slug} />
-              <TextField name="cabinet" label={t("clinic.call.cabinet")} defaultValue={cabinet ?? ""} placeholder="3-xona" />
+              <TextField name="cabinet" label={t("clinic.call.cabinet")} defaultValue={cabinet ?? ""} placeholder={t("clinic.call.cabinetExample")} />
               <SubmitButton variant="secondary">{t("common.save")}</SubmitButton>
             </Form>
           </div>

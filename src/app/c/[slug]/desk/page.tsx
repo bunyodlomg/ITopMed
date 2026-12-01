@@ -78,7 +78,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
   const unpriced = services.filter((s) => s.priceMinor === 0n).length;
 
   const chosen = sp.patient
-    ? await withAppContext(db, (tx) => tx.patient.findFirst({ where: { id: sp.patient, status: "ACTIVE" }, select: { id: true, mrn: true, lastName: true, firstName: true, middleName: true, birthDate: true, birthYearOnly: true, phone: true, address: true } })).catch(() => null)
+    ? await withAppContext(db, (tx) => tx.patient.findFirst({ where: { id: sp.patient, status: "ACTIVE" }, select: { id: true, mrn: true, lastName: true, firstName: true, middleName: true, birthDate: true, birthYearOnly: true, sex: true, phone: true, address: true } })).catch(() => null)
     : null;
   const results = !chosen && sp.q ? await searchPatients(ctx, sp.q) : null;
   const visitInfo = await patientVisitSummaries(ctx, [...(results ?? []).map((r) => r.id), ...(chosen ? [chosen.id] : [])]);
@@ -334,7 +334,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                 action={ctx.permissions.has("services.manage") ? <ButtonLink href={`${base}/services`} variant="ghost" size="sm">{t("clinic.desk.editPrices")}</ButtonLink> : undefined}
               />
               <CardBody className="space-y-3">
-                {priced.length ? <ServicePicker services={priced} withPayment={canPay && canInvoice} dense /> : <Alert tone="warning">{t("clinic.desk.noPrices")}</Alert>}
+                {priced.length ? <ServicePicker services={priced} withPayment={canPay && canInvoice} dense patientSex={chosen?.sex} /> : <Alert tone="warning">{t("clinic.desk.noPrices")}</Alert>}
                 {unpriced > 0 ? <p className="text-[12.5px] text-text-3">{t("clinic.desk.unpriced", { count: unpriced })}</p> : null}
                 {followUp?.freeUntil ? <Alert tone="success">{t("clinic.desk.followUpFree", { date: format.dateTime(followUp.freeUntil, { dateStyle: "medium", timeZone: tz }) })}</Alert> : null}
                 {canFreeVisit ? (

@@ -1,9 +1,10 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFormResult } from "@/components/ui/form";
 import { formatMoneyText, parseMoney } from "@/lib/money";
+import { echoWithoutEcg, isEcg, otherSexService } from "@/lib/service-hints";
 
 export interface PickerService {
   id: string;
@@ -24,7 +25,21 @@ type PayMode = "full" | "partial" | "split" | "debt";
  * method with the surrounding form. Prices are display only - the server
  * recomputes everything from the service catalogue.
  */
-export function ServicePicker({ services, withPayment, initial = [], dense = false }: { services: PickerService[]; withPayment: boolean; initial?: string[]; /** Tighter tiles (the desk's step fits on one screen). */ dense?: boolean }) {
+export function ServicePicker({
+  services,
+  withPayment,
+  initial = [],
+  dense = false,
+  patientSex,
+}: {
+  services: PickerService[];
+  withPayment: boolean;
+  initial?: string[];
+  /** Tighter tiles (the desk's step fits on one screen). */
+  dense?: boolean;
+  /** The patient's sex when known; else read from the form's sex buttons (a new patient at the desk). */
+  patientSex?: string | null;
+}) {
   const t = useTranslations("clinic.desk");
   const tm = useTranslations("paymentMethod");
   const locale = useLocale();
@@ -33,6 +48,26 @@ export function ServicePicker({ services, withPayment, initial = [], dense = fal
   const [mode, setMode] = useState<PayMode>("full");
   const [split, setSplit] = useState<Record<string, string>>({});
   const [epoch, setEpoch] = useState(0);
+  // Services for the other sex go last and are marked (e.g. "Prostata UTT" for a woman).
+  const box = useRef<HTMLDivElement>(null);
+  const [formSex, setFormSex] = useState<string | null>(null);
+  useEffect(() => {
+    // The form the ticks post with (fields may join it by the form= attribute, outside the element).
+    const form = box.current?.closest("form") ?? null;
+    if (!form || patientSex) return;
+    const read = () => {
+      const v = (form.elements.namedItem("sex") as RadioNodeList | HTMLInputElement | null)?.value;
+      setFormSex(v || null);
+    };
+    const onChange = (ev: Event) => {
+      const el = ev.target as HTMLInputElement | null;
+      if (el?.name === "sex" && el.form === form) read();
+    };
+    read();
+    document.addEventListener("change", onChange);
+    return () => document.removeEventListener("change", onChange);
+  }, [patientSex]);
+  const sex = patientSex ?? formSex;
   // After a successful submit the same page stays open (e.g. extra services in a visit):
   // clear the choice so a second click cannot bill the same services twice.
   const result = useFormResult();
@@ -57,7 +92,8 @@ export function ServicePicker({ services, withPayment, initial = [], dense = fal
   const splitValues = SPLIT_METHODS.map((m) => (split[m]?.trim() ? parseMoney(split[m]!, currency) : 0n));
   const splitInvalid = splitValues.some((v) => v === null);
   const splitSum = splitValues.reduce<bigint>((s, v) => s + (v ?? 0n), 0n);
-  const visible = q.trim() ? services.filter((s) => s.name.toLowerCase().includes(q.trim().toLowerCase())) : services;
+  const found = q.trim() ? services.filter((s) => s.name.toLowerCase().includes(q.trim().toLowerCase())) : services;
+  const visible = [...found.filter((s) => !otherSexService(s.name, sex)), ...found.filter((s) => otherSexService(s.name, sex))];
   const toggle = (id: string) =>
     setChosen((prev) => {
       const next = new Set(prev);
@@ -67,7 +103,7 @@ export function ServicePicker({ services, withPayment, initial = [], dense = fal
     });
 
   return (
-    <div key={epoch} className="space-y-4">
+    <div key={epoch} ref={box} className="space-y-4">
       {services.length > 8 ? (
         <label className="block">
           <span className="sr-only">{t("searchServices")}</span>
@@ -85,14 +121,18 @@ export function ServicePicker({ services, withPayment, initial = [], dense = fal
         <div className="grid gap-2 sm:grid-cols-2">
           {visible.map((s) => {
             const on = chosen.has(s.id);
+            const other = otherSexService(s.name, sex);
             return (
               <label
                 key={s.id}
-                className={`flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-control)] border px-3 ${dense ? "py-1.5 text-[13.5px] leading-snug" : "py-2.5 text-[14px]"} transition-colors ${on ? "border-accent bg-accent-soft" : "border-border bg-surface-2 hover:border-border-strong"}`}
+                className={`flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-control)] border px-3 ${dense ? "py-1.5 text-[13.5px] leading-snug" : "py-2.5 text-[14px]"} transition-colors ${on ? (other ? "border-danger bg-danger-soft" : "border-accent bg-accent-soft") : other ? "border-dashed border-border bg-surface text-text-2" : "border-border bg-surface-2 hover:border-border-strong"}`}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   <input type="checkbox" name="serviceIds" value={s.id} checked={on} onChange={() => toggle(s.id)} className="size-4 shrink-0 accent-[var(--accent)]" />
-                  <span className="min-w-0 break-words font-medium">{s.name}</span>
+                  <span className="min-w-0 break-words">
+                    <span className="font-medium">{s.name}</span>
+                    {other ? <span className={`block text-[12px] ${on ? "font-semibold text-danger" : "text-text-2"}`}>{t(sex === "FEMALE" ? "forMenOnly" : "forWomenOnly")}</span> : null}
+                  </span>
                 </span>
                 <span className="shrink-0 tabular-nums text-text-2">{money(BigInt(s.priceMinor))}</span>
               </label>
@@ -105,6 +145,11 @@ export function ServicePicker({ services, withPayment, initial = [], dense = fal
         ))}
       </fieldset>
 
+      {echoWithoutEcg(services.filter((s) => chosen.has(s.id)).map((s) => s.name)) && services.some((s) => isEcg(s.name)) ? (
+        <p role="status" className="rounded-[var(--radius-control)] bg-warning-soft px-3 py-2 text-[13.5px] font-medium text-warning">
+          {t("echoNeedsEcg")}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-[var(--radius-control)] bg-surface-2 px-4 py-3">
         <span className="text-[14px] text-text-2">
           {t("total")} · {t("chosenCount", { count: chosen.size })}

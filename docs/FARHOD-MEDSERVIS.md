@@ -42,6 +42,15 @@ Klinikadagi fikr: dastur chalkash, admin va shifokor ishi aralashgan, davolash b
 - **Blankalar asl kirill yozuvida:** D diskdagi 16 ta Word fayldan 12 ta tekshiruv blankasi, «Кардиолог кўруви» va «Маълумотнома» hujjatlari, «Кардиолог кўруви» ko'rik shabloni — shifokor yozganidek (22.11 dagi lotin nusxalar o'rnida). Kirill blankaning chop etilgan varag'ida yorliqlar ham kirillda (Бемор, Сана, Хулоса).
 - **Serverda:** `itopmed-clinic farhod-medservis --update` yangi blankalarni qo'shadi va 22.11 dagi lotin blankalarni arxivlaydi — **faqat klinika ularni o'zgartirmagan bo'lsa** (aks holda tegmaydi; Shablonlar sahifasida qo'lda arxivlash mumkin). Eski natijalar o'z blankasi bilan saqlanib qoladi.
 
+## 0.1.2. Ishga tushirish oldidan brauzerda to'liq sinov va tuzatishlar (01.12.2026)
+Lokal nusxada (sintetik bemorlar) qabulxona → shifokor → UTT blankasi → kassa oqimi 4 tilda (lotin, kirill, rus, ingliz) bosib chiqildi.
+- **Tillar:** «Tekshiruvlar» (UTT/EXO) sahifasi, menyudagi «Tekshiruvlar», Sozlamalardagi «Hujjatlarni Telegram orqali yuborish» va qabulxonaning «Telegram orqali yuborish» kartasi tarjimasiz edi (ekranda `studies.title` kabi kalit chiqardi) — 4 tilga tarjima qilindi. `npm run i18n:check` endi koddagi har bir kalitni ham tekshiradi, bunday xato qaytib kelmaydi.
+- **Summalar** har bir ekranda bir xil: rus tilida hamma joyda «сум» (avval bir joyda «UZS»). Kassada «To'landi: 120 000 so'm» (valyuta bilan).
+- **Ko'rik varag'i:** qabulxona o'lchagan bosim blankadagi «А/Б __/__» o'rniga o'zi yoziladi. «Bemorga qog'oz» ro'yxatida klinikaning o'z hujjatlari birinchi, takror «Qabul xulosasi» chiqmaydi.
+- **Takror shablonlar:** boshlang'ich to'plamdagi lotin «Kardiolog ko'ruvi», «Ma'lumotnoma» hujjatlari va «Kardiolog konsultatsiyasi» ko'rik shabloni Farhod akaning kirill nusxalari bilan takrorlanardi. `--update` ularni arxivlaydi — **faqat o'zgartirilmagan bo'lsa** (arxivdan qaytarish mumkin).
+- **Qabulxona, xizmatlar:** ayol bemorga prostata / yorg'oq UTT, erkakka bachadon / homiladorlik UTT ro'yxat oxirida, «Faqat erkaklar uchun / Faqat ayollar uchun» belgisi bilan (xato belgilansa qizil). EhoKG EKGsiz belgilansa — narxnomadagi «EKG bo'lishi shart» eslatmasi. Hech narsa taqiqlanmaydi, faqat eslatma.
+- **Qalqonsimon bez UTT:** ikkala bo'lak o'lchamlari yozilganda «Суммар ҳажми» o'zi hisoblanadi (0,479 × U×Q×E o'ng + chap, sm³); shifokor o'z sonini yozsa — o'shanisi qoladi.
+
 ## 0.2. Ishga tushirish kuni: sinov bemorlarini tozalash
 Sinab ko'rishda kiritilgan bemorlar haqiqiy ish boshlanishidan oldin o'chiriladi:
 1. Farhod aka (klinika egasi) **Sozlamalar** → **«Sinov bemorlarini tozalash»** kartasini ochadi.

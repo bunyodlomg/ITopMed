@@ -121,7 +121,18 @@ async function main() {
     await page.goto(`${C}/my-queue`);
     await rowButton(page, firstName).click();
     await page.waitForURL(/\/encounters\/[0-9a-f-]{36}/);
-    encounterUrl = page.url();
+    // The visit opens on the one-page visit sheet; the stepper below is the full record.
+    encounterUrl = `${page.url().split(/[?#]/)[0]}?view=full`;
+  });
+
+  await ok(page, "visit sheet: write complaints, diagnosis and recommendations, save", async () => {
+    await page.fill('textarea[name="complaints"]', "Sintetik: bosh og'rig'i, bosh aylanishi.");
+    await page.fill('textarea[name="dxPrimary"]', "Sintetik: arterial gipertenziya II daraja");
+    await page.fill('textarea[name="plan"]', "Sintetik: tuz cheklash, sayr.");
+    await Promise.all([page.waitForResponse((r) => r.request().method() === "POST"), page.locator('button[name="op"][value="draft"]').click()]);
+    await page.reload();
+    await page.locator('textarea[name="dxPrimary"]').filter({ hasText: "arterial gipertenziya II" }).waitFor();
+    await page.goto(encounterUrl);
   });
 
   await ok(page, "doctor writes and signs the note", async () => {

@@ -4,6 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { DebtPayment } from "@/components/debt-payment";
 import { moneyFormatter } from "@/components/money";
+import { parseMoney } from "@/lib/money";
 import { patientName } from "@/components/patients";
 import { Form, SubmitButton } from "@/components/ui/form";
 import { Alert, Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, Table, Td, Th, buttonClass } from "@/components/ui/primitives";
@@ -35,7 +36,9 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
   const account = patientId ? await patientAccount(ctx, patientId) : null;
   const todayCount = debtors.filter((d) => d.today).length;
   const keepQ = sp.q ? `&q=${encodeURIComponent(sp.q)}` : "";
-  const paidMsg = sp.paid && /^[\d ]{1,20}$/.test(sp.paid) ? sp.paid : null;
+  // "120 000" from the payment redirect, shown with the currency like every other sum.
+  const paidMinor = sp.paid && /^[\d ]{1,20}$/.test(sp.paid) ? parseMoney(sp.paid.replace(/ /g, ""), ctx.tenant.currency) : null;
+  const paidMsg = paidMinor !== null ? money(paidMinor, ctx.tenant.currency) : null;
 
   return (
     <div className="space-y-6">

@@ -232,7 +232,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
       </div>
 
       {/* Always in reach: save and finish */}
-      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-2 rounded-[18px] bg-frame/95 px-1 py-3 backdrop-blur supports-[backdrop-filter]:bg-frame/80 max-lg:bottom-[calc(56px+env(safe-area-inset-bottom))]">
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-[18px] bg-frame/95 py-3 backdrop-blur supports-[backdrop-filter]:bg-frame/80 max-lg:bottom-[calc(56px+env(safe-area-inset-bottom))]">
         <span className={cx("mr-auto text-[13px]", dirty ? "font-medium text-warning" : "text-text-3")} role="status">
           {dirty ? t("unsaved") : t("keys")}
         </span>

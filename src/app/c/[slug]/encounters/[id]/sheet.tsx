@@ -52,6 +52,13 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   ]);
   const serviceIds = appt?.serviceId ? [appt.serviceId] : [];
   const templates = e.doctorProfileId ? await templatesForVisit(ctx, { doctorProfileId: e.doctorProfileId, serviceIds }) : await listTemplates(ctx);
+  // Today's measurements, newest first (the desk takes them).
+  const latest = new Map<string, number>();
+  for (const v of [...e.vitals].sort((a, b) => +b.measuredAt - +a.measuredAt)) if (!latest.has(v.kind)) latest.set(v.kind, Number(v.value));
+  // The blank's "А/Б __/__" (blood pressure) gets the pressure the desk measured, so the doctor does not retype it.
+  const sys = latest.get("SYSTOLIC_BP");
+  const dia = latest.get("DIASTOLIC_BP");
+  const withBp = (text: string) => (sys !== undefined && dia !== undefined ? text.replace(/_{2,}\s*\/\s*_{2,}/, `${sys}/${dia}`) : text);
   // Newest first: the clinic's own blank (added after the starter set) opens the sheet.
   const noteTemplates: SheetTemplate[] = templates
     .filter((x) => x.kind === "NOTE")
@@ -63,14 +70,16 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
       } catch {
         /* a broken template offers nothing */
       }
-      return { id: x.id, name: x.name, values: { complaints: c.complaints ?? "", history: c.history ?? "", examination: c.examination ?? "", plan: c.plan ?? "", dxPrimary: c.assessment ?? "" } };
+      return { id: x.id, name: x.name, values: { complaints: c.complaints ?? "", history: c.history ?? "", examination: withBp(c.examination ?? ""), plan: c.plan ?? "", dxPrimary: c.assessment ?? "" } };
     });
-  const docTemplates = templates.filter((x) => x.kind === "DOCUMENT");
+  // The clinic's own papers (added after the starter set) first.
+  const docTemplates = templates.filter((x) => x.kind === "DOCUMENT").sort((a, b) => +b.createdAt - +a.createdAt);
+  // The built-in visit summary only when no paper of the clinic already has that name.
+  const summaryTitle = t("clinic.summary.title");
+  const showSummary = !docTemplates.some((d) => d.name.trim().toLowerCase() === summaryTitle.trim().toLowerCase());
   const canPrintHere = !deskOnly || ctx.permissions.has("documents.print");
 
-  // Today's measurements (the desk takes them) in one line.
-  const latest = new Map<string, number>();
-  for (const v of e.vitals) if (!latest.has(v.kind)) latest.set(v.kind, Number(v.value));
+  // Today's measurements in one line.
   const bmiNow = bmiCalc({ weightKg: latest.get("WEIGHT"), heightCm: latest.get("HEIGHT") });
   const vitals = [
     latest.has("SYSTOLIC_BP") ? `${t("clinic.desk.bp")} ${latest.get("SYSTOLIC_BP")}/${latest.get("DIASTOLIC_BP") ?? "—"}` : null,
@@ -252,9 +261,11 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
               <FileText aria-hidden className="size-4" /> {d.name}
             </ButtonLink>
           ))}
-          <ButtonLink href={`/c/${s}/encounters/${e.id}/summary`} variant="ghost" size="sm">
-            {t("clinic.summary.title")}
-          </ButtonLink>
+          {showSummary ? (
+            <ButtonLink href={`/c/${s}/encounters/${e.id}/summary`} variant="ghost" size="sm">
+              {summaryTitle}
+            </ButtonLink>
+          ) : null}
         </div>
       ) : deskOnly && !canPrintHere ? (
         <p className="text-[13px] text-text-3">{t("clinic.deskPrint.doctorHint")}</p>

@@ -638,7 +638,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                         <input type="hidden" name="patientId" value={e.patient.id} />
                         <input type="hidden" name="branchId" value={e.branchId} />
                         {e.appointmentId ? <input type="hidden" name="appointmentId" value={e.appointmentId} /> : null}
-                        <ServicePicker services={priced} withPayment={canTakeMoney} />
+                        <ServicePicker services={priced} withPayment={canTakeMoney} patientSex={e.patient.sex} />
                         {!canTakeMoney ? <p className="text-[13px] text-text-2">{t("clinic.checkout.chargeHint")}</p> : null}
                         <SubmitButton>{canTakeMoney ? t("clinic.desk.addExtra") : t("clinic.checkout.addToBill")}</SubmitButton>
                       </Form>

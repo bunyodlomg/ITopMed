@@ -2,11 +2,16 @@ import { describe, expect, it } from "vitest";
 import * as Enums from "@/generated/prisma/enums";
 import en from "../messages/en.json";
 import { checkCatalogs } from "../scripts/lib/i18n-check";
+import { checkKeyUsage } from "../scripts/lib/i18n-usage";
 
 describe("localization catalogs", () => {
   it("all four languages have identical keys, no empty values and matching placeholders", () => {
     const problems = checkCatalogs();
     expect(problems).toEqual([]);
+  });
+
+  it("every message key the code uses with a literal exists (no raw key path on screen)", () => {
+    expect(checkKeyUsage()).toEqual([]);
   });
 
   it("every enum value the UI translates directly has a label (no MISSING_MESSAGE crash at runtime)", () => {

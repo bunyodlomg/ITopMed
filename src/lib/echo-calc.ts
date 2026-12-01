@@ -14,6 +14,9 @@ import type { TemplateField } from "./diagnostic-template";
  *   ivs, lvedd, lvpw          -> lvMass = 0.8 * 1.04 * ((IVS + KDR + PW)^3 - KDR^3) + 0.6 (ASE, cm -> g)
  *   lvMass, bsa               -> lvMassIndex = mass / BSA
  *
+ * Thyroid ultrasound (same mechanism, the clinic's thyroid blank):
+ *   rl/ll Length, Thickness, Width -> volume = 0.479 * (L*T*W right + L*T*W left), cm³ (Brunn ellipsoid)
+ *
  * Lengths are read in the unit of the template field ("mm" or "sm"/"cm").
  * Synonyms: edd = lvedd, esd = lvesd, lvmi = lvMassIndex (the Cyrillic form file).
  */
@@ -42,6 +45,13 @@ const RULES: Rule[] = [
   { target: "tvEA", needs: ["tvE", "tvA"], digits: 2, calc: (v) => (v("tvA") > 0 ? v("tvE") / v("tvA") : null) },
   { target: "lvMass", needs: ["ivs", "lvedd", "lvpw"], digits: 0, calc: (v) => 0.8 * 1.04 * ((v("ivs") + v("lvedd") + v("lvpw")) ** 3 - v("lvedd") ** 3) + 0.6 },
   { target: "lvMassIndex", needs: ["lvMass", "bsa"], digits: 0, calc: (v) => (v("bsa") > 0 ? v("lvMass") / v("bsa") : null) },
+  // Thyroid: both lobes as ellipsoids (isthmus not counted, as is usual).
+  {
+    target: "volume",
+    needs: ["rlLength", "rlThickness", "rlWidth", "llLength", "llThickness", "llWidth"],
+    digits: 1,
+    calc: (v) => 0.479 * (v("rlLength") * v("rlThickness") * v("rlWidth") + v("llLength") * v("llThickness") * v("llWidth")),
+  },
 ];
 
 /** Other keys a template may use for the same value. */
@@ -53,7 +63,7 @@ function keyIn(keys: ReadonlySet<string>, canonical: string): string | undefined
 }
 
 /** Keys that hold a length: their value is converted to cm before a formula uses it. */
-const LENGTH_KEYS = new Set(["lvedd", "lvesd", "ivs", "lvpw"]);
+const LENGTH_KEYS = new Set(["lvedd", "lvesd", "ivs", "lvpw", "rlLength", "rlThickness", "rlWidth", "llLength", "llThickness", "llWidth"]);
 
 function toCm(value: number, unit: string | undefined): number {
   const u = (unit ?? "").trim().toLowerCase();

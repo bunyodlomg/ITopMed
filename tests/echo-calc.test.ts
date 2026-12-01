@@ -73,3 +73,16 @@ describe("echo calculations with the Cyrillic form's keys", () => {
     expect(r.values).toMatchObject({ edv: "118", esv: "41", efTeich: "65", lvMass: "182", lvmi: "96" });
   });
 });
+
+describe("thyroid ultrasound: total volume from both lobes", () => {
+  it("0.479 × (L×T×W right + L×T×W left), cm³, decimal comma; the doctor's own number wins", () => {
+    const th = parseFieldLines(["rlLength | Ўнг узунлиги | см | 4-6 | ", "rlThickness | Ўнг қалинлиги | см |  | ", "rlWidth | Ўнг эни | см |  | ", "llLength | Чап узунлиги | см |  | ", "llThickness | Чап қалинлиги | см |  | ", "llWidth | Чап эни | см |  | ", "volume | Суммар ҳажми | см³ |  | "].join("\n")).fields;
+    expect(echoCalculations(th)).toEqual(["volume"]);
+    const r = applyEchoCalculations(th, { rlLength: "5", rlThickness: "1,7", rlWidth: "1,5", llLength: "5", llThickness: "1,7", llWidth: "1,5" }, new Set());
+    expect(r.values.volume).toBe("12,2");
+    const half = applyEchoCalculations(th, { rlLength: "5", rlThickness: "1,7", rlWidth: "1,5" }, new Set());
+    expect(half.values.volume).toBeUndefined();
+    const typed = applyEchoCalculations(th, { ...r.values, volume: "14" }, new Set());
+    expect(typed.values.volume).toBe("14");
+  });
+});

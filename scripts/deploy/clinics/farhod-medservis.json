@@ -254,6 +254,21 @@
       "kind": "NOTE",
       "name": "Kardiolog ko'ruvi: ko'rik va tavsiyalar",
       "contentSha256": "50f52af78fffffe47712e0f4892f8c21c61da3d2a2efeabbba0e87c7182c7f3a"
+    },
+    {
+      "kind": "NOTE",
+      "name": "Kardiolog konsultatsiyasi",
+      "contentSha256": "795330c93f2c3f92e2c76c700a891c0af1ddb3ca1c572197f2d574dd2e4298bb"
+    },
+    {
+      "kind": "DOCUMENT",
+      "name": "Ma'lumotnoma",
+      "contentSha256": "5b18a58fff62bf7d6f799e280ab711fb6201ad6a2c994e5170bef4ce519443b1"
+    },
+    {
+      "kind": "DOCUMENT",
+      "name": "Kardiolog ko'ruvi",
+      "contentSha256": "d452bd04eeba114e41f8b5d3a7627aba53cc5b816a419dff7518b4002f1a1c58"
     }
   ],
   "medicines": [
