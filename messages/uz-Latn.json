@@ -3760,7 +3760,7 @@
     "backToVisit": "Koʻrikka qaytish",
     "noteSigned": "Bu koʻrikda yozish mumkin emas: bayonnoma imzolangan yoki koʻrik yakunlangan.",
     "save": "Saqlash va koʻrik varaqasiga oʻtish",
-    "complaintsTitle": "1. Shikoyatlar",
+    "complaintsTitle": "Shikoyatlar",
     "duration": "Qachondan beri",
     "durationUnit": "Birlik",
     "unit": {
@@ -3804,7 +3804,7 @@
       "edema": "oyoqlarda shish",
       "syncope": "hushdan ketish holatlari"
     },
-    "bpTitle": "2. Arterial bosim va dorilar",
+    "bpTitle": "Arterial bosim va dorilar",
     "bp": {
       "yes": "Bosim koʻtariladi",
       "no": "Bosim koʻtarilmaydi"
@@ -3813,7 +3813,7 @@
     "bpMax": "Eng yuqori bosim",
     "meds": "Doimiy qabul qiladigan dorilar",
     "medsPlaceholder": "Masalan: Amlodipin 5 mg",
-    "riskTitle": "3. Anamnez va xavf omillari",
+    "riskTitle": "Anamnez va xavf omillari",
     "diabetes": "Qandli diabet",
     "diabetesOpt": {
       "NO": "Yoʻq",
@@ -3828,8 +3828,7 @@
       "CURRENT": "Chekadi"
     },
     "extra": "Qoʻshimcha (ixtiyoriy)",
-    "previewTitle": "4. Bayonnomaga yoziladi",
-    "previewHint": "Javoblardan oʻzi tuziladi; xohlasangiz shu yerda tahrirlang.",
+    "previewTitle": "Bayonnomaga yoziladi",
     "complaintsText": "Shikoyatlar",
     "historyText": "Kasallik anamnezi",
     "h": {
@@ -3847,7 +3846,7 @@
       "stroke": "Insultni oʻtkazgan.",
       "heredity": "Yaqin qarindoshlarida yurak-qon tomir kasalliklari bor."
     },
-    "dxTitle": "5. Taxminiy tashxis",
+    "dxTitle": "Taxminiy tashxis",
     "dxHint": "Javoblar va bugungi bosim, vazn boʻyicha taklif. Faqat siz belgilaganlari yoziladi; birinchisi — asosiy tashxis.",
     "dxNone": "Hozircha taklif yoʻq — tashxisni koʻrik varaqasida yozasiz.",
     "dxPrimary": "asosiy",
@@ -3865,7 +3864,38 @@
       "E10": "1-tip qandli diabet",
       "E66": "Semizlik",
       "Z72_0": "Tamaki chekish"
-    }
+    },
+    "group": {
+      "pain": "Ogʻriq",
+      "breath": "Nafas va shish",
+      "rhythm": "Yurak ritmi",
+      "general": "Umumiy"
+    },
+    "short": {
+      "days": "{n} kun",
+      "weeks": "{n} hafta",
+      "months": "{n} oy",
+      "years": "{n} yil"
+    },
+    "durationOther": "Boshqa muddat",
+    "pastTitle": "Oʻtkazgan kasalliklar va irsiyat",
+    "progress": "{done} / {total}",
+    "today": "Bugun:",
+    "todayBp": "AQB {bp}",
+    "todayBmi": "TVI {bmi}",
+    "previewEmpty": "Javoblarni belgilang — matn shu yerda oʻzi yoziladi.",
+    "rebuild": "Javoblardan qayta tuzish",
+    "saving": "Saqlanmoqda…",
+    "shortcut": "Ctrl + Enter — saqlash",
+    "medsQuick": [
+      "Amlodipin",
+      "Lozartan",
+      "Lizinopril",
+      "Bisoprolol",
+      "Indapamid",
+      "Aspirin",
+      "Atorvastatin"
+    ]
   },
   "workMode": {
     "doctor": "Shifokor",

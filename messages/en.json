@@ -3760,7 +3760,7 @@
     "backToVisit": "Back to the visit",
     "noteSigned": "Nothing can be written in this visit: the note is signed or the visit is finished.",
     "save": "Save and go to the visit sheet",
-    "complaintsTitle": "1. Complaints",
+    "complaintsTitle": "Complaints",
     "duration": "For how long",
     "durationUnit": "Unit",
     "unit": {
@@ -3804,7 +3804,7 @@
       "edema": "leg swelling",
       "syncope": "fainting episodes"
     },
-    "bpTitle": "2. Blood pressure and medicines",
+    "bpTitle": "Blood pressure and medicines",
     "bp": {
       "yes": "Blood pressure rises",
       "no": "No raised blood pressure"
@@ -3813,7 +3813,7 @@
     "bpMax": "Highest blood pressure",
     "meds": "Regular medicines",
     "medsPlaceholder": "e.g. Amlodipine 5 mg",
-    "riskTitle": "3. History and risk factors",
+    "riskTitle": "History and risk factors",
     "diabetes": "Diabetes",
     "diabetesOpt": {
       "NO": "No",
@@ -3828,8 +3828,7 @@
       "CURRENT": "Smokes"
     },
     "extra": "More (optional)",
-    "previewTitle": "4. Goes into the note",
-    "previewHint": "Written from the answers; edit here if you like.",
+    "previewTitle": "Goes into the note",
     "complaintsText": "Complaints",
     "historyText": "History of the illness",
     "h": {
@@ -3847,7 +3846,7 @@
       "stroke": "Past stroke.",
       "heredity": "Cardiovascular disease in close relatives."
     },
-    "dxTitle": "5. Working diagnosis",
+    "dxTitle": "Working diagnosis",
     "dxHint": "Suggested from the answers and today's blood pressure and weight. Only ticked ones are recorded; the first is the main diagnosis.",
     "dxNone": "No suggestion yet — write the diagnosis on the visit sheet.",
     "dxPrimary": "main",
@@ -3865,7 +3864,38 @@
       "E10": "Type 1 diabetes mellitus",
       "E66": "Obesity",
       "Z72_0": "Tobacco use"
-    }
+    },
+    "group": {
+      "pain": "Pain",
+      "breath": "Breathing and oedema",
+      "rhythm": "Heart rhythm",
+      "general": "General"
+    },
+    "short": {
+      "days": "{n, plural, one {# day} other {# days}}",
+      "weeks": "{n, plural, one {# week} other {# weeks}}",
+      "months": "{n, plural, one {# month} other {# months}}",
+      "years": "{n, plural, one {# year} other {# years}}"
+    },
+    "durationOther": "Other duration",
+    "pastTitle": "Past illness and family history",
+    "progress": "{done} / {total}",
+    "today": "Today:",
+    "todayBp": "BP {bp}",
+    "todayBmi": "BMI {bmi}",
+    "previewEmpty": "Tick the answers — the text writes itself here.",
+    "rebuild": "Rebuild from the answers",
+    "saving": "Saving…",
+    "shortcut": "Ctrl + Enter — save",
+    "medsQuick": [
+      "Amlodipine",
+      "Losartan",
+      "Lisinopril",
+      "Bisoprolol",
+      "Indapamide",
+      "Aspirin",
+      "Atorvastatin"
+    ]
   },
   "workMode": {
     "doctor": "Doctor",

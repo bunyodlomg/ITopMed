@@ -1,13 +1,39 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
-import { COMPLAINTS, historySuggestions, type Complaint, type HistoryAnswers } from "@/lib/history-wizard";
+import { Check, HeartPulse, Pill, RotateCcw, ShieldAlert, Stethoscope, Activity, User } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { bmi as bmiCalc } from "@/lib/calculators";
+import {
+  BP_MAX_QUICK,
+  BP_YEARS_QUICK,
+  COMPLAINT_GROUPS,
+  DURATION_QUICK,
+  historySuggestions,
+  listHas,
+  toggleListItem,
+  type Complaint,
+  type DurationUnit,
+  type HistoryAnswers,
+} from "@/lib/history-wizard";
+import { SubmitButton } from "./ui/form";
 import { cx } from "./ui/primitives";
 
-const chip = "inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-[14px] font-medium transition-colors has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent";
+const ease = "transition-[background-color,border-color,color,box-shadow,transform] duration-[var(--dur-quick)] ease-[var(--ease-out)]";
+const chipBase = cx(
+  "inline-flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-full border px-4 text-[14px] font-medium active:scale-[.97] has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[var(--focus)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]",
+  ease,
+);
+const chipOff = "border-border-strong bg-surface text-text hover:bg-surface-2";
+const chipOn = "border-accent bg-accent-soft text-accent";
+const smallChip = cx(
+  "inline-flex min-h-9 cursor-pointer select-none items-center rounded-full border px-3 text-[13px] font-medium tabular-nums active:scale-[.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]",
+  ease,
+);
 const input = "block h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-3.5 text-[15px] focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
-const area = "block w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-3.5 py-2.5 text-[15px] leading-relaxed focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
+const area = "block w-full resize-none [field-sizing:content] rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 py-2.5 text-[14.5px] leading-relaxed focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
+const mini = "block h-9 rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-2.5 text-[14px] tabular-nums focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
+const labelText = "mb-1.5 block text-[13px] font-medium text-text-2";
 
 export interface HistoryWizardProps {
   vitals: { systolic?: number; diastolic?: number; weightKg?: number; heightCm?: number };
@@ -15,15 +41,65 @@ export interface HistoryWizardProps {
   initial: { diabetes: HistoryAnswers["diabetes"]; smoking: HistoryAnswers["smoking"]; priorMi: boolean; hypertensionYears: string };
 }
 
+/** A multi-choice chip (checkbox). */
+function Toggle({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+  return (
+    <label className={cx(chipBase, checked ? chipOn : chipOff)}>
+      <input type="checkbox" className="sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {checked ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={2.75} /> : null}
+      {children}
+    </label>
+  );
+}
+
+/** One answer out of a few (radio); tapping the chosen one again clears it. */
+function Choice<V extends string>({ name, value, current, onChange, children }: { name: string; value: V; current: string; onChange: (v: V | "") => void; children: ReactNode }) {
+  const on = current === value;
+  return (
+    <label className={cx(chipBase, on ? chipOn : chipOff)}>
+      <input type="radio" name={name} className="sr-only" checked={on} onChange={() => onChange(value)} onClick={() => on && onChange("")} />
+      {on ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={2.75} /> : null}
+      {children}
+    </label>
+  );
+}
+
+/** A small one-tap value (fills a field). */
+function Quick({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={pressed} onClick={onClick} className={cx(smallChip, pressed ? chipOn : "border-border bg-surface-2 text-text-2 hover:border-border-strong hover:text-text")}>
+      {children}
+    </button>
+  );
+}
+
+function Section({ n, title, icon, done, children }: { n: number; title: string; icon: ReactNode; done: boolean; children: ReactNode }) {
+  return (
+    <fieldset className="min-w-0 rounded-[var(--radius-card)] border border-border bg-surface p-5 sm:p-6">
+      <legend className="sr-only">{title}</legend>
+      <div aria-hidden className="mb-4 flex items-center gap-3">
+        <span className={cx("grid size-8 shrink-0 place-items-center rounded-full text-[13px] font-bold", ease, done ? "bg-accent-solid text-on-accent" : "bg-sunken text-text-2")}>
+          {done ? <Check className="size-4" strokeWidth={3} /> : n}
+        </span>
+        <span className="text-text-3">{icon}</span>
+        <h2 className="text-[16px] font-bold tracking-[-0.01em]">{title}</h2>
+      </div>
+      <div className="space-y-5">{children}</div>
+    </fieldset>
+  );
+}
+
 /**
- * Questions → the note's complaints and history text (editable before saving)
- * and suggested diagnoses to tick. Lives inside a server-action form.
+ * "Create the history": one screen of one-tap answers on the left, the note
+ * writing itself live on the right (editable), suggested diagnoses to tick and
+ * one Save. Lives inside a server-action form; Ctrl/⌘ + Enter saves.
  */
 export function HistoryWizard({ vitals, existing, initial }: HistoryWizardProps) {
   const t = useTranslations("historyWizard");
+  const root = useRef<HTMLDivElement>(null);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [duration, setDuration] = useState("");
-  const [unit, setUnit] = useState<"days" | "weeks" | "months" | "years">("months");
+  const [unit, setUnit] = useState<DurationUnit>("months");
   const [bp, setBp] = useState<HistoryAnswers["bp"]>(initial.hypertensionYears ? "yes" : "");
   const [years, setYears] = useState(initial.hypertensionYears);
   const [bpMax, setBpMax] = useState("");
@@ -34,9 +110,22 @@ export function HistoryWizard({ vitals, existing, initial }: HistoryWizardProps)
   const [stroke, setStroke] = useState(false);
   const [heredity, setHeredity] = useState(false);
   const [extra, setExtra] = useState("");
-  // Once the doctor edits a text by hand it is no longer rewritten from the answers.
+  // Once the doctor edits a text by hand it is no longer rewritten from the answers (until "rebuild").
   const [complaintsEdit, setComplaintsEdit] = useState<string | null>(null);
   const [historyEdit, setHistoryEdit] = useState<string | null>(null);
+  const [ticked, setTicked] = useState<string[]>([]);
+
+  // Ctrl/⌘ + Enter (or + S, as on the visit sheet) saves from anywhere on the screen.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key === "Enter" || e.key.toLowerCase() === "s") && (e.ctrlKey || e.metaKey) && !e.altKey) {
+        e.preventDefault();
+        root.current?.closest("form")?.requestSubmit();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const complaintsText = useMemo(() => {
     if (!complaints.length) return "";
@@ -64,151 +153,298 @@ export function HistoryWizard({ vitals, existing, initial }: HistoryWizardProps)
   }, [bp, years, bpMax, meds, diabetes, smoking, priorMi, stroke, heredity, extra, t]);
 
   const suggestions = historySuggestions({ complaints, bp, diabetes, smoking, priorMi, stroke, existing, ...vitals });
+  // A tick on a suggestion that is no longer offered does not count.
+  const chosen = suggestions.filter((c) => ticked.includes(c));
+
+  const done = [complaints.length > 0, bp !== "" || meds.trim() !== "", diabetes !== "" || smoking !== "" || priorMi || stroke || heredity || extra.trim() !== ""];
+  const doneCount = done.filter(Boolean).length;
+
+  const bmiNow = bmiCalc({ weightKg: vitals.weightKg, heightCm: vitals.heightCm });
+  const today = [
+    vitals.systolic && vitals.diastolic ? t("todayBp", { bp: `${vitals.systolic}/${vitals.diastolic}` }) : null,
+    bmiNow.ok ? t("todayBmi", { bmi: bmiNow.value.bmi }) : null,
+  ].filter(Boolean);
+
+  const toggleComplaint = (c: Complaint, on: boolean) => setComplaints((list) => (on ? [...list, c] : list.filter((x) => x !== c)));
+  const medsQuick = t.raw("medsQuick") as string[];
+  const complaintsValue = complaintsEdit ?? complaintsText;
+  const historyValue = historyEdit ?? historyText;
 
   return (
-    <div className="space-y-6">
-      <fieldset className="space-y-3">
-        <legend className="mb-2 text-[16px] font-semibold">{t("complaintsTitle")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {COMPLAINTS.map((c) => (
-            <label key={c} className={cx(chip, "border-border bg-surface")}>
-              <input
-                type="checkbox"
-                className="size-4 accent-[var(--accent)]"
-                checked={complaints.includes(c)}
-                onChange={(e) => setComplaints((list) => (e.target.checked ? [...list, c] : list.filter((x) => x !== c)))}
-              />
-              {t(`label.${c}`)}
-            </label>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="block w-28">
-            <span className="mb-1 block text-[13px] font-medium">{t("duration")}</span>
-            <input className={input} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value.replace(/\D/g, "").slice(0, 3))} />
-          </label>
-          <label className="block w-40">
-            <span className="sr-only">{t("durationUnit")}</span>
-            <select className={input} value={unit} onChange={(e) => setUnit(e.target.value as typeof unit)}>
-              {(["days", "weeks", "months", "years"] as const).map((u) => (
-                <option key={u} value={u}>
-                  {t(`unit.${u}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </fieldset>
+    <div ref={root} className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:items-start">
+      {/* Answers carried to the server (the visible chips have no names of their own). */}
+      <input type="hidden" name="diabetes" value={diabetes} />
+      <input type="hidden" name="smoking" value={smoking} />
+      <input type="hidden" name="priorMyocardialInfarction" value={priorMi ? "yes" : ""} />
+      <input type="hidden" name="heredity" value={heredity ? "1" : ""} />
+      {bp === "yes" ? <input type="hidden" name="hypertensionYears" value={years} /> : null}
 
-      <fieldset className="space-y-3">
-        <legend className="mb-2 text-[16px] font-semibold">{t("bpTitle")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {(["yes", "no"] as const).map((v) => (
-            <label key={v} className={cx(chip, "border-border bg-surface")}>
-              <input type="radio" name="bpAnswer" className="size-4 accent-[var(--accent)]" checked={bp === v} onChange={() => setBp(v)} />
-              {t(`bp.${v}`)}
-            </label>
-          ))}
-        </div>
-        {bp === "yes" ? (
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="block">
-              <span className="mb-1 block text-[13px] font-medium">{t("bpYears")}</span>
-              <input name="hypertensionYears" className={input} inputMode="numeric" value={years} onChange={(e) => setYears(e.target.value.replace(/\D/g, "").slice(0, 2))} />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[13px] font-medium">{t("bpMax")}</span>
-              <input className={input} placeholder="180/110" value={bpMax} onChange={(e) => setBpMax(e.target.value.slice(0, 12))} />
-            </label>
-          </div>
-        ) : null}
-        <label className="block">
-          <span className="mb-1 block text-[13px] font-medium">{t("meds")}</span>
-          <input className={input} placeholder={t("medsPlaceholder")} value={meds} onChange={(e) => setMeds(e.target.value.slice(0, 300))} />
-        </label>
-      </fieldset>
-
-      <fieldset className="space-y-3">
-        <legend className="mb-2 text-[16px] font-semibold">{t("riskTitle")}</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block">
-            <span className="mb-1 block text-[13px] font-medium">{t("diabetes")}</span>
-            <select name="diabetes" className={input} value={diabetes} onChange={(e) => setDiabetes(e.target.value as HistoryAnswers["diabetes"])}>
-              <option value="">—</option>
-              {(["NO", "TYPE2", "TYPE1", "OTHER"] as const).map((v) => (
-                <option key={v} value={v}>
-                  {t(`diabetesOpt.${v}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[13px] font-medium">{t("smoking")}</span>
-            <select name="smoking" className={input} value={smoking} onChange={(e) => setSmoking(e.target.value as HistoryAnswers["smoking"])}>
-              <option value="">—</option>
-              {(["NEVER", "FORMER", "CURRENT"] as const).map((v) => (
-                <option key={v} value={v}>
-                  {t(`smokingOpt.${v}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <label className={cx(chip, "border-border bg-surface")}>
-            <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={priorMi} onChange={(e) => setPriorMi(e.target.checked)} />
-            {t("label.priorMi")}
-          </label>
-          <label className={cx(chip, "border-border bg-surface")}>
-            <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={stroke} onChange={(e) => setStroke(e.target.checked)} />
-            {t("label.stroke")}
-          </label>
-          <label className={cx(chip, "border-border bg-surface")}>
-            <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={heredity} onChange={(e) => setHeredity(e.target.checked)} />
-            {t("label.heredity")}
-          </label>
-        </div>
-        <input type="hidden" name="priorMyocardialInfarction" value={priorMi ? "yes" : ""} />
-        <input type="hidden" name="heredity" value={heredity ? "1" : ""} />
-        <label className="block">
-          <span className="mb-1 block text-[13px] font-medium">{t("extra")}</span>
-          <input className={input} value={extra} onChange={(e) => setExtra(e.target.value.slice(0, 500))} />
-        </label>
-      </fieldset>
-
-      <fieldset className="space-y-3 rounded-[var(--radius-card)] border border-border bg-surface-2 p-4">
-        <legend className="px-1 text-[16px] font-semibold">{t("previewTitle")}</legend>
-        <p className="text-[13px] text-text-2">{t("previewHint")}</p>
-        <label className="block">
-          <span className="mb-1 block text-[13px] font-medium">{t("complaintsText")}</span>
-          <textarea name="complaintsText" rows={2} className={area} value={complaintsEdit ?? complaintsText} onChange={(e) => setComplaintsEdit(e.target.value)} />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[13px] font-medium">{t("historyText")}</span>
-          <textarea name="historyText" rows={3} className={area} value={historyEdit ?? historyText} onChange={(e) => setHistoryEdit(e.target.value)} />
-        </label>
-      </fieldset>
-
-      <fieldset className="space-y-2">
-        <legend className="mb-1 text-[16px] font-semibold">{t("dxTitle")}</legend>
-        <p className="text-[13px] text-text-2">{t("dxHint")}</p>
-        {suggestions.length === 0 ? (
-          <p className="text-[14px] text-text-3">{t("dxNone")}</p>
-        ) : (
-          <ul className="space-y-1.5">
-            {suggestions.map((code, i) => (
-              <li key={code}>
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-border bg-surface px-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
-                  <input type="checkbox" name="dx" value={`${code}|${t(`dx.${code.replace(".", "_")}`)}`} className="size-4 accent-[var(--accent)]" />
-                  <span className="font-mono text-[13px] text-text-2">{code}</span>
-                  <span className="text-[14.5px]">{t(`dx.${code.replace(".", "_")}`)}</span>
-                  {i === 0 ? <span className="ml-auto text-[12px] text-text-3">{t("dxPrimary")}</span> : null}
-                </label>
-              </li>
+      <div className="min-w-0 space-y-4">
+        <Section n={1} title={t("complaintsTitle")} icon={<HeartPulse className="size-[18px]" />} done={done[0]!}>
+          <div className="space-y-3">
+            {COMPLAINT_GROUPS.map((g) => (
+              <div key={g.id} className="grid min-w-0 gap-2 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:items-center" role="group" aria-labelledby={`hw-g-${g.id}`}>
+                <p id={`hw-g-${g.id}`} className="text-[12px] font-semibold uppercase tracking-[0.04em] text-text-3">
+                  {t(`group.${g.id}`)}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {g.items.map((c) => (
+                    <Toggle key={c} checked={complaints.includes(c)} onChange={(on) => toggleComplaint(c, on)}>
+                      {t(`label.${c}`)}
+                    </Toggle>
+                  ))}
+                </div>
+              </div>
             ))}
-          </ul>
-        )}
-      </fieldset>
+          </div>
+          <div className="border-t border-border pt-4">
+            <p className={labelText} id="hw-since">
+              {t("duration")}
+            </p>
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-labelledby="hw-since">
+              {DURATION_QUICK.map((d) => {
+                const on = Number(duration) === d.n && unit === d.unit;
+                return (
+                  <Quick
+                    key={`${d.n}${d.unit}`}
+                    pressed={on}
+                    onClick={() => {
+                      if (on) setDuration("");
+                      else {
+                        setDuration(String(d.n));
+                        setUnit(d.unit);
+                      }
+                    }}
+                  >
+                    {t(`short.${d.unit}`, { n: d.n })}
+                  </Quick>
+                );
+              })}
+              <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden />
+              <label className="inline-flex items-center gap-1.5">
+                <span className="sr-only">{t("durationOther")}</span>
+                <input className={cx(mini, "w-16 text-center")} inputMode="numeric" placeholder="…" value={duration} onChange={(e) => setDuration(e.target.value.replace(/\D/g, "").slice(0, 3))} />
+              </label>
+              <label>
+                <span className="sr-only">{t("durationUnit")}</span>
+                <select className={mini} value={unit} onChange={(e) => setUnit(e.target.value as DurationUnit)}>
+                  {(["days", "weeks", "months", "years"] as const).map((u) => (
+                    <option key={u} value={u}>
+                      {t(`unit.${u}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </div>
+        </Section>
+
+        <Section n={2} title={t("bpTitle")} icon={<Activity className="size-[18px]" />} done={done[1]!}>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("bpTitle")}>
+            {(["yes", "no"] as const).map((v) => (
+              <Choice key={v} name="hw-bp" value={v} current={bp} onChange={setBp}>
+                {t(`bp.${v}`)}
+              </Choice>
+            ))}
+          </div>
+          {bp === "yes" ? (
+            <div className="grid gap-4 animate-rise sm:grid-cols-2">
+              <div className="min-w-0">
+                <label htmlFor="hw-years" className={labelText}>
+                  {t("bpYears")}
+                </label>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {BP_YEARS_QUICK.map((n) => (
+                    <Quick key={n} pressed={Number(years) === n} onClick={() => setYears(Number(years) === n ? "" : String(n))}>
+                      {t("short.years", { n })}
+                    </Quick>
+                  ))}
+                  <input id="hw-years" className={cx(mini, "w-16 text-center")} inputMode="numeric" placeholder="…" value={years} onChange={(e) => setYears(e.target.value.replace(/\D/g, "").slice(0, 2))} />
+                </div>
+              </div>
+              <div className="min-w-0">
+                <label htmlFor="hw-max" className={labelText}>
+                  {t("bpMax")}
+                </label>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {BP_MAX_QUICK.map((v) => (
+                    <Quick key={v} pressed={bpMax === v} onClick={() => setBpMax(bpMax === v ? "" : v)}>
+                      {v}
+                    </Quick>
+                  ))}
+                  <input id="hw-max" className={cx(mini, "w-24 text-center")} placeholder="…/…" value={bpMax} onChange={(e) => setBpMax(e.target.value.slice(0, 12))} />
+                </div>
+              </div>
+            </div>
+          ) : null}
+          <div>
+            <label htmlFor="hw-meds" className={cx(labelText, "flex items-center gap-1.5")}>
+              <Pill aria-hidden className="size-3.5" />
+              {t("meds")}
+            </label>
+            <input id="hw-meds" className={input} placeholder={t("medsPlaceholder")} value={meds} onChange={(e) => setMeds(e.target.value.slice(0, 300))} />
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {medsQuick.map((m) => (
+                <Quick key={m} pressed={listHas(meds, m)} onClick={() => setMeds((v) => toggleListItem(v, m).slice(0, 300))}>
+                  {m}
+                </Quick>
+              ))}
+            </div>
+          </div>
+        </Section>
+
+        <Section n={3} title={t("riskTitle")} icon={<ShieldAlert className="size-[18px]" />} done={done[2]!}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="min-w-0">
+              <p className={labelText} id="hw-dm">
+                {t("diabetes")}
+              </p>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="hw-dm">
+                {(["NO", "TYPE2", "TYPE1", "OTHER"] as const).map((v) => (
+                  <Choice key={v} name="hw-dm" value={v} current={diabetes} onChange={setDiabetes}>
+                    {t(`diabetesOpt.${v}`)}
+                  </Choice>
+                ))}
+              </div>
+            </div>
+            <div className="min-w-0">
+              <p className={labelText} id="hw-smoke">
+                {t("smoking")}
+              </p>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="hw-smoke">
+                {(["NEVER", "FORMER", "CURRENT"] as const).map((v) => (
+                  <Choice key={v} name="hw-smoke" value={v} current={smoking} onChange={setSmoking}>
+                    {t(`smokingOpt.${v}`)}
+                  </Choice>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div>
+            <p className={labelText} id="hw-past">
+              {t("pastTitle")}
+            </p>
+            <div className="flex flex-wrap gap-2" role="group" aria-labelledby="hw-past">
+              <Toggle checked={priorMi} onChange={setPriorMi}>
+                {t("label.priorMi")}
+              </Toggle>
+              <Toggle checked={stroke} onChange={setStroke}>
+                {t("label.stroke")}
+              </Toggle>
+              <Toggle checked={heredity} onChange={setHeredity}>
+                {t("label.heredity")}
+              </Toggle>
+            </div>
+          </div>
+          <div>
+            <label htmlFor="hw-extra" className={labelText}>
+              {t("extra")}
+            </label>
+            <input id="hw-extra" className={input} value={extra} onChange={(e) => setExtra(e.target.value.slice(0, 500))} />
+          </div>
+        </Section>
+      </div>
+
+      <aside className="h-fit min-w-0 lg:sticky lg:top-0" aria-label={t("previewTitle")}>
+        <div className="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface lg:max-h-[calc(100dvh-8.5rem)]">
+          <div className="shrink-0 space-y-3 border-b border-border bg-surface-2 px-5 py-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="flex items-center gap-2 text-[15px] font-bold">
+                <Stethoscope aria-hidden className="size-[18px] text-text-3" />
+                {t("previewTitle")}
+              </p>
+              <span className="shrink-0 text-[12.5px] font-semibold tabular-nums text-text-2">{t("progress", { done: doneCount, total: done.length })}</span>
+            </div>
+            <div aria-hidden className="flex gap-1">
+              {done.map((d, i) => (
+                <span key={i} className={cx("h-1.5 flex-1 rounded-full transition-colors duration-[var(--dur-panel)]", d ? "bg-accent" : "bg-sunken")} />
+              ))}
+            </div>
+            {today.length ? (
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-text-2">
+                <User aria-hidden className="size-3.5" />
+                <span className="font-medium">{t("today")}</span>
+                {today.map((x) => (
+                  <span key={x} className="rounded-full bg-surface px-2 py-0.5 font-semibold tabular-nums text-text">
+                    {x}
+                  </span>
+                ))}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[var(--focus)]" tabIndex={0} aria-label={t("previewTitle")}>
+            <PreviewField id="hw-ct" name="complaintsText" label={t("complaintsText")} rows={2} value={complaintsValue} edited={complaintsEdit !== null} onChange={setComplaintsEdit} onRebuild={() => setComplaintsEdit(null)} empty={t("previewEmpty")} rebuild={t("rebuild")} />
+            <PreviewField id="hw-ht" name="historyText" label={t("historyText")} rows={4} value={historyValue} edited={historyEdit !== null} onChange={setHistoryEdit} onRebuild={() => setHistoryEdit(null)} empty={t("previewEmpty")} rebuild={t("rebuild")} />
+
+            <div className="border-t border-border pt-4" role="group" aria-labelledby="hw-dx">
+              <p id="hw-dx" className="flex items-center gap-2 text-[14px] font-bold">
+                {t("dxTitle")}
+              </p>
+              <p className="mb-2.5 mt-0.5 text-[12.5px] text-text-3">{t("dxHint")}</p>
+              {suggestions.length === 0 ? (
+                <p className="rounded-[var(--radius-control)] border border-dashed border-border-strong px-3 py-3 text-[13px] text-text-3">{t("dxNone")}</p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {suggestions.map((code) => {
+                    const on = chosen.includes(code);
+                    const label = t(`dx.${code.replace(".", "_")}`);
+                    return (
+                      <li key={code} className="animate-rise">
+                        <label className={cx("flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border px-3 py-2 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[var(--focus)]", ease, on ? chipOn : "border-border bg-surface hover:bg-surface-2")}>
+                          <input type="checkbox" name="dx" value={`${code}|${label}`} className="sr-only" checked={on} onChange={(e) => setTicked((l) => (e.target.checked ? [...l, code] : l.filter((x) => x !== code)))} />
+                          <span aria-hidden className={cx("grid size-5 shrink-0 place-items-center rounded-[6px] border", on ? "border-accent-solid bg-accent-solid text-on-accent" : "border-border-strong")}>
+                            {on ? <Check className="size-3.5" strokeWidth={3} /> : null}
+                          </span>
+                          <span className="font-mono text-[12.5px] text-text-2">{code}</span>
+                          <span className="min-w-0 flex-1 text-[14px] text-text">{label}</span>
+                          {on && chosen[0] === code ? <span className="shrink-0 rounded-full bg-accent-solid px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.04em] text-on-accent">{t("dxPrimary")}</span> : null}
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </div>
+
+          <div className="hidden shrink-0 space-y-2 border-t border-border bg-surface px-5 py-4 lg:block">
+            <SubmitButton full pendingLabel={t("saving")}>
+              {t("save")}
+            </SubmitButton>
+            <p className="hidden text-center text-[12px] text-text-3 lg:block">{t("shortcut")}</p>
+          </div>
+        </div>
+      </aside>
+
+      {/* Phone and tablet: Save always at hand above the tab bar. */}
+      <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 lg:hidden">
+        <div className="flex items-center gap-3 rounded-full border border-border bg-surface p-1.5 pl-4 shadow-pop">
+          <span className="shrink-0 text-[13px] font-semibold tabular-nums text-text-2">{t("progress", { done: doneCount, total: done.length })}</span>
+          <SubmitButton full pendingLabel={t("saving")}>
+            {t("save")}
+          </SubmitButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PreviewField({ id, name, label, rows, value, edited, onChange, onRebuild, empty, rebuild }: { id: string; name: string; label: string; rows: number; value: string; edited: boolean; onChange: (v: string) => void; onRebuild: () => void; empty: string; rebuild: string }) {
+  return (
+    <div>
+      <div className="mb-1.5 flex min-h-6 items-center justify-between gap-2">
+        <label htmlFor={id} className="text-[13px] font-semibold text-text-2">
+          {label}
+        </label>
+        {edited ? (
+          <button type="button" onClick={onRebuild} className="inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-[12px] font-medium text-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]">
+            <RotateCcw aria-hidden className="size-3" />
+            {rebuild}
+          </button>
+        ) : null}
+      </div>
+      <textarea id={id} name={name} rows={rows} className={area} placeholder={empty} value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }

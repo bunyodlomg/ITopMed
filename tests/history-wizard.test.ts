@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { historySuggestions, type HistoryAnswers } from "@/lib/history-wizard";
+import { COMPLAINTS, COMPLAINT_GROUPS, historySuggestions, listHas, toggleListItem, type HistoryAnswers } from "@/lib/history-wizard";
 
 const base: HistoryAnswers = { complaints: [], bp: "", diabetes: "", smoking: "", priorMi: false, stroke: false, existing: [] };
 
@@ -22,5 +22,22 @@ describe("create the history: suggested diagnoses", () => {
     expect(historySuggestions({ ...base, bp: "yes", existing: ["I10"] })).toEqual([]);
     expect(historySuggestions({ ...base, bp: "yes", complaints: ["dyspneaExertion"], existing: ["I11.9"] })).toEqual([]);
     expect(historySuggestions(base)).toEqual([]);
+  });
+});
+
+describe("create the history: one-tap helpers", () => {
+  it("every complaint sits in exactly one group", () => {
+    const grouped = COMPLAINT_GROUPS.flatMap((g) => g.items);
+    expect([...grouped].sort()).toEqual([...COMPLAINTS].sort());
+    expect(new Set(grouped).size).toBe(grouped.length);
+  });
+
+  it("a medicine chip adds the name once and removes it on the second tap, keeping what was typed", () => {
+    expect(toggleListItem("", "Amlodipin")).toBe("Amlodipin");
+    expect(toggleListItem("Amlodipin 5 mg", "Bisoprolol")).toBe("Amlodipin 5 mg, Bisoprolol");
+    expect(toggleListItem("Amlodipin, bisoprolol", "Bisoprolol")).toBe("Amlodipin");
+    expect(toggleListItem(" , Aspirin ,", "Aspirin")).toBe("");
+    expect(listHas("Amlodipin, Bisoprolol", "bisoprolol")).toBe(true);
+    expect(listHas("Amlodipin 5 mg", "Amlodipin")).toBe(false);
   });
 });

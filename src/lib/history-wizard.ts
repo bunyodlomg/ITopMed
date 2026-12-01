@@ -21,6 +21,49 @@ export const COMPLAINTS = [
 ] as const;
 export type Complaint = (typeof COMPLAINTS)[number];
 
+/** Complaints grouped the way a cardiologist asks: pain, breath, rhythm, general. Covers every complaint once. */
+export const COMPLAINT_GROUPS: { id: "pain" | "breath" | "rhythm" | "general"; items: Complaint[] }[] = [
+  { id: "pain", items: ["chestPainExertion", "chestPainRest"] },
+  { id: "breath", items: ["dyspneaExertion", "dyspneaRest", "edema"] },
+  { id: "rhythm", items: ["palpitations", "irregular", "syncope"] },
+  { id: "general", items: ["headache", "dizziness", "weakness"] },
+];
+
+export type DurationUnit = "days" | "weeks" | "months" | "years";
+/** One-tap answers to "since when?" (the doctor can still type any number). */
+export const DURATION_QUICK: { n: number; unit: DurationUnit }[] = [
+  { n: 1, unit: "days" },
+  { n: 3, unit: "days" },
+  { n: 1, unit: "weeks" },
+  { n: 2, unit: "weeks" },
+  { n: 1, unit: "months" },
+  { n: 3, unit: "months" },
+  { n: 6, unit: "months" },
+  { n: 1, unit: "years" },
+  { n: 3, unit: "years" },
+  { n: 5, unit: "years" },
+];
+/** One-tap answers for "hypertension for how many years" and "highest pressure". */
+export const BP_YEARS_QUICK = [1, 3, 5, 10, 15, 20] as const;
+export const BP_MAX_QUICK = ["150/90", "160/100", "180/110", "200/120", "220/130"] as const;
+
+/** Adds a medicine to the comma-separated list once (case-insensitive); removes it when it is already there. */
+export function toggleListItem(list: string, item: string): string {
+  const parts = list
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const i = parts.findIndex((x) => x.toLowerCase() === item.toLowerCase());
+  if (i >= 0) parts.splice(i, 1);
+  else parts.push(item);
+  return parts.join(", ");
+}
+
+/** Whether a medicine is already in the comma-separated list. */
+export function listHas(list: string, item: string): boolean {
+  return list.split(",").some((x) => x.trim().toLowerCase() === item.toLowerCase());
+}
+
 export interface HistoryAnswers {
   complaints: Complaint[];
   /** Blood pressure known to rise. */
