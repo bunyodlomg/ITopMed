@@ -9,7 +9,7 @@ import { Badge } from "./ui/primitives";
 export async function AllergyBanner({ allergies }: { allergies: { id: string; substance: string; severity: string; reaction: string | null }[] }) {
   const t = await getTranslations();
   if (allergies.length === 0) {
-    return <p className="rounded-[12px] bg-sunken px-4 py-2.5 text-[14px] text-text-2">{t("clinic.visit.noAllergies")}</p>;
+    return <p className="rounded-[12px] border border-border bg-surface-2 px-4 py-2.5 text-[14px] text-text-2">{t("clinic.visit.noAllergies")}</p>;
   }
   return (
     <div role="note" className="rounded-[12px] border border-danger/30 bg-danger-soft px-4 py-3">

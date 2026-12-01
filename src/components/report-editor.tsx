@@ -238,8 +238,13 @@ function Blank({
         if (field.min !== undefined) selectAll(e.currentTarget);
       }}
       className={cx(
-        "inline min-w-[2.5ch] rounded-[4px] border-b-2 px-1 py-0.5 font-sans text-[15.5px] font-semibold outline-none transition-colors [box-decoration-break:clone] [-webkit-box-decoration-break:clone] empty:before:text-text-3 empty:before:content-[attr(data-placeholder)] focus:bg-accent-soft focus:ring-2 focus:ring-[var(--focus)]",
-        flag ? "border-danger bg-danger-soft text-danger" : computed ? "border-dotted border-accent bg-accent-soft/50 text-accent" : "border-dotted border-text-3 bg-sunken/70 text-text",
+        "inline min-w-[2.5ch] rounded-[4px] border-b-2 px-1 py-0.5 font-sans text-[15.5px] font-semibold outline-none transition-colors [box-decoration-break:clone] [-webkit-box-decoration-break:clone] empty:before:content-[attr(data-placeholder)] focus:bg-accent-soft focus:ring-2 focus:ring-[var(--focus)]",
+        // An empty blank is the place to type: it stands out (accent) in light and dark alike.
+        flag
+          ? "border-danger bg-danger-soft text-danger"
+          : computed
+            ? "border-dotted border-accent bg-accent-soft/50 text-accent"
+            : "border-dotted border-text-3 bg-surface-2 text-text empty:border-solid empty:border-accent empty:bg-accent-soft empty:px-2.5 empty:before:font-bold empty:before:text-accent",
       )}
     />
   );

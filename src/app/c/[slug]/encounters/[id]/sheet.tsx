@@ -112,21 +112,30 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
       {/* The patient in one block */}
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-3 rounded-[18px] border border-border-strong bg-surface px-4 py-4 shadow-card sm:px-6">
         <div className="min-w-0">
           <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[30px]">{patientName(e.patient)}</h1>
           <p className="mt-1 text-[15px] text-text-2">
             {t("clinic.desk.age", { age })} ({e.patient.birthDate.getUTCFullYear()}) · {t(`sex.${e.patient.sex}`)}
             {e.patient.address ? ` · ${e.patient.address}` : ""}
           </p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
+          <p className="mt-1.5 text-[14px]">
             {visit?.lastEarlier ? (
               <span className="text-text-2">{t("clinic.patients.returning", { count: visit.earlier, date: format.dateTime(visit.lastEarlier.at, { dateStyle: "medium", timeZone: tz }), doctor: visit.lastEarlier.doctor })}</span>
             ) : (
-              <span className="font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>
+              <span className="inline-flex rounded-full bg-accent-soft px-2.5 py-0.5 font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>
             )}
-            {vitals.length ? <span className="font-semibold tabular-nums">{vitals.join(" · ")}</span> : null}
           </p>
+          {/* Today's measurements from the desk, each one readable at a glance */}
+          {vitals.length ? (
+            <ul className="mt-2 flex flex-wrap gap-1.5">
+              {vitals.map((v) => (
+                <li key={v} className="rounded-[8px] border border-border-strong bg-surface-2 px-2.5 py-1 text-[14px] font-semibold tabular-nums text-text">
+                  {v}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
           <ButtonLink href={`/c/${s}/my-queue`} variant="secondary" size="sm">
@@ -254,8 +263,8 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
 
       {/* Papers for the patient (when this clinic lets the doctor print) */}
       {canPrintHere && (docTemplates.length || signed.length) ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[13px] font-medium text-text-2">{tv("papers")}</span>
+        <div className="flex flex-wrap items-center gap-2 rounded-[18px] border border-border bg-surface px-4 py-3 sm:px-6">
+          <span className="mr-1 text-[14px] font-semibold text-text">{tv("papers")}</span>
           {docTemplates.map((d) => (
             <ButtonLink key={d.id} href={`/c/${s}/encounters/${e.id}/document/${d.id}`} variant="secondary" size="sm">
               <FileText aria-hidden className="size-4" /> {d.name}
