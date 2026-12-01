@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LiveSearchInput } from "./live-search";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { LOCALES, LOCALE_NATIVE_NAMES } from "@/i18n/config";
 import { SelectField, TextField } from "./ui/form";
@@ -92,11 +93,8 @@ export async function PatientPicker({
     <div className="space-y-3">
       <form method="get" action={baseHref} className="flex gap-2">
         {Object.entries(keep).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
-        <label className="flex-1">
-          <span className="sr-only">{t("clinic.booking.findPatient")}</span>
-          <input name="q" defaultValue={q} placeholder={t("clinic.patients.searchPlaceholder")} className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 text-[15px] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
-        </label>
-        <button className={buttonClass("secondary", "lg")}>{t("common.search")}</button>
+        <LiveSearchInput name="q" defaultValue={q} label={t("clinic.booking.findPatient")} placeholder={t("clinic.patients.searchPlaceholder")} />
+        <button className={buttonClass("secondary", "lg", "sr-only focus:not-sr-only")}>{t("common.search")}</button>
       </form>
       {results === null ? null : results.length === 0 ? (
         <p className="text-[14px] text-text-2">{t("clinic.patients.noResults")}</p>

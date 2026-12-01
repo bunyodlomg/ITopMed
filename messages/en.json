@@ -1749,7 +1749,8 @@
       "nobody": "Nobody is waiting in the queue.",
       "cabinetSaved": "Room saved.",
       "calledBadge": "Called",
-      "cabinetExample": "e.g. Room 3"
+      "cabinetExample": "e.g. Room 3",
+      "waiting": "Waiting: {count}"
     },
     "screens": {
       "title": "Waiting-room screen (TV)",
@@ -3950,7 +3951,8 @@
     "in3m": "3 months",
     "progress": "Sheet sections",
     "filled": "filled",
-    "empty": "empty"
+    "empty": "empty",
+    "historyWizard": "Fill in by questions"
   },
   "reportEditor": {
     "freeTextLabel": "Report text (as it will print)",
@@ -4021,5 +4023,22 @@
     "qrTitle": "Install on a phone",
     "qrHint": "Scan the QR code with the phone’s camera — this page opens on the phone.",
     "toLogin": "Sign in"
+  },
+  "palette": {
+    "title": "Quick search",
+    "open": "Search (Ctrl K)",
+    "placeholderShort": "Search…",
+    "placeholder": "Patient (name, P-number, phone, year) or page name…",
+    "placeholderPages": "Type a page name…",
+    "patients": "Patients",
+    "actions": "Actions",
+    "pages": "Pages",
+    "searching": "Searching…",
+    "nothing": "Nothing found for “{q}”",
+    "startTyping": "Start typing",
+    "keyChoose": "choose",
+    "keyOpen": "open",
+    "keySlash": "“/” or Ctrl K anywhere",
+    "newPatient": "Add a new patient"
   }
 }

@@ -26,7 +26,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
   // Who you are here is always visible: SuperAdmin of the whole platform, or the admin of one network.
   const context = network ? t("nav.networkContext", { name: network }) : role === "SUPER_ADMIN" ? t("nav.superAdminContext") : t("nav.platform");
   return (
-    <AppShell context={context} nav={nav} user={{ name: p.user.fullName, detail: t(`platformRole.${role}`) }} signOut={adminLogoutAction} securityHref="/admin/security">
+    <AppShell context={context} nav={nav} user={{ name: p.user.fullName, detail: t(`platformRole.${role}`) }} signOut={adminLogoutAction} securityHref="/admin/security" palette={{ pages: nav.map((i) => ({ href: i.href, label: i.label, icon: i.icon })) }}>
       {children}
     </AppShell>
   );

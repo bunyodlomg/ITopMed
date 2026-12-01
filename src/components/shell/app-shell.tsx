@@ -3,10 +3,10 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { setThemeAction } from "@/app/actions/preferences";
 import { InstallApp } from "../install-app";
 import { AccountMenu } from "./account-menu";
-import { RailForm, RailLanguage, RailLink, RailNav, SectionRail, SectionTopNav, TopNav } from "./frame-nav";
+import { CommandPalette, PaletteTrigger, type PaletteProps } from "./command-palette";
+import { RailForm, RailLink, RailNav, SectionRail, SectionTopNav, TopNav } from "./frame-nav";
 import { MobileTabBar } from "./mobile-tab-bar";
 import { NavLinks, type NavGroup, type NavItem } from "./nav-links";
 import { Preferences } from "./preferences";
@@ -80,6 +80,7 @@ export async function AppShell({
   banner,
   primary,
   modeSwitch,
+  palette,
   logo,
 }: {
   context: string;
@@ -98,6 +99,8 @@ export async function AppShell({
   primary?: NavItem[];
   /** The owner-doctor's Doctor / Admin switch (top bar and phone menu). */
   modeSwitch?: ReactNode;
+  /** Quick search (Ctrl/⌘ + K): pages, actions and, when allowed, patients. */
+  palette?: PaletteProps;
 }) {
   const t = await getTranslations();
   const theme = await currentTheme();
@@ -138,14 +141,20 @@ export async function AppShell({
           <div className="flex min-w-0 flex-1">
             {sections ? <SectionTopNav items={nav} groups={navGroups!} label={t("a11y.mainNav")} /> : <TopNav items={top} label={t("a11y.mainNav")} />}
           </div>
+          {palette ? <PaletteTrigger /> : null}
           {modeSwitch}
-          <AccountMenu name={user.name} detail={user.detail} signOut={signOut} securityHref={securityHref} />
+          <AccountMenu name={user.name} detail={user.detail} signOut={signOut} securityHref={securityHref} theme={theme} />
         </header>
 
         {/* Phone / tablet header */}
         <details data-chrome className="group sticky top-0 z-30 bg-frame lg:hidden">
           <summary className="flex h-16 cursor-pointer list-none items-center justify-between gap-3 px-4 [&::-webkit-details-marker]:hidden">
             <Brand context={context} logo={logo} />
+            {palette ? (
+              <span className="ml-auto">
+                <PaletteTrigger compact />
+              </span>
+            ) : null}
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface text-text-2 shadow-control group-open:bg-accent-solid group-open:text-on-accent">
               <Menu aria-hidden className="size-5" />
               <span className="sr-only">{t("a11y.openMenu")}</span>
@@ -180,15 +189,7 @@ export async function AppShell({
         <div className="lg:mt-6 lg:flex lg:min-h-0 lg:flex-1 lg:gap-6 xl:gap-8">
           {/* Desktop rail */}
           <aside data-chrome className="hidden w-14 shrink-0 flex-col items-center justify-between gap-3 pb-6 lg:flex">
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1 rounded-full bg-surface p-1.5 shadow-control">
-                <RailForm action={setThemeAction} label={t("common.themeLight")} icon="sun" field={{ name: "theme", value: "light" }} pressed={theme === "light"} />
-                <RailForm action={setThemeAction} label={t("common.themeDark")} icon="moon" field={{ name: "theme", value: "dark" }} pressed={theme === "dark"} />
-              </div>
-              <div className="rounded-full bg-surface p-1.5 shadow-control">
-                <RailLanguage />
-              </div>
-            </div>
+            <span aria-hidden />
             <div className="flex min-h-0 flex-1 flex-col justify-center">
               {sections ? <SectionRail items={nav} groups={navGroups!} label={t("a11y.sectionsNav")} /> : <RailNav items={rail} label={t("a11y.sectionsNav")} />}
             </div>
@@ -205,6 +206,7 @@ export async function AppShell({
           </main>
         </div>
       </div>
+      {palette ? <CommandPalette {...palette} /> : null}
       {primary ? <MobileTabBar items={primary.slice(0, 4)} label={t("a11y.mainNav")} /> : null}
     </div>
   );
