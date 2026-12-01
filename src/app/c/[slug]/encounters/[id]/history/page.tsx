@@ -3,8 +3,8 @@ import { getTranslations } from "next-intl/server";
 import { AllergyBanner } from "@/components/clinical";
 import { HistoryWizard } from "@/components/history-wizard";
 import { formatBirthDate, patientName } from "@/components/patients";
-import { Form, SubmitButton } from "@/components/ui/form";
-import { Alert, ButtonLink, Card, CardBody, PageHeader } from "@/components/ui/primitives";
+import { Form } from "@/components/ui/form";
+import { Alert, ButtonLink, PageHeader } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
 import { getPatientHistory } from "@/server/emr/history";
 import { getEncounter } from "@/server/emr/record";
@@ -35,7 +35,7 @@ export default async function HistoryWizardPage({ params }: { params: Promise<{ 
   const open = e.status === "OPEN";
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-5">
       <PageHeader
         eyebrow={tw("eyebrow")}
         title={patientName(e.patient)}
@@ -46,25 +46,20 @@ export default async function HistoryWizardPage({ params }: { params: Promise<{ 
       {!open || !hasDraft ? (
         <Alert tone="neutral">{tw("noteSigned")}</Alert>
       ) : (
-        <Card>
-          <CardBody>
-            <Form action={historyWizardAction}>
-              <input type="hidden" name="$slug" value={s} />
-              <input type="hidden" name="encounterId" value={e.id} />
-              <HistoryWizard
-                vitals={{ systolic: latest.get("SYSTOLIC_BP"), diastolic: latest.get("DIASTOLIC_BP"), weightKg: latest.get("WEIGHT"), heightCm: latest.get("HEIGHT") }}
-                existing={e.diagnoses.filter((d) => d.status === "ACTIVE" && d.icd10Code).map((d) => d.icd10Code!)}
-                initial={{
-                  diabetes: (history?.diabetes ?? "") as "" | "NO" | "TYPE1" | "TYPE2" | "OTHER",
-                  smoking: (history?.smoking ?? "") as "" | "NEVER" | "FORMER" | "CURRENT",
-                  priorMi: Boolean(history?.priorMyocardialInfarction),
-                  hypertensionYears: history?.hypertensionYears ? String(history.hypertensionYears) : "",
-                }}
-              />
-              <SubmitButton full>{tw("save")}</SubmitButton>
-            </Form>
-          </CardBody>
-        </Card>
+        <Form action={historyWizardAction}>
+          <input type="hidden" name="$slug" value={s} />
+          <input type="hidden" name="encounterId" value={e.id} />
+          <HistoryWizard
+            vitals={{ systolic: latest.get("SYSTOLIC_BP"), diastolic: latest.get("DIASTOLIC_BP"), weightKg: latest.get("WEIGHT"), heightCm: latest.get("HEIGHT") }}
+            existing={e.diagnoses.filter((d) => d.status === "ACTIVE" && d.icd10Code).map((d) => d.icd10Code!)}
+            initial={{
+              diabetes: (history?.diabetes ?? "") as "" | "NO" | "TYPE1" | "TYPE2" | "OTHER",
+              smoking: (history?.smoking ?? "") as "" | "NEVER" | "FORMER" | "CURRENT",
+              priorMi: Boolean(history?.priorMyocardialInfarction),
+              hypertensionYears: history?.hypertensionYears ? String(history.hypertensionYears) : "",
+            }}
+          />
+        </Form>
       )}
     </div>
   );
