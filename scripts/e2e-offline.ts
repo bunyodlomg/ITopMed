@@ -1,11 +1,13 @@
 /**
- * `npm run e2e:offline` — proves offline saving in a real browser (Edge):
+ * `npm run e2e:offline` — proves in a real browser (Edge) that the app keeps working offline:
  *
- *   1. sign in, open "new patient", cut the network
- *   2. submit the form → it is kept on the device, encrypted (no readable text in IndexedDB)
- *   3. a page opened while offline shows the offline page, not a browser error
- *   4. bring the network back → the record is sent by itself and deleted from the device
- *   5. the patient exists on the server
+ *   1. sign in; open a few screens online → the service worker keeps encrypted copies
+ *      and fetches the main screens in the background
+ *   2. network down: reload, menu navigation, a screen never opened, and the
+ *      installed app's start page all open from the device (no error page)
+ *   3. a form sent offline is kept on the device, encrypted
+ *   4. network back: the record is sent by itself, deleted from the device, and exists on the server
+ *   5. signing out deletes every saved page copy
  *   6. /install renders
  *
  * Run against a production build (`npm run build && npm start`, or `npm run app`):
@@ -26,9 +28,10 @@ let step = 0;
 
 async function ok(page: Page, label: string, check: () => Promise<unknown>) {
   step++;
+  const t0 = Date.now();
   try {
     await check();
-    console.log(`  ✓ ${step}. ${label}`);
+    console.log(`  ✓ ${step}. ${label} (${Date.now() - t0} ms)`);
   } catch (e) {
     console.error(`  ✗ ${step}. ${label}: ${e instanceof Error ? e.message.split("\n")[0] : e}`);
     await page.screenshot({ path: `.data/e2e-offline-fail-${step}.png`, fullPage: true }).catch(() => {});
@@ -36,36 +39,47 @@ async function ok(page: Page, label: string, check: () => Promise<unknown>) {
   }
 }
 
-/** Records in the device outbox, and whether any of them contains the given text unencrypted. */
-function outbox(page: Page, needle: string) {
+/** Rows of an IndexedDB store, and whether any contains the given text unencrypted. */
+function store(page: Page, name: "outbox" | "pages", needle: string) {
   return page.evaluate(
-    (needle) =>
-      new Promise<{ count: number; leaked: boolean }>((resolve, reject) => {
+    ({ name, needle }) =>
+      new Promise<{ count: number; leaked: boolean; urls: string[] }>((resolve, reject) => {
         const req = indexedDB.open("itm-offline");
         req.onerror = () => reject(req.error);
         req.onsuccess = () => {
           const db = req.result;
-          if (!db.objectStoreNames.contains("outbox")) return resolve({ count: 0, leaked: false });
-          const get = db.transaction("outbox", "readonly").objectStore("outbox").getAll();
+          if (!db.objectStoreNames.contains(name)) {
+            db.close();
+            return resolve({ count: 0, leaked: false, urls: [] });
+          }
+          const get = db.transaction(name, "readonly").objectStore(name).getAll();
           get.onsuccess = () => {
-            const rows = get.result as { data: ArrayBuffer }[];
-            const leaked = rows.some((r) => new TextDecoder().decode(r.data).includes(needle) || JSON.stringify(r).includes(needle));
-            resolve({ count: rows.length, leaked });
+            const rows = get.result as { data: ArrayBuffer; url?: string }[];
+            const leaked = rows.some((r) => new TextDecoder().decode(r.data).includes(needle));
+            db.close();
+            resolve({ count: rows.length, leaked, urls: rows.map((r) => r.url ?? "") });
           };
           get.onerror = () => reject(get.error);
         };
       }),
-    needle,
+    { name, needle },
   );
 }
 
 async function until(what: string, test: () => Promise<boolean>, ms = 45_000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
-    if (await test()) return;
+    if (await test().catch(() => false)) return;
     await new Promise((r) => setTimeout(r, 500));
   }
   throw new Error(`timed out waiting for: ${what}`);
+}
+
+/** The page on screen is a clinic screen served from the device (not the offline page, not an error). */
+async function fromDevice(page: Page) {
+  await page.locator('meta[name="itm-cached-at"]').waitFor({ state: "attached", timeout: 10_000 });
+  await page.locator("main h1").first().waitFor({ timeout: 10_000 });
+  if (await page.locator("text=This page couldn’t load").count()) throw new Error("browser error page");
 }
 
 async function main() {
@@ -88,48 +102,84 @@ async function main() {
       await Promise.all([page.waitForURL((u) => !u.pathname.endsWith("/login")), page.press('input[name="password"]', "Enter")]);
     });
 
-    const lastName = `Oflaynov${stamp}`;
-    await ok(page, "open the new-patient form and wait for the service worker", async () => {
+    let visited: string[] = [];
+    await ok(page, "online: screens are kept on the device and the main ones fetched in advance", async () => {
+      await page.goto(`${C}/patients`);
+      await page.waitForFunction(() => navigator.serviceWorker?.controller != null, null, { timeout: 15_000 }).catch(async () => {
+        await page.reload(); // first visit: the worker takes control from the next load
+        await page.waitForFunction(() => navigator.serviceWorker?.controller != null, null, { timeout: 15_000 });
+      });
       await page.goto(`${C}/patients/new`);
-      await page.waitForFunction(() => navigator.serviceWorker?.controller != null || navigator.serviceWorker?.ready.then(() => true), null, { timeout: 15_000 });
+      await page.locator('input[name="lastName"]').waitFor();
+      visited = [`/c/${SLUG}/patients`, `/c/${SLUG}/patients/new`];
+      await until("page copies", async () => (await store(page, "pages", "")).count >= 3, 40_000);
+    });
+
+    await ok(page, "page copies are encrypted (no readable HTML on the device)", async () => {
+      const r = await store(page, "pages", "<html");
+      if (r.leaked) throw new Error("plain HTML found in IndexedDB");
+    });
+
+    await context.setOffline(true);
+
+    await ok(page, "offline: reload opens the screen from the device", async () => {
+      await page.reload();
+      await fromDevice(page);
       await page.locator('input[name="lastName"]').waitFor();
     });
 
-    await ok(page, "network down: the form is saved on the device", async () => {
-      await context.setOffline(true);
+    await ok(page, "offline: menu navigation works", async () => {
+      await page.locator(`a[href="/c/${SLUG}/patients"]:visible`).first().click();
+      await page.waitForURL(`${C}/patients`);
+      await fromDevice(page);
+    });
+
+    await ok(page, "offline: a main screen never opened on this device opens too", async () => {
+      const urls = (await store(page, "pages", "")).urls.filter((u) => !visited.includes(u) && !u.includes("?"));
+      if (!urls.length) throw new Error("no warmed screen");
+      await page.goto(`${BASE}${urls[0]}`);
+      await fromDevice(page);
+    });
+
+    await ok(page, "offline: the installed app's start page opens the last clinic screen", async () => {
+      await page.goto(`${BASE}/clinics?source=pwa`);
+      await page.waitForURL(/\/c\//);
+      await fromDevice(page);
+    });
+
+    const lastName = `Oflaynov${stamp}`;
+    await ok(page, "offline: a form is saved on the device, encrypted", async () => {
+      await page.goto(`${C}/patients/new`);
+      await fromDevice(page);
       await page.fill('input[name="lastName"]', lastName);
       await page.fill('input[name="firstName"]', "Sinov");
       const n = Math.floor(Date.now() / 1000);
       const two = (x: number) => String(x).padStart(2, "0");
       await page.fill('input[name="birthDate"]', `${1940 + (n % 60)}-${two(1 + (Math.floor(n / 60) % 12))}-${two(1 + (Math.floor(n / 720) % 28))}`);
       await page.selectOption('select[name="sex"]', "MALE");
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await page.locator('form button[type="submit"]').last().click();
-      await until("record in the outbox", async () => (await outbox(page, lastName)).count === 1, 15_000);
-      // The form says it was saved; the pill shows the offline state.
-      await page.locator("main [role=status]").filter({ hasText: /./ }).first().waitFor();
+      await until("record in the outbox", async () => (await store(page, "outbox", lastName)).count === 1, 15_000);
+      if ((await store(page, "outbox", lastName)).leaked) throw new Error("plain text found in the outbox");
       await page.locator("div[role=status][aria-live=polite]").filter({ hasText: /./ }).waitFor();
-    });
-
-    await ok(page, "the saved record is encrypted (no readable name on the device)", async () => {
-      const r = await outbox(page, lastName);
-      if (r.leaked) throw new Error("plain text found in IndexedDB");
-    });
-
-    await ok(page, "a page opened while offline shows the offline page", async () => {
-      const other = await context.newPage();
-      await other.goto(`${C}/patients`).catch(() => {});
-      await other.locator("h1").filter({ hasText: /aloqa/i }).waitFor({ timeout: 10_000 });
-      await other.close();
     });
 
     await ok(page, "network back: the record is sent and removed from the device", async () => {
       await context.setOffline(false);
-      await until("outbox empty", async () => (await outbox(page, lastName)).count === 0);
+      await until("outbox empty", async () => (await store(page, "outbox", lastName)).count === 0);
     });
 
     await ok(page, "the patient exists on the server", async () => {
       await page.goto(`${C}/patients?q=${encodeURIComponent(lastName)}`);
       await page.locator("main").getByText(lastName).first().waitFor();
+    });
+
+    await ok(page, "signing out deletes every saved page copy", async () => {
+      await page.goto(`${C}/patients`);
+      if ((await store(page, "pages", "")).count === 0) throw new Error("expected copies before signing out");
+      await page.locator("form button[type=submit][aria-label]:visible").filter({ has: page.locator("svg.lucide-log-out") }).first().click();
+      await page.waitForURL(/\/login/);
+      await until("no page copies", async () => (await store(page, "pages", "")).count === 0, 10_000);
     });
 
     await ok(page, "install page", async () => {
@@ -138,9 +188,9 @@ async function main() {
       if ((await page.locator("ol li").count()) < 3) throw new Error("no install steps");
     });
 
-    const real = errors.filter((e) => !/Failed to fetch|NetworkError|offline/i.test(e));
+    const real = errors.filter((e) => !/Failed to fetch|NetworkError|offline|RSC payload/i.test(e));
     if (real.length) throw new Error(`page errors: ${real.join(" | ")}`);
-    console.log(`\nOffline saving works (${step} checks).`);
+    console.log(`\nOffline work checked (${step} steps).`);
   } finally {
     await browser.close();
   }

@@ -36,13 +36,24 @@ export function offlineSupported(): boolean {
 let dbPromise: Promise<IDBDatabase> | null = null;
 function db(): Promise<IDBDatabase> {
   dbPromise ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB, 1);
+    // Same layout and version as public/sw.js (whichever opens it first creates it).
+    const req = indexedDB.open(DB, 2);
     req.onupgradeneeded = () => {
       const d = req.result;
       if (!d.objectStoreNames.contains(ITEMS)) d.createObjectStore(ITEMS, { keyPath: "id" }).createIndex("owner", "owner");
       if (!d.objectStoreNames.contains(KEYS)) d.createObjectStore(KEYS);
+      if (!d.objectStoreNames.contains("pages")) d.createObjectStore("pages", { keyPath: "url" }).createIndex("storedAt", "storedAt");
+      if (!d.objectStoreNames.contains("meta")) d.createObjectStore("meta");
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const d = req.result;
+      // A newer layout elsewhere (the service worker): step aside so it can upgrade.
+      d.onversionchange = () => {
+        d.close();
+        dbPromise = null;
+      };
+      resolve(d);
+    };
     req.onerror = () => {
       dbPromise = null;
       reject(req.error);
@@ -70,8 +81,9 @@ function deviceKey(): Promise<CryptoKey> {
     const existing = await tx<CryptoKey>(KEYS, "readonly", (s) => s.get("k"));
     if (existing) return existing;
     const key = await newDeviceKey();
-    await tx(KEYS, "readwrite", (s) => s.put(key, "k"));
-    return key;
+    // add, not put: if the service worker created one meanwhile, keep that one.
+    await tx(KEYS, "readwrite", (s) => s.add(key, "k")).catch(() => undefined);
+    return (await tx<CryptoKey>(KEYS, "readonly", (s) => s.get("k"))) ?? key;
   })().catch((e) => {
     keyPromise = null;
     throw e;

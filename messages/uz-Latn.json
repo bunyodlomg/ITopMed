@@ -3967,14 +3967,15 @@
     "errorTitle": "Amal bajarilmadi",
     "errorOffline": "Internet yoʻq. Ulanish tiklanganda qayta urinib koʻring — formalar orqali kiritilgan maʼlumotlar qurilmada saqlanib, keyin oʻzi yuboriladi.",
     "errorGeneric": "Kutilmagan xatolik yuz berdi. Sahifani yangilab, qayta urinib koʻring.",
-    "tryAgain": "Qayta urinish"
+    "tryAgain": "Qayta urinish",
+    "asOf": "Maʼlumotlar {time} holatida"
   },
   "install": {
     "title": "ITop Med ilovasini oʻrnating",
     "subtitle": "Telefon, planshet va kompyuterda — alohida ilova kabi, bir bosishda ochiladi.",
     "benefitFast": "Bosh ekran yoki ish stolidan bir bosishda, toʻliq ekranda ochiladi",
     "benefitEverywhere": "Android, iPhone/iPad, Windows, macOS va Linuxda ishlaydi — doim eng soʻnggi versiya",
-    "benefitOffline": "Internet uzilsa ham kiritilgan maʼlumot qurilmada saqlanadi va keyin serverga oʻzi yuboriladi",
+    "benefitOffline": "Internet uzilsa ham ilova ishlayveradi: ochilgan sahifalar qurilmadan ochiladi, kiritilganlar saqlanib, keyin serverga oʻzi yuboriladi",
     "androidTitle": "Android telefon yoki planshet",
     "android1": "Bu sahifani Chrome brauzerida oching.",
     "android2": "Yuqoridagi «Ilovani oʻrnatish» tugmasini bosing yoki ⋮ menyusidan «Ilovani oʻrnatish» / «Bosh ekranga qoʻshish»ni tanlang.",

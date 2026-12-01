@@ -21,25 +21,35 @@ async function serverReachable(): Promise<boolean> {
   }
 }
 
+/** When the page was saved, if the service worker served it from the device (no or slow network). */
+function savedCopyTime(): number | null {
+  const v = Number(document.querySelector("meta[name=\"itm-cached-at\"]")?.getAttribute("content"));
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+
 /**
- * Offline saving for a clinic workspace: gives forms below it an owner (so a
+ * Offline work for a clinic workspace: gives forms below it an owner (so a
  * submission made without internet is kept on the device), sends what was
  * kept as soon as the server answers again, deletes each record once it is
- * accepted, and shows a small status pill while anything is pending.
+ * accepted, tells the service worker who is signed in (so it may keep and
+ * show this user's pages offline, and fetch the main screens in advance),
+ * and shows a small status pill while anything is pending.
  */
-export function OfflineScope({ owner, children }: { owner: string; children: ReactNode }) {
+export function OfflineScope({ owner, warm, children }: { owner: string; /** Main screens to keep ready offline. */ warm: string[]; children: ReactNode }) {
   return (
     <OfflineOwner.Provider value={owner}>
       {children}
-      <OfflineStatus owner={owner} />
+      <OfflineStatus owner={owner} warm={warm} />
     </OfflineOwner.Provider>
   );
 }
 
-function OfflineStatus({ owner }: { owner: string }) {
+function OfflineStatus({ owner, warm }: { owner: string; warm: string[] }) {
   const t = useTranslations("offline");
+  const locale = useLocale();
   const router = useRouter();
   const [online, setOnline] = useState(true);
+  const [cachedAt, setCachedAt] = useState<number | null>(null);
   const [supported, setSupported] = useState(true);
   const [items, setItems] = useState<OutboxItem[]>([]);
   const [syncing, setSyncing] = useState(false);
@@ -81,7 +91,10 @@ function OfflineStatus({ owner }: { owner: string }) {
     // Client-only facts, read after hydration on purpose.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSupported(offlineSupported());
-    setOnline(navigator.onLine);
+    const saved = savedCopyTime();
+    setCachedAt(saved);
+    // A saved copy means the network failed just now: offline until the server answers.
+    setOnline(navigator.onLine && saved === null);
     if (!offlineSupported()) return;
     void purgeExpired()
       .catch(() => 0)
@@ -132,12 +145,39 @@ function OfflineStatus({ owner }: { owner: string }) {
 
   useEffect(() => () => void (sentTimer.current && clearTimeout(sentTimer.current)), []);
 
+  // A page fresh from the server proves the session: tell the service worker who may open saved
+  // pages, and let it fetch the main screens in the background (after this page has settled).
+  const warmKey = warm.join("|");
+  useEffect(() => {
+    if (savedCopyTime() !== null || !("serviceWorker" in navigator)) return;
+    const id = setTimeout(() => {
+      navigator.serviceWorker.ready.then((reg) => reg.active?.postMessage({ type: "owner", owner, warm: warmKey.split("|").filter(Boolean) })).catch(() => {});
+    }, 2500);
+    return () => clearTimeout(id);
+  }, [owner, warmKey]);
+
+  // Back online on a saved copy: show the live data.
+  useEffect(() => {
+    if (!online || cachedAt === null) return;
+    document.querySelector("meta[name=\"itm-cached-at\"]")?.remove();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one step after the connection returns
+    setCachedAt(null);
+    router.refresh();
+  }, [online, cachedAt, router]);
+
   let pill: ReactNode = null;
   if (!online) {
     pill = (
       <Pill tone="warning" icon={<CloudOff aria-hidden className="size-4" />} onClick={items.length ? () => setOpen(true) : undefined}>
         <span className="font-semibold">{t("offline")}</span>
-        <span className="text-[12.5px] opacity-90">{!supported ? t("cannotSave") : pending ? t("savedCount", { count: pending }) : t("keepWorking")}</span>
+        <span className="text-[12.5px] opacity-90">
+          {[
+            cachedAt !== null ? t("asOf", { time: new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(cachedAt) }) : null,
+            !supported ? t("cannotSave") : pending ? t("savedCount", { count: pending }) : cachedAt === null ? t("keepWorking") : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
       </Pill>
     );
   } else if (syncing) {

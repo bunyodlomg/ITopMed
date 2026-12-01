@@ -21,7 +21,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const ctx = await requireClinic(slug);
   const name = ctx.tenant.name;
-  return { title: { absolute: name, template: `%s · ${name}` }, icons: { icon: `/c/${ctx.tenant.slug}/logo` }, appleWebApp: { title: name } };
+  // itm-owner: whose saved copy this page is (the service worker keeps pages for offline use per user + clinic).
+  return { title: { absolute: name, template: `%s · ${name}` }, icons: { icon: `/c/${ctx.tenant.slug}/logo` }, appleWebApp: { title: name }, other: { "itm-owner": offlineOwnerOf(ctx) } };
 }
 
 export default async function ClinicLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
@@ -75,8 +76,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
   // Subscription payment overdue: only those who manage the clinic see it.
   const due = await subscriptionDue(ctx);
   const money = due ? await moneyFormatter() : null;
-  // Records saved on a device while offline belong to this user in this clinic only (an opaque hash, not an ID).
-  const offlineOwner = createHash("sha256").update(`itm-offline:${ctx.tenant.id}:${ctx.principal.user.id}`).digest("base64url").slice(0, 32);
+  const offlineOwner = offlineOwnerOf(ctx);
   return (
     <AppShell
       context={ctx.tenant.name}
@@ -106,9 +106,21 @@ export default async function ClinicLayout({ children, params }: { children: Rea
           </Alert>
         </div>
       ) : null}
-      <OfflineScope owner={offlineOwner}>{children}</OfflineScope>
+      <OfflineScope owner={offlineOwner} warm={nav.filter((i) => !NOT_PREFETCHED.some((p) => i.href.endsWith(`/${p}`))).map((i) => i.href)}>{children}</OfflineScope>
     </AppShell>
   );
+}
+
+/**
+ * Screens whose opening is audited as a view (dispensary worklist): never fetched in the
+ * background for offline use, so the audit trail only shows real views. They are still
+ * kept on the device once the user really opens them.
+ */
+const NOT_PREFETCHED = ["dispensary"];
+
+/** Records and page copies kept on a device for offline use belong to this user in this clinic only (an opaque hash, not an ID). */
+function offlineOwnerOf(ctx: { tenant: { id: string }; principal: { user: { id: string } } }): string {
+  return createHash("sha256").update(`itm-offline:${ctx.tenant.id}:${ctx.principal.user.id}`).digest("base64url").slice(0, 32);
 }
 
 /** Screens of each work mode, by the path under /c/<slug> ("" is the dashboard). */

@@ -3967,14 +3967,15 @@
     "errorTitle": "That didn’t work",
     "errorOffline": "No internet. Try again once the connection is back — entries made through forms are saved on this device and sent automatically.",
     "errorGeneric": "Something unexpected went wrong. Reload the page and try again.",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "asOf": "Data as of {time}"
   },
   "install": {
     "title": "Install the ITop Med app",
     "subtitle": "On phones, tablets and computers — opens in one tap, like a regular app.",
     "benefitFast": "Opens full screen in one tap from the home screen or desktop",
     "benefitEverywhere": "Works on Android, iPhone/iPad, Windows, macOS and Linux — always the latest version",
-    "benefitOffline": "If the internet drops, what you enter is kept on the device and sent to the server automatically later",
+    "benefitOffline": "Keeps working without internet: pages open from the device, and what you enter is saved and sent to the server automatically later",
     "androidTitle": "Android phone or tablet",
     "android1": "Open this page in Chrome.",
     "android2": "Tap “Install app” above, or choose “Install app” / “Add to Home screen” in the ⋮ menu.",

@@ -1,22 +1,184 @@
 /*
- * ITop Med service worker.
+ * ITop Med service worker — the installed app keeps working without internet.
  *
- * PRIVACY RULE: only immutable, non-personal static assets are cached
- * (hashed Next.js bundles, icons, the manifest, the offline page). HTML pages,
- * API responses, server actions and documents are NEVER cached, because they
- * can contain personal or medical data that must not persist on a device.
+ * 1. Static assets (hashed Next.js bundles, fonts, icons, clinic logos) are
+ *    cached and served from the device: the app starts instantly.
+ * 2. Clinic workspace pages (/c/<slug>/…) are network-first. Every page that
+ *    arrives is also kept ENCRYPTED on the device (AES-GCM, the same
+ *    non-extractable device key as the offline outbox, IndexedDB "pages").
+ *    When the network is down or too slow, the last copy is shown at once,
+ *    marked with when it was saved (<meta name="itm-cached-at">).
+ * 3. In the background the main screens of the signed-in user are fetched
+ *    ("warm-up"), with every script they need, so they open offline even if
+ *    they were never visited on this device.
  *
- * Navigations go to the network; if the network is unreachable the static
- * offline page is shown instead of the browser's error page.
- *
- * Forms sent without internet are NOT handled here: the page keeps them in an
- * encrypted IndexedDB outbox (src/lib/offline/outbox.ts) and replays them
- * when the server answers again.
+ * PRIVACY: page copies belong to one user in one clinic (the owner hash the
+ * clinic layout writes into <meta name="itm-owner">). Only the owner the app
+ * last confirmed online can open them; they expire after 3 days; and all of
+ * them are deleted as soon as a sign-in page is requested (sign-out, session
+ * ended, another user). Forms sent offline are kept by the page itself in the
+ * encrypted outbox (src/lib/offline/outbox.ts) and replayed when back online.
+ * Keep the IndexedDB layout in step with src/lib/offline/outbox.ts.
  */
-const CACHE = "itm-static-v4";
+const CACHE = "itm-static-v5";
 const OFFLINE_URL = "/offline.html";
-const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"];
-const STATIC = /^\/(_next\/static\/|icons\/|manifest\.webmanifest$|offline\.html$)/;
+const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png", "/fonts/NotoSans-Regular.ttf", "/fonts/NotoSans-Bold.ttf"];
+const STATIC = /^\/(_next\/static\/|icons\/|fonts\/|manifest\.webmanifest$|offline\.html$|icon\.png$|apple-icon\.png$|favicon)/;
+const LOGO = /^\/c\/[^/]+\/logo$/;
+/** Clinic workspace pages that may be kept (not files, prints of documents or API routes). */
+const PAGE = /^\/c\/[^/]+(\/(?!.*\/(files|download|pdf)(\/|$))[^.]*)?$/;
+const SIGN_IN = /^\/(admin\/)?login(\/|$)/;
+
+const DB = "itm-offline";
+const DB_VERSION = 2;
+const PAGE_TTL_MS = 3 * 24 * 60 * 60 * 1000;
+const MAX_PAGES = 150;
+const MAX_STATIC = 800;
+/** How long a navigation waits for the network before a saved copy is shown. */
+const NAV_TIMEOUT_MS = 3500;
+const WARM_EVERY_MS = 30 * 60 * 1000;
+
+// ───────────── IndexedDB (same layout as src/lib/offline/outbox.ts) ─────────────
+
+let dbPromise = null;
+function openDb() {
+  dbPromise ??= new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const d = req.result;
+      if (!d.objectStoreNames.contains("outbox")) d.createObjectStore("outbox", { keyPath: "id" }).createIndex("owner", "owner");
+      if (!d.objectStoreNames.contains("keys")) d.createObjectStore("keys");
+      if (!d.objectStoreNames.contains("pages")) d.createObjectStore("pages", { keyPath: "url" }).createIndex("storedAt", "storedAt");
+      if (!d.objectStoreNames.contains("meta")) d.createObjectStore("meta");
+    };
+    req.onsuccess = () => {
+      const d = req.result;
+      d.onversionchange = () => {
+        d.close();
+        dbPromise = null;
+      };
+      resolve(d);
+    };
+    req.onerror = () => {
+      dbPromise = null;
+      reject(req.error);
+    };
+  });
+  return dbPromise;
+}
+
+/** Never let storage hold up a page: give up after `ms`. */
+function within(promise, ms, fallback) {
+  return Promise.race([promise, new Promise((r) => setTimeout(() => r(fallback), ms))]).catch(() => fallback);
+}
+
+function run(store, mode, fn) {
+  return openDb().then(
+    (d) =>
+      new Promise((resolve, reject) => {
+        const t = d.transaction(store, mode);
+        const req = fn(t.objectStore(store));
+        t.oncomplete = () => resolve(req ? req.result : undefined);
+        t.onerror = () => reject(t.error);
+        t.onabort = () => reject(t.error);
+      }),
+  );
+}
+
+const getMeta = (k) => run("meta", "readonly", (s) => s.get(k));
+const setMeta = (k, v) => run("meta", "readwrite", (s) => s.put(v, k));
+
+async function deviceKey() {
+  const existing = await run("keys", "readonly", (s) => s.get("k"));
+  if (existing) return existing;
+  const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  await run("keys", "readwrite", (s) => s.add(key, "k")).catch(() => {}); // another context won the race
+  return run("keys", "readonly", (s) => s.get("k"));
+}
+
+// ───────────── page copies ─────────────
+
+function pageKey(url) {
+  const u = new URL(url);
+  u.searchParams.delete("_rsc");
+  u.searchParams.delete("source");
+  return u.pathname + u.search;
+}
+
+const OWNER_META = /<meta name="itm-owner" content="([A-Za-z0-9_-]{8,64})"/;
+
+async function storePage(url, res) {
+  if (!res.ok || res.redirected || !(res.headers.get("content-type") || "").includes("text/html")) return;
+  const html = await res.text();
+  const owner = OWNER_META.exec(html)?.[1];
+  if (!owner) return;
+  const key = await deviceKey();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(html));
+  const headers = {};
+  for (const h of ["content-type", "content-security-policy"]) if (res.headers.get(h)) headers[h] = res.headers.get(h);
+  await run("pages", "readwrite", (s) => s.put({ url: pageKey(url), owner, storedAt: Date.now(), iv, data, headers }));
+  await setMeta("lastUrl", pageKey(url));
+  await trimPages();
+  return html;
+}
+
+/** Drops expired copies and keeps at most MAX_PAGES (newest). */
+async function trimPages() {
+  const now = Date.now();
+  const rows = (await run("pages", "readonly", (s) => s.getAll())) || [];
+  const drop = rows.filter((r) => now - r.storedAt > PAGE_TTL_MS).map((r) => r.url);
+  const keep = rows.filter((r) => now - r.storedAt <= PAGE_TTL_MS).sort((a, b) => a.storedAt - b.storedAt);
+  while (keep.length > MAX_PAGES) drop.push(keep.shift().url);
+  if (drop.length) await run("pages", "readwrite", (s) => drop.forEach((u) => s.delete(u)));
+}
+
+/** The saved copy of a page for the current owner, or null. */
+async function savedPage(url) {
+  const [row, owner] = await Promise.all([run("pages", "readonly", (s) => s.get(pageKey(url))), getMeta("owner")]);
+  if (!row || !owner || row.owner !== owner || Date.now() - row.storedAt > PAGE_TTL_MS) return null;
+  return row;
+}
+
+async function hasSavedPage(url) {
+  return !!(await within(savedPage(url), 1500, null));
+}
+
+async function pageResponse(row) {
+  const key = await deviceKey();
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: row.iv }, key, row.data);
+  const html = new TextDecoder().decode(plain).replace(/<head([^>]*)>/i, `<head$1><meta name="itm-cached-at" content="${row.storedAt}">`);
+  return new Response(html, { status: 200, headers: { ...row.headers, "cache-control": "no-store", "x-itm-from-device": "1" } });
+}
+
+async function wipePages() {
+  await within(run("pages", "readwrite", (s) => s.clear()), 2000);
+  await within(setMeta("owner", null), 1000);
+}
+
+// ───────────── static assets ─────────────
+
+async function cacheStatic(urls) {
+  const cache = await caches.open(CACHE);
+  for (const u of urls) {
+    if (await cache.match(u)) continue;
+    try {
+      const res = await fetch(u, { credentials: "same-origin" });
+      if (res.ok) await cache.put(u, res);
+    } catch {
+      return; // offline again: stop
+    }
+  }
+  const keys = await cache.keys();
+  if (keys.length > MAX_STATIC) for (const k of keys.slice(0, keys.length - MAX_STATIC)) await cache.delete(k);
+}
+
+/** Every bundle a page refers to (script tags and the router payload), so it can start offline. */
+function assetsOf(html) {
+  return [...new Set([...html.matchAll(/\/_next\/static\/[A-Za-z0-9_\-./~]+\.(?:js|css|woff2?|ttf)/g)].map((m) => m[0]))];
+}
+
+// ───────────── lifecycle ─────────────
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -32,22 +194,159 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+/** Set when the network just failed or stalled: show saved pages at once for a while. */
+let degradedUntil = 0;
+
+self.addEventListener("message", (event) => {
+  const msg = event.data || {};
+  if (msg.type === "owner" && typeof msg.owner === "string") {
+    // Confirmed online by the clinic layout: this user may open saved pages; copies of anyone else go.
+    event.waitUntil(
+      (async () => {
+        const prev = await within(getMeta("owner"), 1500, undefined);
+        if (prev && prev !== msg.owner) await run("pages", "readwrite", (s) => s.clear());
+        await setMeta("owner", msg.owner);
+        if (Array.isArray(msg.warm)) await warm(msg.warm, msg.owner);
+      })().catch(() => {}),
+    );
+  }
+  if (msg.type === "signed-out") event.waitUntil(wipePages());
+});
+
+/** Fetches the main screens (and their bundles) in the background, at most every 30 minutes. */
+async function warm(paths, owner) {
+  const last = (await getMeta("warmedAt")) || {};
+  if (last.owner === owner && Date.now() - last.at < WARM_EVERY_MS) return;
+  await setMeta("warmedAt", { owner, at: Date.now() });
+  for (const path of paths.slice(0, 20)) {
+    if (typeof path !== "string" || !PAGE.test(path)) continue;
+    try {
+      const res = await fetch(path, { credentials: "same-origin", headers: { accept: "text/html" } });
+      const html = await storePage(new URL(path, self.location.origin).href, res);
+      if (html) await cacheStatic(assetsOf(html));
+    } catch {
+      return; // offline: try again next time
+    }
+  }
+}
+
+// ───────────── requests ─────────────
+
+function timeout(ms) {
+  return new Promise((r) => setTimeout(() => r("timeout"), ms));
+}
+
+async function navigate(event) {
+  const req = event.request;
+  const url = new URL(req.url);
+  if (SIGN_IN.test(url.pathname)) event.waitUntil(wipePages());
+  const network = (async () => (await event.preloadResponse) || fetch(req))();
+  const keep = (res) => {
+    if (PAGE.test(url.pathname)) {
+      event.waitUntil(
+        storePage(req.url, res.clone())
+          .then((html) => html && cacheStatic(assetsOf(html)))
+          .catch(() => {}),
+      );
+    }
+    return res;
+  };
+
+  if (PAGE.test(url.pathname)) {
+    // Slow or no network: a saved copy at once (the network answer still refreshes the copy).
+    const fast = Date.now() < degradedUntil;
+    const first = await Promise.race([network.then((r) => ({ r }), (e) => ({ e })), timeout(fast ? 600 : NAV_TIMEOUT_MS)]);
+    if (first !== "timeout" && first.r) {
+      degradedUntil = 0;
+      return keep(first.r);
+    }
+    const row = await within(savedPage(req.url), 1500, null);
+    if (row) {
+      degradedUntil = Date.now() + 30_000;
+      if (first === "timeout") event.waitUntil(network.then(keep).catch(() => {}));
+      return pageResponse(row);
+    }
+    try {
+      return keep(await network);
+    } catch {
+      return (await caches.match(OFFLINE_URL)) || Response.error();
+    }
+  }
+
+  try {
+    return await network;
+  } catch {
+    // The app's start page (/clinics) offline: open the last clinic page this user had.
+    if (url.pathname === "/" || url.pathname === "/clinics") {
+      const last = await within(getMeta("lastUrl"), 1500, null);
+      if (last && (await hasSavedPage(new URL(last, self.location.origin).href))) return Response.redirect(last, 302);
+    }
+    return (await caches.match(OFFLINE_URL)) || Response.error();
+  }
+}
+
+/** Client-side navigation data (RSC). Failing it makes Next.js load the full page, which comes from the device. */
+async function routerData(event) {
+  const req = event.request;
+  if (Date.now() < degradedUntil && (await hasSavedPage(req.url))) return Response.error();
+  const network = fetch(req);
+  const first = await Promise.race([network.then((r) => ({ r }), (e) => ({ e })), timeout(NAV_TIMEOUT_MS)]);
+  if (first !== "timeout") {
+    if (first.r) return first.r;
+    degradedUntil = Date.now() + 30_000;
+    return Response.error();
+  }
+  if (await hasSavedPage(req.url)) {
+    degradedUntil = Date.now() + 30_000;
+    return Response.error();
+  }
+  return network;
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  if (req.mode === "navigate") {
+  if (req.method === "POST" && req.headers.get("next-action")) {
+    // Passed through untouched; a sign-out (or an ended session) sends the user to sign in: copies go.
     event.respondWith(
-      (async () => {
-        try {
-          const preloaded = await event.preloadResponse;
-          return preloaded || (await fetch(req));
-        } catch {
-          return (await caches.match(OFFLINE_URL)) || Response.error();
+      fetch(req).then((res) => {
+        const to = (res.headers.get("x-action-redirect") || "").split(";")[0];
+        if (to && SIGN_IN.test(new URL(to, self.location.origin).pathname)) event.waitUntil(wipePages());
+        return res;
+      }),
+    );
+    return;
+  }
+  if (req.method !== "GET") return;
+
+  if (req.mode === "navigate") {
+    event.respondWith(navigate(event));
+    return;
+  }
+
+  if (SIGN_IN.test(url.pathname)) event.waitUntil(wipePages());
+
+  if (req.headers.get("rsc") === "1" && !req.headers.get("next-router-prefetch") && PAGE.test(url.pathname)) {
+    event.respondWith(routerData(event));
+    return;
+  }
+
+  if (LOGO.test(url.pathname)) {
+    // The clinic's logo: from the device at once, refreshed in the background.
+    event.respondWith(
+      caches.open(CACHE).then(async (cache) => {
+        const hit = await cache.match(req);
+        const fresh = fetch(req)
+          .then((res) => (res.ok ? cache.put(req, res.clone()).then(() => res) : res))
+          .catch(() => hit || Response.error());
+        if (hit) {
+          event.waitUntil(fresh.catch(() => {}));
+          return hit;
         }
-      })(),
+        return fresh;
+      }),
     );
     return;
   }

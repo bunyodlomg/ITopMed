@@ -13,6 +13,8 @@ export function AutoRefresh({ seconds = 20 }: { seconds?: number }) {
   useEffect(() => {
     const refresh = () => {
       if (document.hidden) return;
+      // Offline (or showing the copy saved on this device): a refresh would only reload that copy.
+      if (!navigator.onLine || document.querySelector('meta[name="itm-cached-at"]')) return;
       const el = document.activeElement;
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el as HTMLElement).isContentEditable)) return;
       if (document.querySelector("details[open]")) return;

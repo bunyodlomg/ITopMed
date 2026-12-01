@@ -19,7 +19,7 @@ Next.js 16 App Router · React 19 · TypeScript strict · Tailwind v4 · Postgre
 | Encrypted backup / restore drill | `npm run backup` · `npm run backup:verify -- <file>` (see docs/DEPLOYMENT.md) |
 | Layout audit (every screen at phone/tablet/desktop, light+dark) | `npm run app` then `ITM_AUDIT_LOGIN=… ITM_AUDIT_PASSWORD=… npm run ui:audit -- --slug <clinic>` (login of an account that is clinic owner + SUPER_ADMIN); must report no problems after any UI change |
 | End-to-end clinical walkthrough in the browser (registration → visit → prescription → invoice → payment) | `npm run app`, then the same ITM_AUDIT_* variables: `npm run e2e:walkthrough -- --slug <clinic>` (creates synthetic records — dev/demo data only) |
-| Offline saving in the browser (form sent offline → kept encrypted → sent and deleted when back online) | production build running (`npm run build && npm start` or `npm run app`), then the same ITM_AUDIT_* variables: `npm run e2e:offline -- --slug <clinic>` (creates one synthetic patient) |
+| Offline work in the browser (screens open from the device offline: reload, menu, start page; form sent offline → kept encrypted → sent and deleted when back online; sign-out wipes copies) | production build running (`npm run build && npm start` or `npm run app`), then the same ITM_AUDIT_* variables: `npm run e2e:offline -- --slug <clinic>` (creates one synthetic patient); run after any change to `public/sw.js` or `src/lib/offline/` |
 | Checks (run all after every change) | `npm run lint` · `npm run typecheck` · `npm test` · `npm run i18n:check` · `npm run build` — read each exit code; never pipe a check into `tail`/`grep` when judging pass/fail |
 
 Tests boot their own throw-away PostgreSQL on port 54339 and apply the real migrations.
