@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { roleLabel } from "@/lib/role-label";
@@ -12,6 +13,7 @@ import { Alert } from "@/components/ui/primitives";
 import { subscriptionDue } from "@/server/clinic/subscription";
 import { currentWorkMode, switchableModes, type WorkMode } from "@/server/clinic/work-mode";
 import { ModeSwitch } from "@/components/shell/mode-switch";
+import { OfflineScope } from "@/components/offline-sync";
 import { setWorkModeAction } from "../../clinic-actions";
 
 /** The browser tab says the clinic's name and shows its logo ("Bugungi bemorlarim · Farhod MedServis"). */
@@ -73,6 +75,8 @@ export default async function ClinicLayout({ children, params }: { children: Rea
   // Subscription payment overdue: only those who manage the clinic see it.
   const due = await subscriptionDue(ctx);
   const money = due ? await moneyFormatter() : null;
+  // Records saved on a device while offline belong to this user in this clinic only (an opaque hash, not an ID).
+  const offlineOwner = createHash("sha256").update(`itm-offline:${ctx.tenant.id}:${ctx.principal.user.id}`).digest("base64url").slice(0, 32);
   return (
     <AppShell
       context={ctx.tenant.name}
@@ -102,7 +106,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
           </Alert>
         </div>
       ) : null}
-      {children}
+      <OfflineScope owner={offlineOwner}>{children}</OfflineScope>
     </AppShell>
   );
 }

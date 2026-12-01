@@ -84,6 +84,7 @@ Status legend: ✅ implemented & tested · 🟡 partial · ⏳ planned
 * Email/SMS/Telegram never carry diagnoses, results or clinical details — only "sign in to view".
 * Clinical content is never machine-translated and never sent to external AI providers without legal basis, agreements and security review.
 * Logs/analytics/error tracking contain identifiers only.
+* **Offline outbox (the only clinical content kept on a device).** In a clinic workspace, a form sent while the internet is down is kept in the browser (IndexedDB) until the server accepts it, then deleted at once. It is encrypted with AES-GCM under a non-extractable device key, bound to one user in one clinic (an opaque hash — another person signing in on the same device never sends or sees it), removed after 7 days, and never holds password/token/code fields. It needs a secure context (HTTPS or localhost); on plain HTTP nothing is saved. The device key lives in the same browser profile, so this protects against casual inspection, not against someone who controls the unlocked device. Replays carry the user’s own session and are re-authorized by the server like any request. Code: `src/lib/offline/`, check: `npm run e2e:offline`.
 
 ## Uzbekistan legal requirements — to be confirmed by counsel
 Engineering checklist, **not legal advice**; each item needs sign-off from a qualified Uzbek lawyer.

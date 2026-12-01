@@ -1,9 +1,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { createContext, useActionState, useContext, useId, type ReactNode } from "react";
+import { CloudOff } from "lucide-react";
+import { createContext, useActionState, useContext, useId, useMemo, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/form-state";
+import { runOfflineAware } from "@/lib/offline/outbox";
+import { useOfflineOwner } from "../offline-context";
 import { Alert, buttonClass, cx } from "./primitives";
 
 type Action = (state: FormState, fd: FormData) => Promise<FormState>;
@@ -16,8 +19,10 @@ function ownLayout(className?: string) {
 }
 
 /**
- * Progressive-enhancement form bound to a server action. Works without
- * JavaScript; with JS, shows localized field errors inline and keeps input.
+ * Form bound to a server action: shows localized field errors inline and keeps
+ * input. Outside a clinic workspace it also works without JavaScript. Inside
+ * one (an OfflineOwner is set), a submission made while the internet is down
+ * is saved encrypted on the device and sent automatically once it is back.
  */
 export function Form({
   action,
@@ -33,14 +38,29 @@ export function Form({
   /** For controls that drive the form from outside (e.g. the desk's steps). */
   id?: string;
 }) {
-  const [state, formAction] = useActionState(action, {});
+  const owner = useOfflineOwner();
+  const run = useMemo<Action>(() => {
+    if (!owner) return action;
+    return async (prev, fd) => {
+      const r = await runOfflineAware(owner, () => action(prev, fd), fd);
+      return r.queued ? { ok: true, queued: true, message: "offline.savedOnDevice", nonce: Date.now() } : r.value;
+    };
+  }, [owner, action]);
+  const [state, formAction] = useActionState(run, {});
   const t = useTranslations();
   return (
     <Ctx.Provider value={state}>
       {/* A className with its own layout (space-y-*, flex, grid) replaces the default spacing:
           two space-y utilities in one list fight over CSS order (an inline Save button would drop 20px). */}
       <form id={id} action={formAction} className={ownLayout(className) ? className : cx("space-y-5", className)} noValidate>
-        {state.message ? (
+        {state.queued ? (
+          <Alert tone="accent" key={state.nonce}>
+            <span className="flex items-start gap-2">
+              <CloudOff aria-hidden className="mt-0.5 size-4 shrink-0" />
+              <span>{t("offline.savedOnDevice")}</span>
+            </span>
+          </Alert>
+        ) : state.message ? (
           <Alert tone={state.ok ? "success" : "danger"} key={state.nonce}>
             {t(state.message as never, state.messageValues as never)}
           </Alert>

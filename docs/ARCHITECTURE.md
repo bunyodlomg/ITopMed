@@ -62,7 +62,7 @@ Future: object storage (documents), native apps via the same service layer expos
 next-intl without a locale in the URL. Resolution: account preference → language chosen in this browser → clinic default → `uz-Latn`. Catalog parity enforced by `npm run i18n:check` and a test. Dates/numbers via `Intl` (Node full-ICU supports `uz-Cyrl`).
 
 ## 7. PWA and devices
-Manifest + service worker that caches **only** hashed static assets — never HTML, actions or documents. All pages send `Cache-Control: no-store`. The PWA is not a native app; native iOS/Android clients will call a versioned API wrapping the same domain services (Phase 8+).
+Manifest + service worker that caches **only** hashed static assets — never HTML, actions or documents. All pages send `Cache-Control: no-store`. Offline: a clinic form submitted without internet is captured at the `fetch` level (`Form` → `runOfflineAware`), kept encrypted in an IndexedDB outbox and replayed (same server action, same session) when `/api/health` answers again; each record is deleted as soon as the server accepts it. Validation/rule errors on replay, ended sessions and app updates are shown to the user in the outbox panel instead of being retried blindly (see SECURITY-AND-PRIVACY.md, “Offline outbox”). Install instructions for every platform live at `/install`. The PWA is not a native app; native iOS/Android clients will call a versioned API wrapping the same domain services (Phase 8+).
 
 ## 8. Rate limiting, jobs, storage
 * Rate limiter: counters in PostgreSQL (UNLOGGED `RateLimitBucket`, atomic `rate_limit_hit()`, hashed keys), shared by every app instance; fails closed if the database is unreachable. `RATE_LIMIT_STORE=memory` exists only for special set-ups. The worker sweeps expired buckets.

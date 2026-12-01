@@ -4,7 +4,7 @@ import { InstallApp } from "../install-app";
 import { Preferences } from "./preferences";
 
 /** Centered card layout for sign-in and invitation pages. */
-export async function AuthLayout({ eyebrow, title, subtitle, children }: { eyebrow?: string; title: string; subtitle?: ReactNode; children: ReactNode }) {
+export async function AuthLayout({ eyebrow, title, subtitle, children, hideInstall }: { eyebrow?: string; title: string; subtitle?: ReactNode; children: ReactNode; /** The /install page has its own, larger button. */ hideInstall?: boolean }) {
   const theme = await currentTheme();
   return (
     <div className="relative flex min-h-dvh flex-col bg-bg">
@@ -29,9 +29,11 @@ export async function AuthLayout({ eyebrow, title, subtitle, children }: { eyebr
             {subtitle ? <p className="mt-2 text-pretty text-[15px] leading-relaxed text-text-2">{subtitle}</p> : null}
           </div>
           <div className="rounded-[28px] bg-surface p-6 shadow-card sm:p-8">{children}</div>
-          <div className="mx-auto mt-5 max-w-[300px]">
-            <InstallApp />
-          </div>
+          {hideInstall ? null : (
+            <div className="mx-auto mt-5 max-w-[300px]">
+              <InstallApp />
+            </div>
+          )}
         </div>
       </main>
     </div>

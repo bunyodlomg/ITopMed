@@ -22,6 +22,8 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#0a66d8",
     categories: ["medical", "business", "productivity"],
     prefer_related_applications: false,
+    // Opening the app (icon, shortcut, link) focuses the window already open instead of a second one.
+    launch_handler: { client_mode: ["navigate-existing", "auto"] },
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

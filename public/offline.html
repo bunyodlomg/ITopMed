@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eef1f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0f12" media="(prefers-color-scheme: dark)">
+<!-- Reload by itself: this page stands in for the page that was asked for, so a reload opens it once the server answers. -->
+<meta http-equiv="refresh" content="15">
 <title>ITop Med — offline</title>
 <style>
   /* "Yumshoq" tokens (same values as src/app/globals.css). */
@@ -25,11 +27,11 @@
 <main>
   <span class="mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
   <h1>Server bilan aloqa yoʻq</h1>
-  <p lang="uz-Latn">Internet yoki ITop Med serveri ishlamayapti. Klinikadagi kompyuterda ITop Med yoqilganini tekshiring va sahifani yangilang. Xavfsizlik uchun bemor maʼlumotlari qurilmada saqlanmaydi.</p>
-  <p lang="uz-Cyrl">Сервер билан алоқа йўқ. ITop Med ёқилганини текширинг ва саҳифани янгиланг.</p>
-  <p lang="ru">Нет связи с сервером. Проверьте интернет или что ITop Med запущен, и обновите страницу. Данные пациентов не хранятся на устройстве.</p>
-  <p lang="en">Can’t reach the server. Check the internet or that ITop Med is running, then reload. Patient data is never stored on this device.</p>
-  <a class="btn" href="/clinics">Qayta urinish · Повторить · Retry</a>
+  <p lang="uz-Latn">Internet yoki ITop Med serveri hozir javob bermayapti. Sahifa aloqa tiklanishi bilan oʻzi ochiladi. Ochiq sahifada formalar orqali kiritilgan maʼlumotlar qurilmada shifrlangan holda saqlanadi va keyin serverga oʻzi yuboriladi.</p>
+  <p lang="uz-Cyrl">Сервер билан алоқа йўқ. Алоқа тикланиши билан саҳифа ўзи очилади; киритилган маълумотлар кейин ўзи юборилади.</p>
+  <p lang="ru">Нет связи с сервером. Страница откроется сама, когда связь вернётся; введённые в формы данные сохранены и будут отправлены автоматически.</p>
+  <p lang="en">Can’t reach the server. This page reopens by itself once the connection is back; entries made in forms are kept and sent automatically.</p>
+  <a class="btn" href="">Qayta urinish · Повторить · Retry</a>
 </main>
 </body>
 </html>

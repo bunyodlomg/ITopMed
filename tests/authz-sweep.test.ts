@@ -29,6 +29,8 @@ const PUBLIC_PAGES = new Set([
   "(public)/tv/[token]/page.tsx",
   // Telegram Mini App entry: identity comes from Telegram's signed launch data, verified by /auth/telegram/webapp.
   "(public)/tg/[slug]/page.tsx",
+  // How to install the app on a phone/computer: instructions and a QR code of this page only.
+  "(public)/install/page.tsx",
   // A clinic's own sign-in page (its bot's Telegram button + login form).
   "(public)/login/[slug]/page.tsx",
 ]);

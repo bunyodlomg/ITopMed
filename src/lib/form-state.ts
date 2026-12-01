@@ -5,6 +5,8 @@ export interface FormState {
   messageValues?: Record<string, string | number>;
   fieldErrors?: Record<string, string>;
   values?: Record<string, string>;
+  /** Set on the client only: no internet, the submission was saved on this device and will be sent later. */
+  queued?: boolean;
   /** Changes on every submission so success banners re-render. */
   nonce?: number;
   /** Structured result for specialised UI (e.g. duplicate candidates). Never secrets. */
