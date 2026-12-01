@@ -1,4 +1,4 @@
-import { Check, FileText, Stethoscope } from "lucide-react";
+import { Check, DoorOpen, FileText, Megaphone, Pencil, Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
@@ -8,7 +8,7 @@ import { patientVisitSummaries } from "@/server/patients/overview";
 import { Form, SubmitButton, TextField } from "@/components/ui/form";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { cabinetAction, callNextAction } from "../../../queue-actions";
-import { Alert, Badge, Card, EmptyState, PageHeader, STATUS_TONE, buttonClass } from "@/components/ui/primitives";
+import { Alert, Badge, Card, EmptyState, PageHeader, STATUS_TONE, buttonClass, cx } from "@/components/ui/primitives";
 import { listDay } from "@/server/appointments/appointments";
 import { requireClinic } from "@/server/auth/guards";
 import { getMyDoctorProfileId } from "@/server/clinic/doctors";
@@ -36,33 +36,52 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
     (await withAppContext({ tenantId: ctx.tenant.id, userId: ctx.principal.user.id }, (tx) => tx.encounter.findMany({ where: { appointmentId: { in: mine.map((a) => a.id) } }, select: { id: true, appointmentId: true } }))).map((e) => [e.appointmentId!, e.id]),
   );
 
+  // One focal row, one ink button (Apple's "one primary action"): the visit in progress, else the next patient who came.
+  const focusId = (mine.find((a) => a.status === "IN_PROGRESS") ?? mine.find((a) => a.status === "CHECKED_IN"))?.id;
+  const waiting = mine.filter((a) => a.status === "CHECKED_IN").length;
+
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
-      <PageHeader title={t("clinic.visit.myQueue")} description={t("clinic.visit.myQueueSubtitle")} />
+      <PageHeader title={t("clinic.visit.myQueue")} count={mine.length} description={t("clinic.visit.myQueueSubtitle")} />
       {sp.finished ? <Alert tone="success">{t("clinic.visit.finished")}</Alert> : null}
       {sp.ready ? <Alert tone="success">{t("clinic.visit.studyReady")}</Alert> : null}
       {!profileId ? <Alert tone="neutral">{t("clinic.mySchedule.noProfile")}</Alert> : null}
       {profileId ? (
-        <Card>
-          <div className="flex flex-wrap items-end justify-between gap-4 px-5 py-4 sm:px-6">
-            <div className="flex flex-wrap gap-2">
-              <Form action={callNextAction}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Form action={callNextAction}>
+              <input type="hidden" name="$slug" value={ctx.tenant.slug} />
+              <SubmitButton variant={focusId && mine.find((a) => a.id === focusId)?.status === "IN_PROGRESS" ? "secondary" : "primary"}>
+                <Megaphone aria-hidden className="size-4" />
+                {t("clinic.call.next")}
+              </SubmitButton>
+            </Form>
+            <Form action={callNextAction}>
+              <input type="hidden" name="$slug" value={ctx.tenant.slug} />
+              <input type="hidden" name="recall" value="1" />
+              <SubmitButton variant="secondary">{t("clinic.call.recall")}</SubmitButton>
+            </Form>
+            <span className="px-1 text-[13px] text-text-3">{t("clinic.call.waiting", { count: waiting })}</span>
+          </div>
+          <details className="group/cab relative">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full px-3 text-[14px] text-text-2 hover:bg-chip hover:text-text [&::-webkit-details-marker]:hidden">
+              <DoorOpen aria-hidden className="size-4" />
+              <span>
+                {t("clinic.call.cabinet")}: <span className="font-semibold text-text">{cabinet || "—"}</span>
+              </span>
+              <Pencil aria-hidden className="size-3.5 text-text-3" />
+            </summary>
+            <div className="animate-drop absolute right-0 top-[calc(100%+6px)] z-20 w-[300px] rounded-[20px] border border-border bg-surface p-3 shadow-pop">
+              <Form action={cabinetAction} className="flex items-end gap-2">
                 <input type="hidden" name="$slug" value={ctx.tenant.slug} />
-                <SubmitButton>{t("clinic.call.next")}</SubmitButton>
-              </Form>
-              <Form action={callNextAction}>
-                <input type="hidden" name="$slug" value={ctx.tenant.slug} />
-                <input type="hidden" name="recall" value="1" />
-                <SubmitButton variant="secondary">{t("clinic.call.recall")}</SubmitButton>
+                <div className="min-w-0 flex-1">
+                  <TextField name="cabinet" label={t("clinic.call.cabinet")} defaultValue={cabinet ?? ""} placeholder={t("clinic.call.cabinetExample")} />
+                </div>
+                <SubmitButton variant="secondary">{t("common.save")}</SubmitButton>
               </Form>
             </div>
-            <Form action={cabinetAction} className="flex items-end gap-2">
-              <input type="hidden" name="$slug" value={ctx.tenant.slug} />
-              <TextField name="cabinet" label={t("clinic.call.cabinet")} defaultValue={cabinet ?? ""} placeholder={t("clinic.call.cabinetExample")} />
-              <SubmitButton variant="secondary">{t("common.save")}</SubmitButton>
-            </Form>
-          </div>
-        </Card>
+          </details>
+        </div>
       ) : null}
       <AutoRefresh seconds={8} />
       <Card className="overflow-hidden">
@@ -72,8 +91,10 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
           <ul className="divide-y divide-border">
             {mine.map((a) => {
               const enc = encounters.get(a.id);
+              const focus = a.id === focusId;
+              const money_ = paid.get(a.patientId);
               return (
-                <li key={a.id} className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:px-6">
+                <li key={a.id} aria-current={focus ? "true" : undefined} className={cx("relative flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6", focus && "bg-surface-2 before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r-full before:bg-accent-solid", (a.status === "COMPLETED" || a.status === "CANCELLED" || a.status === "NO_SHOW") && "opacity-70")}>
                   <div className="flex min-w-0 items-start gap-4 sm:flex-1">
                     <div className="w-16 shrink-0">
                       <p className="text-[15px] font-semibold tabular-nums">{format.dateTime(a.startsAt, { timeStyle: "short", timeZone: tz })}</p>
@@ -81,7 +102,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                       {a.calledAt && a.status === "CHECKED_IN" ? <p className="text-[11.5px] font-semibold text-accent">{t("clinic.call.calledBadge")}</p> : null}
                     </div>
                     <div className="min-w-0">
-                      <p className="font-semibold">{patientName(a.patient)}</p>
+                      <p className="text-[16px] font-semibold">{patientName(a.patient)}</p>
                       <p className="text-[13px] text-text-2">
                         {t("clinic.desk.age", { age: year - a.patient.birthDate.getUTCFullYear() })} ({a.patient.birthDate.getUTCFullYear()}) · {t(`sex.${a.patient.sex}` as never)}
                         {a.patient.address ? ` · ${a.patient.address}` : ""}
@@ -99,7 +120,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                               <input type="hidden" name="$slug" value={ctx.tenant.slug} />
                               <input type="hidden" name="appointmentId" value={a.id} />
                               <input type="hidden" name="target" value={task.target} />
-                              <button className={buttonClass(task.done ? "secondary" : task.target === "visit" ? "primary" : "secondary", "sm", task.done ? "text-success" : "")}>
+                              <button className={buttonClass("secondary", "sm", task.done ? "text-success" : "")}>
                                 {task.done ? <Check aria-hidden className="size-4" /> : task.target === "visit" ? <Stethoscope aria-hidden className="size-4" /> : <FileText aria-hidden className="size-4" />}
                                 {task.target === "visit" ? (task.name || t("clinic.visit.taskVisit")) : task.name}
                               </button>
@@ -116,7 +137,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                         </p>
                       ) : null}
                       <div className="mt-1 flex flex-wrap gap-1.5">
-                        {paid.get(a.patientId) ? <Badge tone={paid.get(a.patientId)!.paidMinor >= paid.get(a.patientId)!.totalMinor ? "success" : "warning"}>{t("clinic.desk.paidOf", { paid: money(paid.get(a.patientId)!.paidMinor, ctx.tenant.currency), total: money(paid.get(a.patientId)!.totalMinor, ctx.tenant.currency) })}</Badge> : null}
+                        {money_ ? money_.paidMinor >= money_.totalMinor ? <Badge tone="success">{t("clinic.desk.payPaid")}</Badge> : <Badge tone="warning">{t("clinic.desk.paidOf", { paid: money(money_.paidMinor, ctx.tenant.currency), total: money(money_.totalMinor, ctx.tenant.currency) })}</Badge> : null}
                         {(debt.get(a.patientId) ?? 0n) > 0n ? <Badge tone="danger">{t("clinic.desk.debtShort", { amount: money(debt.get(a.patientId)!, ctx.tenant.currency) })}</Badge> : null}
                       </div>
                     </div>
@@ -124,14 +145,14 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                   <div className="flex shrink-0 items-center gap-2">
                     <Badge tone={STATUS_TONE[a.status]}>{t(`status.${a.status}`)}</Badge>
                     {enc ? (
-                      <Link href={`/c/${ctx.tenant.slug}/encounters/${enc}`} className={buttonClass(a.status === "IN_PROGRESS" ? "primary" : "secondary", "sm")}>
+                      <Link href={`/c/${ctx.tenant.slug}/encounters/${enc}`} className={buttonClass(focus ? "primary" : "secondary", focus ? "md" : "sm")}>
                         {a.status === "COMPLETED" ? t("common.view") : t("clinic.visit.continue")}
                       </Link>
                     ) : a.status === "BOOKED" || a.status === "CHECKED_IN" ? (
                       <Form action={startVisitAction} className="space-y-0">
                         <input type="hidden" name="$slug" value={ctx.tenant.slug} />
                         <input type="hidden" name="appointmentId" value={a.id} />
-                        <button className={buttonClass(a.status === "CHECKED_IN" ? "primary" : "secondary", "sm")}>{t("clinic.visit.start")}</button>
+                        <button className={buttonClass(focus ? "primary" : "secondary", focus ? "md" : "sm")}>{t("clinic.visit.start")}</button>
                       </Form>
                     ) : null}
                   </div>

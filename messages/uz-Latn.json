@@ -1749,7 +1749,8 @@
       "nobody": "Navbatda kutayotgan bemor yoʻq.",
       "cabinetSaved": "Kabinet saqlandi.",
       "calledBadge": "Chaqirildi",
-      "cabinetExample": "Masalan: 3-xona"
+      "cabinetExample": "Masalan: 3-xona",
+      "waiting": "Kutmoqda: {count}"
     },
     "screens": {
       "title": "Kutish zali ekrani (televizor)",
@@ -3950,7 +3951,8 @@
     "in3m": "3 oy",
     "progress": "Varaq boʻlimlari",
     "filled": "toʻldirilgan",
-    "empty": "boʻsh"
+    "empty": "boʻsh",
+    "historyWizard": "Savollar bilan toʻldirish"
   },
   "reportEditor": {
     "freeTextLabel": "Xulosa matni (chop etilganidek)",
@@ -4021,5 +4023,22 @@
     "qrTitle": "Telefonga oʻrnatish",
     "qrHint": "Telefon kamerasi bilan QR-kodni skanerlang — shu sahifa telefonda ochiladi.",
     "toLogin": "Tizimga kirish"
+  },
+  "palette": {
+    "title": "Tezkor qidiruv",
+    "open": "Qidirish (Ctrl K)",
+    "placeholderShort": "Qidirish…",
+    "placeholder": "Bemor (ism, P-raqam, telefon, yil) yoki sahifa nomi…",
+    "placeholderPages": "Sahifa nomini yozing…",
+    "patients": "Bemorlar",
+    "actions": "Amallar",
+    "pages": "Sahifalar",
+    "searching": "Qidirilmoqda…",
+    "nothing": "«{q}» boʻyicha hech narsa topilmadi",
+    "startTyping": "Yozishni boshlang",
+    "keyChoose": "tanlash",
+    "keyOpen": "ochish",
+    "keySlash": "Istalgan joyda «/» yoki Ctrl K",
+    "newPatient": "Yangi bemor qoʻshish"
   }
 }

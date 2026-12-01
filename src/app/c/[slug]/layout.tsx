@@ -71,6 +71,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
     ...(can("support_access.decide") ? [{ href: `${base}/support-access`, label: t("nav.supportAccess"), icon: "support" as const, group: "admin" as const }] : []),
     ...(can("audit.read") ? [{ href: `${base}/audit`, label: t("nav.clinicAudit"), icon: "audit" as const, group: "admin" as const }] : []),
   ];
+  const groupLabel: Record<string, string> = { daily: t("nav.groupDaily"), care: t("nav.groupCare"), finance: t("nav.groupFinance"), clinic: t("nav.groupClinic"), admin: t("nav.groupAdmin") };
   // Each work mode shows only its own screens (a view choice; pages still check permissions).
   const nav = all.filter((i) => inMode(mode, i.href === base ? "" : i.href.slice(base.length + 1)));
   // Subscription payment overdue: only those who manage the clinic see it.
@@ -93,6 +94,13 @@ export default async function ClinicLayout({ children, params }: { children: Rea
       signOut={clinicLogoutAction}
       securityHref={`/account/security?next=${encodeURIComponent(base)}`}
       primary={nav.slice(0, 4)}
+      palette={{
+        // Every screen the user may open (not only this work mode's), so nothing is ever "lost".
+        pages: all.map((i) => ({ href: i.href, label: i.label, icon: i.icon, group: groupLabel[i.group ?? "daily"] })),
+        actions: can("patients.create") ? [{ href: `${base}/patients/new`, label: t("palette.newPatient"), icon: "patients" }] : [],
+        patientSearchUrl: can("patients.read") ? `${base}/patients/search` : undefined,
+        patientHref: `${base}/patients`,
+      }}
       modeSwitch={
         modes.length === 2 && (mode === "doctor" || mode === "admin") ? (
           <ModeSwitch slug={ctx.tenant.slug} mode={mode} action={setWorkModeAction} labels={{ doctor: t("workMode.doctor"), admin: t("workMode.admin"), group: t("workMode.group") }} />

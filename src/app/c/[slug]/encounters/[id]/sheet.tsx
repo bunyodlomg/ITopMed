@@ -1,4 +1,4 @@
-import { Check, FileText, Plus, Printer, Stethoscope } from "lucide-react";
+import { Check, FileText, ListChecks, Plus, Printer, Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AllergyBanner } from "@/components/clinical";
@@ -146,6 +146,12 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
           ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
+          {canWrite && note ? (
+            <ButtonLink href={`/c/${s}/encounters/${e.id}/history`} variant="secondary" size="sm">
+              <ListChecks aria-hidden className="size-4" />
+              {tv("historyWizard")}
+            </ButtonLink>
+          ) : null}
           <ButtonLink href={`/c/${s}/my-queue`} variant="secondary" size="sm">
             {tv("backToQueue")}
           </ButtonLink>
