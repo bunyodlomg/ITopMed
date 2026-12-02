@@ -181,11 +181,17 @@ export interface TgMarkup {
   inline_keyboard: TgButton[][];
 }
 
-/** The keyboard under the message field: here only "share my phone" (Telegram then sends the person's own contact). */
+/**
+ * The keyboard under the message field: "share my phone" (Telegram then sends
+ * the person's own contact) or a linked chat's always-visible "Menu" / "Address
+ * and phone" buttons (plain text the bot recognises).
+ */
 export interface TgReplyKeyboard {
   keyboard: { text: string; request_contact?: boolean }[][];
   resize_keyboard?: boolean;
   one_time_keyboard?: boolean;
+  is_persistent?: boolean;
+  input_field_placeholder?: string;
 }
 
 function outboxText(text: string, markup?: TgMarkup | TgReplyKeyboard | { remove_keyboard: true }) {

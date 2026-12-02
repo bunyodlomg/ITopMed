@@ -20,7 +20,7 @@ import { issuePortalCode } from "@/server/portal/staff";
 import { localToInstant, todayIn, addDays, instantToLocalDate } from "@/server/scheduling/time";
 import { startedSlot } from "./helpers/slots";
 import { connectClinicBot } from "@/server/telegram/clinic-bot";
-import { handleBotUpdate, type TgUpdate } from "@/server/telegram/updates";
+import { CONTACTS_CALLBACK, handleBotUpdate, type TgUpdate } from "@/server/telegram/updates";
 import { META, PASSWORD, clinicContext, clinicWithOwner, platformActor, uniq } from "./helpers/fixtures";
 
 const TZ = "Asia/Tashkent";
@@ -144,6 +144,44 @@ describe("Telegram care", () => {
     await expect(c.query(`INSERT INTO "PatientReading" (id, "tenantId", "patientId", systolic, diastolic, "measuredAt", source) VALUES (gen_random_uuid(), $1, $2, 120, 80, now(), 'PORTAL')`, [s.a.tenantId, s.patientId])).rejects.toThrow(/row-level security/);
     await expect(c.query(`SELECT count(*) FROM "VisitCheckIn"`)).rejects.toThrow(/permission denied/);
     await c.end();
+  });
+
+  it("the menu opens every patient page; buttons, commands, address and phone; questions get where to call", async () => {
+    const s = await setup();
+    const t = s.a.tenantId;
+    await handleBotUpdate(t, textUpdate(s.chatId, "/start"), s.state);
+    let out = chatMessages(s.chatId).join("\n");
+    for (const page of ["book", "appointments", "results", "medicines", "readings", "invoices"]) expect(out).toContain(`?next=${page}`);
+    expect(out).toContain("[📋 Menyu]"); // the always-visible keyboard
+    expect(out).toContain(`callback:${CONTACTS_CALLBACK}`);
+
+    // No address yet: the bot says so; then the branch's address and phone, from the button, the command and the menu.
+    await handleBotUpdate(t, textUpdate(s.chatId, "/contact"), s.state);
+    expect(chatMessages(s.chatId).at(-1)).toMatch(/hali kiritilmagan/);
+    await withAppContext({ tenantId: t }, (tx) => tx.branch.updateMany({ where: { tenantId: t, id: s.branch.id }, data: { address: "Toshkent, Sintetik ko'chasi 1", phone: "+998711234567" } }));
+    for (const ask of ["📍 Manzil va telefon", "📍 Адрес и телефон", "/contact@clinic_bot"]) {
+      await handleBotUpdate(t, textUpdate(s.chatId, ask), s.state);
+      expect(chatMessages(s.chatId).at(-1)).toMatch(/Sintetik ko'chasi 1[\s\S]*\+998711234567/);
+    }
+    await handleBotUpdate(t, { update_id: 9, callback_query: { id: "q1", data: CONTACTS_CALLBACK, from: { id: 1 }, message: { message_id: 1, chat: { id: Number(s.chatId), type: "private" } } } }, s.state);
+    expect(chatMessages(s.chatId).at(-1)).toMatch(/\+998711234567/);
+
+    // "Menu" button and /help bring the menu back; a written question gets "call the clinic", not silence.
+    const before = chatMessages(s.chatId).length;
+    await handleBotUpdate(t, textUpdate(s.chatId, "📋 Menyu"), s.state);
+    await handleBotUpdate(t, textUpdate(s.chatId, "/help"), s.state);
+    await handleBotUpdate(t, textUpdate(s.chatId, "doktor qachon keladi?"), s.state);
+    out = chatMessages(s.chatId).slice(before).join("\n");
+    expect(out).toContain("?next=book");
+    expect(out).toMatch(/savollarga javob bermaydi/);
+    expect(out).not.toMatch(/qachon keladi/); // never echoed
+
+    // A stranger is greeted in their Telegram app's language; the address is public.
+    const stranger = 777_000_000 + (Date.now() % 1_000_000);
+    await handleBotUpdate(t, { update_id: 10, message: { chat: { id: stranger, type: "private" }, from: { id: stranger, language_code: "ru" }, text: "/start" } }, s.state);
+    expect(chatMessages(BigInt(stranger)).at(-1)).toMatch(/Отправить номер|номер/);
+    await handleBotUpdate(t, { update_id: 11, message: { chat: { id: stranger, type: "private" }, from: { id: stranger, language_code: "ru" }, text: "/contact" } }, s.state);
+    expect(chatMessages(BigInt(stranger)).at(-1)).toMatch(/адрес и телефон[\s\S]*\+998711234567/);
   });
 
   it("a missed visit gets an offer to book again, unless the patient already booked", async () => {

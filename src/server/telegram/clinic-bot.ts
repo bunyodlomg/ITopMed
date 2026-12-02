@@ -9,6 +9,7 @@ import { DomainError } from "../errors";
 import { api, botTokenSchema, ctxKey, miniAppUrl } from "../notifications/telegram";
 import { decryptField, encryptField, hashIp } from "../security/crypto";
 import { assertTenantInScope } from "../tenancy/provisioning";
+import { configureBotCommands } from "./updates";
 
 /**
  * Each clinic has its OWN Telegram bot (created by ITop Med with @BotFather and
@@ -84,7 +85,7 @@ export async function connectClinicBot(actor: PlatformPrincipal, tenantId: strin
       throw new DomainError("errors.telegramTokenInvalid");
     }
     await api(input.token, "deleteWebhook", { drop_pending_updates: false }).catch(() => undefined);
-    await api(input.token, "setMyCommands", { commands: [{ command: "start", description: "ITop Med" }] }).catch(() => undefined);
+    await configureBotCommands(input.token);
     await api(input.token, "setChatMenuButton", { menu_button: { type: "web_app", text: "ITop Med", web_app: { url: miniAppUrl(tenant.slug) } } }).catch(() => undefined);
   }
   await withPlatform(async (tx) => {

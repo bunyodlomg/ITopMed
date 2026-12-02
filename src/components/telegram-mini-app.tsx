@@ -41,7 +41,7 @@ function postEvent(eventType: string, eventData: Record<string, unknown> = {}) {
 }
 
 /** Portal pages a bot button may open directly after sign-in (anything else: the portal home). */
-const NEXT_PAGES = new Set(["medicines", "readings"]);
+const NEXT_PAGES = new Set(["book", "appointments", "results", "medicines", "readings", "invoices"]);
 
 export function TelegramMiniApp({ slug, next }: { slug?: string; next?: string }) {
   const t = useTranslations("telegramApp");

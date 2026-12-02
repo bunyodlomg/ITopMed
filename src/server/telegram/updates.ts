@@ -14,34 +14,45 @@ import { normalizePhone } from "../patients/patients";
 import { openPortalWithTelegram, saveTelegramContact } from "../portal/auth";
 import { rateLimit } from "../security/rate-limit";
 import { ownContact } from "./central-bot";
+import en from "../../../messages/en.json";
+import ru from "../../../messages/ru.json";
+import uzCyrl from "../../../messages/uz-Cyrl.json";
+import uzLatn from "../../../messages/uz-Latn.json";
 
 /**
  * Everything a clinic's bot receives from patients:
  *  - "/start": a greeting; an unknown chat is asked to share its phone, a
- *    linked one gets the menu (portal, medicines, home readings);
+ *    linked one gets the always-visible "Menu" / "Address and phone" keyboard
+ *    and the menu (portal, booking, visits, results, medicines, home readings,
+ *    payments, the clinic's address and phone);
+ *  - "/menu", "/contact", "/help" and the two keyboard buttons;
  *  - "/start <code>" links the chat to the patient (portal deep link);
  *  - a shared OWN contact: the phone Telegram verified. Every active patient
  *    card of this clinic with that phone gets the chat linked and its portal
  *    opened (no activation code: the clinic's decision);
  *  - from a linked chat: home blood pressure and pulse as text ("135/85 72");
- *  - button presses: the answer to "how are you feeling?" after a visit, and
- *    stopping / resuming medicine reminders.
+ *    other text gets a reminder that the bot does not answer questions, and
+ *    where to call;
+ *  - button presses: the answer to "how are you feeling?" after a visit,
+ *    stopping / resuming medicine reminders, the clinic's address and phone.
  * The bot never echoes values or names anything clinical; who the sender is
  * comes only from the linked chat id, never from the message text.
+ * Language: the patient's card, else the Telegram app's language (Russian /
+ * English), else the clinic's default.
  */
 
 export interface TgUpdate {
   update_id: number;
   message?: {
     chat: { id: number; type?: string };
-    from?: { id?: number; is_bot?: boolean };
+    from?: { id?: number; is_bot?: boolean; language_code?: string };
     date?: number;
     text?: string;
     contact?: { phone_number?: string; user_id?: number };
   };
   callback_query?: {
     id: string;
-    from?: { id?: number; is_bot?: boolean };
+    from?: { id?: number; is_bot?: boolean; language_code?: string };
     data?: string;
     message?: { message_id: number; chat: { id: number; type?: string } };
   };
@@ -49,10 +60,70 @@ export interface TgUpdate {
 
 type BotState = NonNullable<Awaited<ReturnType<typeof clinicBotState>>>;
 
-async function botT(locale: string | null | undefined, fallback: string) {
-  const l: Locale = isLocale(locale) ? locale : isLocale(fallback) ? fallback : DEFAULT_LOCALE;
-  const messages = (await import(`../../../messages/${l}.json`)).default;
-  return createTranslator({ locale: l, messages, namespace: "telegramBot" });
+const CATALOGS = { "uz-Latn": uzLatn, "uz-Cyrl": uzCyrl, ru, en } as const;
+/** Callback data of the "Address and phone" button (no ids: the same for everyone). */
+export const CONTACTS_CALLBACK = "contacts";
+/** Portal pages the menu opens through the Mini App (see NEXT_PAGES in telegram-mini-app.tsx). */
+type MenuPage = "book" | "appointments" | "results" | "medicines" | "readings" | "invoices";
+
+/** The chat's language: the patient's card, else the Telegram app (Russian / English), else the clinic's. */
+export function chatLocale(patientLocale: string | null | undefined, clinicLocale: string, telegramLanguage?: string): Locale {
+  if (isLocale(patientLocale)) return patientLocale;
+  const tg = typeof telegramLanguage === "string" ? telegramLanguage.toLowerCase() : "";
+  if (tg.startsWith("ru")) return "ru";
+  if (tg.startsWith("en")) return "en";
+  return isLocale(clinicLocale) ? clinicLocale : DEFAULT_LOCALE;
+}
+
+function botT(locale: string | null | undefined, fallback: string, telegramLanguage?: string) {
+  const l = chatLocale(locale, fallback, telegramLanguage);
+  return createTranslator({ locale: l, messages: CATALOGS[l], namespace: "telegramBot" });
+}
+
+/** A press of the always-visible keyboard arrives as its text, in whichever language it was shown. */
+function keyboardButton(text: string): "menu" | "contacts" | null {
+  for (const c of Object.values(CATALOGS)) {
+    if (text === c.telegramBot.kbMenu) return "menu";
+    if (text === c.telegramBot.kbContacts) return "contacts";
+  }
+  return null;
+}
+
+/**
+ * The clinic's address and phone (public information, shown to anyone who asks):
+ * one block per branch that has them; a clinic with one branch, or whose branches
+ * have none, falls back to the address and phone of its settings.
+ */
+export async function clinicContacts(tenantId: string): Promise<{ name: string | null; address: string | null; phone: string | null }[]> {
+  const { tenant, branches } = await withAppContext({ tenantId }, async (tx) => ({
+    tenant: await tx.tenant.findUnique({ where: { id: tenantId }, select: { address: true, contactPhone: true } }),
+    branches: await tx.branch.findMany({ where: { tenantId, archivedAt: null }, orderBy: [{ isMain: "desc" }, { name: "asc" }], select: { name: true, address: true, phone: true }, take: 10 }),
+  }));
+  const clean = (v: string | null | undefined) => v?.trim() || null;
+  const withData = branches.map((b) => ({ name: b.name, address: clean(b.address), phone: clean(b.phone) })).filter((b) => b.address || b.phone);
+  if (branches.length > 1 && withData.length) return withData;
+  const one = { name: null, address: withData[0]?.address ?? clean(tenant?.address), phone: withData[0]?.phone ?? clean(tenant?.contactPhone) };
+  return one.address || one.phone ? [one] : [];
+}
+
+/**
+ * Bot commands in Telegram's "/" menu, in each language Telegram can tell
+ * apart (Uzbek Cyrillic shares "uz" with Latin). Never throws.
+ */
+export async function configureBotCommands(token: string): Promise<void> {
+  const sets: [string | null, Locale][] = [[null, DEFAULT_LOCALE], ["uz", "uz-Latn"], ["ru", "ru"], ["en", "en"]];
+  for (const [language, l] of sets) {
+    const b = CATALOGS[l].telegramBot;
+    await botCall(token, "setMyCommands", {
+      commands: [
+        { command: "menu", description: b.cmdMenu },
+        { command: "contact", description: b.cmdContact },
+        { command: "help", description: b.cmdHelp },
+        { command: "start", description: b.cmdStart },
+      ],
+      ...(language ? { language_code: language } : {}),
+    });
+  }
 }
 
 /**
@@ -112,18 +183,46 @@ export async function setMedicationReminders(tenantId: string, chatId: bigint, o
 export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotState): Promise<boolean> {
   const send = (chatId: number, text: string, markup?: TgMarkup | TgReplyKeyboard | { remove_keyboard: true }) =>
     botCall(state.token, "sendMessage", { chat_id: chatId, text, ...(markup ? { reply_markup: markup } : {}) });
-  type T = Awaited<ReturnType<typeof botT>>;
-  /** The menu of a linked chat: the portal and the two pages a patient uses most. */
+  type T = ReturnType<typeof botT>;
+  const app = (page?: MenuPage) => ({ url: page ? `${miniAppUrl(state.slug)}?next=${page}` : miniAppUrl(state.slug) });
+  /** The menu of a linked chat: every portal page a patient uses, two per row, and the clinic's address. */
   const menu = (t: T): TgMarkup => ({
     inline_keyboard: [
-      [{ text: t("menuPortal"), web_app: { url: miniAppUrl(state.slug) } }],
+      [{ text: t("menuPortal"), web_app: app() }],
       [
-        { text: t("menuMedicines"), web_app: { url: `${miniAppUrl(state.slug)}?next=medicines` } },
-        { text: t("menuReadings"), web_app: { url: `${miniAppUrl(state.slug)}?next=readings` } },
+        { text: t("menuBook"), web_app: app("book") },
+        { text: t("menuAppointments"), web_app: app("appointments") },
       ],
+      [
+        { text: t("menuResults"), web_app: app("results") },
+        { text: t("menuMedicines"), web_app: app("medicines") },
+      ],
+      [
+        { text: t("menuReadings"), web_app: app("readings") },
+        { text: t("menuInvoices"), web_app: app("invoices") },
+      ],
+      [{ text: t("menuContacts"), callback_data: CONTACTS_CALLBACK }],
     ],
   });
+  /** Always under the message field of a linked chat, so the menu is one tap away (elderly patients lose scrolled-away buttons). */
+  const keyboard = (t: T, shared: boolean): TgReplyKeyboard => ({
+    keyboard: [[{ text: t("kbMenu") }, { text: t("kbContacts") }]],
+    resize_keyboard: true,
+    is_persistent: true,
+    ...(shared ? {} : { input_field_placeholder: t("inputHint") }),
+  });
   const askPhone = (t: T): TgReplyKeyboard => ({ keyboard: [[{ text: t("sharePhone"), request_contact: true }]], resize_keyboard: true, one_time_keyboard: true });
+  /** A greeting that (re)sets the bottom keyboard, then the menu. */
+  const greetLinked = async (chatId: number, t: T, intro: string, shared: boolean) => {
+    await send(chatId, intro, keyboard(t, shared));
+    await send(chatId, t("chooseSection"), menu(t));
+  };
+  const contactsText = async (t: T) => {
+    const rows = await clinicContacts(tenantId);
+    if (!rows.length) return t("contactsNone");
+    const blocks = rows.map((b) => [b.name ? `🏥 ${b.name}` : null, b.address ? `📍 ${b.address}` : null, b.phone ? `📞 ${b.phone}` : null].filter(Boolean).join("\n"));
+    return [t("contactsTitle", { clinic: state.name }), ...blocks].join("\n\n");
+  };
 
   const cb = u.callback_query;
   if (cb) {
@@ -131,11 +230,13 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
     if (!chat || chat.type !== "private" || cb.from?.is_bot) return false;
     const chatId = BigInt(chat.id);
     const who = await linkedPatient(tenantId, chatId);
-    const t = await botT(who?.locale, state.locale);
+    const t = botT(who?.locale, state.locale, cb.from?.language_code);
     const data = cb.data ?? "";
     const ci = CHECKIN_CALLBACK.exec(data);
     let toast = "";
-    if (ci && who) {
+    if (data === CONTACTS_CALLBACK) {
+      await send(chat.id, await contactsText(t));
+    } else if (ci && who) {
       const r = await answerCheckIn(tenantId, ci[1]!, chatId, ANSWERS[ci[2]!]!);
       toast = r === "saved" ? t("checkInThanks") : r === "already" ? t("checkInAlready") : "";
       if (r !== "invalid" && cb.message) await botCall(state.token, "editMessageReplyMarkup", { chat_id: chat.id, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } });
@@ -153,13 +254,15 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
 
   const msg = u.message;
   if (!msg || msg.chat.type !== "private" || msg.from?.is_bot) return false;
+  const lang = msg.from?.language_code;
   const text = msg.text?.trim() ?? "";
   const start = /^\/start\s+([a-z2-7]+)$/.exec(text);
   if (start) {
     const ok = await handleTelegramStart(tenantId, start[1]!, BigInt(msg.chat.id));
     const who = ok ? await linkedPatient(tenantId, BigInt(msg.chat.id)) : null;
-    const t = await botT(who?.locale, state.locale);
-    await send(msg.chat.id, ok ? `✅ ${t("linked")}\n\n${t("readingHelp")}` : t("linkExpired"));
+    const t = botT(who?.locale, state.locale, lang);
+    if (ok) await greetLinked(msg.chat.id, t, `✅ ${t("linked")}\n\n${t("readingHelp")}`, false);
+    else await send(msg.chat.id, t("linkExpired"));
     return ok;
   }
   if (msg.contact) {
@@ -168,40 +271,52 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
     const phone = own ? normalizePhone(own.phone) : null;
     const saved = own && phone ? await saveTelegramContact(own.tgId, own.phone) : false;
     if (!own || !phone || !saved) {
-      const t = await botT(null, state.locale);
+      const t = botT(null, state.locale, lang);
       await send(msg.chat.id, t("phoneNotOwn"), askPhone(t));
       return false;
     }
     const linkedCount = await linkChatByPhone(tenantId, phone, BigInt(msg.chat.id));
     await openPortalWithTelegram(own.tgId, tenantId);
     const who = linkedCount ? await linkedPatient(tenantId, BigInt(msg.chat.id)) : null;
-    const t = await botT(who?.locale, state.locale);
+    const t = botT(who?.locale, state.locale, lang);
     if (!linkedCount) {
       await send(msg.chat.id, t("phoneUnknown", { clinic: state.name }), { remove_keyboard: true });
       return false;
     }
-    await send(msg.chat.id, `✅ ${t("phoneLinked", { clinic: state.name, count: linkedCount })}`, menu(t));
+    await greetLinked(msg.chat.id, t, `✅ ${t("phoneLinked", { clinic: state.name, count: linkedCount })}`, Boolean(who?.shared));
     return true;
   }
-  if (/^\/(start|menu)(@\w+)?$/.test(text)) {
+
+  const command = /^\/(start|menu|help|contact)(?:@\w+)?$/i.exec(text)?.[1]?.toLowerCase() ?? keyboardButton(text);
+  if (command) {
     const who = await linkedPatient(tenantId, BigInt(msg.chat.id));
-    const t = await botT(who?.locale, state.locale);
-    if (who) await send(msg.chat.id, `${t("welcomeBack", { clinic: state.name })}\n\n${t(who.shared ? "readingFamily" : "readingHelp")}`, menu(t));
-    else await send(msg.chat.id, t("welcome", { clinic: state.name }), askPhone(t));
+    const t = botT(who?.locale, state.locale, lang);
+    if (command === "contact" || command === "contacts") {
+      await send(msg.chat.id, await contactsText(t));
+    } else if (!who) {
+      await send(msg.chat.id, t("welcome", { clinic: state.name }), askPhone(t));
+    } else if (command === "start") {
+      await greetLinked(msg.chat.id, t, `${t("welcomeBack", { clinic: state.name })}\n\n${t(who.shared ? "readingFamily" : "readingHelp")}`, who.shared);
+    } else if (command === "help") {
+      await send(msg.chat.id, t("help"), menu(t));
+    } else {
+      await send(msg.chat.id, t("chooseSection"), menu(t));
+    }
     return false;
   }
-  // Free text from a linked chat: a home blood pressure reading, or the format hint.
+
+  // Free text from a linked chat: a home blood pressure reading, or a hint.
   const who = await linkedPatient(tenantId, BigInt(msg.chat.id));
   if (!text) return false;
   if (!who) {
     // An unknown chat writing anything: how to start (at most twice in a few minutes).
     if (await rateLimit(`tgstart:${tenantId}:${msg.chat.id}`, 2, 10 * 60_000)) {
-      const t = await botT(null, state.locale);
+      const t = botT(null, state.locale, lang);
       await send(msg.chat.id, t("welcome", { clinic: state.name }), askPhone(t));
     }
     return false;
   }
-  const t = await botT(who.locale, state.locale);
+  const t = botT(who.locale, state.locale, lang);
   if (who.shared) {
     // Several patients share this chat: a typed reading could land on the wrong card.
     if (await rateLimit(`tghint:${who.linkId}`, 3, 10 * 60_000)) await send(msg.chat.id, t("readingFamily"), menu(t));
@@ -209,8 +324,12 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
   }
   const reading = parseReadingText(text);
   if (!reading) {
-    // A hint at most every few minutes, so a chatty patient is not flooded.
-    if (await rateLimit(`tghint:${who.linkId}`, 3, 10 * 60_000)) await send(msg.chat.id, t("readingHelp"));
+    // A hint at most every few minutes, so a chatty patient is not flooded. Digits = a
+    // mistyped reading (show the format); words = a question the bot cannot answer.
+    if (await rateLimit(`tghint:${who.linkId}`, 3, 10 * 60_000)) {
+      if (/\d/.test(text)) await send(msg.chat.id, t("readingHelp"));
+      else await send(msg.chat.id, t("notUnderstood"), menu(t));
+    }
     return false;
   }
   const sentAt = msg.date ? new Date(msg.date * 1000) : new Date();
@@ -220,6 +339,9 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
   return false;
 }
 
+/** Bots whose command list this process has set (once per start, so existing bots get the new commands). */
+const commandsSet = new Set<string>();
+
 /**
  * Reads new updates of the clinic's bot (API transport) and handles each.
  * Safe every pass: the offset moves past what was handled.
@@ -228,6 +350,10 @@ export async function pollTelegram(tenantId: string): Promise<number> {
   if (telegramTransport() !== "api") return 0;
   const state = await clinicBotState(tenantId);
   if (!state) return 0;
+  if (!commandsSet.has(tenantId)) {
+    commandsSet.add(tenantId);
+    await configureBotCommands(state.token);
+  }
   let updates: TgUpdate[];
   try {
     updates = await api(state.token, "getUpdates", { offset: Number(state.offset), timeout: 0, allowed_updates: ["message", "callback_query"] });
