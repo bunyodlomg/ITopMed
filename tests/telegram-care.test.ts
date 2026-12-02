@@ -20,7 +20,7 @@ import { issuePortalCode } from "@/server/portal/staff";
 import { localToInstant, todayIn, addDays, instantToLocalDate } from "@/server/scheduling/time";
 import { startedSlot } from "./helpers/slots";
 import { connectClinicBot } from "@/server/telegram/clinic-bot";
-import { CONTACTS_CALLBACK, handleBotUpdate, type TgUpdate } from "@/server/telegram/updates";
+import { BP_SKIP_PULSE_CALLBACK, BP_START_CALLBACK, CONTACTS_CALLBACK, handleBotUpdate, type TgUpdate } from "@/server/telegram/updates";
 import { META, PASSWORD, clinicContext, clinicWithOwner, platformActor, uniq } from "./helpers/fixtures";
 
 const TZ = "Asia/Tashkent";
@@ -118,7 +118,7 @@ describe("Telegram care", () => {
   it("a linked chat sends blood pressure; the reply repeats no values; the treating doctor sees it; the portal adds its own", async () => {
     const s = await setup();
     await handleBotUpdate(s.a.tenantId, textUpdate(s.chatId, "142/91 76"), s.state);
-    await handleBotUpdate(s.a.tenantId, textUpdate(s.chatId, "salom doktor"), s.state);
+    await handleBotUpdate(s.a.tenantId, textUpdate(s.chatId, "14291"), s.state); // a mistyped reading: how to send it
     // An unknown chat cannot send readings for anyone.
     await handleBotUpdate(s.a.tenantId, textUpdate(123456789n, "120/80 60"), s.state);
     const replies = chatMessages(s.chatId).join("\n");
@@ -151,15 +151,17 @@ describe("Telegram care", () => {
     const t = s.a.tenantId;
     await handleBotUpdate(t, textUpdate(s.chatId, "/start"), s.state);
     let out = chatMessages(s.chatId).join("\n");
-    for (const page of ["book", "appointments", "results", "medicines", "readings", "invoices"]) expect(out).toContain(`?next=${page}`);
+    for (const page of ["book", "appointments", "results", "medicines"]) expect(out).toContain(`?next=${page}`);
     expect(out).toContain("[📋 Menyu]"); // the always-visible keyboard
+    expect(out).toContain("[❤️ Bosimni yuborish]");
+    expect(out).toContain(`callback:${BP_START_CALLBACK}`);
     expect(out).toContain(`callback:${CONTACTS_CALLBACK}`);
 
     // No address yet: the bot says so; then the branch's address and phone, from the button, the command and the menu.
     await handleBotUpdate(t, textUpdate(s.chatId, "/contact"), s.state);
     expect(chatMessages(s.chatId).at(-1)).toMatch(/hali kiritilmagan/);
     await withAppContext({ tenantId: t }, (tx) => tx.branch.updateMany({ where: { tenantId: t, id: s.branch.id }, data: { address: "Toshkent, Sintetik ko'chasi 1", phone: "+998711234567" } }));
-    for (const ask of ["📍 Manzil va telefon", "📍 Адрес и телефон", "/contact@clinic_bot"]) {
+    for (const ask of ["📍 Manzil va telefon", "📞 Klinika telefoni", "📞 Телефон клиники", "/contact@clinic_bot"]) {
       await handleBotUpdate(t, textUpdate(s.chatId, ask), s.state);
       expect(chatMessages(s.chatId).at(-1)).toMatch(/Sintetik ko'chasi 1[\s\S]*\+998711234567/);
     }
@@ -173,7 +175,7 @@ describe("Telegram care", () => {
     await handleBotUpdate(t, textUpdate(s.chatId, "doktor qachon keladi?"), s.state);
     out = chatMessages(s.chatId).slice(before).join("\n");
     expect(out).toContain("?next=book");
-    expect(out).toMatch(/savollarga javob bermaydi/);
+    expect(out).toMatch(/savollarga javob bera olmaydi/);
     expect(out).not.toMatch(/qachon keladi/); // never echoed
 
     // A stranger is greeted in their Telegram app's language; the address is public.
@@ -182,6 +184,47 @@ describe("Telegram care", () => {
     expect(chatMessages(BigInt(stranger)).at(-1)).toMatch(/Отправить номер|номер/);
     await handleBotUpdate(t, { update_id: 11, message: { chat: { id: stranger, type: "private" }, from: { id: stranger, language_code: "ru" }, text: "/contact" } }, s.state);
     expect(chatMessages(BigInt(stranger)).at(-1)).toMatch(/адрес и телефон[\s\S]*\+998711234567/);
+  });
+
+  it("blood pressure step by step: one number per message, mistakes explained, pulse can be skipped", async () => {
+    const s = await setup();
+    const t = s.a.tenantId;
+    const send = (text: string) => handleBotUpdate(t, textUpdate(s.chatId, text), s.state);
+    const last = () => chatMessages(s.chatId).at(-1) ?? "";
+
+    await send("❤️ Bosimni yuborish");
+    expect(last()).toMatch(/Yuqori bosimni yozing/);
+    await send("bir yuz o'ttiz"); // words, not a number
+    expect(last()).toMatch(/Faqat raqam yozing\. Masalan: 130/);
+    await send("145");
+    expect(last()).toMatch(/pastki bosimni/);
+    await send("150"); // lower above upper: start again
+    expect(last()).toMatch(/Qaytadan boshlaymiz[\s\S]*Yuqori bosimni/);
+    await send("145");
+    await send("92");
+    expect(last()).toMatch(/pulsni yozing/);
+    expect(last()).toContain(`callback:${BP_SKIP_PULSE_CALLBACK}`);
+    await send("78 ta");
+    expect(last()).toMatch(/Bosimingiz yozib olindi/);
+
+    // From the menu, without the pulse.
+    const press = (data: string, id: number) => handleBotUpdate(t, { update_id: id, callback_query: { id: `q${id}`, data, from: { id: 1 }, message: { message_id: id, chat: { id: Number(s.chatId), type: "private" } } } }, s.state);
+    await press(BP_START_CALLBACK, 21);
+    await send("128");
+    await send("84");
+    await press(BP_SKIP_PULSE_CALLBACK, 22);
+    expect(last()).toMatch(/Bosimingiz yozib olindi/);
+
+    // A button in the middle cancels; the next number is then just a hint, not a reading.
+    await send("❤️ Bosimni yuborish");
+    await send("📋 Menyu");
+    await send("120");
+    expect((await listMyReadings(s.p)).map((r) => [r.systolic, r.diastolic, r.pulse]).sort()).toEqual([
+      [128, 84, null],
+      [145, 92, 78],
+    ]);
+    // Values are never repeated back.
+    expect(chatMessages(s.chatId).join("\n")).not.toMatch(/145|92\b|128/);
   });
 
   it("a missed visit gets an offer to book again, unless the patient already booked", async () => {

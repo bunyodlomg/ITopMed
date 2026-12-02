@@ -42,7 +42,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
 
   return (
     <div className="space-y-6">
-      <AutoRefresh seconds={8} />
+      <AutoRefresh seconds={5} />
       <PageHeader title={t("clinic.checkout.title")} description={t("clinic.checkout.subtitle")} count={debtors.length} />
 
       {debtors.length === 0 && !sp.q && !account && !paidMsg ? (

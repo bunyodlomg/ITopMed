@@ -173,9 +173,10 @@ function PeriodBar({ period, base, t, range }: { period: Period; base: string; t
 
 /**
  * Stacked bars (cash at the base, then card, then other), one per day or
- * month. A legend names the series; each bar has a hover/focus tooltip with all
- * three figures; the same numbers are in a table (screen readers, and a
- * "table view" toggle for everyone).
+ * month. Bars keep a slim width however few there are; with up to 7 bars each
+ * shows its total above it. The legend names the colours with the period's
+ * sums; each bar has a hover/focus tooltip with all three figures; the same
+ * numbers are in a table (screen readers, and a "table view" toggle for everyone).
  */
 function StackedBars({
   caption,
@@ -193,53 +194,66 @@ function StackedBars({
   }, 1n);
   const pct = (v: bigint) => Number((pos(v) * 10000n) / max) / 100;
   const every = items.length > 16 ? Math.ceil(items.length / 8) : 1; // keep axis labels readable
+  const labelled = items.length <= 7;
+  const fmt = items[0]?.money;
+  const sums = SERIES.map((s) => ({ ...s, value: items.reduce((a, b) => a + b[s.key], 0n) }));
   return (
-    <figure className="space-y-3">
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-text-2" aria-hidden>
-        {SERIES.map((s) => (
-          <li key={s.key} className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-[3px]" style={{ background: s.color }} />
-            {names[s.key]}
+    <figure className="space-y-5">
+      <ul className="flex flex-wrap gap-2" aria-hidden>
+        {sums.map((s) => (
+          <li key={s.key} className="flex min-w-0 items-center gap-2 rounded-full bg-sunken px-3 py-1.5 text-[13px]">
+            <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
+            <span className="text-text-2">{names[s.key]}</span>
+            {fmt ? <span className="font-semibold tabular-nums">{fmt(s.value)}</span> : null}
           </li>
         ))}
       </ul>
-      <div className="flex h-48 items-end gap-[3px] border-b border-border sm:gap-1.5" role="img" aria-label={caption}>
-        {items.map((b) => {
-          const total = b.cash + b.card + b.other;
-          return (
-            <div key={b.key} tabIndex={0} className="group relative flex h-full min-w-0 flex-1 flex-col justify-end outline-none" aria-label={`${b.label}: ${b.money(total)}`}>
-              {/* 2px surface gaps between segments; the top segment carries the rounded end. */}
-              <div className="flex flex-col-reverse gap-[2px] [&>*:last-child]:rounded-t-[4px]">
-                {SERIES.map((s) =>
-                  b[s.key] > 0n ? <div key={s.key} className="bar-grow w-full" style={{ height: `${(pct(b[s.key]) / 100) * 12}rem`, background: s.color }} /> : null,
-                )}
-              </div>
-              <div
-                role="tooltip"
-                className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-max max-w-[14rem] -translate-x-1/2 rounded-[10px] border border-border bg-surface px-3 py-2 text-[12.5px] shadow-card group-hover:block group-focus-visible:block"
-              >
-                <p className="font-semibold">{b.label}</p>
-                {SERIES.map((s) => (
-                  <p key={s.key} className="flex items-center justify-between gap-3 tabular-nums text-text-2">
-                    <span className="flex items-center gap-1.5">
-                      <span className="size-2 rounded-[2px]" style={{ background: s.color }} />
-                      {names[s.key]}
-                    </span>
-                    <span className="text-text">{b.money(b[s.key])}</span>
+      <div className="relative">
+        {/* Light guide lines at quarters of the tallest day. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 flex h-48 flex-col justify-between">
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className="border-t border-dashed border-border" />
+          ))}
+        </div>
+        <div className={`relative flex items-end gap-1 border-b border-border sm:gap-2 ${labelled ? "h-60" : "h-48"}`} role="img" aria-label={caption}>
+          {items.map((b) => {
+            const total = b.cash + b.card + b.other;
+            return (
+              <div key={b.key} tabIndex={0} className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end rounded-t-[12px] outline-none hover:bg-sunken/60 focus-visible:bg-sunken/60" aria-label={`${b.label}: ${b.money(total)}`}>
+                {labelled && total > 0n ? <span className="mb-1.5 hidden max-w-full px-0.5 text-center text-[12px] font-semibold leading-tight tabular-nums text-text sm:block">{b.money(total)}</span> : null}
+                {/* 2px gaps between the colours; the whole bar is rounded. */}
+                <div className="flex w-full max-w-[44px] flex-col-reverse gap-[2px] overflow-hidden rounded-[10px]">
+                  {SERIES.map((s) =>
+                    b[s.key] > 0n ? <div key={s.key} className="bar-grow w-full" style={{ height: `${(pct(b[s.key]) / 100) * 12}rem`, background: s.color }} /> : null,
+                  )}
+                </div>
+                <div
+                  role="tooltip"
+                  className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-max max-w-[15rem] -translate-x-1/2 rounded-[14px] border border-border bg-surface px-3.5 py-2.5 text-[13px] shadow-pop group-hover:block group-focus-visible:block"
+                >
+                  <p className="mb-1 font-semibold">{b.label}</p>
+                  {SERIES.map((s) => (
+                    <p key={s.key} className="flex items-center justify-between gap-4 tabular-nums text-text-2">
+                      <span className="flex items-center gap-1.5">
+                        <span className="size-2 rounded-full" style={{ background: s.color }} />
+                        {names[s.key]}
+                      </span>
+                      <span className="text-text">{b.money(b[s.key])}</span>
+                    </p>
+                  ))}
+                  <p className="mt-1.5 flex justify-between gap-4 border-t border-border pt-1.5 font-semibold tabular-nums">
+                    <span>{names.total}</span>
+                    <span>{b.money(total)}</span>
                   </p>
-                ))}
-                <p className="mt-1 flex justify-between gap-3 border-t border-border pt-1 font-semibold tabular-nums">
-                  <span>{names.total}</span>
-                  <span>{b.money(total)}</span>
-                </p>
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
-      <div className="flex gap-[3px] sm:gap-1.5" aria-hidden>
+      <div className="flex gap-1 sm:gap-2" aria-hidden>
         {items.map((b, i) => (
-          <span key={b.key} className="min-w-0 flex-1 truncate text-center text-[11.5px] tabular-nums text-text-3">
+          <span key={b.key} className="min-w-0 flex-1 truncate text-center text-[12px] tabular-nums text-text-3">
             {i % every === 0 ? b.label : ""}
           </span>
         ))}

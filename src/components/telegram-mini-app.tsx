@@ -4,6 +4,7 @@ import { Phone, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { TG_INIT_KEY, postEvent } from "@/lib/telegram-webview";
 import { Alert, buttonClass } from "./ui/primitives";
 
 /**
@@ -21,23 +22,14 @@ type State =
   | { s: "patient"; phoneKnown: boolean; waiting: boolean; again?: boolean }
   | { s: "error"; reason: string };
 
-const STORE = "itm_tg_init";
-
 function readInitData(): string | null {
   const fromHash = new URLSearchParams(window.location.hash.slice(1)).get("tgWebAppData");
   try {
-    if (fromHash) sessionStorage.setItem(STORE, fromHash);
-    return fromHash ?? sessionStorage.getItem(STORE);
+    if (fromHash) sessionStorage.setItem(TG_INIT_KEY, fromHash);
+    return fromHash ?? sessionStorage.getItem(TG_INIT_KEY);
   } catch {
     return fromHash;
   }
-}
-
-/** https://core.telegram.org/api/web-events — mobile/desktop apps expose a proxy; Telegram Web listens for postMessage. */
-function postEvent(eventType: string, eventData: Record<string, unknown> = {}) {
-  const w = window as unknown as { TelegramWebviewProxy?: { postEvent: (t: string, d: string) => void } };
-  if (w.TelegramWebviewProxy) w.TelegramWebviewProxy.postEvent(eventType, JSON.stringify(eventData));
-  else if (window.parent !== window) window.parent.postMessage(JSON.stringify({ eventType, eventData }), "https://web.telegram.org");
 }
 
 /** Portal pages a bot button may open directly after sign-in (anything else: the portal home). */
@@ -79,8 +71,7 @@ export function TelegramMiniApp({ slug, next }: { slug?: string; next?: string }
       setState({ s: "outside" });
       return;
     }
-    postEvent("web_app_ready");
-    postEvent("web_app_expand");
+    // Ready / expand / full screen: TelegramViewport (root layout).
     void resolve().then((next) => next && setState(next));
   }, [resolve]);
 

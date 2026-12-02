@@ -1,7 +1,7 @@
 import "server-only";
 import { createTranslator } from "use-intl/core";
 import type { CheckInAnswer } from "@/generated/prisma/client";
-import { parseReadingText } from "@/lib/bp";
+import { READING_LIMITS, parseReadingText, type Reading } from "@/lib/bp";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
 import { recordAudit } from "../audit";
 import { withAppContext } from "../db";
@@ -64,7 +64,7 @@ const CATALOGS = { "uz-Latn": uzLatn, "uz-Cyrl": uzCyrl, ru, en } as const;
 /** Callback data of the "Address and phone" button (no ids: the same for everyone). */
 export const CONTACTS_CALLBACK = "contacts";
 /** Portal pages the menu opens through the Mini App (see NEXT_PAGES in telegram-mini-app.tsx). */
-type MenuPage = "book" | "appointments" | "results" | "medicines" | "readings" | "invoices";
+type MenuPage = "book" | "appointments" | "results" | "medicines";
 
 /** The chat's language: the patient's card, else the Telegram app (Russian / English), else the clinic's. */
 export function chatLocale(patientLocale: string | null | undefined, clinicLocale: string, telegramLanguage?: string): Locale {
@@ -80,13 +80,57 @@ function botT(locale: string | null | undefined, fallback: string, telegramLangu
   return createTranslator({ locale: l, messages: CATALOGS[l], namespace: "telegramBot" });
 }
 
-/** A press of the always-visible keyboard arrives as its text, in whichever language it was shown. */
-function keyboardButton(text: string): "menu" | "contacts" | null {
+/**
+ * A press of the always-visible keyboard arrives as its text, in whichever
+ * language it was shown (older labels too: keyboards stay on patients' phones).
+ */
+function keyboardButton(text: string): "menu" | "contacts" | "pressure" | null {
   for (const c of Object.values(CATALOGS)) {
-    if (text === c.telegramBot.kbMenu) return "menu";
-    if (text === c.telegramBot.kbContacts) return "contacts";
+    const b = c.telegramBot;
+    if (text === b.kbMenu) return "menu";
+    if (text === b.kbContacts || text === b.legacyButtons.contacts) return "contacts";
+    if (text === b.kbPressure) return "pressure";
   }
   return null;
+}
+
+/** Callback data of "I don't know my pulse" in the step-by-step blood pressure. */
+export const BP_SKIP_PULSE_CALLBACK = "bp:nopulse";
+/** Callback data of the menu's "Send blood pressure". */
+export const BP_START_CALLBACK = "bp:start";
+
+/**
+ * Step-by-step blood pressure for patients who find "135/85 72" hard to type:
+ * the bot asks for the upper value, then the lower, then the pulse, one number
+ * per message. Kept in this process for 10 minutes (one worker reads each bot,
+ * so a restart only means asking again); never stored anywhere else.
+ */
+type BpDraft = { step: "upper" | "lower" | "pulse"; upper?: number; lower?: number; at: number };
+const BP_TTL_MS = 10 * 60_000;
+const bpDrafts = new Map<string, BpDraft>();
+const bpKey = (tenantId: string, chatId: number | bigint) => `${tenantId}:${chatId}`;
+
+function bpDraft(key: string): BpDraft | null {
+  const d = bpDrafts.get(key);
+  if (!d) return null;
+  if (Date.now() - d.at > BP_TTL_MS) {
+    bpDrafts.delete(key);
+    return null;
+  }
+  return d;
+}
+
+function setBpDraft(key: string, d: Omit<BpDraft, "at">) {
+  if (bpDrafts.size > 5_000) {
+    for (const [k, v] of bpDrafts) if (Date.now() - v.at > BP_TTL_MS) bpDrafts.delete(k);
+  }
+  bpDrafts.set(key, { ...d, at: Date.now() });
+}
+
+/** One whole number in a message ("130", " 80 ", "72 ta"), or null. */
+function singleNumber(text: string): number | null {
+  const m = /^\D*?(\d{2,3})\D*$/.exec(text);
+  return m ? Number(m[1]) : null;
 }
 
 /**
@@ -184,29 +228,27 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
   const send = (chatId: number, text: string, markup?: TgMarkup | TgReplyKeyboard | { remove_keyboard: true }) =>
     botCall(state.token, "sendMessage", { chat_id: chatId, text, ...(markup ? { reply_markup: markup } : {}) });
   type T = ReturnType<typeof botT>;
+  type Who = NonNullable<Awaited<ReturnType<typeof linkedPatient>>>;
   const app = (page?: MenuPage) => ({ url: page ? `${miniAppUrl(state.slug)}?next=${page}` : miniAppUrl(state.slug) });
-  /** The menu of a linked chat: every portal page a patient uses, two per row, and the clinic's address. */
+  /**
+   * The menu of a linked chat, one wide button per row (older patients read the
+   * whole label and hit it easily): the pages used most, blood pressure step by
+   * step, the clinic's phone; everything else is in the account (last row).
+   */
   const menu = (t: T): TgMarkup => ({
     inline_keyboard: [
-      [{ text: t("menuPortal"), web_app: app() }],
-      [
-        { text: t("menuBook"), web_app: app("book") },
-        { text: t("menuAppointments"), web_app: app("appointments") },
-      ],
-      [
-        { text: t("menuResults"), web_app: app("results") },
-        { text: t("menuMedicines"), web_app: app("medicines") },
-      ],
-      [
-        { text: t("menuReadings"), web_app: app("readings") },
-        { text: t("menuInvoices"), web_app: app("invoices") },
-      ],
+      [{ text: t("menuBook"), web_app: app("book") }],
+      [{ text: t("menuAppointments"), web_app: app("appointments") }],
+      [{ text: t("menuResults"), web_app: app("results") }],
+      [{ text: t("menuMedicines"), web_app: app("medicines") }],
+      [{ text: t("menuReadings"), callback_data: BP_START_CALLBACK }],
       [{ text: t("menuContacts"), callback_data: CONTACTS_CALLBACK }],
+      [{ text: t("menuPortal"), web_app: app() }],
     ],
   });
-  /** Always under the message field of a linked chat, so the menu is one tap away (elderly patients lose scrolled-away buttons). */
+  /** Always under the message field of a linked chat: the three things a patient does here, no scrolling needed. */
   const keyboard = (t: T, shared: boolean): TgReplyKeyboard => ({
-    keyboard: [[{ text: t("kbMenu") }, { text: t("kbContacts") }]],
+    keyboard: [...(shared ? [] : [[{ text: t("kbPressure") }]]), [{ text: t("kbMenu") }, { text: t("kbContacts") }]],
     resize_keyboard: true,
     is_persistent: true,
     ...(shared ? {} : { input_field_placeholder: t("inputHint") }),
@@ -223,6 +265,18 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
     const blocks = rows.map((b) => [b.name ? `🏥 ${b.name}` : null, b.address ? `📍 ${b.address}` : null, b.phone ? `📞 ${b.phone}` : null].filter(Boolean).join("\n"));
     return [t("contactsTitle", { clinic: state.name }), ...blocks].join("\n\n");
   };
+  /** "Send blood pressure": asks for the upper value (a family chat uses the account, where the person is chosen). */
+  const startBp = async (chatId: number, t: T, who: Who) => {
+    if (who.shared) return send(chatId, t("readingFamily"), menu(t));
+    setBpDraft(bpKey(tenantId, chatId), { step: "upper" });
+    return send(chatId, t("bpAskUpper"));
+  };
+  const saveReading = async (chatId: number, t: T, who: Who, reading: Reading, sentAt: Date) => {
+    bpDrafts.delete(bpKey(tenantId, chatId));
+    const measuredAt = sentAt > new Date() || Date.now() - sentAt.getTime() > 7 * 86_400_000 ? new Date() : sentAt;
+    const r = await saveTelegramReading(tenantId, who.patientId, reading, measuredAt);
+    await send(chatId, r === "saved" ? `✅ ${t("readingSaved")}` : t("readingLimited"));
+  };
 
   const cb = u.callback_query;
   if (cb) {
@@ -236,6 +290,12 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
     let toast = "";
     if (data === CONTACTS_CALLBACK) {
       await send(chat.id, await contactsText(t));
+    } else if (data === BP_START_CALLBACK && who) {
+      await startBp(chat.id, t, who);
+    } else if (data === BP_SKIP_PULSE_CALLBACK && who) {
+      const d = bpDraft(bpKey(tenantId, chat.id));
+      if (cb.message) await botCall(state.token, "editMessageReplyMarkup", { chat_id: chat.id, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } });
+      if (d?.step === "pulse" && d.upper && d.lower) await saveReading(chat.id, t, who, { systolic: d.upper, diastolic: d.lower, pulse: null }, new Date());
     } else if (ci && who) {
       const r = await answerCheckIn(tenantId, ci[1]!, chatId, ANSWERS[ci[2]!]!);
       toast = r === "saved" ? t("checkInThanks") : r === "already" ? t("checkInAlready") : "";
@@ -289,12 +349,16 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
 
   const command = /^\/(start|menu|help|contact)(?:@\w+)?$/i.exec(text)?.[1]?.toLowerCase() ?? keyboardButton(text);
   if (command) {
+    // Any button or command ends a half-typed blood pressure.
+    bpDrafts.delete(bpKey(tenantId, msg.chat.id));
     const who = await linkedPatient(tenantId, BigInt(msg.chat.id));
     const t = botT(who?.locale, state.locale, lang);
     if (command === "contact" || command === "contacts") {
       await send(msg.chat.id, await contactsText(t));
     } else if (!who) {
       await send(msg.chat.id, t("welcome", { clinic: state.name }), askPhone(t));
+    } else if (command === "pressure") {
+      await startBp(msg.chat.id, t, who);
     } else if (command === "start") {
       await greetLinked(msg.chat.id, t, `${t("welcomeBack", { clinic: state.name })}\n\n${t(who.shared ? "readingFamily" : "readingHelp")}`, who.shared);
     } else if (command === "help") {
@@ -305,7 +369,7 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
     return false;
   }
 
-  // Free text from a linked chat: a home blood pressure reading, or a hint.
+  // Free text from a linked chat: a home blood pressure reading (whole or step by step), or a hint.
   const who = await linkedPatient(tenantId, BigInt(msg.chat.id));
   if (!text) return false;
   if (!who) {
@@ -322,20 +386,42 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
     if (await rateLimit(`tghint:${who.linkId}`, 3, 10 * 60_000)) await send(msg.chat.id, t("readingFamily"), menu(t));
     return false;
   }
+  const sentAt = msg.date ? new Date(msg.date * 1000) : new Date();
   const reading = parseReadingText(text);
-  if (!reading) {
-    // A hint at most every few minutes, so a chatty patient is not flooded. Digits = a
-    // mistyped reading (show the format); words = a question the bot cannot answer.
-    if (await rateLimit(`tghint:${who.linkId}`, 3, 10 * 60_000)) {
-      if (/\d/.test(text)) await send(msg.chat.id, t("readingHelp"));
-      else await send(msg.chat.id, t("notUnderstood"), menu(t));
+  if (reading) {
+    await saveReading(msg.chat.id, t, who, reading, sentAt);
+    return false;
+  }
+  const key = bpKey(tenantId, msg.chat.id);
+  const draft = bpDraft(key);
+  if (draft) {
+    const n = singleNumber(text);
+    const [limits, example] = draft.step === "upper" ? [READING_LIMITS.systolic, 130] : draft.step === "lower" ? [READING_LIMITS.diastolic, 80] : [READING_LIMITS.pulse, 72];
+    if (n === null || n < limits[0] || n > limits[1]) {
+      setBpDraft(key, draft);
+      await send(msg.chat.id, t("bpNumberOnly", { example }));
+    } else if (draft.step === "upper") {
+      setBpDraft(key, { step: "lower", upper: n });
+      await send(msg.chat.id, t("bpAskLower"));
+    } else if (draft.step === "lower") {
+      if (n >= draft.upper!) {
+        setBpDraft(key, { step: "upper" });
+        await send(msg.chat.id, `${t("bpLowerHigher")}\n\n${t("bpAskUpper")}`);
+      } else {
+        setBpDraft(key, { step: "pulse", upper: draft.upper, lower: n });
+        await send(msg.chat.id, t("bpAskPulse"), { inline_keyboard: [[{ text: t("bpSkipPulse"), callback_data: BP_SKIP_PULSE_CALLBACK }]] });
+      }
+    } else {
+      await saveReading(msg.chat.id, t, who, { systolic: draft.upper!, diastolic: draft.lower!, pulse: n }, sentAt);
     }
     return false;
   }
-  const sentAt = msg.date ? new Date(msg.date * 1000) : new Date();
-  const measuredAt = sentAt > new Date() || Date.now() - sentAt.getTime() > 7 * 86_400_000 ? new Date() : sentAt;
-  const r = await saveTelegramReading(tenantId, who.patientId, reading, measuredAt);
-  await send(msg.chat.id, r === "saved" ? `✅ ${t("readingSaved")}` : t("readingLimited"));
+  // A hint at most every few minutes, so a chatty patient is not flooded. Digits = a
+  // mistyped reading (show how to send it); words = a question the bot cannot answer.
+  if (await rateLimit(`tghint:${who.linkId}`, 3, 10 * 60_000)) {
+    if (/\d/.test(text)) await send(msg.chat.id, t("readingHelp"));
+    else await send(msg.chat.id, t("notUnderstood"), menu(t));
+  }
   return false;
 }
 
@@ -344,22 +430,26 @@ const commandsSet = new Set<string>();
 
 /**
  * Reads new updates of the clinic's bot (API transport) and handles each.
- * Safe every pass: the offset moves past what was handled.
+ * Safe every pass: the offset moves past what was handled. With `waitSeconds`,
+ * Telegram holds the request open until a message arrives (long polling), so a
+ * patient's tap is answered at once. Returns how many chats got linked, or null
+ * when there is no bot to read (none connected, local-only, or Telegram failed).
  */
-export async function pollTelegram(tenantId: string): Promise<number> {
-  if (telegramTransport() !== "api") return 0;
+export async function pollTelegram(tenantId: string, opts: { waitSeconds?: number; signal?: AbortSignal } = {}): Promise<number | null> {
+  if (telegramTransport() !== "api") return null;
   const state = await clinicBotState(tenantId);
-  if (!state) return 0;
+  if (!state) return null;
   if (!commandsSet.has(tenantId)) {
     commandsSet.add(tenantId);
     await configureBotCommands(state.token);
   }
+  const wait = Math.max(0, Math.min(50, opts.waitSeconds ?? 0));
   let updates: TgUpdate[];
   try {
-    updates = await api(state.token, "getUpdates", { offset: Number(state.offset), timeout: 0, allowed_updates: ["message", "callback_query"] });
+    updates = await api(state.token, "getUpdates", { offset: Number(state.offset), timeout: wait, allowed_updates: ["message", "callback_query"] }, { timeoutMs: (wait + 10) * 1000, signal: opts.signal });
   } catch {
-    logger.warn("telegram.poll_failed", {});
-    return 0;
+    if (!opts.signal?.aborted) logger.warn("telegram.poll_failed", {});
+    return null;
   }
   let linked = 0;
   for (const u of updates) {
@@ -374,4 +464,25 @@ export async function pollTelegram(tenantId: string): Promise<number> {
     await withAppContext({ tenantId }, (tx) => tx.telegramBot.updateMany({ where: { tenantId }, data: { updateOffset: next } }));
   }
   return linked;
+}
+
+/** Waits `ms`, or less when the signal is aborted. */
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) return resolve();
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => (clearTimeout(timer), resolve()), { once: true });
+  });
+}
+
+/**
+ * Keeps one clinic's bot answering without delay (the worker runs one per
+ * clinic): long polls back to back; with no bot to read it looks again every
+ * 30 s, so a bot connected in the console starts answering within that time.
+ */
+export async function runTelegramLoop(tenantId: string, signal: AbortSignal): Promise<void> {
+  while (!signal.aborted) {
+    const r = await pollTelegram(tenantId, { waitSeconds: 25, signal }).catch(() => null);
+    if (r === null) await pause(30_000, signal);
+  }
 }

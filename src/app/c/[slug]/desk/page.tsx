@@ -1,3 +1,4 @@
+import { QUEUE_TONE, QueueGroupHeading, QueueNumber, QueueSummary } from "@/components/queue-status";
 import { ConciergeBell, FileText, Printer, Receipt, UserPlus } from "lucide-react";
 import { AutoRefresh } from "@/components/auto-refresh";
 import Link from "next/link";
@@ -116,12 +117,11 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
   const queueRow = (a: Row, group: string) => {
     const m = paidToday.get(a.patientId);
     const owes = debt.get(a.patientId) ?? 0n;
-    const tone = group === "inRoom" ? "border-l-accent-solid" : group === "waiting" ? "border-l-warning" : group === "done" ? "border-l-success" : "border-l-transparent";
     return (
-      <li key={a.id} className={`flex items-start gap-3 border-l-4 px-4 py-3 ${tone} ${group === "done" || group === "other" ? "opacity-80" : ""}`}>
-        <span className={`grid size-11 shrink-0 place-items-center rounded-[14px] text-[17px] font-extrabold tabular-nums ${group === "inRoom" ? "bg-accent-solid text-on-accent" : "bg-sunken text-text"}`}>{a.queueNumber ?? "·"}</span>
+      <li key={a.id} className={`flex items-start gap-3 border-l-4 px-4 py-3 ${QUEUE_TONE[group as keyof typeof QUEUE_TONE].edge}`}>
+        <QueueNumber n={a.queueNumber} group={group as keyof typeof QUEUE_TONE} label={a.queueNumber ? t("clinic.queue.numberLabel", { number: a.queueNumber }) : undefined} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14.5px] font-semibold">{patientName(a.patient)}</p>
+          <p className="truncate text-[16px] font-semibold">{patientName(a.patient)}</p>
           <p className="truncate text-[12.5px] text-text-2">
             {a.doctor.membership.user.fullName}
             {a.room ? ` · ${a.room.name}` : ""}
@@ -199,7 +199,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
 
   return (
     <div className="space-y-4">
-      <AutoRefresh seconds={10} />
+      <AutoRefresh seconds={5} />
       {/* On a desktop the top bar already names the page and the figures sit beside the queue,
           so the whole check-in fits one screen without scrolling. */}
       <header className="flex flex-wrap items-center justify-between gap-3 lg:sr-only">
@@ -407,7 +407,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
           {next ? (
             // Compact: the number and the patient side by side, so today's queue below stays in view.
             <div className="mt-2 flex items-center gap-4">
-              <p className="text-[44px] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{next.queueNumber ?? "—"}</p>
+              <p className="text-[56px] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{next.queueNumber ?? "—"}</p>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[16px] font-bold">{patientName(next.patient)}</p>
                 <p className="truncate text-[13px] opacity-80">
@@ -430,30 +430,22 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
             <EmptyState icon={<ConciergeBell className="size-6" />} title={t("clinic.desk.emptyToday")} />
           ) : (
             <div className="pt-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto" tabIndex={0} aria-label={t("clinic.desk.today")}>
-              <p className="flex flex-wrap gap-x-3 gap-y-1 border-b border-border px-4 pb-3 text-[13px] text-text-2">
-                {groups
-                  .filter((g) => g.rows.length && g.key !== "other")
-                  .map((g) => (
-                    <span key={g.key}>
-                      {t(`clinic.desk.group.${g.key}`)} <strong className="tabular-nums text-text">{g.rows.length}</strong>
-                    </span>
-                  ))}
-              </p>
+              <QueueSummary
+                className="border-b border-border px-4 pb-3"
+                items={(["inRoom", "waiting", "done"] as const).map((g) => ({ group: g, label: t(`clinic.desk.group.${g}`), count: groups.find((x) => x.key === g)!.rows.length }))}
+              />
               {groups.map((g) =>
                 g.rows.length === 0 ? null : g.key === "other" ? (
                   <details key={g.key} className="border-t border-border">
-                    <summary className="flex min-h-11 cursor-pointer items-center justify-between px-4 text-[12px] font-semibold uppercase tracking-[0.06em] text-text-3">
-                      {t(`clinic.desk.group.${g.key}`)} <span className="tabular-nums">{g.rows.length}</span>
+                    <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                      <QueueGroupHeading group={g.key} count={g.rows.length}>{t(`clinic.desk.group.${g.key}`)}</QueueGroupHeading>
                     </summary>
                     <ul className="divide-y divide-border">{g.rows.map((a) => queueRow(a, g.key))}</ul>
                   </details>
                 ) : (
                   <section key={g.key} className="border-t border-border first-of-type:border-t-0">
-                    <h3 className="flex items-center justify-between bg-sunken/60 px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-text-3">
-                      {t(`clinic.desk.group.${g.key}`)}
-                      <span className="grid min-w-6 place-items-center rounded-full bg-surface px-2 text-[12px] tabular-nums text-text">{g.rows.length}</span>
-                    </h3>
-                    <ul className="divide-y divide-border">{g.rows.map((a) => queueRow(a, g.key))}</ul>
+                    <QueueGroupHeading group={g.key} count={g.rows.length}>{t(`clinic.desk.group.${g.key}`)}</QueueGroupHeading>
+                    <ul className="divide-y divide-border border-t border-border">{g.rows.map((a) => queueRow(a, g.key))}</ul>
                   </section>
                 ),
               )}

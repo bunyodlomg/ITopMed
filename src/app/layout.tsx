@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import { currentTheme } from "@/components/shell/app-shell";
 import { ServiceWorker } from "@/components/service-worker";
+import { TelegramViewport } from "@/components/telegram-viewport";
 import "./globals.css";
 
 const sans = Manrope({ subsets: ["latin", "latin-ext", "cyrillic", "cyrillic-ext"], variable: "--font-manrope", display: "swap" });
@@ -34,6 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
         <ServiceWorker />
+        <TelegramViewport />
       </body>
     </html>
   );

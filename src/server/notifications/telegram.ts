@@ -35,12 +35,14 @@ export const ctxKey = (tenantId: string) => `telegram:${tenantId}`;
 /** The clinic bot's Mini App (menu button, /start reply). */
 export const miniAppUrl = (slug: string) => new URL(`/tg/${slug}`, env().APP_URL).toString();
 
-export async function api<T>(token: string, method: string, body: Record<string, unknown>): Promise<T> {
+/** One Bot API call. `timeoutMs` (default 10 s) must exceed a long poll's wait; `signal` stops it early. */
+export async function api<T>(token: string, method: string, body: Record<string, unknown>, opts: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<T> {
+  const timeout = AbortSignal.timeout(opts.timeoutMs ?? 10_000);
   const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(10_000),
+    signal: opts.signal ? AbortSignal.any([timeout, opts.signal]) : timeout,
   });
   const json = (await res.json()) as { ok: boolean; result?: T; description?: string };
   if (!json.ok) throw new Error(`telegram_${method}_failed`);

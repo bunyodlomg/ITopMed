@@ -56,7 +56,7 @@ export default async function QueuePage({ params, searchParams }: { params: Prom
 
   return (
     <div className="space-y-6">
-      <AutoRefresh seconds={20} />
+      <AutoRefresh seconds={5} />
       <PageHeader
         title={t("clinic.queue.title")}
         description={t("clinic.queue.subtitle")}

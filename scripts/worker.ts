@@ -1,8 +1,11 @@
 /**
  * Background worker: delivers due patient notifications for every active clinic
  * and, in the local app, keeps the folders of patient Excel files up to date.
- *   npm run worker            (loops every 60 s; Ctrl+C to stop)
+ *   npm run worker            (loops every 20 s; Ctrl+C to stop)
  *   npm run worker -- --once  (one pass, e.g. from cron)
+ *
+ * Each clinic's Telegram bot has its own loop (long polling), so patients get
+ * an answer at once instead of at the next pass.
  *
  * Clinic ids come from the platform role (tenant list only); delivery runs as
  * the clinic role inside each clinic's tenant context, so RLS still applies.
@@ -11,7 +14,7 @@ import "dotenv/config";
 import { disconnectAll, platformDb } from "../src/server/db";
 import { logger } from "../src/server/logger";
 import { processDueNotifications, scheduleMedicationReminders } from "../src/server/notifications/notifications";
-import { pollTelegram } from "../src/server/telegram/updates";
+import { pollTelegram, runTelegramLoop } from "../src/server/telegram/updates";
 import { isLocalInstall, syncPatientFiles } from "../src/server/clinic/data-mode";
 import { generateMonthlyInvoices, suspendOverdueClinics } from "../src/server/platform/billing";
 
@@ -27,8 +30,33 @@ let billingAt = 0;
 const MEDS_EVERY_MS = 5 * 60_000;
 let medsAt = 0;
 
-async function pass() {
+/** Stops everything on Ctrl+C / SIGTERM (an open long poll is cut short too). */
+const stopper = new AbortController();
+/** One running bot loop per active clinic; a clinic that stops being active gets its loop stopped. */
+const botLoops = new Map<string, { stop: AbortController; done: Promise<void> }>();
+
+function keepBotLoops(tenantIds: string[]) {
+  const active = new Set(tenantIds);
+  for (const [id, loop] of botLoops) {
+    if (!active.has(id)) {
+      loop.stop.abort();
+      botLoops.delete(id);
+    }
+  }
+  for (const id of tenantIds) {
+    if (botLoops.has(id)) continue;
+    const stop = new AbortController();
+    const done = runTelegramLoop(id, AbortSignal.any([stopper.signal, stop.signal])).catch((e) => {
+      logger.error("worker.telegram_loop_failed", { tenantId: id, error: e instanceof Error ? e.name : "unknown" });
+      botLoops.delete(id); // started again on the next pass
+    });
+    botLoops.set(id, { stop, done });
+  }
+}
+
+async function pass(once: boolean) {
   const tenants = await platformDb().tenant.findMany({ where: { status: { in: ["TRIAL", "ACTIVE"] } }, select: { id: true } });
+  if (!once) keepBotLoops(tenants.map((t) => t.id));
   let sent = 0;
   let failed = 0;
   let skipped = 0;
@@ -37,7 +65,7 @@ async function pass() {
   if (meds) medsAt = Date.now();
   for (const t of tenants) {
     try {
-      linked += await pollTelegram(t.id);
+      if (once) linked += (await pollTelegram(t.id)) ?? 0;
       if (meds) await scheduleMedicationReminders(t.id);
       const r = await processDueNotifications(t.id);
       sent += r.sent;
@@ -78,14 +106,17 @@ async function main() {
   let stopping = false;
   const stop = () => {
     stopping = true;
+    stopper.abort();
   };
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
   do {
-    await pass();
+    await pass(once);
     if (once) break;
     for (let waited = 0; waited < INTERVAL_MS && !stopping; waited += 1000) await new Promise((r) => setTimeout(r, 1000));
   } while (!stopping);
+  stopper.abort();
+  await Promise.allSettled([...botLoops.values()].map((l) => l.done));
   await disconnectAll();
 }
 

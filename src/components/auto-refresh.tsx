@@ -1,33 +1,64 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+/** Even with no change seen, the screen reloads its data this often (times and "≈ 11:05" estimates move on). */
+const FULL_EVERY_MS = 60_000;
+
 /**
- * Keeps a queue screen current: refreshes the server data every few seconds, and at once when
- * the person comes back to the window or tab (what the desk entered meanwhile is there right
- * away) - but never while someone is typing in a field, a fold is open, or the tab is hidden.
+ * Keeps a live screen current without weighing on the server: every few
+ * seconds it asks /c/<slug>/changes for a tiny fingerprint of the clinic's
+ * recent activity and reloads the page data only when that moves (or once a
+ * minute anyway, and at once when the person comes back to the tab) - never
+ * while someone is typing in a field, a fold is open, or the tab is hidden.
  */
 export function AutoRefresh({ seconds = 20 }: { seconds?: number }) {
   const router = useRouter();
+  const slug = useParams<{ slug?: string }>()?.slug;
   useEffect(() => {
-    const refresh = () => {
-      if (document.hidden) return;
+    let last: string | null = null;
+    let fullAt = Date.now();
+    let busy = false;
+    const idle = () => {
+      if (document.hidden) return false;
       // Offline (or showing the copy saved on this device): a refresh would only reload that copy.
-      if (!navigator.onLine || document.querySelector('meta[name="itm-cached-at"]')) return;
+      if (!navigator.onLine || document.querySelector('meta[name="itm-cached-at"]')) return false;
       const el = document.activeElement;
-      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el as HTMLElement).isContentEditable)) return;
-      if (document.querySelector("details[open]")) return;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el as HTMLElement).isContentEditable)) return false;
+      return !document.querySelector("details[open]");
+    };
+    const reload = () => {
+      fullAt = Date.now();
       router.refresh();
     };
-    const id = window.setInterval(refresh, seconds * 1000);
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
+    const check = async (force = false) => {
+      if (busy || !idle()) return;
+      if (!slug || force || Date.now() - fullAt >= FULL_EVERY_MS) return reload();
+      busy = true;
+      try {
+        const res = await fetch(`/c/${slug}/changes`, { cache: "no-store", credentials: "same-origin" });
+        const v = res.ok ? ((await res.json()) as { v?: string }).v ?? null : null;
+        if (v && last !== null && v !== last) reload();
+        if (v) last = v;
+      } catch {
+        // Network hiccup: the next tick asks again.
+      } finally {
+        busy = false;
+      }
+    };
+    void check(); // first fingerprint
+    const id = window.setInterval(() => void check(), seconds * 1000);
+    const back = () => {
+      if (!document.hidden) void check(true);
+    };
+    window.addEventListener("focus", back);
+    document.addEventListener("visibilitychange", back);
     return () => {
       window.clearInterval(id);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", back);
+      document.removeEventListener("visibilitychange", back);
     };
-  }, [router, seconds]);
+  }, [router, seconds, slug]);
   return null;
 }

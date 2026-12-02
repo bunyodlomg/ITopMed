@@ -37,9 +37,9 @@
   --chart-a: #2f63ee;
   --chart-b: #111214;
   /* Money by payment method (validated categorical set). */
-  --chart-cash: #eb6834;
-  --chart-card: #2f63ee;
-  --chart-other: #1baf7a;
+  --chart-cash: #1f9d6b;
+  --chart-card: #3d6fe6;
+  --chart-other: #9a6ae6;
   --danger-solid: #c4243a;
   --success: #12683a;
   --success-soft: rgb(22 150 80 / 0.12);
@@ -93,9 +93,9 @@
     --on-hero: #ffffff;
     --chart-a: #5a86ff;
     --chart-b: #e9e9eb;
-    --chart-cash: #d95926;
-    --chart-card: #5a86ff;
-    --chart-other: #199e70;
+    --chart-cash: #3cc48d;
+    --chart-card: #6f95ff;
+    --chart-other: #b592ff;
     --danger-solid: #d92d45;
     --success: #34c472;
     --success-soft: rgb(52 196 114 / 0.14);
@@ -140,9 +140,9 @@
   --on-hero: #ffffff;
   --chart-a: #5a86ff;
   --chart-b: #e9e9eb;
-  --chart-cash: #d95926;
-  --chart-card: #5a86ff;
-  --chart-other: #199e70;
+  --chart-cash: #3cc48d;
+  --chart-card: #6f95ff;
+  --chart-other: #b592ff;
   --danger-solid: #d92d45;
   --success: #34c472;
   --success-soft: rgb(52 196 114 / 0.14);
@@ -213,6 +213,25 @@ body {
   -moz-osx-font-smoothing: grayscale;
   /* A word or code longer than its box breaks instead of spilling out of it. */
   overflow-wrap: break-word;
+}
+
+/* Inside a Telegram Mini App opened full screen on a phone (TelegramViewport):
+   room for Telegram's own close / menu buttons at the top and the home bar
+   below; a solid strip behind those buttons so scrolled text never runs under them. */
+html[data-telegram] body {
+  padding-top: var(--tg-top, 0px);
+  padding-bottom: var(--tg-bottom, 0px);
+}
+html[data-telegram] body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  height: var(--tg-top, 0px);
+  background: var(--frame);
+}
+html[data-telegram] [data-chrome] {
+  top: var(--tg-top, 0px);
 }
 
 /* Grid columns never grow to their content's width (wide tables scroll inside
