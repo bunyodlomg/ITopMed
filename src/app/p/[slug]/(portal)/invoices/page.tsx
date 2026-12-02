@@ -1,79 +1,60 @@
+import { Wallet } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
-import { Badge, Card, CardBody, CardHeader, PageHeader, STATUS_TONE } from "@/components/ui/primitives";
+import { PCard, PChip, PEmpty, PNote, PTitle } from "@/components/patient/ui";
 import { listMyInvoices } from "@/server/portal/data";
 import { requirePatient } from "@/server/portal/guards";
 
+/** Payments: per visit the total and whether anything is left to pay; what it was for folds open. */
 export default async function PortalInvoicesPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const p = await requirePatient(slug);
   const [t, format, money, invoices] = await Promise.all([getTranslations(), getFormatter(), moneyFormatter(), listMyInvoices(p)]);
   const tz = p.tenant.timezone;
   return (
-    <div className="max-w-4xl space-y-6">
-      <PageHeader title={t("portal.invoices.title")} description={t("portal.invoices.subtitle")} />
+    <>
+      <PTitle back={{ href: `/p/${p.tenant.slug}`, label: t("patientApp.back") }} title={t("portal.invoices.title")} />
       {invoices.length === 0 ? (
-        <Card>
-          <p className="px-5 py-6 text-[14px] text-text-2 sm:px-6">{t("portal.invoices.none")}</p>
-        </Card>
+        <PEmpty icon={<Wallet aria-hidden />} text={t("portal.invoices.none")} />
       ) : (
-        invoices.map((inv) => {
-          const due = inv.status === "VOID" ? 0n : inv.totalMinor - inv.paidMinor;
-          return (
-            <Card key={inv.id}>
-              <CardHeader
-                title={<span className="font-mono">{inv.number ?? "—"}</span>}
-                description={`${inv.issuedAt ? format.dateTime(inv.issuedAt, { dateStyle: "medium", timeZone: tz }) : ""} · ${inv.branch.name}`}
-                action={<Badge tone={STATUS_TONE[inv.status] ?? "neutral"}>{t(`status.${inv.status}` as never)}</Badge>}
-              />
-              <CardBody className="space-y-3">
-                <ul className="space-y-1.5 text-[14px]">
-                  {inv.lines.map((l) => (
-                    <li key={l.id} className="flex justify-between gap-3">
-                      <span className="min-w-0">
-                        {l.description}
-                        {l.quantity > 1 ? <span className="text-text-3"> × {l.quantity}</span> : null}
-                        {l.discountMinor > 0n ? <span className="text-text-3"> · {t("portal.invoices.discount")} −{money(l.discountMinor, inv.currency)}</span> : null}
-                      </span>
-                      <span className="whitespace-nowrap text-right tabular-nums">{money(l.totalMinor, inv.currency)}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="space-y-1 border-t border-border pt-3 text-[14px]">
-                  <p className="flex justify-between font-semibold">
-                    <span>{t("portal.invoices.total")}</span>
-                    <span className="tabular-nums">{money(inv.totalMinor, inv.currency)}</span>
-                  </p>
-                  <p className="flex justify-between text-text-2">
-                    <span>{t("portal.invoices.paid")}</span>
-                    <span className="tabular-nums">{money(inv.paidMinor, inv.currency)}</span>
-                  </p>
-                  {due > 0n ? (
-                    <p className="flex justify-between font-semibold text-danger">
-                      <span>{t("portal.invoices.due")}</span>
-                      <span className="tabular-nums">{money(due, inv.currency)}</span>
-                    </p>
-                  ) : null}
+        <div className="space-y-3">
+          {invoices.map((inv) => {
+            const due = inv.status === "VOID" ? 0n : inv.totalMinor - inv.paidMinor;
+            return (
+              <PCard key={inv.id} className="space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[15px] text-pa-ink-2">{inv.issuedAt ? format.dateTime(inv.issuedAt, { day: "numeric", month: "long", year: "numeric", timeZone: tz }) : inv.branch.name}</p>
+                    <p className="text-[24px] font-bold tabular-nums">{money(inv.totalMinor, inv.currency)}</p>
+                  </div>
+                  {inv.status === "VOID" ? (
+                    <PChip tone="neutral">{t("status.VOID")}</PChip>
+                  ) : due > 0n ? (
+                    <PChip tone="danger">{t("patientApp.left", { amount: money(due, inv.currency) })}</PChip>
+                  ) : (
+                    <PChip tone="success">{t("patientApp.paid")}</PChip>
+                  )}
                 </div>
-                {inv.payments.length > 0 ? (
-                  <ul className="space-y-1 text-[13px] text-text-3">
-                    {inv.payments.map((pay) => (
-                      <li key={pay.id} className="flex justify-between gap-3">
-                        <span className="min-w-0">
-                          {format.dateTime(pay.receivedAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })} · {t(`paymentMethod.${pay.method}` as never)}
-                          {pay.refundedMinor > 0n ? ` · ${t("portal.invoices.refunded")} ${money(pay.refundedMinor, pay.currency)}` : ""}
+                <details className="group">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center text-[16px] font-semibold text-pa-brand [&::-webkit-details-marker]:hidden">{t("patientApp.details")}</summary>
+                  <ul className="mt-1 space-y-2 text-[16px]">
+                    {inv.lines.map((l) => (
+                      <li key={l.id} className="flex justify-between gap-3">
+                        <span className="min-w-0 break-words">
+                          {l.description}
+                          {l.quantity > 1 ? <span className="text-pa-ink-3"> × {l.quantity}</span> : null}
                         </span>
-                        <span className="whitespace-nowrap text-right tabular-nums">{money(pay.amountMinor, pay.currency)}</span>
+                        <span className="text-right tabular-nums">{money(l.totalMinor, inv.currency)}</span>
                       </li>
                     ))}
                   </ul>
-                ) : null}
-              </CardBody>
-            </Card>
-          );
-        })
+                </details>
+              </PCard>
+            );
+          })}
+        </div>
       )}
-      <p className="text-[13px] text-text-3">{t("portal.invoices.payNote")}</p>
-    </div>
+      <PNote>{t("portal.invoices.payNote")}</PNote>
+    </>
   );
 }

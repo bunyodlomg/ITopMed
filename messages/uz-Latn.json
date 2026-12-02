@@ -4072,5 +4072,39 @@
     "keySlash": "Istalgan joyda «/» yoki Ctrl K",
     "newPatient": "Yangi bemor qoʻshish",
     "recent": "Soʻnggi ochilganlar"
+  },
+  "patientApp": {
+    "tab": {
+      "home": "Bosh sahifa",
+      "visits": "Qabullar",
+      "results": "Natijalar",
+      "medicines": "Dorilar"
+    },
+    "hello": "Assalomu alaykum, {name}!",
+    "nextVisit": "Keyingi qabulingiz",
+    "noVisit": "Hozircha rejalashtirilgan qabulingiz yoʻq.",
+    "quick": {
+      "book": "Qabulga yozilish",
+      "pressure": "Bosimni yozish",
+      "call": "Klinikaga qoʻngʻiroq",
+      "payments": "Toʻlovlar"
+    },
+    "myMedicines": "Dorilaringiz",
+    "seeAll": "Hammasi",
+    "lastResult": "Oxirgi natija",
+    "due": "Toʻlanmagan: {amount}",
+    "dueHint": "Klinika kassasida toʻlashingiz mumkin.",
+    "upcoming": "Kelgusi qabullar",
+    "past": "Oldingi qabullar",
+    "resultsHint": "Shifokoringiz koʻrib chiqqan natijalar.",
+    "normalRange": "Meʼyor: {range}",
+    "back": "Orqaga",
+    "times": "Ichish vaqti",
+    "lastReadings": "Oxirgi oʻlchovlar",
+    "pulse": "Puls {pulse}",
+    "paid": "Toʻlangan",
+    "left": "Qoldi: {amount}",
+    "details": "Nimalar uchun",
+    "signOut": "Chiqish"
   }
 }

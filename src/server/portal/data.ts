@@ -143,7 +143,11 @@ export async function listMyInvoices(p: PatientPrincipal) {
 export async function portalOverview(p: PatientPrincipal) {
   const [appointments, results, invoices] = await Promise.all([listMyAppointments(p), listMyResults(p), listMyInvoices(p)]);
   const due = invoices.filter((i) => i.status === "ISSUED" || i.status === "PARTIALLY_PAID");
+  // The clinic's phone for "Call the clinic": the branch of a visit, else any branch that has one.
+  const visitPhone = [...appointments.upcoming, ...appointments.past].find((a) => a.branch.phone)?.branch.phone ?? null;
+  const phone = visitPhone ?? (await inPortal(p, (tx) => tx.branch.findFirst({ where: { phone: { not: null } }, select: { phone: true } })))?.phone ?? null;
   return {
+    phone: phone?.trim() || null,
     next: appointments.upcoming.slice(0, 3),
     results: results.slice(0, 3),
     resultCount: results.length,

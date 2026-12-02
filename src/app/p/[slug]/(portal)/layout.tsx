@@ -1,33 +1,42 @@
+import { UserRound } from "lucide-react";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { AppShell } from "@/components/shell/app-shell";
-import type { NavItem } from "@/components/shell/nav-links";
+import { PatientTabBar } from "@/components/patient/tab-bar";
 import { requirePatient } from "@/server/portal/guards";
-import { portalLogoutAction } from "../../../portal-actions";
 
+/**
+ * The patient app (portal in a browser, Mini App inside Telegram): its own
+ * calm look, not the staff workspace. A slim header (clinic, profile), one
+ * narrow column of large cards, four tabs at the bottom.
+ */
 export default async function PortalLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const p = await requirePatient(slug);
   const t = await getTranslations();
   const base = `/p/${p.tenant.slug}`;
-  const nav: NavItem[] = [
-    { href: base, label: t("portal.nav.home"), icon: "dashboard", exact: true },
-    { href: `${base}/book`, label: t("portal.nav.book"), icon: "booking" },
-    { href: `${base}/appointments`, label: t("portal.nav.appointments"), icon: "calendar" },
-    { href: `${base}/results`, label: t("portal.nav.results"), icon: "lab" },
-    { href: `${base}/medicines`, label: t("portal.nav.medicines"), icon: "pill" },
-    { href: `${base}/readings`, label: t("portal.nav.readings"), icon: "activity" },
-    { href: `${base}/invoices`, label: t("portal.nav.invoices"), icon: "billing" },
-    { href: `${base}/account`, label: t("portal.nav.account"), icon: "settings" },
-  ];
   return (
-    <AppShell
-      context={`${p.tenant.name} · ${t("portal.title")}`}
-      nav={nav}
-      user={{ name: [p.patient.lastName, p.patient.firstName].join(" "), detail: p.patient.mrn }}
-      signOut={portalLogoutAction.bind(null, p.tenant.slug)}
-      primary={nav.slice(0, 4)}
-    >
-      {children}
-    </AppShell>
+    <div className="patient-app min-h-dvh bg-pa-bg text-[17px] text-pa-ink">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-pa-card focus:px-4 focus:py-2">
+        {t("a11y.skipToContent")}
+      </a>
+      <header className="mx-auto flex print:hidden max-w-xl items-center justify-between gap-3 px-4 pt-3">
+        <p className="min-w-0 truncate text-[15px] font-semibold text-pa-ink-2">{p.tenant.name}</p>
+        <Link href={`${base}/account`} aria-label={t("portal.nav.account")} className="grid size-11 shrink-0 place-items-center rounded-full bg-pa-card text-pa-ink-2 shadow-[0_1px_2px_rgb(0_0_0/0.05)]">
+          <UserRound aria-hidden className="size-5" />
+        </Link>
+      </header>
+      <main id="main" className="mx-auto max-w-xl space-y-5 px-4 pb-[calc(7rem+var(--tg-bottom,0px))] pt-1">
+        {children}
+      </main>
+      <PatientTabBar
+        label={t("portal.title")}
+        tabs={[
+          { key: "home", href: base, label: t("patientApp.tab.home"), exact: true },
+          { key: "visits", href: `${base}/appointments`, label: t("patientApp.tab.visits") },
+          { key: "results", href: `${base}/results`, label: t("patientApp.tab.results") },
+          { key: "medicines", href: `${base}/medicines`, label: t("patientApp.tab.medicines") },
+        ]}
+      />
+    </div>
   );
 }

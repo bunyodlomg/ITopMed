@@ -1,9 +1,10 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Form, SelectField, SubmitButton, TextField } from "@/components/ui/form";
-import { Card, CardBody, CardHeader, PageHeader, buttonClass } from "@/components/ui/primitives";
+import { PNote, PTitle, pButtonClass } from "@/components/patient/ui";
+import { Card, CardBody, CardHeader, buttonClass } from "@/components/ui/primitives";
 import { SELF_SERVICE_PURPOSES, listMyConsents } from "@/server/portal/data";
 import { requirePatient } from "@/server/portal/guards";
-import { portalConsentAction, portalPasswordAction, portalTelegramDisconnectAction, portalTelegramLinkAction } from "../../../../portal-actions";
+import { portalConsentAction, portalLogoutAction, portalPasswordAction, portalTelegramDisconnectAction, portalTelegramLinkAction } from "../../../../portal-actions";
 import { TelegramConnect } from "@/components/telegram-connect";
 import { myTelegram } from "@/server/notifications/telegram";
 
@@ -15,10 +16,10 @@ export default async function PortalAccountPage({ params }: { params: Promise<{ 
   const missing = SELF_SERVICE_PURPOSES.filter((pp) => !active.some((c) => c.purpose === pp));
   const tz = p.tenant.timezone;
   return (
-    <div className="max-w-3xl space-y-6">
-      <PageHeader title={t("portal.account.title")} description={t("portal.account.subtitle")} />
+    <>
+      <PTitle back={{ href: `/p/${p.tenant.slug}`, label: t("patientApp.back") }} title={t("portal.account.title")} subtitle={[p.patient.lastName, p.patient.firstName].join(" ")} />
       {telegram.bot ? (
-        <Card>
+        <Card className="rounded-[24px]">
           <CardHeader title={t("portal.telegram.title")} description={t("portal.telegram.hint", { bot: telegram.bot })} />
           <CardBody className="space-y-3 text-[14px]">
             {telegram.linked ? (
@@ -36,7 +37,7 @@ export default async function PortalAccountPage({ params }: { params: Promise<{ 
         </Card>
       ) : null}
 
-      <Card>
+      <Card className="rounded-[24px]">
         <CardHeader title={t("portal.account.consents")} description={t("portal.account.consentsHint")} />
         <ul className="divide-y divide-border">
           {consents.map((c) => (
@@ -71,7 +72,7 @@ export default async function PortalAccountPage({ params }: { params: Promise<{ 
         ) : null}
       </Card>
 
-      <Card>
+      <Card className="rounded-[24px]">
         <CardHeader title={t("portal.account.password")} description={t("portal.account.passwordHint")} />
         <CardBody>
           <Form action={portalPasswordAction}>
@@ -83,7 +84,10 @@ export default async function PortalAccountPage({ params }: { params: Promise<{ 
           </Form>
         </CardBody>
       </Card>
-      <p className="text-[13px] text-text-3">{t("portal.account.contactClinic")}</p>
-    </div>
+      <PNote>{t("portal.account.contactClinic")}</PNote>
+      <form action={portalLogoutAction.bind(null, p.tenant.slug)}>
+        <button className={pButtonClass("quiet")}>{t("patientApp.signOut")}</button>
+      </form>
+    </>
   );
 }

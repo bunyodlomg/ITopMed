@@ -1,12 +1,13 @@
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { PortalResultTable } from "@/components/portal";
+import { referenceRange } from "@/components/lab";
+import { PCard, PChip, PNote, PTitle } from "@/components/patient/ui";
 import { PrintButton } from "@/components/print-button";
-import { Card, CardBody, DescriptionList, PageHeader } from "@/components/ui/primitives";
 import { requestMeta } from "@/server/http";
 import { getMyResult } from "@/server/portal/data";
 import { requirePatient } from "@/server/portal/guards";
 
+/** One released result: each value on its own line, large, with the normal range and a plain word. */
 export default async function PortalResultPage({ params }: { params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params;
   const p = await requirePatient(slug);
@@ -16,26 +17,41 @@ export default async function PortalResultPage({ params }: { params: Promise<{ s
   const tz = p.tenant.timezone;
   const name = [p.patient.lastName, p.patient.firstName, p.patient.middleName].filter(Boolean).join(" ");
   return (
-    <div className="max-w-3xl space-y-6">
-      <PageHeader eyebrow={`${p.tenant.name} · ${r.number}`} title={t("portal.results.detailTitle")} description={`${name} · ${p.patient.mrn}`} action={<PrintButton label={t("portal.results.print")} />} />
-      <Card>
-        <CardBody>
-          <DescriptionList
-            items={[
-              { label: t("portal.results.ordered"), value: format.dateTime(r.orderedAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz }) },
-              { label: t("portal.results.verified"), value: r.verifiedAt ? format.dateTime(r.verifiedAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz }) : "—" },
-              { label: t("portal.results.doctor"), value: r.doctor?.fullName ?? "—" },
-              { label: t("portal.results.branch"), value: r.branch.name },
-            ]}
-          />
-        </CardBody>
-      </Card>
-      <Card>
-        <CardBody>
-          <PortalResultTable items={r.items} />
-        </CardBody>
-      </Card>
-      <p className="text-[13px] text-text-3">{t("portal.results.disclaimer")}</p>
-    </div>
+    <>
+      <p className="hidden text-[14px] print:block">
+        {p.tenant.name} · {name} · {p.patient.mrn} · {r.number}
+      </p>
+      <PTitle
+        back={{ href: `/p/${p.tenant.slug}/results`, label: t("patientApp.back") }}
+        title={r.items.map((i) => i.name).join(", ")}
+        subtitle={[format.dateTime(r.verifiedAt ?? r.orderedAt, { day: "numeric", month: "long", year: "numeric", timeZone: tz }), r.doctor?.fullName].filter(Boolean).join(" · ")}
+      />
+      {r.items.map((item) => (
+        <PCard key={item.id} className="p-0">
+          {r.items.length > 1 ? <h2 className="px-5 pb-1 pt-4 text-[18px] font-bold">{item.name}</h2> : null}
+          <ul className="divide-y divide-pa-line">
+            {item.results
+              .slice()
+              .sort((a, b) => a.analyte.sortOrder - b.analyte.sortOrder)
+              .map((x) => (
+                <li key={x.id} className="space-y-1 px-5 py-4">
+                  <p className="break-words text-[16px] text-pa-ink-2">{x.analyte.name}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[24px] font-bold tabular-nums">
+                      {x.value.toString()} <span className="text-[15px] font-medium text-pa-ink-3">{x.unit}</span>
+                    </p>
+                    <PChip tone={x.flag === "NORMAL" ? "success" : "warning"}>{t(`labFlag.${x.flag}` as never)}</PChip>
+                  </div>
+                  {x.refLow || x.refHigh ? <p className="text-[15px] tabular-nums text-pa-ink-3">{t("patientApp.normalRange", { range: referenceRange(x.refLow, x.refHigh) })}</p> : null}
+                </li>
+              ))}
+          </ul>
+        </PCard>
+      ))}
+      <PNote>{t("portal.results.disclaimer")}</PNote>
+      <div className="print:hidden">
+        <PrintButton label={t("portal.results.print")} />
+      </div>
+    </>
   );
 }

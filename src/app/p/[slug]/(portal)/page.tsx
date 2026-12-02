@@ -1,75 +1,92 @@
-import { CalendarDays, FlaskConical, Receipt } from "lucide-react";
+import { CalendarPlus, CalendarDays, FlaskConical, HeartPulse, Phone, Wallet } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
-import { AppointmentItem } from "@/components/portal";
-import { Card, CardHeader, PageHeader, Stat } from "@/components/ui/primitives";
+import { PButtonLink, PCard, PChip, PEmpty, PLinkCard, PSection, PTile } from "@/components/patient/ui";
+import { PatientVisitCard } from "@/components/patient/visit-card";
+import { rxDrugLabel } from "@/lib/rx";
+import { parseTimes } from "@/lib/rx-schedule";
 import { portalOverview } from "@/server/portal/data";
 import { requirePatient } from "@/server/portal/guards";
-import { portalCancelAction } from "../../../portal-actions";
+import { listMyMedicines } from "@/server/portal/medicines";
 
+/**
+ * The patient's home: hello, the next visit in large type, four big actions,
+ * today's medicines, the latest result and anything left to pay. Nothing else.
+ */
 export default async function PortalHomePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const p = await requirePatient(slug);
-  const [t, format, money, o] = await Promise.all([getTranslations(), getFormatter(), moneyFormatter(), portalOverview(p)]);
+  const [t, format, money, o, meds] = await Promise.all([getTranslations(), getFormatter(), moneyFormatter(), portalOverview(p), listMyMedicines(p)]);
   const base = `/p/${p.tenant.slug}`;
   const tz = p.tenant.timezone;
+  const next = o.next[0];
+  const last = o.results[0];
+  const abnormal = last ? last.items.reduce((n, i) => n + i.results.filter((x) => x.flag !== "NORMAL").length, 0) : 0;
   return (
-    <div className="max-w-4xl space-y-6">
-      <PageHeader eyebrow={p.tenant.name} title={t("portal.home.greeting", { name: p.patient.firstName })} description={t("portal.home.subtitle")} />
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label={t("portal.home.nextVisit")} value={o.next[0] ? format.dateTime(o.next[0].startsAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: tz }) : "—"} icon={<CalendarDays aria-hidden className="size-4" />} />
-        <Stat label={t("portal.home.results")} value={o.resultCount} icon={<FlaskConical aria-hidden className="size-4" />} />
-        <Stat label={t("portal.home.balanceDue")} value={money(o.balanceDueMinor, p.tenant.currency)} hint={o.dueCount > 0 ? t("portal.home.unpaid", { count: o.dueCount }) : undefined} icon={<Receipt aria-hidden className="size-4" />} />
+    <>
+      <h1 className="pt-2 text-balance text-[28px] font-bold leading-tight tracking-[-0.02em]">{t("patientApp.hello", { name: p.patient.firstName })}</h1>
+
+      {next ? (
+        <PatientVisitCard a={next} timeZone={tz} slug={p.tenant.slug} hero label={t("patientApp.nextVisit")} />
+      ) : (
+        <PEmpty icon={<CalendarDays aria-hidden />} text={t("patientApp.noVisit")} action={<PButtonLink href={`${base}/book`}>{t("patientApp.quick.book")}</PButtonLink>} />
+      )}
+
+      <div className="grid grid-cols-2 gap-3">
+        <PTile href={`${base}/book`} icon={<CalendarPlus aria-hidden />} label={t("patientApp.quick.book")} tone="brand" />
+        <PTile href={`${base}/readings`} icon={<HeartPulse aria-hidden />} label={t("patientApp.quick.pressure")} tone="danger" />
+        {o.phone ? <PTile href={`tel:${o.phone.replace(/[^\d+]/g, "")}`} external icon={<Phone aria-hidden />} label={t("patientApp.quick.call")} tone="accent" /> : null}
+        <PTile href={`${base}/invoices`} icon={<Wallet aria-hidden />} label={t("patientApp.quick.payments")} tone="warning" />
       </div>
 
-      <Card>
-        <CardHeader
-          title={t("portal.home.upcoming")}
-          action={
-            <Link href={`${base}/appointments`} className="text-[14px] font-medium text-accent hover:underline">
-              {t("portal.home.all")}
-            </Link>
-          }
-        />
-        {o.next.length === 0 ? (
-          <p className="px-5 py-5 text-[14px] text-text-2 sm:px-6">{t("portal.appointments.noneUpcoming")}</p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {o.next.map((a) => (
-              <AppointmentItem key={a.id} a={a} timeZone={tz} slug={p.tenant.slug} cancelAction={portalCancelAction} />
-            ))}
-          </ul>
-        )}
-      </Card>
+      {o.balanceDueMinor > 0n ? (
+        <PLinkCard href={`${base}/invoices`} className="bg-warning-soft">
+          <p className="text-[18px] font-bold text-warning">{t("patientApp.due", { amount: money(o.balanceDueMinor, p.tenant.currency) })}</p>
+          <p className="text-[15px] text-pa-ink-2">{t("patientApp.dueHint")}</p>
+        </PLinkCard>
+      ) : null}
 
-      <Card>
-        <CardHeader
-          title={t("portal.home.latestResults")}
-          action={
-            <Link href={`${base}/results`} className="text-[14px] font-medium text-accent hover:underline">
-              {t("portal.home.all")}
-            </Link>
-          }
-        />
-        {o.results.length === 0 ? (
-          <p className="px-5 py-5 text-[14px] text-text-2 sm:px-6">{t("portal.results.none")}</p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {o.results.map((r) => (
-              <li key={r.id}>
-                <Link href={`${base}/results/${r.id}`} className="flex items-center justify-between gap-3 px-5 py-4 hover:bg-sunken sm:px-6">
-                  <span className="min-w-0">
-                    <span className="block text-[15px] font-medium">{r.items.map((i) => i.name).join(", ")}</span>
-                    <span className="block text-[13px] text-text-3">{format.dateTime(r.releasedAt ?? r.orderedAt, { dateStyle: "medium", timeZone: tz })}</span>
-                  </span>
-                  {r.items.some((i) => i.results.some((x) => x.flag !== "NORMAL")) ? <span className="text-[13px] font-medium text-danger">{t("portal.results.outOfRange")}</span> : null}
-                </Link>
-              </li>
+      {meds.length ? (
+        <PSection title={t("patientApp.myMedicines")} action={meds.length > 3 ? { href: `${base}/medicines`, label: t("patientApp.seeAll") } : undefined}>
+          <PCard className="divide-y divide-pa-line p-0">
+            {meds.slice(0, 3).map((m) => (
+              <Link key={m.id} href={`${base}/medicines`} className="block space-y-2 px-5 py-4">
+                <p className="break-words text-[17px] font-semibold">{rxDrugLabel(m)}</p>
+                <p className="text-[15px] text-pa-ink-2">
+                  {m.dose} · {m.frequency}
+                </p>
+                {parseTimes(m.times).length ? (
+                  <div className="flex flex-wrap gap-2">
+                    {parseTimes(m.times).map((time) => (
+                      <PChip key={time} tone="brand">
+                        <span className="tabular-nums">{time}</span>
+                      </PChip>
+                    ))}
+                  </div>
+                ) : null}
+              </Link>
             ))}
-          </ul>
-        )}
-      </Card>
-    </div>
+          </PCard>
+        </PSection>
+      ) : null}
+
+      {last ? (
+        <PSection title={t("patientApp.lastResult")} action={{ href: `${base}/results`, label: t("patientApp.seeAll") }}>
+          <PLinkCard href={`${base}/results/${last.id}`}>
+            <div className="flex items-start gap-3">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-pa-brand-soft text-pa-brand">
+                <FlaskConical aria-hidden className="size-5" />
+              </span>
+              <div className="min-w-0 space-y-1.5">
+                <p className="break-words text-[17px] font-semibold">{last.items.map((i) => i.name).join(", ")}</p>
+                <p className="text-[15px] text-pa-ink-2">{format.dateTime(last.releasedAt ?? last.orderedAt, { day: "numeric", month: "long", timeZone: tz })}</p>
+                <PChip tone={abnormal ? "warning" : "success"}>{abnormal ? t("portal.results.outOfRangeCount", { count: abnormal }) : t("portal.results.allNormal")}</PChip>
+              </div>
+            </div>
+          </PLinkCard>
+        </PSection>
+      ) : null}
+    </>
   );
 }

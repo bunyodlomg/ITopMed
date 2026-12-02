@@ -1,38 +1,53 @@
-import { getTranslations } from "next-intl/server";
-import { HomeReadingsTable } from "@/components/home-readings";
+import { HeartPulse } from "lucide-react";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { PCard, PNote, PSection, PTitle } from "@/components/patient/ui";
 import { Form, SubmitButton, TextField } from "@/components/ui/form";
-import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/primitives";
 import { listMyReadings } from "@/server/emr/readings";
 import { requirePatient } from "@/server/portal/guards";
 import { portalReadingAction } from "../../../../portal-actions";
 
-/** Home blood pressure and pulse: the patient adds a measurement; the clinic's doctors see them in the visit. */
+/** Home blood pressure and pulse: three big boxes and a save button; the last measurements below. */
 export default async function PortalReadingsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const p = await requirePatient(slug);
-  const [t, readings] = await Promise.all([getTranslations("portal.readings"), listMyReadings(p)]);
+  const [t, tp, format, readings] = await Promise.all([getTranslations("portal.readings"), getTranslations("patientApp"), getFormatter(), listMyReadings(p)]);
   return (
-    <div className="max-w-4xl space-y-6">
-      <PageHeader title={t("title")} description={t("subtitle")} />
-      <Card>
-        <CardHeader title={t("add")} description={t("telegramHint")} />
-        <CardBody>
-          <Form action={portalReadingAction} className="space-y-4">
-            <input type="hidden" name="$slug" value={p.tenant.slug} />
-            <div className="grid gap-3 sm:grid-cols-3">
-              <TextField name="systolic" label={t("systolic")} inputMode="numeric" required />
-              <TextField name="diastolic" label={t("diastolic")} inputMode="numeric" required />
-              <TextField name="pulse" label={t("pulse")} inputMode="numeric" />
+    <>
+      <PTitle back={{ href: `/p/${p.tenant.slug}`, label: tp("back") }} title={t("title")} subtitle={t("subtitle")} />
+      <PCard>
+        <Form action={portalReadingAction} className="space-y-4">
+          <input type="hidden" name="$slug" value={p.tenant.slug} />
+          <div className="grid grid-cols-2 gap-3 [&_input]:h-14 [&_input]:text-center [&_input]:text-[24px] [&_input]:font-bold">
+            <TextField name="systolic" label={t("systolic")} inputMode="numeric" placeholder="130" required />
+            <TextField name="diastolic" label={t("diastolic")} inputMode="numeric" placeholder="80" required />
+            <div className="col-span-2">
+              <TextField name="pulse" label={t("pulse")} inputMode="numeric" placeholder="72" />
             </div>
-            <SubmitButton>{t("save")}</SubmitButton>
-          </Form>
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title={t("history")} />
-        {readings.length === 0 ? <p className="px-5 py-5 text-[14px] text-text-2 sm:px-6">{t("none")}</p> : <HomeReadingsTable readings={readings} timeZone={p.tenant.timezone} caption={t("history")} />}
-      </Card>
-      <p className="text-[13px] text-text-3">{t("note")}</p>
-    </div>
+          </div>
+          <SubmitButton full className="min-h-14 text-[17px]">
+            <HeartPulse aria-hidden className="size-5" />
+            {t("save")}
+          </SubmitButton>
+        </Form>
+      </PCard>
+      {readings.length ? (
+        <PSection title={tp("lastReadings")}>
+          <PCard className="divide-y divide-pa-line p-0">
+            {readings.slice(0, 20).map((r) => (
+              <div key={r.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
+                <p className="text-[15px] text-pa-ink-2">{format.dateTime(r.measuredAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: p.tenant.timezone })}</p>
+                <p className="text-right">
+                  <span className="text-[22px] font-bold tabular-nums">
+                    {r.systolic}/{r.diastolic}
+                  </span>
+                  {r.pulse ? <span className="block text-[14px] tabular-nums text-pa-ink-3">{tp("pulse", { pulse: r.pulse })}</span> : null}
+                </p>
+              </div>
+            ))}
+          </PCard>
+        </PSection>
+      ) : null}
+      <PNote>{t("note")}</PNote>
+    </>
   );
 }

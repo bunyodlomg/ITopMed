@@ -1,45 +1,37 @@
-import Link from "next/link";
+import { FlaskConical } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Card, PageHeader } from "@/components/ui/primitives";
+import { PChip, PEmpty, PLinkCard, PNote, PTitle } from "@/components/patient/ui";
 import { listMyResults } from "@/server/portal/data";
 import { requirePatient } from "@/server/portal/guards";
 
+/** Released results, newest first: what was tested, when, and in plain words whether all is normal. */
 export default async function PortalResultsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const p = await requirePatient(slug);
   const [t, format, results] = await Promise.all([getTranslations(), getFormatter(), listMyResults(p)]);
   const base = `/p/${p.tenant.slug}`;
   return (
-    <div className="max-w-4xl space-y-6">
-      <PageHeader title={t("portal.results.title")} description={t("portal.results.subtitle")} />
-      <Card>
-        {results.length === 0 ? (
-          <p className="px-5 py-6 text-[14px] text-text-2 sm:px-6">{t("portal.results.none")}</p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {results.map((r) => {
-              const abnormal = r.items.reduce((n, i) => n + i.results.filter((x) => x.flag !== "NORMAL").length, 0);
-              return (
-                <li key={r.id}>
-                  <Link href={`${base}/results/${r.id}`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-sunken sm:px-6">
-                    <span className="min-w-0">
-                      <span className="block text-[15px] font-medium">{r.items.map((i) => i.name).join(", ")}</span>
-                      <span className="block text-[13px] text-text-3">
-                        {format.dateTime(r.orderedAt, { dateStyle: "medium", timeZone: p.tenant.timezone })}
-                        {r.doctor ? ` · ${r.doctor.fullName}` : ""} · {r.branch.name}
-                      </span>
-                    </span>
-                    <span className={`text-[13px] font-medium ${abnormal > 0 ? "text-danger" : "text-success"}`}>
-                      {abnormal > 0 ? t("portal.results.outOfRangeCount", { count: abnormal }) : t("portal.results.allNormal")}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
-      <p className="text-[13px] text-text-3">{t("portal.results.disclaimer")}</p>
-    </div>
+    <>
+      <PTitle title={t("portal.results.title")} subtitle={t("patientApp.resultsHint")} />
+      {results.length === 0 ? (
+        <PEmpty icon={<FlaskConical aria-hidden />} text={t("portal.results.none")} />
+      ) : (
+        <div className="space-y-3">
+          {results.map((r) => {
+            const abnormal = r.items.reduce((n, i) => n + i.results.filter((x) => x.flag !== "NORMAL").length, 0);
+            return (
+              <PLinkCard key={r.id} href={`${base}/results/${r.id}`}>
+                <div className="space-y-2">
+                  <p className="break-words text-[17px] font-semibold">{r.items.map((i) => i.name).join(", ")}</p>
+                  <p className="text-[15px] text-pa-ink-2">{format.dateTime(r.releasedAt ?? r.orderedAt, { day: "numeric", month: "long", year: "numeric", timeZone: p.tenant.timezone })}</p>
+                  <PChip tone={abnormal ? "warning" : "success"}>{abnormal ? t("portal.results.outOfRangeCount", { count: abnormal }) : t("portal.results.allNormal")}</PChip>
+                </div>
+              </PLinkCard>
+            );
+          })}
+        </div>
+      )}
+      <PNote>{t("portal.results.disclaimer")}</PNote>
+    </>
   );
 }

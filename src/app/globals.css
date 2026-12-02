@@ -40,6 +40,17 @@
   --chart-cash: #1f9d6b;
   --chart-card: #3d6fe6;
   --chart-other: #9a6ae6;
+  /* Patient app (portal and Telegram Mini App): its own calm palette, not the staff look. */
+  --pa-bg: #eef5f2;
+  --pa-card: #ffffff;
+  --pa-ink: #10201b;
+  --pa-ink-2: #43554d;
+  --pa-ink-3: #5f6f68;
+  --pa-line: #dbe6e1;
+  --pa-brand: #0a7457;
+  --pa-brand-soft: #dbf0e8;
+  --pa-brand-solid: #0a7457;
+  --pa-on-brand: #ffffff;
   --danger-solid: #c4243a;
   --success: #12683a;
   --success-soft: rgb(22 150 80 / 0.12);
@@ -96,6 +107,16 @@
     --chart-cash: #3cc48d;
     --chart-card: #6f95ff;
     --chart-other: #b592ff;
+    --pa-bg: #0b1411;
+    --pa-card: #15211d;
+    --pa-ink: #ecf4f0;
+    --pa-ink-2: #b4c4bd;
+    --pa-ink-3: #93a69e;
+    --pa-line: #25352f;
+    --pa-brand: #5fd8b2;
+    --pa-brand-soft: rgb(95 216 178 / 0.14);
+    --pa-brand-solid: #5fd8b2;
+    --pa-on-brand: #04231a;
     --danger-solid: #d92d45;
     --success: #34c472;
     --success-soft: rgb(52 196 114 / 0.14);
@@ -143,6 +164,16 @@
   --chart-cash: #3cc48d;
   --chart-card: #6f95ff;
   --chart-other: #b592ff;
+  --pa-bg: #0b1411;
+  --pa-card: #15211d;
+  --pa-ink: #ecf4f0;
+  --pa-ink-2: #b4c4bd;
+  --pa-ink-3: #93a69e;
+  --pa-line: #25352f;
+  --pa-brand: #5fd8b2;
+  --pa-brand-soft: rgb(95 216 178 / 0.14);
+  --pa-brand-solid: #5fd8b2;
+  --pa-on-brand: #04231a;
   --danger-solid: #d92d45;
   --success: #34c472;
   --success-soft: rgb(52 196 114 / 0.14);
@@ -185,6 +216,16 @@
   --color-danger-soft: var(--danger-soft);
   --color-sidebar: var(--sidebar);
   --color-frame: var(--frame);
+  --color-pa-bg: var(--pa-bg);
+  --color-pa-card: var(--pa-card);
+  --color-pa-ink: var(--pa-ink);
+  --color-pa-ink-2: var(--pa-ink-2);
+  --color-pa-ink-3: var(--pa-ink-3);
+  --color-pa-line: var(--pa-line);
+  --color-pa-brand: var(--pa-brand);
+  --color-pa-brand-soft: var(--pa-brand-soft);
+  --color-pa-brand-solid: var(--pa-brand-solid);
+  --color-pa-on-brand: var(--pa-on-brand);
   --color-tile: var(--tile);
   --color-chip: var(--chip);
   --color-chip-hover: var(--chip-hover);
@@ -232,6 +273,12 @@ html[data-telegram] body::before {
 }
 html[data-telegram] [data-chrome] {
   top: var(--tg-top, 0px);
+}
+
+/* The patient app paints the whole page (and Telegram's top strip) in its own background. */
+html:has(.patient-app) body,
+html:has(.patient-app) body::before {
+  background: var(--pa-bg);
 }
 
 /* Grid columns never grow to their content's width (wide tables scroll inside

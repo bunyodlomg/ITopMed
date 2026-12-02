@@ -4072,5 +4072,39 @@
     "keySlash": "“/” or Ctrl K anywhere",
     "newPatient": "Add a new patient",
     "recent": "Recent"
+  },
+  "patientApp": {
+    "tab": {
+      "home": "Home",
+      "visits": "Visits",
+      "results": "Results",
+      "medicines": "Medicines"
+    },
+    "hello": "Hello, {name}!",
+    "nextVisit": "Your next visit",
+    "noVisit": "You have no visits planned yet.",
+    "quick": {
+      "book": "Book a visit",
+      "pressure": "Log blood pressure",
+      "call": "Call the clinic",
+      "payments": "Payments"
+    },
+    "myMedicines": "Your medicines",
+    "seeAll": "See all",
+    "lastResult": "Latest result",
+    "due": "Unpaid: {amount}",
+    "dueHint": "You can pay at the clinic's cash desk.",
+    "upcoming": "Upcoming visits",
+    "past": "Past visits",
+    "resultsHint": "Results your doctor has reviewed.",
+    "normalRange": "Normal: {range}",
+    "back": "Back",
+    "times": "When to take",
+    "lastReadings": "Latest measurements",
+    "pulse": "Pulse {pulse}",
+    "paid": "Paid",
+    "left": "Left to pay: {amount}",
+    "details": "What for",
+    "signOut": "Sign out"
   }
 }

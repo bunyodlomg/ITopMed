@@ -1,53 +1,66 @@
-import { getTranslations } from "next-intl/server";
-import { AppointmentItem } from "@/components/portal";
-import { Alert, ButtonLink, Card, CardHeader, PageHeader } from "@/components/ui/primitives";
+import { CalendarDays, CalendarPlus } from "lucide-react";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { PButtonLink, PCard, PChip, PEmpty, PNote, PSection, PTitle, type PTone } from "@/components/patient/ui";
+import { PatientVisitCard } from "@/components/patient/visit-card";
+import { Alert } from "@/components/ui/primitives";
 import { listMyAppointments } from "@/server/portal/data";
 import { requirePatient } from "@/server/portal/guards";
 import { portalCancelAction } from "../../../../portal-actions";
 
+const PAST_TONE: Record<string, PTone> = { COMPLETED: "success", CANCELLED: "neutral", NO_SHOW: "danger" };
+
+/** Visits: book a new one, the coming ones as big cards, the past ones as a short list. */
 export default async function PortalAppointmentsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ booked?: string }> }) {
   const { slug } = await params;
   const { booked } = await searchParams;
   const p = await requirePatient(slug);
-  const [t, list] = await Promise.all([getTranslations(), listMyAppointments(p)]);
+  const [t, format, list] = await Promise.all([getTranslations(), getFormatter(), listMyAppointments(p)]);
   const tz = p.tenant.timezone;
+  const base = `/p/${p.tenant.slug}`;
   return (
-    <div className="max-w-4xl space-y-6">
-      <PageHeader
-        title={t("portal.appointments.title")}
-        description={t("portal.appointments.subtitle")}
-        action={<ButtonLink href={`/p/${p.tenant.slug}/book`}>{t("portal.nav.book")}</ButtonLink>}
-      />
+    <>
+      <PTitle title={t("portal.appointments.title")} />
       {booked ? (
         <div role="status">
           <Alert tone="success">{t("portal.book.booked")}</Alert>
         </div>
       ) : null}
-      <Card>
-        <CardHeader title={t("portal.appointments.upcoming")} description={t("portal.appointments.cancelRule")} />
+      <PButtonLink href={`${base}/book`}>
+        <CalendarPlus aria-hidden className="size-5" />
+        {t("patientApp.quick.book")}
+      </PButtonLink>
+
+      <PSection title={t("patientApp.upcoming")}>
         {list.upcoming.length === 0 ? (
-          <p className="px-5 py-5 text-[14px] text-text-2 sm:px-6">{t("portal.appointments.noneUpcoming")}</p>
+          <PEmpty icon={<CalendarDays aria-hidden />} text={t("patientApp.noVisit")} />
         ) : (
-          <ul className="divide-y divide-border">
+          <div className="space-y-3">
             {list.upcoming.map((a) => (
-              <AppointmentItem key={a.id} a={a} timeZone={tz} slug={p.tenant.slug} cancelAction={portalCancelAction} />
+              <PatientVisitCard key={a.id} a={a} timeZone={tz} slug={p.tenant.slug} cancelAction={portalCancelAction} />
             ))}
-          </ul>
+            <PNote>{t("portal.appointments.cancelRule")}</PNote>
+          </div>
         )}
-      </Card>
-      <Card>
-        <CardHeader title={t("portal.appointments.past")} />
-        {list.past.length === 0 ? (
-          <p className="px-5 py-5 text-[14px] text-text-2 sm:px-6">{t("portal.appointments.nonePast")}</p>
-        ) : (
-          <ul className="divide-y divide-border">
+      </PSection>
+
+      {list.past.length ? (
+        <PSection title={t("patientApp.past")}>
+          <PCard className="divide-y divide-pa-line p-0">
             {list.past.map((a) => (
-              <AppointmentItem key={a.id} a={{ ...a, canCancel: false }} timeZone={tz} slug={p.tenant.slug} />
+              <div key={a.id} className="flex items-start justify-between gap-3 px-5 py-4">
+                <div className="min-w-0">
+                  <p className="text-[17px] font-semibold">{format.dateTime(a.startsAt, { day: "numeric", month: "long", year: "numeric", timeZone: tz })}</p>
+                  <p className="break-words text-[15px] text-pa-ink-2">
+                    {a.doctor ? `${a.doctor.fullName} · ${t(`specialties.${a.doctor.specialty}` as never)}` : a.branch.name}
+                  </p>
+                </div>
+                <PChip tone={PAST_TONE[a.status] ?? "neutral"}>{t(`status.${a.status}` as never)}</PChip>
+              </div>
             ))}
-          </ul>
-        )}
-      </Card>
-      <p className="text-[13px] text-text-3">{t("portal.appointments.bookingNote")}</p>
-    </div>
+          </PCard>
+        </PSection>
+      ) : null}
+      <PNote>{t("portal.appointments.bookingNote")}</PNote>
+    </>
   );
 }
