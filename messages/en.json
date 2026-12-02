@@ -4105,6 +4105,7 @@
     "paid": "Paid",
     "left": "Left to pay: {amount}",
     "details": "What for",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "moreSettings": "More settings"
   }
 }

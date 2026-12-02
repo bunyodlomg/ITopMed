@@ -2,7 +2,8 @@ import { CalendarPlus, Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { PButtonLink, PCard, PEmpty, PLinkCard, PNote, PTitle, pButtonClass } from "@/components/patient/ui";
-import { Form, SubmitButton } from "@/components/ui/form";
+import { PSubmit } from "@/components/patient/submit";
+import { Form } from "@/components/ui/form";
 import { Alert, cx } from "@/components/ui/primitives";
 import { DomainError } from "@/server/errors";
 import { availableDays, bookableDoctors } from "@/server/portal/booking";
@@ -92,9 +93,9 @@ export default async function PortalBookPage({ params, searchParams }: { params:
             <input type="hidden" name="$slug" value={p.tenant.slug} />
             <input type="hidden" name="doctorId" value={doctorId} />
             <input type="hidden" name="startsAt" value={slot} />
-            <SubmitButton full className="min-h-14 text-[17px]">
+            <PSubmit>
               {t("portal.book.confirm")}
-            </SubmitButton>
+            </PSubmit>
             <Link href={here} className={pButtonClass("quiet")}>
               {t("common.cancel")}
             </Link>

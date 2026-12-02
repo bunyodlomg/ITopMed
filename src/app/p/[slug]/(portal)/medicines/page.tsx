@@ -57,9 +57,11 @@ export default async function PortalMedicinesPage({ params }: { params: Promise<
           })}
         </div>
       )}
-      <PCard className="bg-warning-soft">
-        <p className="text-pretty text-[16px] font-medium text-warning">{t("note")}</p>
-      </PCard>
+      {list.length ? (
+        <PCard className="bg-warning-soft">
+          <p className="text-pretty text-[16px] font-medium text-warning">{t("note")}</p>
+        </PCard>
+      ) : null}
     </>
   );
 }

@@ -4105,6 +4105,7 @@
     "paid": "Оплачено",
     "left": "Осталось: {amount}",
     "details": "За что",
-    "signOut": "Выйти"
+    "signOut": "Выйти",
+    "moreSettings": "Другие настройки"
   }
 }

@@ -33,8 +33,9 @@ export default async function PortalHomePage({ params }: { params: Promise<{ slu
         <PEmpty icon={<CalendarDays aria-hidden />} text={t("patientApp.noVisit")} action={<PButtonLink href={`${base}/book`}>{t("patientApp.quick.book")}</PButtonLink>} />
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <PTile href={`${base}/book`} icon={<CalendarPlus aria-hidden />} label={t("patientApp.quick.book")} tone="brand" />
+      <div className="grid grid-cols-2 gap-3 [&>*:last-child:nth-child(odd)]:col-span-2">
+        {/* With no visit planned, the card above already offers booking. */}
+        {next ? <PTile href={`${base}/book`} icon={<CalendarPlus aria-hidden />} label={t("patientApp.quick.book")} tone="brand" /> : null}
         <PTile href={`${base}/readings`} icon={<HeartPulse aria-hidden />} label={t("patientApp.quick.pressure")} tone="danger" />
         {o.phone ? <PTile href={`tel:${o.phone.replace(/[^\d+]/g, "")}`} external icon={<Phone aria-hidden />} label={t("patientApp.quick.call")} tone="accent" /> : null}
         <PTile href={`${base}/invoices`} icon={<Wallet aria-hidden />} label={t("patientApp.quick.payments")} tone="warning" />

@@ -37,6 +37,11 @@ export default async function PortalAccountPage({ params }: { params: Promise<{ 
         </Card>
       ) : null}
 
+      <details className="group space-y-4">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between rounded-[18px] bg-pa-card px-5 text-[17px] font-semibold [&::-webkit-details-marker]:hidden">
+          {t("patientApp.moreSettings")}
+          <span aria-hidden className="text-pa-ink-3 transition-transform group-open:rotate-90">›</span>
+        </summary>
       <Card className="rounded-[24px]">
         <CardHeader title={t("portal.account.consents")} description={t("portal.account.consentsHint")} />
         <ul className="divide-y divide-border">
@@ -84,6 +89,7 @@ export default async function PortalAccountPage({ params }: { params: Promise<{ 
           </Form>
         </CardBody>
       </Card>
+      </details>
       <PNote>{t("portal.account.contactClinic")}</PNote>
       <form action={portalLogoutAction.bind(null, p.tenant.slug)}>
         <button className={pButtonClass("quiet")}>{t("patientApp.signOut")}</button>

@@ -1,7 +1,8 @@
 import { MapPin, Stethoscope } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { FormState } from "@/lib/form-state";
-import { Form, SubmitButton } from "../ui/form";
+import { Form } from "../ui/form";
+import { PSubmit } from "./submit";
 import { cx } from "../ui/primitives";
 import { PChip, type PTone } from "./ui";
 
@@ -57,9 +58,9 @@ export async function PatientVisitCard({ a, timeZone, slug, cancelAction, hero, 
         <Form action={cancelAction} className="space-y-0">
           <input type="hidden" name="$slug" value={slug} />
           <input type="hidden" name="appointmentId" value={a.id} />
-          <SubmitButton variant="secondary" className="w-full">
+          <PSubmit variant="quiet">
             {t("portal.appointments.cancel")}
-          </SubmitButton>
+          </PSubmit>
         </Form>
       ) : null}
     </div>

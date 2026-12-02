@@ -1,7 +1,8 @@
 import { HeartPulse } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { PCard, PNote, PSection, PTitle } from "@/components/patient/ui";
-import { Form, SubmitButton, TextField } from "@/components/ui/form";
+import { PSubmit } from "@/components/patient/submit";
+import { Form, TextField } from "@/components/ui/form";
 import { listMyReadings } from "@/server/emr/readings";
 import { requirePatient } from "@/server/portal/guards";
 import { portalReadingAction } from "../../../../portal-actions";
@@ -24,10 +25,10 @@ export default async function PortalReadingsPage({ params }: { params: Promise<{
               <TextField name="pulse" label={t("pulse")} inputMode="numeric" placeholder="72" />
             </div>
           </div>
-          <SubmitButton full className="min-h-14 text-[17px]">
+          <PSubmit>
             <HeartPulse aria-hidden className="size-5" />
             {t("save")}
-          </SubmitButton>
+          </PSubmit>
         </Form>
       </PCard>
       {readings.length ? (

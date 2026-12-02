@@ -49,7 +49,18 @@ export async function listMyAppointments(p: PatientPrincipal) {
   return inPortal(p, async (tx) => {
     const now = new Date();
     const [upcoming, past] = await sequential([
-      tx.appointment.findMany({ where: { startsAt: { gte: new Date(now.getTime() - 60 * 60 * 1000) }, status: { in: ["BOOKED", "CHECKED_IN", "IN_PROGRESS"] } }, select: appointmentSelect, orderBy: { startsAt: "asc" }, take: 20 }),
+      // Coming visits, and today's visit while the patient is at the clinic (checked in / in the room), however late it runs.
+      tx.appointment.findMany({
+        where: {
+          OR: [
+            { startsAt: { gte: new Date(now.getTime() - 60 * 60 * 1000) }, status: { in: ["BOOKED", "CHECKED_IN", "IN_PROGRESS"] } },
+            { startsAt: { gte: new Date(now.getTime() - 16 * 60 * 60 * 1000) }, status: { in: ["CHECKED_IN", "IN_PROGRESS"] } },
+          ],
+        },
+        select: appointmentSelect,
+        orderBy: { startsAt: "asc" },
+        take: 20,
+      }),
       tx.appointment.findMany({ where: { OR: [{ startsAt: { lt: now } }, { status: { in: ["COMPLETED", "CANCELLED", "NO_SHOW"] } }] }, select: appointmentSelect, orderBy: { startsAt: "desc" }, take: 30 }),
     ]);
     const upcomingIds = new Set(upcoming.map((a) => a.id));

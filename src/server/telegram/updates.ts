@@ -37,8 +37,8 @@ import uzLatn from "../../../messages/uz-Latn.json";
  *    stopping / resuming medicine reminders, the clinic's address and phone.
  * The bot never echoes values or names anything clinical; who the sender is
  * comes only from the linked chat id, never from the message text.
- * Language: the patient's card, else the Telegram app's language (Russian /
- * English), else the clinic's default.
+ * Language: the patient's card, else Russian when the Telegram app is in
+ * Russian, else the clinic's default.
  */
 
 export interface TgUpdate {
@@ -66,12 +66,14 @@ export const CONTACTS_CALLBACK = "contacts";
 /** Portal pages the menu opens through the Mini App (see NEXT_PAGES in telegram-mini-app.tsx). */
 type MenuPage = "book" | "appointments" | "results" | "medicines";
 
-/** The chat's language: the patient's card, else the Telegram app (Russian / English), else the clinic's. */
+/**
+ * The chat's language: the patient's card, else Russian when the Telegram app is in Russian, else the
+ * clinic's. An English Telegram app is not taken as a wish for English: many patients here use it so.
+ */
 export function chatLocale(patientLocale: string | null | undefined, clinicLocale: string, telegramLanguage?: string): Locale {
   if (isLocale(patientLocale)) return patientLocale;
   const tg = typeof telegramLanguage === "string" ? telegramLanguage.toLowerCase() : "";
   if (tg.startsWith("ru")) return "ru";
-  if (tg.startsWith("en")) return "en";
   return isLocale(clinicLocale) ? clinicLocale : DEFAULT_LOCALE;
 }
 
