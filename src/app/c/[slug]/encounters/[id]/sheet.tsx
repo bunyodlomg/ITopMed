@@ -24,7 +24,11 @@ import { doctorQueueTasks } from "@/server/emr/visit-tasks";
 import type { RequestMeta } from "@/server/auth/platform-auth";
 import { patientVisitSummaries } from "@/server/patients/overview";
 import { addDays, instantToLocalDate } from "@/server/scheduling/time";
-import { cancelPrescriptionAction, openTaskAction, prescriptionAction, visitSheetAction } from "../../../../care-actions";
+import { cancelPrescriptionAction, openTaskAction, prescriptionAction, quickRxAction, visitSheetAction } from "../../../../care-actions";
+import { TreatmentAssist } from "@/components/treatment-assist";
+import { doctorTreatmentKnowledge, previousTreatment } from "@/server/emr/treatment-assist";
+import { suggestDiagnoses } from "@/lib/dx-suggest";
+import { parseSchemeContent } from "@/lib/rx-scheme";
 
 type EncounterData = Awaited<ReturnType<typeof getEncounter>>;
 
@@ -51,12 +55,14 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   // What the patient came (and paid) for today, as the queue shows it.
   const appt = e.appointmentId ? await withAppContext(db, (tx) => tx.appointment.findUnique({ where: { id: e.appointmentId! }, select: { id: true, serviceId: true, status: true } })) : null;
   const tasks = appt ? ((await doctorQueueTasks(ctx, [{ appointmentId: appt.id, patientId: e.patient.id, sex: e.patient.sex, serviceId: appt.serviceId, status: appt.status }])).get(appt.id) ?? []).filter((x) => x.target !== "visit") : [];
-  const [studies, visits, previous, frequent, deskOnly] = await Promise.all([
+  const [studies, visits, previous, frequent, deskOnly, knowledge, prevRx] = await Promise.all([
     ctx.permissions.has("emr.write") ? todayStudies(ctx, e.patient.id, meta) : Promise.resolve(null),
     patientVisitSummaries(ctx, [e.patient.id]),
     canWrite ? previousVisitSheet(ctx, { id: e.id, patientId: e.patient.id, startedAt: e.startedAt }) : Promise.resolve(null),
     canWrite ? frequentDiagnoses(ctx, 10) : Promise.resolve([]),
     printOnlyAtDesk(ctx),
+    canWrite || canPrescribe ? doctorTreatmentKnowledge(ctx) : Promise.resolve({ kb: [], favorites: [] }),
+    canPrescribe ? previousTreatment(ctx, { id: e.id, patientId: e.patient.id, startedAt: e.startedAt }) : Promise.resolve(null),
   ]);
   const serviceIds = appt?.serviceId ? [appt.serviceId] : [];
   const templates = e.doctorProfileId ? await templatesForVisit(ctx, { doctorProfileId: e.doctorProfileId, serviceIds }) : await listTemplates(ctx);
@@ -114,6 +120,41 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     nextVisitDate: e.nextVisitDate ? e.nextVisitDate.toISOString().slice(0, 10) : "",
   };
   const today = instantToLocalDate(new Date(), tz);
+  // Auto-fill: today's measurements as an examination line, and a diagnosis to start from
+  // (the patient's previous one; for a first visit, a conservative rule on today's pressure / BMI).
+  const spo2 = latest.get("SPO2");
+  const temp = latest.get("TEMPERATURE");
+  const vitalsLine = [
+    sys !== undefined && dia !== undefined ? tv("examBp", { value: `${sys}/${dia}` }) : null,
+    latest.has("HEART_RATE") ? tv("examPulse", { value: latest.get("HEART_RATE")! }) : null,
+    spo2 !== undefined ? tv("examSpo2", { value: spo2 }) : null,
+    temp !== undefined ? tv("examTemp", { value: temp }) : null,
+    latest.has("WEIGHT") ? tv("examWeight", { value: latest.get("WEIGHT")! }) : null,
+    latest.has("HEIGHT") ? tv("examHeight", { value: latest.get("HEIGHT")! }) : null,
+    bmiNow.ok ? tv("examBmi", { value: bmiNow.value.bmi }) : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const tdx = await getTranslations("dxSuggest");
+  const ruleDx = suggestDiagnoses({ systolic: sys, diastolic: dia, systolicLeft: latest.get("SYSTOLIC_BP_LEFT"), diastolicLeft: latest.get("DIASTOLIC_BP_LEFT"), weightKg: latest.get("WEIGHT"), heightCm: latest.get("HEIGHT"), existing: e.diagnoses.filter((d) => d.status === "ACTIVE").map((d) => d.icd10Code) })
+    .map((x) => tdx(x.code.replace(".", "_") as never))
+    .join("\n");
+  // Without the pressure, for a blank that already prints it.
+  const vitalsRest = vitalsLine
+    .split(", ")
+    .filter((x) => sys === undefined || dia === undefined || !x.includes(`${sys}/${dia}`))
+    .join(", ");
+  const sentence = (x: string) => (x ? `${x.charAt(0).toLocaleUpperCase()}${x.slice(1)}.` : "");
+  const assist = { vitalsLine: sentence(vitalsLine), vitalsRest: sentence(vitalsRest),vitalsMarker: sys !== undefined && dia !== undefined ? `${sys}/${dia}` : vitalsLine, dx: previous?.dxPrimary?.trim() || ruleDx, kb: knowledge.kb };
+  const schemes = templates
+    .filter((x) => x.kind === "PRESCRIPTION")
+    .map((x) => ({
+      id: x.id,
+      name: x.name,
+      lines: parseSchemeContent(x.content).items.map((it) => ({ drug: it.drug, inn: it.inn ?? "", dose: it.dose, frequency: it.frequency, route: "", durationDays: it.durationDays ?? "", times: it.times ?? "", instructions: it.instructions ?? "", medicineId: "" })),
+    }))
+    .filter((x) => x.lines.length > 0);
+  const hasQuick = knowledge.kb.length > 0 || knowledge.favorites.length > 0 || Boolean(prevRx?.lines.length) || schemes.length > 0;
   const tvAll = await getTranslations("clinic.visit");
   const doneStudies = (studies?.results ?? []).filter((r) => !r.enteredInErrorAt);
 
@@ -216,6 +257,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
           phrases={{ complaints: tvAll.raw("complaints") as string[], examination: [...(tvAll.raw("heart") as string[]), ...(tvAll.raw("lungs") as string[]), ...(tvAll.raw("edema") as string[])] }}
           canFinish={ctx.permissions.has("emr.sign")}
           minNextVisit={addDays(today, 1)}
+          assist={assist}
         />
       ) : (
         <>
@@ -298,8 +340,29 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
               ))}
             </ol>
           ) : null}
+          {canPrescribe && hasQuick ? (
+            <div className="px-4 pt-4 sm:px-7">
+              <TreatmentAssist
+                action={quickRxAction}
+                slug={s}
+                encounterId={e.id}
+                kb={knowledge.kb}
+                favorites={knowledge.favorites}
+                previous={prevRx && prevRx.lines.length ? { when: format.dateTime(prevRx.at, { dateStyle: "medium", timeZone: tz }), lines: prevRx.lines } : null}
+                schemes={schemes}
+                active={activeRx.map((p) => ({ drug: p.drug }))}
+                initialDx={[initial.dxPrimary, initial.dxSecondary].join("\n")}
+                allergies={allergies.map((a) => a.substance)}
+                tabletWord={t("clinic.rx.tabletWord")}
+              />
+            </div>
+          ) : null}
           {canPrescribe ? (
-            <Form action={prescriptionAction} className="space-y-4 px-4 pb-6 pt-4 sm:px-7">
+            <details open={!hasQuick || undefined} className="group mx-4 mb-6 mt-4 rounded-[14px] border border-border-strong sm:mx-7">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-[14.5px] font-semibold [&::-webkit-details-marker]:hidden">
+              <Plus aria-hidden className="size-4 text-accent transition-transform group-open:rotate-45" /> {t("clinic.rx.manualTitle")}
+            </summary>
+            <Form action={prescriptionAction} className="space-y-4 border-t border-border px-4 pb-5 pt-4">
               <p className="text-[13px] text-text-2">{t("clinic.rx.sheetHint")}</p>
               <input type="hidden" name="$slug" value={s} />
               <input type="hidden" name="encounterId" value={e.id} />
@@ -317,6 +380,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
                 <Plus aria-hidden className="size-4" /> {t("clinic.rx.addToSheet")}
               </SubmitButton>
             </Form>
+            </details>
           ) : (
             <div className="h-5" />
           )}

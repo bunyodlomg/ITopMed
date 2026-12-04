@@ -105,6 +105,32 @@ export async function addPrescription(ctx: ClinicContext, encounterId: string, r
 }
 
 /**
+ * Several medicines at once (the sheet's quick treatment: the doctor's usual
+ * medicines for the diagnosis, the patient's previous treatment), all or
+ * nothing. Each line goes through the same validation and allergy screen as a
+ * single prescription; one confirmation covers lines that match an allergy.
+ */
+export async function addPrescriptions(ctx: ClinicContext, encounterId: string, raw: { lines: unknown[]; allergyOverride: boolean }, meta: RequestMeta) {
+  if (!ctx.permissions.has("prescriptions.write")) throw new DomainError("errors.forbidden");
+  if (!Array.isArray(raw.lines) || raw.lines.length === 0) throw new DomainError("errors.schemeNothingChosen");
+  if (raw.lines.length > 20) throw new DomainError("errors.invalidInput");
+  const inputs = raw.lines.map((l) => {
+    const r = prescriptionSchema.safeParse({ ...(l as object), allergyOverride: false, saveToCatalog: false });
+    if (!r.success) throw new DomainError("errors.invalidInput");
+    return r.data;
+  });
+  const enc = await inClinic(ctx, (tx) => loadEncounter(tx, encounterId));
+  return withRecordAccess(ctx, enc.patientId, meta, { auditView: false }, async (tx, access) => {
+    await ownOpenEncounter(tx, enc.id, access.doctorProfileId);
+    const allergies = (await tx.allergy.findMany({ where: { patientId: enc.patientId, status: "ACTIVE" }, select: { substance: true } })).map((a) => a.substance);
+    const flagged = inputs.map((x) => conflictsFor(x, allergies).length > 0);
+    if (flagged.some(Boolean) && !raw.allergyOverride) throw new DomainError("errors.allergyConflict");
+    for (const [i, input] of inputs.entries()) await insertPrescription(tx, ctx, enc, input, flagged[i]!, meta);
+    return { count: inputs.length, allergyOverride: flagged.some(Boolean) };
+  });
+}
+
+/**
  * Applies the chosen lines of a ready-made prescription scheme to the doctor's
  * own open visit, all or nothing. Every line goes through the same validation
  * and allergy screen as a single prescription; one confirmation covers the

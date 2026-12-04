@@ -3,6 +3,7 @@
 import { ArrowRight, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Board } from "@/server/queue/board";
+import { BrandMark } from "./brand";
 
 interface Labels {
   title: string;
@@ -111,11 +112,7 @@ export function WaitingRoomBoard({ token, initial, labels }: { token: string; in
     <main className="min-h-dvh bg-sunken p-5 text-text md:p-8">
       <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
-          <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-[18px] bg-accent-solid text-on-accent">
-            <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </span>
+          <BrandMark className="size-16" />
           <div className="min-w-0">
             <h1 className="text-balance text-[30px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">{labels.title}</h1>
             <p className="text-[18px] text-text-2 md:text-[20px]">

@@ -1,0 +1,258 @@
+"use client";
+
+import { History, Plus, Sparkles, Star, Zap } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Form } from "@/components/ui/form";
+import { buttonClass, cx } from "@/components/ui/primitives";
+import { TabletFractionPicture } from "@/components/tablet-fraction";
+import type { FormState } from "@/lib/form-state";
+import { rxDrugLabel, rxHowText, type RxWords } from "@/lib/rx";
+import { SLOTS } from "@/lib/rx-schedule";
+import { knowledgeFor, suggestedMeds, type DxKnowledge, type RxLine } from "@/lib/treatment-assist";
+import { SHEET_DX_EVENT } from "@/components/visit-sheet";
+
+/**
+ * Quick treatment on the visit sheet: one click adds what the doctor would
+ * write anyway — the medicines they usually prescribe for the diagnosis now on
+ * the sheet (learned from their own visits, ticked when used in at least half
+ * of them), the patient's previous treatment, their most prescribed medicines
+ * and the clinic's schemes. Everything goes through the normal prescription
+ * checks (allergy screen included) and each line can be cancelled afterwards.
+ */
+export function TreatmentAssist({
+  action,
+  slug,
+  encounterId,
+  kb,
+  favorites,
+  previous,
+  schemes,
+  active,
+  initialDx,
+  allergies,
+  tabletWord,
+}: {
+  action: (s: FormState, fd: FormData) => Promise<FormState>;
+  slug: string;
+  encounterId: string;
+  kb: DxKnowledge[];
+  favorites: (RxLine & { uses: number })[];
+  previous: { when: string; lines: RxLine[] } | null;
+  schemes: { id: string; name: string; lines: RxLine[] }[];
+  /** Medicines already prescribed in this visit (not offered again). */
+  active: { drug: string }[];
+  initialDx: string;
+  allergies: string[];
+  tabletWord: string;
+}) {
+  const t = useTranslations("clinic.rx");
+  const [dx, setDx] = useState(initialDx);
+  useEffect(() => {
+    const now = (window as unknown as { __itmSheetDx?: string }).__itmSheetDx;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- picks up the sheet's current text once
+    if (typeof now === "string") setDx(now);
+    const on = (e: Event) => setDx(String((e as CustomEvent<string>).detail ?? ""));
+    window.addEventListener(SHEET_DX_EVENT, on);
+    return () => window.removeEventListener(SHEET_DX_EVENT, on);
+  }, []);
+
+  const words: RxWords = {
+    slot: Object.fromEntries(SLOTS.map((s) => [s, t(`slot.${s}`)])) as RxWords["slot"],
+    perDay: (count) => t("perDay", { count }),
+    days: (count) => t("days", { count }),
+    total: (amount, unit) => t("totalShort", { amount, unit: unit || tabletWord }),
+  };
+  const found = useMemo(() => knowledgeFor(dx, kb), [dx, kb]);
+  const has = useMemo(() => new Set(active.map((a) => a.drug.trim().toLocaleLowerCase())), [active]);
+  // A returning patient: their previous treatment comes first; the usual medicines add only what it lacks.
+  const prevLines = useMemo(() => (previous?.lines ?? []).filter((l) => !has.has(l.drug.trim().toLocaleLowerCase())), [previous, has]);
+  const byDx = useMemo(() => suggestedMeds(found, [...active, ...prevLines]), [found, active, prevLines]);
+  const favs = favorites.filter((l) => !has.has(l.drug.trim().toLocaleLowerCase()) && !byDx.some((b) => b.drug === l.drug) && !prevLines.some((p) => p.drug === l.drug)).slice(0, 10);
+
+  const linesRef = useRef<HTMLInputElement>(null);
+  const send = (lines: RxLine[]) => {
+    if (linesRef.current) linesRef.current.value = JSON.stringify(lines.map(clean));
+  };
+
+  // Nothing to offer right now (everything usual is already prescribed): no empty panel.
+  const hint = kb.length > 0 && found.length === 0 && !prevLines.length;
+  if (!byDx.length && !prevLines.length && !favs.length && !schemes.length && !hint) return null;
+
+  return (
+    <Form action={action} className="space-y-4">
+      <input type="hidden" name="$slug" value={slug} />
+      <input type="hidden" name="encounterId" value={encounterId} />
+      <input ref={linesRef} type="hidden" name="lines" defaultValue="[]" />
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="flex items-center gap-2 text-[15px] font-semibold">
+          <Zap aria-hidden className="size-4 text-accent" /> {t("quickTitle")}
+        </p>
+        <p className="text-[12.5px] text-text-2">{t("quickHint")}</p>
+      </div>
+
+      {/* The patient's previous treatment */}
+      {prevLines.length ? (
+        <Pick
+          icon={<History aria-hidden className="size-4 text-text-2" />}
+          title={t("previous", { date: previous!.when })}
+          lines={prevLines}
+          preset={() => true}
+          words={words}
+          onSend={send}
+          addLabel={(n) => t("addChecked", { count: n })}
+          primary
+        />
+      ) : null}
+
+      {/* For the diagnosis on the sheet */}
+      {found.length ? (
+        byDx.length ? (
+          <Pick
+            key={found.map((f) => f.dx).join("|") + byDx.length}
+            icon={<Sparkles aria-hidden className="size-4 text-accent" />}
+            title={t("byDx", { dx: found.map((f) => f.dx).join(", ") })}
+            lines={byDx}
+            preset={(l) => ((l as RxLine & { share?: number }).share ?? 1) >= 0.5}
+            note={(l) => t("usedShare", { percent: Math.round(((l as RxLine & { share?: number }).share ?? 0) * 100) })}
+            words={words}
+            onSend={send}
+            addLabel={(n) => t("addChecked", { count: n })}
+            primary={!prevLines.length}
+          />
+        ) : null
+      ) : kb.length && !prevLines.length ? (
+        <p className="rounded-[12px] border border-dashed border-border-strong px-4 py-3 text-[13.5px] text-text-2">{t("byDxEmpty")}</p>
+      ) : null}
+
+      {/* One click: the doctor's most prescribed medicines, the clinic's schemes */}
+      {favs.length || schemes.length ? (
+        <div className="space-y-2">
+          {favs.length ? (
+            <>
+              <p className="flex items-center gap-2 text-[13.5px] font-semibold text-text-2">
+                <Star aria-hidden className="size-4" /> {t("favorites")}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {favs.map((l) => (
+                  <button key={l.drug} type="submit" onClick={() => send([l])} title={rxHowText({ ...l, durationDays: Number(l.durationDays) || null }, words)} className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-border-strong bg-surface-2 px-3 text-[13.5px] font-medium text-text hover:border-accent hover:text-accent">
+                    <Plus aria-hidden className="size-3.5 shrink-0" />
+                    <span className="truncate">{rxDrugLabel(l)}</span>
+                    <span className="shrink-0 text-text-3">· {l.dose}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : null}
+          {schemes.length ? (
+            <>
+              <p className="pt-1 text-[13.5px] font-semibold text-text-2">{t("schemesQuick")}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {schemes.map((s) => (
+                  <button key={s.id} type="submit" onClick={() => send(s.lines)} className={buttonClass("secondary", "sm")}>
+                    <Plus aria-hidden className="size-4" /> {s.name} <span className="text-text-3">({s.lines.length})</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+
+      {allergies.length ? (
+        <div className="space-y-2 rounded-[var(--radius-control)] border border-danger/40 bg-danger-soft p-3 text-[14px]">
+          <p className="font-medium text-danger">{t("allergyCheck", { list: allergies.join(", ") })}</p>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" name="allergyOverride" className="mt-0.5 size-4 accent-[var(--accent)]" />
+            <span>{t("allergyConfirm")}</span>
+          </label>
+        </div>
+      ) : null}
+    </Form>
+  );
+}
+
+/** A ticked list of medicine lines with one "add" button. */
+function Pick({
+  icon,
+  title,
+  lines,
+  preset,
+  note,
+  words,
+  onSend,
+  addLabel,
+  primary,
+  collapsed,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  lines: RxLine[];
+  preset: (l: RxLine) => boolean;
+  note?: (l: RxLine) => string;
+  words: RxWords;
+  onSend: (lines: RxLine[]) => void;
+  addLabel: (n: number) => string;
+  primary?: boolean;
+  collapsed?: boolean;
+}) {
+  const t = useTranslations("clinic.rx");
+  const [on, setOn] = useState<boolean[]>(() => lines.map(preset));
+  const [open, setOpen] = useState(!collapsed);
+  // Days are optional and can be changed per line before adding ("" = no number of days).
+  const [days, setDays] = useState<string[]>(() => lines.map((l) => l.durationDays));
+  const final = lines.map((l, i) => ({ ...l, durationDays: days[i] ?? l.durationDays }));
+  const chosen = final.filter((_, i) => on[i]);
+  const dayOptions = (cur: string) => [...new Set(["", "3", "5", "7", "10", "14", "21", "30", "60", "90", ...(cur ? [cur] : [])])].sort((a, b) => Number(a || 0) - Number(b || 0));
+  return (
+    <div className={cx("rounded-[14px] border", primary ? "border-accent/50 bg-accent-soft/40" : "border-border-strong")}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-11 w-full items-center gap-2 px-4 py-2 text-left text-[14px] font-semibold">
+        {icon}
+        <span className="min-w-0 flex-1">{title}</span>
+        <span className="text-[12.5px] font-normal text-text-3">{lines.length}</span>
+      </button>
+      {open ? (
+        <div className="space-y-2 border-t border-border px-4 pb-4 pt-3">
+          <ul className="space-y-1.5">
+            {final.map((l, i) => (
+              <li key={`${l.drug}-${i}`} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5 rounded-[10px] px-1 py-1 hover:bg-surface-2">
+                  <input type="checkbox" checked={on[i] ?? false} onChange={(e) => setOn((o) => o.map((x, j) => (j === i ? e.target.checked : x)))} className="mt-1 size-4 shrink-0 accent-[var(--accent)]" />
+                  <span className="min-w-0">
+                    <span className="block text-[14.5px] font-semibold">{rxDrugLabel(l)}</span>
+                    <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-text-2">
+                      <TabletFractionPicture dose={l.dose} />
+                      {rxHowText({ ...l, durationDays: Number(l.durationDays) || null }, words)}
+                      {note ? <span className="text-text-3">· {note(l)}</span> : null}
+                    </span>
+                  </span>
+                </label>
+                <label className="flex shrink-0 items-center gap-1.5 pl-7 text-[12.5px] text-text-2 sm:pl-0">
+                  {t("daysLabel")}
+                  <select
+                    value={days[i] ?? ""}
+                    onChange={(e) => setDays((d) => d.map((x, j) => (j === i ? e.target.value : x)))}
+                    className="h-9 rounded-[8px] border border-border-strong bg-surface-2 px-2 text-[13.5px] text-text focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+                  >
+                    {dayOptions(lines[i]!.durationDays).map((d) => (
+                      <option key={d} value={d}>
+                        {d ? t("days", { count: Number(d) }) : t("daysNone")}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <button type="submit" disabled={!chosen.length} onClick={() => onSend(chosen)} className={buttonClass(primary ? "primary" : "secondary", "md", "disabled:opacity-50")}>
+            <Plus aria-hidden className="size-4" /> {addLabel(chosen.length)}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function clean(l: RxLine): RxLine {
+  return { drug: l.drug, inn: l.inn, dose: l.dose, frequency: l.frequency, route: l.route, durationDays: l.durationDays, times: l.times, instructions: l.instructions, medicineId: l.medicineId };
+}

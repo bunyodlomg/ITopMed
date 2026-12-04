@@ -124,7 +124,17 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
     set("instructions", [x, rest].filter(Boolean).join(", "));
   };
   const addNote = (x: string) => set("instructions", f.instructions.toLocaleLowerCase().includes(x.toLocaleLowerCase()) ? f.instructions : [f.instructions.trim(), x].filter(Boolean).join(", "));
-  const dayChoices = [3, 5, 7, 10, 14, 30];
+  const dayChoices = [3, 5, 7, 10, 14, 21, 30, 60, 90];
+  // Long-term treatment (e.g. blood pressure tablets): no number of days, the note says so.
+  const longTermNote = t("daysLongTermNote");
+  const longTerm = f.instructions.toLocaleLowerCase().includes(longTermNote.toLocaleLowerCase());
+  const withoutLongTerm = (s: string) =>
+    s
+      .replace(new RegExp(`\\s*,?\\s*${longTermNote.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i"), "")
+      .replace(/^[\s,]+|[\s,]+$/g, "");
+  const setDays = (v: string) => setF((p) => ({ ...p, durationDays: v, instructions: v ? withoutLongTerm(p.instructions) : p.instructions }));
+  const toggleLongTerm = () =>
+    setF((p) => (longTerm ? { ...p, instructions: withoutLongTerm(p.instructions) } : { ...p, durationDays: "", instructions: [p.instructions.trim(), longTermNote].filter(Boolean).join(", ") }));
   const preview = f.drug.trim() && f.dose.trim() ? `${f.drug.trim()}${f.inn.trim() ? ` (${f.inn.trim()})` : ""} — ${rxHowText({ ...f, durationDays: Number(f.durationDays) || null }, words)}` : "";
 
   const field = (k: keyof Fields, label: string, opts: { hint?: string; placeholder?: string; optional?: boolean; inputMode?: "numeric"; required?: boolean; className?: string; onEdit?: () => void } = {}) => (
@@ -338,26 +348,35 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
           </div>
         </fieldset>
 
-        {/* How many days */}
+        {/* How many days: optional. A second tap clears it; "long-term" = no end date. */}
         <fieldset>
-          <legend className={groupLabel}>{t("daysLabel")}</legend>
+          <legend className={groupLabel}>
+            {t("daysLabel")}
+            <span className="ml-1 font-normal text-text-3">({tm("optional")})</span>
+          </legend>
           <div className="flex flex-wrap items-center gap-2">
             {dayChoices.map((n) => (
-              <button key={n} type="button" aria-pressed={f.durationDays === String(n)} onClick={() => set("durationDays", String(n))} className={pick(f.durationDays === String(n), "min-h-10 min-w-11 justify-center px-2.5 text-[14px] font-semibold tabular-nums")}>
+              <button key={n} type="button" aria-pressed={f.durationDays === String(n)} onClick={() => setDays(f.durationDays === String(n) ? "" : String(n))} className={pick(f.durationDays === String(n), "min-h-10 min-w-11 justify-center px-2.5 text-[14px] font-semibold tabular-nums")}>
                 {n}
               </button>
             ))}
+            <button type="button" aria-pressed={longTerm} onClick={() => toggleLongTerm()} className={pick(longTerm, "min-h-10 px-3 text-[13.5px] font-medium")}>
+              {t("daysLongTerm")}
+            </button>
+            <button type="button" aria-pressed={!f.durationDays && !longTerm} onClick={() => setDays("")} className={pick(!f.durationDays && !longTerm, "min-h-10 px-3 text-[13.5px] font-medium")}>
+              {t("daysNone")}
+            </button>
             <input
               name="durationDays"
               aria-label={t("duration")}
               inputMode="numeric"
               value={f.durationDays}
-              onChange={(e) => set("durationDays", e.target.value.replace(/\D/g, "").slice(0, 3))}
+              onChange={(e) => setDays(e.target.value.replace(/\D/g, "").slice(0, 4))}
               placeholder={t("daysOther")}
               className={`${inputClass} h-10 w-24`}
             />
           </div>
-          {err("durationDays") ? <p className="mt-1.5 text-[13px] text-danger">{tErr(err("durationDays") as never)}</p> : null}
+          {err("durationDays") ? <p className="mt-1.5 text-[13px] text-danger">{tErr(err("durationDays") as never)}</p> : <p className="mt-1.5 text-[12.5px] text-text-3">{t("daysHint")}</p>}
         </fieldset>
       </div>
 

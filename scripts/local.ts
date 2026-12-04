@@ -334,13 +334,13 @@ function forward(req: http.IncomingMessage, res: http.ServerResponse, proto: "ht
 
 const STARTING_PAGE = `<!doctype html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="4"><title>ITop Med</title>
 <body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;margin:0;background:#f5f5f7;color:#1d1d1f"><div style="text-align:center;padding:24px">
-<div style="width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#2d8cff,#0a5bc4);color:#fff;font-size:32px;display:grid;place-items:center;margin:0 auto 16px">+</div>
+<img src="/icons/icon-192.png" alt="" width="64" height="64" style="display:block;border-radius:16px;margin:0 auto 16px">
 <h1 style="font-size:20px;margin:0 0 8px">ITop Med ishga tushmoqda…</h1><p style="margin:0;color:#5b5b61">ITop Med is starting · ITop Med запускается</p></div></body></html>`;
 
 /** Plain HTTP from another device: the connect page (to trust the certificate) works over HTTP, everything else goes to HTTPS. */
 function plainHttp(req: http.IncomingMessage, res: http.ServerResponse) {
   const url = req.url ?? "/";
-  if (/^\/(connect(\/|$|\?)|_next\/static\/|icons\/|favicon|manifest\.webmanifest)/.test(url)) return forward(req, res, "http");
+  if (/^\/(connect(\/|$|\?)|_next\/static\/|icons\/|brand\/|favicon|manifest\.webmanifest)/.test(url)) return forward(req, res, "http");
   const host = (req.headers.host ?? "").replace(/:\d+$/, "") || lanAddresses()[0] || "localhost";
   const target = url === "/" ? `http://${host}:${PUBLIC_PORT}/connect` : `https://${host}:${PUBLIC_PORT}${url}`;
   res.writeHead(302, { location: target, "cache-control": "no-store" });

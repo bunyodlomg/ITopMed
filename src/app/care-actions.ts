@@ -13,7 +13,7 @@ import { requireClinic } from "@/server/auth/guards";
 import { NOTE_SECTIONS, addAllergy, addDiagnosis, amendNote, finishEncounter, getEncounter, recordVitals, saveDraft, setClinicalStatus, setNextVisit, signNote, startVisit } from "@/server/emr/record";
 import { addDiagnosticResult, markDiagnosticError } from "@/server/emr/diagnostics";
 import { requestMeta } from "@/server/http";
-import { addPrescription, applyPrescriptionScheme, cancelPrescription } from "@/server/emr/prescriptions";
+import { addPrescription, addPrescriptions, applyPrescriptionScheme, cancelPrescription } from "@/server/emr/prescriptions";
 import { applyNoteTemplate } from "@/server/emr/documents";
 import { saveVisitSheet } from "@/server/emr/visit-sheet";
 import { copyPreviousNote } from "@/server/emr/assist";
@@ -353,6 +353,26 @@ export async function prescriptionAction(_: FormState, fd: FormData): Promise<Fo
 }
 
 /** Adds the ticked lines of a ready-made prescription scheme to the visit. */
+/** The sheet's quick treatment: several medicine lines (JSON) in one go. */
+export async function quickRxAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { slug, ctx } = await clinicFrom(fd);
+  const encounterId = str(fd, "encounterId");
+  let lines: unknown[] = [];
+  try {
+    const parsed: unknown = JSON.parse(str(fd, "lines") || "[]");
+    lines = Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return { message: "errors.invalidInput", nonce: Date.now() };
+  }
+  try {
+    const r = await addPrescriptions(ctx, encounterId, { lines, allergyOverride: fd.get("allergyOverride") === "on" }, await requestMeta());
+    revalidatePath(`/c/${slug}/encounters/${encounterId}`);
+    return ok(r.allergyOverride ? "clinic.rx.addedDespiteAllergy" : "clinic.rx.quickAdded", { count: r.count });
+  } catch (e) {
+    return toFormState(e);
+  }
+}
+
 export async function applySchemeAction(_: FormState, fd: FormData): Promise<FormState> {
   const { slug, ctx } = await clinicFrom(fd);
   const encounterId = str(fd, "encounterId");

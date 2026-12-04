@@ -1,12 +1,30 @@
 "use client";
 
-import { Check, ClipboardCopy, FileText, Plus, Save } from "lucide-react";
+import { Check, ClipboardCopy, FileText, Plus, Save, Sparkles, Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { dateInWords } from "@/lib/local-date";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Form, useFormResult } from "@/components/ui/form";
 import { buttonClass, cx } from "@/components/ui/primitives";
 import type { FormState } from "@/lib/form-state";
+import { appendLines, knowledgeFor, type DxKnowledge } from "@/lib/treatment-assist";
+
+/** What auto-fill works from (prepared on the server for this doctor and patient). */
+export interface SheetAssist {
+  /** Today's measurements as one examination line ("AQB 150/95 mm sim. ust., puls 82 …"). */
+  vitalsLine: string;
+  /** Numbers that show the measurements are already written (e.g. "150/95"). */
+  vitalsMarker: string;
+  /** The same line without the pressure, for a blank that already prints it ("А/Б 150/95"). */
+  vitalsRest: string;
+  /** Diagnosis to offer when the sheet has none: the patient's previous one, else a rule on today's measurements. */
+  dx: string;
+  /** This doctor's own treatment knowledge, per diagnosis wording. */
+  kb: DxKnowledge[];
+}
+
+/** The diagnosis lines on the sheet, for the treatment panel below the form (it lives outside this form). */
+export const SHEET_DX_EVENT = "itm-sheet-dx";
 
 export type SheetField = "complaints" | "history" | "examination" | "dxPrimary" | "dxSecondary" | "dxComplication" | "plan";
 export type SheetValues = Record<SheetField, string> & {
@@ -43,6 +61,7 @@ export function VisitSheet(props: {
   phrases: { complaints: string[]; examination: string[] };
   canFinish: boolean;
   minNextVisit: string;
+  assist?: SheetAssist;
 }) {
   return (
     <Form action={props.action} className="space-y-0">
@@ -51,7 +70,7 @@ export function VisitSheet(props: {
   );
 }
 
-function SheetBody({ slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit }: Parameters<typeof VisitSheet>[0]) {
+function SheetBody({ slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist }: Parameters<typeof VisitSheet>[0]) {
   const t = useTranslations("visitSheet");
   const locale = useLocale();
   const result = useFormResult();
@@ -142,6 +161,91 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
     if (previous.history.trim()) setShowHistory(true);
     setDirty(true);
   };
+  // Next visit in one click: today + n days (today = the earliest allowed date − 1).
+  const inDays = (n: number) => {
+    const d = new Date(`${minNextVisit}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - 1 + n);
+    return d.toISOString().slice(0, 10);
+  };
+  // Auto-fill: only EMPTY parts get text (plan lines are appended once); one undo puts the sheet back.
+  const [auto, setAuto] = useState<{ parts: string[]; before: SheetValues } | { parts: [] } | null>(null);
+  const runAutoFill = (from: SheetValues, silent: boolean) => {
+    if (!assist) return;
+    const next = { ...from };
+    const parts: string[] = [];
+    const hasBp = Boolean(assist.vitalsMarker && next.examination.includes(assist.vitalsMarker));
+    const line = hasBp ? assist.vitalsRest : assist.vitalsLine;
+    if (line && !next.examination.includes(line)) {
+      next.examination = next.examination.trim() ? `${line}\n${next.examination}` : line;
+      parts.push(t("autoPartExam"));
+    }
+    if (!next.dxPrimary.trim() && assist.dx.trim()) {
+      next.dxPrimary = assist.dx;
+      parts.push(t("autoPartDx"));
+    }
+    const found = knowledgeFor([next.dxPrimary, next.dxSecondary].join("\n"), assist.kb);
+    const planLines = found.flatMap((k) => k.planLines);
+    if (planLines.length) {
+      const p = appendLines(next.plan, planLines);
+      if (p !== next.plan) {
+        next.plan = p;
+        parts.push(t("autoPartPlan"));
+      }
+    }
+    const days = found.map((k) => k.nextDays).find((d): d is number => typeof d === "number" && d > 0);
+    if (!next.nextVisitDate && days) {
+      next.nextVisitDate = inDays(days);
+      parts.push(t("autoPartNext"));
+    }
+    if (!parts.length) {
+      if (!silent) setAuto({ parts: [] });
+      return;
+    }
+    setValues(next);
+    try {
+      localStorage.setItem(storeKey, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+    setDirty(true);
+    setAuto({ parts, before: from });
+  };
+  const undoAuto = () => {
+    if (auto && "before" in auto) {
+      setValues(auto.before);
+      try {
+        localStorage.setItem(storeKey, JSON.stringify(auto.before));
+      } catch {
+        /* ignore */
+      }
+    }
+    setAuto(null);
+  };
+  // A fresh sheet fills itself once on opening (the doctor only checks and corrects).
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (autoRan.current || !assist || !empty || restored) return;
+    try {
+      // Unsaved text of this browser comes back instead (see above): never fill over it.
+      if (localStorage.getItem(storeKey)) return;
+    } catch {
+      /* storage unavailable */
+    }
+    // Marked as done only when it really ran (a cancelled timer, e.g. React's double effect in development, retries).
+    const id = setTimeout(() => {
+      autoRan.current = true;
+      runAutoFill(values, true);
+    }, 0);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, after the restore check
+  }, [restored]);
+  // The treatment panel below follows the diagnosis as it is typed.
+  const dxNow = [values.dxPrimary, values.dxSecondary].join("\n");
+  useEffect(() => {
+    (window as unknown as { __itmSheetDx?: string }).__itmSheetDx = dxNow;
+    window.dispatchEvent(new CustomEvent(SHEET_DX_EVENT, { detail: dxNow }));
+  }, [dxNow]);
+
   const submit = (op: "draft" | "finish") => {
     const btn = formRef.current?.querySelector<HTMLButtonElement>(`button[value="${op}"]`);
     btn?.click();
@@ -172,12 +276,6 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
     { key: "dx", label: t("sectionDx"), done: filled("dxPrimary") },
     { key: "plan", label: t("sectionPlan"), done: filled("plan") },
   ] as const;
-  // Next visit in one click: today + n days (today = the earliest allowed date − 1).
-  const inDays = (n: number) => {
-    const d = new Date(`${minNextVisit}T00:00:00Z`);
-    d.setUTCDate(d.getUTCDate() - 1 + n);
-    return d.toISOString().slice(0, 10);
-  };
   const quick = [
     { n: 7, label: t("in1w") },
     { n: 14, label: t("in2w") },
@@ -190,8 +288,13 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
       <input type="hidden" name="$slug" value={slug} />
       <input type="hidden" name="encounterId" value={encounterId} />
 
-      {templates.length > 1 || previous || restored ? (
+      {templates.length > 1 || previous || restored || assist ? (
         <div className="flex flex-wrap items-center gap-2">
+          {assist ? (
+            <button type="button" onClick={() => runAutoFill(values, false)} title={t("autoFillHint")} className={buttonClass("primary", "sm")}>
+              <Sparkles aria-hidden className="size-4" /> {t("autoFill")}
+            </button>
+          ) : null}
           {templates.length > 1 ? (
             <div role="group" aria-label={t("blank")} className="flex flex-wrap items-center gap-2">
               <span className="text-[13px] font-semibold text-text-2">{t("blank")}</span>
@@ -208,6 +311,20 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
             </button>
           ) : null}
           {restored ? <span className="text-[13px] font-medium text-warning">{t("restored")}</span> : null}
+        </div>
+      ) : null}
+
+      {auto ? (
+        <div role="status" className={cx("flex flex-wrap items-center justify-between gap-2 rounded-[14px] border px-4 py-2.5 text-[14px]", auto.parts.length ? "border-accent/50 bg-accent-soft text-text" : "border-border-strong bg-surface-2 text-text-2")}>
+          <span className="flex min-w-0 items-center gap-2">
+            <Sparkles aria-hidden className="size-4 shrink-0 text-accent" />
+            {auto.parts.length ? t("autoFilled", { list: auto.parts.join(", ") }) : t("autoNothing")}
+          </span>
+          {auto.parts.length ? (
+            <button type="button" onClick={undoAuto} className={buttonClass("ghost", "sm")}>
+              <Undo2 aria-hidden className="size-4" /> {t("autoUndo")}
+            </button>
+          ) : null}
         </div>
       ) : null}
 

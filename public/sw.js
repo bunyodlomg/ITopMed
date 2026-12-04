@@ -20,10 +20,10 @@
  * encrypted outbox (src/lib/offline/outbox.ts) and replayed when back online.
  * Keep the IndexedDB layout in step with src/lib/offline/outbox.ts.
  */
-const CACHE = "itm-static-v5";
+const CACHE = "itm-static-v6";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png", "/fonts/NotoSans-Regular.ttf", "/fonts/NotoSans-Bold.ttf"];
-const STATIC = /^\/(_next\/static\/|icons\/|fonts\/|manifest\.webmanifest$|offline\.html$|icon\.png$|apple-icon\.png$|favicon)/;
+const STATIC = /^\/(_next\/static\/|icons\/|brand\/|fonts\/|manifest\.webmanifest$|offline\.html$|icon\.png$|apple-icon\.png$|favicon)/;
 const LOGO = /^\/c\/[^/]+\/logo$/;
 /** Clinic workspace pages that may be kept (not files, prints of documents or API routes). */
 const PAGE = /^\/c\/[^/]+(\/(?!.*\/(files|download|pdf)(\/|$))[^.]*)?$/;

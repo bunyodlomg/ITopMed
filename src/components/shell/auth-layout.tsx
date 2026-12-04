@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { currentTheme } from "./app-shell";
 import { InstallApp } from "../install-app";
+import { BrandLogo } from "../brand";
 import { Preferences } from "./preferences";
 
 /** Centered card layout for sign-in and invitation pages. */
@@ -9,14 +10,7 @@ export async function AuthLayout({ eyebrow, title, subtitle, children, hideInsta
   return (
     <div className="relative flex min-h-dvh flex-col bg-bg">
       <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-        <div className="flex shrink-0 items-center gap-2.5">
-          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[12px] bg-accent-solid text-on-accent">
-            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </span>
-          <span className="whitespace-nowrap text-[17px] font-extrabold tracking-[-0.02em]">ITop Med</span>
-        </div>
+        <BrandLogo alt="Farhod MedServis" className="h-12 sm:h-14" />
         <div className="w-[300px] min-w-0 max-w-[60vw]">
           <Preferences theme={theme} compact />
         </div>

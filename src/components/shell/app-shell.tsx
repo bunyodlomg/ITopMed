@@ -11,21 +11,14 @@ import { MobileTabBar } from "./mobile-tab-bar";
 import { NavLinks, type NavGroup, type NavItem } from "./nav-links";
 import { Preferences } from "./preferences";
 import { cx } from "../ui/primitives";
+import { BrandMark } from "../brand";
 
 export async function currentTheme(): Promise<"light" | "dark" | "system"> {
   const v = (await cookies()).get("itm_theme")?.value;
   return v === "light" || v === "dark" ? v : "system";
 }
 
-function Mark({ className = "size-10" }: { className?: string }) {
-  return (
-    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-hero shadow-hero ${className}`}>
-      <svg viewBox="0 0 24 24" className="size-[55%]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-        <path d="M12 5v14M5 12h14" />
-      </svg>
-    </span>
-  );
-}
+const Mark = BrandMark;
 
 /** The clinic's own logo in a round white badge (header and phone menu). */
 function ClinicLogo({ src, className = "size-10" }: { src: string; className?: string }) {

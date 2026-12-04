@@ -1,0 +1,99 @@
+import "server-only";
+import type { ClinicContext } from "../auth/clinic-auth";
+import { inClinic } from "../clinic/context";
+import { sequential } from "../db";
+import { buildKnowledge, favoriteMeds, type DxKnowledge, type RxLine } from "@/lib/treatment-assist";
+
+/**
+ * What the visit sheet's "Auto-fill" learns from: the signed-in doctor's OWN
+ * signed visits of the last year (their diagnoses, their recommendations and
+ * the medicines they prescribed in them). No other doctor's text is used, and
+ * the result only contains the doctor's own wording and medicine lines (plan
+ * lines only when the doctor wrote the same line at least twice, so one
+ * patient's particulars never resurface). Called after the page has checked
+ * (and audited) access to the current patient.
+ */
+export async function doctorTreatmentKnowledge(ctx: ClinicContext): Promise<{ kb: DxKnowledge[]; favorites: (RxLine & { uses: number })[] }> {
+  if (!ctx.permissions.has("emr.write")) return { kb: [], favorites: [] };
+  const me = ctx.principal.user.id;
+  const since = new Date(Date.now() - 365 * 86_400_000);
+  const notes = await inClinic(ctx, (tx) =>
+    tx.clinicalNote.findMany({
+      where: { authorId: me, status: "SIGNED", signedAt: { gte: since } },
+      orderBy: { signedAt: "desc" },
+      take: 600,
+      select: { encounterId: true, plan: true, signedAt: true },
+    }),
+  );
+  if (!notes.length) return { kb: [], favorites: [] };
+  const ids = [...new Set(notes.map((n) => n.encounterId))];
+  const [dx, rx, enc] = await inClinic(ctx, (tx) =>
+    sequential([
+      tx.diagnosis.findMany({ where: { encounterId: { in: ids }, recordedById: me, kind: "PRIMARY", status: { not: "ENTERED_IN_ERROR" } }, select: { encounterId: true, description: true } }),
+      tx.prescription.findMany({
+        where: { encounterId: { in: ids }, prescribedById: me, status: "ACTIVE" },
+        orderBy: { createdAt: "asc" },
+        select: { encounterId: true, drug: true, inn: true, dose: true, frequency: true, route: true, durationDays: true, times: true, instructions: true, medicineId: true },
+      }),
+      tx.encounter.findMany({ where: { id: { in: ids } }, select: { id: true, startedAt: true, nextVisitDate: true } }),
+    ]),
+  );
+  const dxBy = group(dx, (d) => d.encounterId ?? "");
+  const rxBy = group(rx, (r) => r.encounterId);
+  const encBy = new Map(enc.map((e) => [e.id, e]));
+  const visits = notes.map((n) => {
+    const e = encBy.get(n.encounterId);
+    const nextDays = e?.nextVisitDate ? Math.round((+e.nextVisitDate - +new Date(e.startedAt.toISOString().slice(0, 10) + "T00:00:00Z")) / 86_400_000) : null;
+    return {
+      dx: (dxBy.get(n.encounterId) ?? []).map((d) => d.description),
+      plan: n.plan ?? "",
+      nextDays,
+      meds: (rxBy.get(n.encounterId) ?? []).map(toLine),
+    };
+  });
+  return { kb: buildKnowledge(visits), favorites: favoriteMeds(visits) };
+}
+
+/** The patient's treatment from their last earlier visit (any doctor of the clinic), for "Continue the previous treatment". */
+export async function previousTreatment(ctx: ClinicContext, encounter: { id: string; patientId: string; startedAt: Date }): Promise<{ at: Date; lines: RxLine[] } | null> {
+  if (!ctx.permissions.has("prescriptions.write")) return null;
+  return inClinic(ctx, async (tx) => {
+    const last = await tx.encounter.findFirst({
+      where: { patientId: encounter.patientId, id: { not: encounter.id }, startedAt: { lt: encounter.startedAt }, prescriptions: { some: { status: "ACTIVE" } } },
+      orderBy: { startedAt: "desc" },
+      select: { id: true, startedAt: true },
+    });
+    if (!last) return null;
+    const rx = await tx.prescription.findMany({
+      where: { encounterId: last.id, status: "ACTIVE" },
+      orderBy: { createdAt: "asc" },
+      select: { drug: true, inn: true, dose: true, frequency: true, route: true, durationDays: true, times: true, instructions: true, medicineId: true },
+    });
+    return { at: last.startedAt, lines: rx.map(toLine) };
+  });
+}
+
+function toLine(r: { drug: string; inn: string | null; dose: string; frequency: string; route: string | null; durationDays: number | null; times: string | null; instructions: string | null; medicineId: string | null }): RxLine {
+  return {
+    drug: r.drug,
+    inn: r.inn ?? "",
+    dose: r.dose,
+    frequency: r.frequency,
+    route: r.route ?? "",
+    durationDays: r.durationDays ? String(r.durationDays) : "",
+    times: r.times ?? "",
+    instructions: r.instructions ?? "",
+    medicineId: r.medicineId ?? "",
+  };
+}
+
+function group<T>(list: T[], key: (x: T) => string): Map<string, T[]> {
+  const m = new Map<string, T[]>();
+  for (const x of list) {
+    const k = key(x);
+    const arr = m.get(k);
+    if (arr) arr.push(x);
+    else m.set(k, [x]);
+  }
+  return m;
+}
