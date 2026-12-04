@@ -168,13 +168,6 @@ export function SectionTopNav({ items, groups, label }: { items: NavItem[]; grou
   return (
     <nav aria-label={group ? `${label}: ${group.label}` : label} className="min-w-0 flex-1">
       <div className="flex h-14 min-w-0 items-center gap-1 rounded-full bg-surface p-1.5 shadow-control">
-        {group ? (
-          <span className="hidden shrink-0 items-center gap-2 pl-3 pr-3 text-[0.8125rem] font-semibold text-text-3 2xl:flex">
-            {group.icon ? <Icon name={group.icon} className="size-4" /> : null}
-            {group.label}
-            <span aria-hidden className="ml-2 h-5 w-px bg-border-strong" />
-          </span>
-        ) : null}
         <FitPills items={own} pathname={pathname} />
       </div>
     </nav>
@@ -195,6 +188,8 @@ function FitPills({ items, pathname }: { items: NavItem[]; pathname: string }) {
   const box = useRef<HTMLDivElement>(null);
   const ruler = useRef<HTMLUListElement>(null);
   const [fit, setFit] = useState(items.length);
+  // Second step before "More": the other pages shrink to their icons (named for screen readers and on hover).
+  const [compact, setCompact] = useState(false);
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const activeIndex = items.findIndex((i) => isActive(i, pathname));
@@ -207,19 +202,34 @@ function FitPills({ items, pathname }: { items: NavItem[]; pathname: string }) {
       const widths = Array.from(r.children).map((c) => (c as HTMLElement).offsetWidth);
       const more = widths.pop() ?? 0;
       const gap = 4;
+      const icon = 44;
       const room = el.clientWidth;
       const total = widths.reduce((a, w) => a + w + gap, -gap);
-      if (total <= room) return setFit(widths.length);
-      let used = more;
-      let n = 0;
-      while (n < widths.length && used + gap + widths[n]! <= room) used += gap + widths[n++]!;
-      setFit(Math.max(1, n));
+      if (total <= room) {
+        setCompact(false);
+        return setFit(widths.length);
+      }
+      const active = widths[Math.max(0, activeIndex)] ?? 0;
+      if (active + (widths.length - 1) * (icon + gap) <= room) {
+        setCompact(true);
+        return setFit(widths.length);
+      }
+      setCompact(true);
+      let used = active + gap + more;
+      let n = 1;
+      while (n < widths.length && used + gap + icon <= room) {
+        used += gap + icon;
+        n++;
+      }
+      setFit(n);
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
+    // Widths change once the web font arrives: measure again then.
+    void document.fonts?.ready.then(measure);
     return () => ro.disconnect();
-  }, [items]);
+  }, [items, activeIndex]);
 
   // Navigation closes the menu.
   const [seen, setSeen] = useState(pathname);
@@ -247,16 +257,22 @@ function FitPills({ items, pathname }: { items: NavItem[]; pathname: string }) {
 
   const pill = (item: NavItem, measuring = false) => {
     const active = !measuring && isActive(item, pathname);
+    const small = !measuring && compact && !active;
     return (
       <Link
         href={item.href}
         tabIndex={measuring ? -1 : undefined}
         aria-current={active ? "page" : undefined}
         data-pill-item={measuring ? undefined : true}
-        className={cx(pillClass, active ? "bg-accent-solid font-semibold text-on-accent" : "font-medium text-text-2 hover:bg-chip hover:text-text")}
+        title={small ? item.label : undefined}
+        className={cx(
+          pillClass,
+          small && "w-11 justify-center !px-0",
+          active ? "min-w-0 bg-accent-solid font-semibold text-on-accent" : "font-medium text-text-2 hover:bg-chip hover:text-text",
+        )}
       >
         <Icon name={item.icon} className="size-[18px] shrink-0" />
-        {item.label}
+        {small ? <span className="sr-only">{item.label}</span> : <span className={active ? "min-w-0 truncate" : undefined}>{item.label}</span>}
       </Link>
     );
   };
@@ -277,9 +293,9 @@ function FitPills({ items, pathname }: { items: NavItem[]; pathname: string }) {
         </li>
       </ul>
       <ul className="relative flex min-w-0 items-center gap-1">
-        <NavPill dep={`${pathname}|${shown.length}`} />
+        <NavPill dep={`${pathname}|${shown.length}|${compact}`} />
         {shown.map((item) => (
-          <li key={item.href} className="shrink-0">
+          <li key={item.href} className={isActive(item, pathname) ? "min-w-0" : "shrink-0"}>
             {pill(item)}
           </li>
         ))}

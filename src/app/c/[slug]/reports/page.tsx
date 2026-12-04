@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
+import { StackedBars } from "@/components/finance-overview";
+import { buckets } from "@/lib/finance-period";
+import { FinanceNav } from "@/components/finance-nav";
 import { Card, CardBody, CardHeader, PageHeader, Stat, buttonClass } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
 import { financialReport, operationalReport } from "@/server/billing/reports";
@@ -25,6 +28,7 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
   const to = isLocalDate(sp.to) ? sp.to : today;
   const from = isLocalDate(sp.from) && sp.from <= to ? sp.from : addDays(to, -29);
   const [fin, ops, shares] = await Promise.all([canFinance ? financialReport(ctx, from, to) : null, operationalReport(ctx, from, to), canFinance ? doctorsEarnings(ctx, from, to) : []]);
+  const spanDays = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
   const dayLabel = (d: string) => format.dateTime(new Date(`${d}T12:00:00Z`), { day: "numeric", month: "short", timeZone: "UTC" });
   const presets = [
     { label: "1", from: today },
@@ -35,6 +39,7 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
 
   return (
     <div className="space-y-6">
+      <FinanceNav ctx={ctx} active="reports" />
       <PageHeader
         title={t("clinic.reports.title")}
         description={t("clinic.reports.subtitle")}
@@ -80,41 +85,21 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
           {fin.totals.map((c) => {
             const days = fin.byDay.filter((d) => d.currency === c.currency);
             if (days.length === 0) return null;
-            const max = days.reduce((m, d) => (d.received - d.refunded > m ? d.received - d.refunded : m), 1n);
             return (
               <Card key={`chart-${c.currency}`}>
                 <CardHeader title={`${t("clinic.reports.byDay")} · ${c.currency}`} />
                 <CardBody>
-                  <div role="img" aria-label={`${t("clinic.reports.byDay")} · ${c.currency}`} className="flex h-40 items-end gap-[2px] border-b border-border">
-                    {days.map((d) => {
-                      const net = d.received - d.refunded;
-                      const pct = net > 0n ? Math.max(2, Number((net * 1000n) / max) / 10) : 0;
-                      return (
-                        <div key={d.day} title={`${dayLabel(d.day)}: ${money(net, c.currency)}`} className="group flex h-full min-w-[6px] max-w-12 flex-1 items-end">
-                          <div className="w-full rounded-t-[4px] bg-accent transition-opacity group-hover:opacity-80" style={{ height: `${pct}%` }} />
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div className="mt-1 flex justify-between text-[0.6875rem] text-text-3">
-                    <span>{dayLabel(days[0]!.day)}</span>
-                    <span>{dayLabel(days.at(-1)!.day)}</span>
-                  </div>
-                  <details className="mt-3">
-                    <summary className="cursor-pointer text-[0.8125rem] text-accent">{t("clinic.reports.dayTableCaption")}</summary>
-                    <table className="mt-2 w-full text-[0.8125rem]">
-                      <caption className="sr-only">{t("clinic.reports.dayTableCaption")}</caption>
-                      <tbody>
-                        {days.map((d) => (
-                          <tr key={d.day} className="border-b border-border">
-                            <td className="py-1">{dayLabel(d.day)}</td>
-                            <td className="py-1 text-right tabular-nums">{money(d.received, c.currency)}</td>
-                            <td className="py-1 text-right tabular-nums text-text-2">{d.refunded > 0n ? `−${money(d.refunded, c.currency)}` : ""}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </details>
+                  {(() => {
+                    const chart = buckets({ from, to, days: spanDays }, fin.byDayMethod.filter((r) => r.currency === c.currency));
+                    const label = (key: string) => (chart.unit === "day" ? dayLabel(key) : format.dateTime(new Date(`${key}-15T12:00:00Z`), { month: "short", year: "2-digit", timeZone: "UTC" }));
+                    return (
+                      <StackedBars
+                        caption={`${t("clinic.reports.byDay")} · ${c.currency}`}
+                        names={{ cash: t("finance.cash"), card: t("finance.card"), other: t("finance.other"), total: t("finance.totalShort"), table: t("clinic.reports.dayTableCaption") }}
+                        items={chart.items.map((it) => ({ ...it, label: label(it.key), money: (v: bigint) => money(v, c.currency) as unknown as string }))}
+                      />
+                    );
+                  })()}
                 </CardBody>
               </Card>
             );

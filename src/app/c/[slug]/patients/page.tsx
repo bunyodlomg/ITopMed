@@ -12,7 +12,7 @@ import { searchPatients } from "@/server/patients/patients";
 import { todayMoney } from "@/server/reception/desk";
 import { todayIn } from "@/server/scheduling/time";
 
-const FILTERS: PatientListFilter[] = ["recent", "today", "debt", "new"];
+const FILTERS: PatientListFilter[] = ["mine", "recent", "today", "debt", "new"];
 
 /**
  * Patients: search (name, phone, card number, birth year or date, PINFL), or a
@@ -27,7 +27,11 @@ export default async function PatientsPage({ params, searchParams }: { params: P
   const q = (sp.q ?? "").slice(0, 100).trim();
   const searching = q.length >= 2;
   const seesMoney = ctx.permissions.has("billing.read") || ctx.permissions.has("billing.charge");
-  const filter: PatientListFilter = FILTERS.includes(sp.f as PatientListFilter) && (sp.f !== "debt" || seesMoney) ? (sp.f as PatientListFilter) : "recent";
+  // Doctors start from the patients they have seen; the front desk from the latest registrations.
+  const isClinician = ctx.permissions.has("emr.write");
+  const offered = (f: PatientListFilter) => (f !== "debt" || seesMoney) && (f !== "mine" || isClinician);
+  const fallback: PatientListFilter = isClinician && !ctx.permissions.has("queue.manage") ? "mine" : "recent";
+  const filter: PatientListFilter = FILTERS.includes(sp.f as PatientListFilter) && offered(sp.f as PatientListFilter) ? (sp.f as PatientListFilter) : fallback;
   const [t, format, money] = await Promise.all([getTranslations(), getFormatter(), moneyFormatter()]);
   const rows = searching ? await searchPatients(ctx, q) : await listPatients(ctx, filter);
   const ids = rows.map((r) => r.id);
@@ -37,11 +41,13 @@ export default async function PatientsPage({ params, searchParams }: { params: P
   const today = todayIn(tz);
   const toDesk = ctx.permissions.has("queue.manage");
   const toRecord = ctx.permissions.has("emr.read");
+  // Clinical staff land on the medical record; the desk on the registration card (one tab apart).
+  const nameHref = (id: string) => (toRecord && !toDesk ? `${base}/${id}/record` : `${base}/${id}`);
   const birth = await Promise.all(rows.map((p) => formatBirthDate(p.birthDate, p.birthYearOnly)));
   const current = { q: sp.q, f: sp.f };
-  const chips = FILTERS.filter((f) => f !== "debt" || seesMoney).map((f) => ({
+  const chips = FILTERS.filter(offered).map((f) => ({
     label: t(`clinic.patients.filter.${f}`),
-    href: hrefWith(base, current, { f: f === "recent" ? undefined : f, q: undefined }),
+    href: hrefWith(base, current, { f: f === fallback ? undefined : f, q: undefined }),
     active: !searching && f === filter,
   }));
 
@@ -89,7 +95,7 @@ export default async function PatientsPage({ params, searchParams }: { params: P
                 return (
                   <tr key={p.id}>
                     <Td>
-                      <Link href={`${base}/${p.id}`} className="font-medium hover:text-accent">
+                      <Link href={nameHref(p.id)} className="font-medium hover:text-accent">
                         {patientName(p)}
                       </Link>
                       <p className="font-mono text-[0.75rem] text-text-3">{p.mrn}</p>
@@ -126,7 +132,7 @@ export default async function PatientsPage({ params, searchParams }: { params: P
                             {t("clinic.patients.toQueue")}
                           </Link>
                         ) : null}
-                        {toRecord ? (
+                        {toRecord && toDesk ? (
                           <Link href={`${base}/${p.id}/record`} className={buttonClass("ghost", "sm")}>
                             <FileHeart aria-hidden className="size-4" />
                             {t("clinic.patients.recordShort")}

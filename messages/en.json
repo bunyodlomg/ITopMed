@@ -741,14 +741,16 @@
         "recent": "Recent",
         "today": "Today",
         "debt": "With debt",
-        "new": "New this month"
+        "new": "New this month",
+        "mine": "My patients"
       },
       "filterLabel": "Patient list",
       "filterTitle": {
         "recent": "Recently added patients",
         "today": "Today's patients",
         "debt": "Patients with an unpaid bill",
-        "new": "Registered this month"
+        "new": "Registered this month",
+        "mine": "Patients I have seen — latest visit first"
       },
       "searchTips": "Search: surname or name, phone, card number (P-000123), birth year (1958), surname + year (Rahimov 1958), date (14.03.1962), PINFL.",
       "colVisits": "Visits",
@@ -1067,7 +1069,18 @@
       "closedAt": "Closed",
       "shortage": "Shortage",
       "surplus": "Surplus",
-      "balanced": "Balanced"
+      "balanced": "Balanced",
+      "takingsTitle": "Takings this shift",
+      "takingsHint": "By hour: cash, card and other. Refunds taken off.",
+      "takingsTotal": "Total you took",
+      "noTakings": "No payments in this shift yet.",
+      "historyChart": "Cash counted in recent shifts",
+      "recentTitle": "Payments this shift",
+      "recentHint": "Latest first · {count} in total",
+      "shiftOpen": "Shift open",
+      "toShift": "Shift and takings",
+      "noShiftHint": "No shift open: open one before taking cash. Card and other methods work without it.",
+      "countHint": "Count the drawer and type the sum — the difference shows at once."
     },
     "reports": {
       "title": "Reports",
@@ -1678,7 +1691,15 @@
       "notPaid": "Not paid",
       "forMenOnly": "Men only",
       "forWomenOnly": "Women only",
-      "echoNeedsEcg": "Echo requires an ECG (price list). No ECG is ticked — add it unless the patient brings a recent ECG."
+      "echoNeedsEcg": "Echo requires an ECG (price list). No ECG is ticked — add it unless the patient brings a recent ECG.",
+      "suggest": {
+        "last": "Same as last time ({date}) — tick in one tap",
+        "lastAdded": "Last time's services are ticked",
+        "popular": "popular",
+        "doctorPicked": "Doctor chosen from the service: {name}. You can change it at the last step.",
+        "lastDoctor": "The patient saw this doctor last time",
+        "was": "was {value}"
+      }
     },
     "data": {
       "title": "Where the data is kept",
@@ -1987,6 +2008,53 @@
       "working": "Deleting…",
       "submit": "Delete patient",
       "deleted": "Patient deleted."
+    },
+    "patientNav": {
+      "label": "Patient sections",
+      "about": "Details",
+      "summary": "Summary",
+      "visits": "Visits",
+      "results": "Results",
+      "problems": "Diagnoses & meds",
+      "vitals": "Measurements",
+      "medsGiven": "Medicines",
+      "all": "All",
+      "allCount": "All ({count})",
+      "activeProblems": "Active diagnoses",
+      "dxSince": "since {first} · {count, plural, one {# time} other {# times}}",
+      "lastVisits": "Latest visits",
+      "lastResults": "Latest results",
+      "labOrders": "{count, plural, one {# lab order} other {# lab orders}}",
+      "dxEntries": "Diagnoses by visit",
+      "medsHistory": "All prescriptions",
+      "allReadings": "All readings"
+    },
+    "trend": {
+      "title": "Key measurements",
+      "hint": "Latest value, change since the previous one and a line of the last 12 readings. Values outside the usual range are marked — not a diagnosis.",
+      "kind": {
+        "BP": "Blood pressure",
+        "HEART_RATE": "Pulse",
+        "WEIGHT": "Weight",
+        "BMI": "BMI",
+        "BLOOD_GLUCOSE": "Blood glucose",
+        "SPO2": "Oxygen (SpO₂)",
+        "TEMPERATURE": "Temperature",
+        "WAIST": "Waist"
+      },
+      "bmiUnit": "kg/m²",
+      "high": "High",
+      "low": "Low",
+      "sincePrev": "since last",
+      "lineLabel": "{kind}: line of the last {count} readings"
+    },
+    "financeNav": {
+      "label": "Finance sections",
+      "checkout": "Take payment",
+      "cash": "Shift & drawer",
+      "billing": "Bills",
+      "expenses": "Expenses",
+      "reports": "Reports"
     }
   },
   "status": {
@@ -4119,7 +4187,9 @@
       "label": "Sections",
       "results": "Test results",
       "medicines": "My medicines",
-      "medicinesCount": "{count, plural, one {# medicine} other {# medicines}}"
-    }
+      "medicinesCount": "{count, plural, one {# medicine} other {# medicines}}",
+      "nextDose": "Next dose at {time} · {name}"
+    },
+    "nextDose": "next"
   }
 }

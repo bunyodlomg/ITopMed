@@ -170,7 +170,7 @@ function routes(ids: Awaited<ReturnType<typeof sampleIds>>): string[] {
   ];
   const dyn: [string | undefined, string][] = [
     [ids.invoice, `${c}/billing/${ids.invoice}`], [ids.invoice, `${c}/billing/${ids.invoice}/receipt`],
-    [ids.patient, `${c}/patients/${ids.patient}`], [ids.patient, `${c}/patients/${ids.patient}/edit`], [ids.patient, `${c}/patients/${ids.patient}/record`],
+    [ids.patient, `${c}/patients/${ids.patient}`], [ids.patient, `${c}/patients/${ids.patient}/edit`], [ids.patient, `${c}/patients/${ids.patient}/record`], [ids.patient, `${c}/patients/${ids.patient}/record?tab=visits`], [ids.patient, `${c}/patients/${ids.patient}/record?tab=results`], [ids.patient, `${c}/patients/${ids.patient}/record?tab=problems`], [ids.patient, `${c}/patients/${ids.patient}/record?tab=vitals`],
     [ids.encounter, `${c}/encounters/${ids.encounter}`], [ids.appointment, `${c}/desk/print/${ids.appointment}`], [ids.lab, `${c}/lab/${ids.lab}`], [ids.labVerified, `${c}/lab/${ids.labVerified}/print`], [ids.item, `${c}/inventory/${ids.item}`],
     [ids.staffProfile, `${c}/hr/${ids.staffProfile}`], [ids.doctor, `${c}/doctors/${ids.doctor}`], [ids.member, `${c}/staff/${ids.member}`],
     [ids.role, `${c}/roles/${ids.role}`], [ids.service, `${c}/services/${ids.service}`],

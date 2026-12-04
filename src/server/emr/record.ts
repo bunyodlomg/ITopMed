@@ -61,7 +61,7 @@ export async function getMedicalRecord(ctx: ClinicContext, patientId: string, me
       tx.patient.findUniqueOrThrow({ where: { id: patientId }, select: { id: true, mrn: true, lastName: true, firstName: true, middleName: true, birthDate: true, sex: true } }),
       tx.allergy.findMany({ where: { patientId, status: { not: "ENTERED_IN_ERROR" } }, orderBy: { recordedAt: "desc" } }),
       tx.diagnosis.findMany({ where: { patientId, status: { not: "ENTERED_IN_ERROR" } }, orderBy: { recordedAt: "desc" } }),
-      tx.vitalSign.findMany({ where: { patientId }, orderBy: { measuredAt: "desc" }, take: 60 }),
+      tx.vitalSign.findMany({ where: { patientId }, orderBy: { measuredAt: "desc" }, take: 240 }),
       tx.encounter.findMany({
         where: { patientId },
         orderBy: { startedAt: "desc" },

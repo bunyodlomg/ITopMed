@@ -4,6 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { patientName } from "@/components/patients";
 import { Form } from "@/components/ui/form";
+import { FinanceNav } from "@/components/finance-nav";
 import { Badge, Card, CardHeader, EmptyState, PageHeader, STATUS_TONE, Table, Td, Th, buttonClass } from "@/components/ui/primitives";
 import { SearchBox } from "@/components/ui/search-box";
 import { FilterChips, Toolbar, hrefWith } from "@/components/ui/toolbar";
@@ -26,6 +27,7 @@ export default async function BillingPage({ params, searchParams }: { params: Pr
 
   return (
     <>
+      <FinanceNav ctx={ctx} active="billing" />
       <PageHeader title={t("clinic.billing.title")} description={t("clinic.billing.subtitle")} />
 
       {canInvoice && toBill.length ? (

@@ -2,6 +2,8 @@ import { CheckCircle2, Printer, Wallet } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { FinanceNav } from "@/components/finance-nav";
+import { myShifts } from "@/server/billing/cash";
 import { DebtPayment } from "@/components/debt-payment";
 import { moneyFormatter } from "@/components/money";
 import { parseMoney } from "@/lib/money";
@@ -39,11 +41,36 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
   // "120 000" from the payment redirect, shown with the currency like every other sum.
   const paidMinor = sp.paid && /^[\d ]{1,20}$/.test(sp.paid) ? parseMoney(sp.paid.replace(/ /g, ""), ctx.tenant.currency) : null;
   const paidMsg = paidMinor !== null ? money(paidMinor, ctx.tenant.currency) : null;
+  // The drawer at a glance: is a shift open (cash needs one) and how much should be in it.
+  const shifts = ctx.permissions.has("cash.shift") ? (await myShifts(ctx)).filter((s) => s.status === "OPEN") : null;
 
   return (
     <div className="space-y-6">
       <AutoRefresh seconds={5} />
-      <PageHeader title={t("clinic.checkout.title")} description={t("clinic.checkout.subtitle")} count={debtors.length} />
+      <div>
+        <FinanceNav ctx={ctx} active="checkout" />
+        <PageHeader title={t("clinic.checkout.title")} description={t("clinic.checkout.subtitle")} count={debtors.length} />
+      </div>
+      {shifts ? (
+        shifts.length ? (
+          <Link href={`/c/${ctx.tenant.slug}/cash`} className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-[var(--radius-card)] border border-border bg-surface px-5 py-3 text-[0.875rem] shadow-card hover:border-border-strong">
+            <span className="flex items-center gap-2 font-semibold text-success"><span aria-hidden className="size-2 rounded-full bg-success" />{t("clinic.cash.shiftOpen")}</span>
+            {shifts.map((s) => (
+              <span key={s.id} className="text-text-2">
+                {s.branch.name} · {t("clinic.cash.expected")}: <span className="font-semibold tabular-nums text-text">{money(s.live!.expected, s.currency)}</span>
+              </span>
+            ))}
+            <span className="ml-auto text-accent-hover">{t("clinic.cash.toShift")} →</span>
+          </Link>
+        ) : (
+          <Alert tone="warning">
+            <span className="flex flex-wrap items-center justify-between gap-3">
+              {t("clinic.cash.noShiftHint")}
+              <Link href={`/c/${ctx.tenant.slug}/cash`} className={buttonClass("secondary", "sm")}>{t("clinic.cash.open")}</Link>
+            </span>
+          </Alert>
+        )
+      ) : null}
 
       {debtors.length === 0 && !sp.q && !account && !paidMsg ? (
         // Nothing to take: one calm message instead of an empty list beside an empty panel.

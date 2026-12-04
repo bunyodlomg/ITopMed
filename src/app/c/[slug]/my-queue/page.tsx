@@ -1,4 +1,4 @@
-import { Check, DoorOpen, FileText, Megaphone, Pencil, Stethoscope } from "lucide-react";
+import { ChevronDown, Check, DoorOpen, FileText, Megaphone, Pencil, Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
@@ -44,6 +44,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
   const groupOf = (a: Row): QueueGroup => (a.status === "IN_PROGRESS" ? "inRoom" : a.status === "CHECKED_IN" ? "waiting" : a.status === "BOOKED" ? "booked" : a.status === "COMPLETED" ? "done" : "other");
   const groups = (["inRoom", "waiting", "booked", "done", "other"] as const).map((key) => ({ key, rows: mine.filter((a) => groupOf(a) === key) }));
   const nextId = mine.find((a) => a.status === "CHECKED_IN")?.id;
+  const active = mine.some((a) => a.status === "IN_PROGRESS" || a.status === "CHECKED_IN" || a.status === "BOOKED");
   const row = (a: Row) => {
               const enc = encounters.get(a.id);
               const focus = a.id === focusId;
@@ -170,10 +171,14 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
         ) : (
           <div>
             {groups.map((g) =>
-              g.rows.length === 0 ? null : g.key === "other" ? (
-                <details key={g.key} className="border-t border-border first:border-t-0">
-                  <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                    <QueueGroupHeading group={g.key} count={g.rows.length}>{t(`clinic.desk.group.${g.key}`)}</QueueGroupHeading>
+              g.rows.length === 0 ? null : g.key === "other" || g.key === "done" ? (
+                // Finished visits fold away while anyone is still waiting, so the work at hand stays on top.
+                <details key={g.key} open={g.key === "done" && !active ? true : undefined} className="group/done border-t border-border first:border-t-0">
+                  <summary className="flex cursor-pointer list-none items-center pr-4 hover:bg-surface-2 sm:pr-6 [&::-webkit-details-marker]:hidden">
+                    <span className="min-w-0 flex-1">
+                      <QueueGroupHeading group={g.key} count={g.rows.length}>{t(`clinic.desk.group.${g.key}`)}</QueueGroupHeading>
+                    </span>
+                    <ChevronDown aria-hidden className="size-4 shrink-0 text-text-3 transition-transform group-open/done:rotate-180" />
                   </summary>
                   <ul className="divide-y divide-border">{g.rows.map(row)}</ul>
                 </details>

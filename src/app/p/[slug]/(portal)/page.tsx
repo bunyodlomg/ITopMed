@@ -6,6 +6,8 @@ import { PatientVisitCard } from "@/components/patient/visit-card";
 import { portalOverview } from "@/server/portal/data";
 import { requirePatient } from "@/server/portal/guards";
 import { listMyMedicines } from "@/server/portal/medicines";
+import { rxDrugLabel } from "@/lib/rx";
+import { nextDose, nowHmIn } from "@/lib/rx-schedule";
 
 /**
  * The patient's home, white and blue: hello, the next visit (or how to book one),
@@ -21,6 +23,7 @@ export default async function PortalHomePage({ params }: { params: Promise<{ slu
   const next = o.next[0];
   const last = o.results[0];
   const abnormal = last ? last.items.reduce((n, i) => n + i.results.filter((x) => x.flag !== "NORMAL").length, 0) : 0;
+  const dose = nextDose(meds, nowHmIn(tz));
   const phone = o.phone ? o.phone.replace(/[^\d+]/g, "") : null;
   return (
     <>
@@ -59,7 +62,7 @@ export default async function PortalHomePage({ params }: { params: Promise<{ slu
                 : undefined
             }
           />
-          <PMenuRow href={`${base}/medicines`} icon={<Pill aria-hidden />} label={t("patientApp.menu.medicines")} sub={meds.length ? t("patientApp.menu.medicinesCount", { count: meds.length }) : undefined} />
+          <PMenuRow href={`${base}/medicines`} icon={<Pill aria-hidden />} label={t("patientApp.menu.medicines")} sub={dose ? t("patientApp.menu.nextDose", { time: dose.time, name: rxDrugLabel(dose.med) }) : meds.length ? t("patientApp.menu.medicinesCount", { count: meds.length }) : undefined} />
           <PMenuRow
             href={`${base}/invoices`}
             icon={<Wallet aria-hidden />}

@@ -1,4 +1,4 @@
-import { CalendarPlus, ConciergeBell, FileHeart, Pencil } from "lucide-react";
+import { CalendarPlus, ConciergeBell, Pencil } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { formatBirthDate, patientName } from "@/components/patients";
@@ -16,6 +16,7 @@ import { moneyFormatter } from "@/components/money";
 import { ageOn, patientVisitSummaries } from "@/server/patients/overview";
 import { todayIn } from "@/server/scheduling/time";
 import { DeletePatientCard } from "./delete-card";
+import { PatientNav } from "@/components/patient-nav";
 
 export default async function PatientPage({ params, searchParams }: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ registered?: string; saved?: string; booked?: string }> }) {
   const { slug, id } = await params;
@@ -54,15 +55,10 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
                 {t("clinic.patients.book")}
               </ButtonLink>
             ) : null}
-            {ctx.permissions.has("emr.read") ? (
-              <ButtonLink href={`${base}/patients/${p.id}/record`} variant="secondary">
-                <FileHeart aria-hidden className="size-4" />
-                {t("clinic.patients.openRecord")}
-              </ButtonLink>
-            ) : null}
           </>
         }
       />
+      <PatientNav slug={ctx.tenant.slug} patientId={p.id} active="about" clinical={ctx.permissions.has("emr.read")} />
       {sp.registered ? <Alert tone="success">{t("clinic.patients.registered", { mrn: sp.registered })}</Alert> : null}
       {sp.saved ? <Alert tone="success">{t("clinic.patients.saved")}</Alert> : null}
       {sp.booked ? <Alert tone="success">{t("clinic.booking.booked")}</Alert> : null}

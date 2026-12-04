@@ -79,3 +79,18 @@ export function courseTotal(dose: string, perDay: number, days: number | null | 
   if (!d || !perDay || !days || days <= 0) return null;
   return { amount: amountText(d.amount * perDay * days), unit: d.unit };
 }
+
+/** "HH:MM" (zero-padded) for sorting and comparing intake times. */
+const hm = (x: string) => x.padStart(5, "0");
+
+/** The first intake time after `nowHm` today across the medicines, or null when the day's doses are done. */
+export function nextDose<T extends { times: string | null }>(meds: T[], nowHm: string): { time: string; med: T } | null {
+  let best: { time: string; med: T } | null = null;
+  for (const m of meds) for (const time of parseTimes(m.times)) if (hm(time) > hm(nowHm) && (!best || hm(time) < hm(best.time))) best = { time: hm(time), med: m };
+  return best;
+}
+
+/** The current local time as "HH:MM" in a time zone. */
+export function nowHmIn(timeZone: string, now = new Date()): string {
+  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(now);
+}

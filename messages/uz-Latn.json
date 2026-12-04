@@ -741,14 +741,16 @@
         "recent": "Oxirgi qoʻshilganlar",
         "today": "Bugungi",
         "debt": "Qarzi borlar",
-        "new": "Shu oy yangi"
+        "new": "Shu oy yangi",
+        "mine": "Mening bemorlarim"
       },
       "filterLabel": "Bemorlar roʻyxati",
       "filterTitle": {
         "recent": "Oxirgi qoʻshilgan bemorlar",
         "today": "Bugun kelgan va kelayotgan bemorlar",
         "debt": "Toʻlanmagan hisobi bor bemorlar",
-        "new": "Shu oy roʻyxatga olinganlar"
+        "new": "Shu oy roʻyxatga olinganlar",
+        "mine": "Men koʻrgan bemorlar — oxirgi qabul birinchi"
       },
       "searchTips": "Qidirish: familiya yoki ism, telefon, karta raqami (P-000123), tugʻilgan yil (1958), familiya + yil (Rahimov 1958), sana (14.03.1962), JShShIR.",
       "colVisits": "Tashriflar",
@@ -1067,7 +1069,18 @@
       "closedAt": "Yopilgan",
       "shortage": "Kamomad",
       "surplus": "Ortiqcha",
-      "balanced": "Mos"
+      "balanced": "Mos",
+      "takingsTitle": "Smena davomida tushum",
+      "takingsHint": "Soatlar boʻyicha: naqd, karta va boshqa. Qaytarilganlar ayirilgan.",
+      "takingsTotal": "Siz qabul qilgan jami",
+      "noTakings": "Bu smenada hali toʻlov olinmagan.",
+      "historyChart": "Oxirgi smenalarda sanalgan naqd pul",
+      "recentTitle": "Smenadagi toʻlovlar",
+      "recentHint": "Oxirgilari yuqorida · jami {count} ta",
+      "shiftOpen": "Smena ochiq",
+      "toShift": "Smena va tushum",
+      "noShiftHint": "Smena ochilmagan: naqd pul qabul qilish uchun avval smenani oching. Karta va boshqa usullar smenasiz ham ishlaydi.",
+      "countHint": "Kassadagi pulni sanab yozing — farq shu yerda darhol koʻrinadi."
     },
     "reports": {
       "title": "Hisobotlar",
@@ -1678,7 +1691,15 @@
       "notPaid": "To'lanmagan",
       "forMenOnly": "Faqat erkaklar uchun",
       "forWomenOnly": "Faqat ayollar uchun",
-      "echoNeedsEcg": "EhoKG uchun EKG boʻlishi shart (narxnoma). EKG belgilanmagan — bemorda tayyor EKG boʻlmasa, EKGni ham qoʻshing."
+      "echoNeedsEcg": "EhoKG uchun EKG boʻlishi shart (narxnoma). EKG belgilanmagan — bemorda tayyor EKG boʻlmasa, EKGni ham qoʻshing.",
+      "suggest": {
+        "last": "Oldingi safargidek ({date}) — bir bosishda belgilash",
+        "lastAdded": "Oldingi safargi xizmatlar belgilandi",
+        "popular": "koʻp tanlanadi",
+        "doctorPicked": "Shifokor xizmatga qarab tanlandi: {name}. Oxirgi qadamda oʻzgartirish mumkin.",
+        "lastDoctor": "Bemor oxirgi marta shu shifokorda boʻlgan",
+        "was": "oldin {value}"
+      }
     },
     "data": {
       "title": "Maʼlumotlar qayerda saqlanadi",
@@ -1987,6 +2008,53 @@
       "working": "O'chirilmoqda…",
       "submit": "Bemorni o'chirish",
       "deleted": "Bemor o'chirildi."
+    },
+    "patientNav": {
+      "label": "Bemor boʻlimlari",
+      "about": "Shaxsiy maʼlumot",
+      "summary": "Xulosa",
+      "visits": "Tashriflar",
+      "results": "Tahlil va tekshiruv",
+      "problems": "Tashxis va dorilar",
+      "vitals": "Oʻlchovlar",
+      "medsGiven": "Dorilar",
+      "all": "Hammasi",
+      "allCount": "Hammasi ({count})",
+      "activeProblems": "Faol tashxislar",
+      "dxSince": "{first} dan · {count, plural, one {# marta} other {# marta}} qoʻyilgan",
+      "lastVisits": "Oxirgi tashriflar",
+      "lastResults": "Oxirgi natijalar",
+      "labOrders": "{count, plural, one {# ta laboratoriya buyurtmasi} other {# ta laboratoriya buyurtmasi}}",
+      "dxEntries": "Har bir qabuldagi tashxislar",
+      "medsHistory": "Barcha yozilgan dorilar",
+      "allReadings": "Barcha oʻlchovlar"
+    },
+    "trend": {
+      "title": "Asosiy koʻrsatkichlar",
+      "hint": "Oxirgi qiymat, oldingisidan farqi va oxirgi 12 ta oʻlchov chizigʻi. Odatdagi oraliqdan tashqari qiymat belgilanadi — bu tashxis emas.",
+      "kind": {
+        "BP": "Qon bosimi",
+        "HEART_RATE": "Puls",
+        "WEIGHT": "Vazn",
+        "BMI": "Tana massasi indeksi",
+        "BLOOD_GLUCOSE": "Qanddagi glyukoza",
+        "SPO2": "Saturatsiya (SpO₂)",
+        "TEMPERATURE": "Harorat",
+        "WAIST": "Bel aylanasi"
+      },
+      "bmiUnit": "kg/m²",
+      "high": "Yuqori",
+      "low": "Past",
+      "sincePrev": "oldingisidan",
+      "lineLabel": "{kind}: oxirgi {count} ta oʻlchov chizigʻi"
+    },
+    "financeNav": {
+      "label": "Moliya boʻlimlari",
+      "checkout": "Toʻlov qabul qilish",
+      "cash": "Smena va kassa",
+      "billing": "Hisoblar",
+      "expenses": "Xarajatlar",
+      "reports": "Hisobotlar"
     }
   },
   "status": {
@@ -4119,7 +4187,9 @@
       "label": "Boʻlimlar",
       "results": "Tahlil natijalari",
       "medicines": "Dorilarim",
-      "medicinesCount": "{count, plural, other {# ta dori}}"
-    }
+      "medicinesCount": "{count, plural, other {# ta dori}}",
+      "nextDose": "Keyingi dori {time} da · {name}"
+    },
+    "nextDose": "keyingisi"
   }
 }

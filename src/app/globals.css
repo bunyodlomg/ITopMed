@@ -224,6 +224,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* The page scrolls as a whole; keep room for the scrollbar so nothing jumps between pages. */
+  scrollbar-gutter: stable;
   text-rendering: optimizeLegibility;
 }
 body {
@@ -516,22 +518,22 @@ details[open] > .animate-drop { animation: itm-drop var(--dur-quick) var(--ease-
  * Chromium draws ::-webkit-scrollbar (it ignores these rules once the standard
  * scrollbar-color is set, so the standard ones are for other browsers only).
  */
-[data-scroll-root]::-webkit-scrollbar { width: 12px; height: 12px; }
-[data-scroll-root]::-webkit-scrollbar-track,
-[data-scroll-root]::-webkit-scrollbar-corner { background: transparent; }
-[data-scroll-root]::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
-[data-scroll-root]::-webkit-scrollbar-thumb {
+html::-webkit-scrollbar { width: 12px; height: 12px; }
+html::-webkit-scrollbar-track,
+html::-webkit-scrollbar-corner { background: transparent; }
+html::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+html::-webkit-scrollbar-thumb {
   border: 4px solid transparent;
   border-radius: 9999px;
   background-clip: padding-box;
   background-color: var(--border-strong);
   transition: background-color var(--dur-quick) var(--ease-out);
 }
-[data-scroll-root]:hover::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--text-3) 50%, transparent); }
-[data-scroll-root]::-webkit-scrollbar-thumb:hover,
-[data-scroll-root]::-webkit-scrollbar-thumb:active { background-color: var(--text-3); }
+html:hover::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--text-3) 50%, transparent); }
+html::-webkit-scrollbar-thumb:hover,
+html::-webkit-scrollbar-thumb:active { background-color: var(--text-3); }
 @supports not selector(::-webkit-scrollbar) {
-  [data-scroll-root] { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+  html { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 }
 
 /* Under reduced motion the placeholders hold still. */
@@ -635,9 +637,8 @@ dialog.drawer[open]::backdrop { animation: itm-fade-in var(--dur-panel) var(--ea
 
 /* Focus Not Obscured (WCAG 2.4.11): a field reached with Tab or scrolled to by a
    link never hides under the sticky header or the sticky save / next bars. */
-html,
-[data-scroll-root] {
-  scroll-padding-top: 6rem;
+html {
+  scroll-padding-top: 7rem;
   scroll-padding-bottom: 9rem;
 }
 

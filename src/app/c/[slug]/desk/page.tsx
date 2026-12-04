@@ -8,6 +8,7 @@ import { minorToDecimalString } from "@/lib/money";
 import { PatientPicker, formatBirthDate, patientName } from "@/components/patients";
 import { ageOn, patientVisitSummaries } from "@/server/patients/overview";
 import { ServicePicker } from "@/components/service-picker";
+import { deskSuggestions } from "@/server/reception/suggest";
 import { DoctorCodeInput } from "@/components/doctor-code";
 import { DuplicateConfirm } from "@/components/duplicate-confirm";
 import { SexChoice } from "@/components/sex-choice";
@@ -98,6 +99,18 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
   for (const m of paidToday.values()) if (m.currency === ctx.tenant.currency) paidSum += m.paidMinor;
   let debtSum = 0n;
   for (const a of new Set(queue.map((q) => q.patientId))) debtSum += debt.get(a) ?? 0n;
+  // Offered before typing: last time's services and doctor, the usual services, who provides what.
+  const suggestions = await deskSuggestions(ctx, chosen?.id ?? null);
+  // A returning patient's last measurements: height is kept (adults), the rest shown as a hint.
+  const lastVitals = chosen && canMeasure
+    ? new Map(
+        (await withAppContext(db, (tx) => tx.vitalSign.findMany({ where: { patientId: chosen.id, kind: { in: ["HEIGHT", "WEIGHT", "SYSTOLIC_BP", "DIASTOLIC_BP", "HEART_RATE"] } }, orderBy: { measuredAt: "desc" }, take: 30, select: { kind: true, value: true } })))
+          .reverse()
+          .map((v) => [v.kind as string, v.value.toString().replace(/.0+$/, "")]),
+      )
+    : new Map<string, string>();
+  const was = (k: string, fallback: string) => (lastVitals.get(k) ? t("clinic.desk.suggest.was", { value: lastVitals.get(k)! }) : fallback);
+  const lastDoctor = suggestions.lastDoctorId && doctorOptions.some((o) => o.value === suggestions.lastDoctorId) ? suggestions.lastDoctorId : null;
   const followUp = chosen && canInvoice ? await followUpStatus(ctx, chosen.id) : null;
   const doneInvoice = done ? await withAppContext(db, (tx) => tx.invoice.findUnique({ where: { appointmentId: done.id }, select: { id: true, totalMinor: true, paidMinor: true, currency: true } })).catch(() => null) : null;
 
@@ -334,7 +347,17 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                 action={ctx.permissions.has("services.manage") ? <ButtonLink href={`${base}/services`} variant="ghost" size="sm">{t("clinic.desk.editPrices")}</ButtonLink> : undefined}
               />
               <CardBody className="space-y-3">
-                {priced.length ? <ServicePicker services={priced} withPayment={canPay && canInvoice} dense patientSex={chosen?.sex} /> : <Alert tone="warning">{t("clinic.desk.noPrices")}</Alert>}
+                {priced.length ? <ServicePicker
+                    services={priced}
+                    withPayment={canPay && canInvoice}
+                    dense
+                    patientSex={chosen?.sex}
+                    suggest={{
+                      last: suggestions.last ? { serviceIds: suggestions.last.serviceIds, when: format.dateTime(suggestions.last.at, { dateStyle: "medium", timeZone: tz }) } : null,
+                      popular: suggestions.popular,
+                      providers: suggestions.providers,
+                    }}
+                  /> : <Alert tone="warning">{t("clinic.desk.noPrices")}</Alert>}
                 {unpriced > 0 ? <p className="text-[0.78125rem] text-text-3">{t("clinic.desk.unpriced", { count: unpriced })}</p> : null}
                 {followUp?.freeUntil ? <Alert tone="success">{t("clinic.desk.followUpFree", { date: format.dateTime(followUp.freeUntil, { dateStyle: "medium", timeZone: tz }) })}</Alert> : null}
                 {canFreeVisit ? (
@@ -357,11 +380,11 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
             <Card data-step={wizardSteps.findIndex((w) => w.key === "vitals")}>
               <CardHeader title={t("clinic.desk.step3")} description={t("clinic.desk.step3Hint")} />
               <CardBody className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-                <TextField name="HEIGHT" label={t("clinic.desk.height")} inputMode="decimal" placeholder="170" />
-                <TextField name="WEIGHT" label={t("clinic.desk.weight")} inputMode="decimal" placeholder="75" />
-                <TextField name="SYSTOLIC_BP" label={t("clinic.desk.systolic")} inputMode="numeric" placeholder="120" />
-                <TextField name="DIASTOLIC_BP" label={t("clinic.desk.diastolic")} inputMode="numeric" placeholder="80" />
-                <TextField name="HEART_RATE" label={t("clinic.desk.pulse")} inputMode="numeric" placeholder="72" />
+                <TextField name="HEIGHT" label={t("clinic.desk.height")} inputMode="decimal" placeholder="170" defaultValue={chosen && ageOn(chosen.birthDate, todayIn(tz)) >= 18 ? lastVitals.get("HEIGHT") : undefined} />
+                <TextField name="WEIGHT" label={t("clinic.desk.weight")} inputMode="decimal" placeholder={was("WEIGHT", "75")} />
+                <TextField name="SYSTOLIC_BP" label={t("clinic.desk.systolic")} inputMode="numeric" placeholder={was("SYSTOLIC_BP", "120")} />
+                <TextField name="DIASTOLIC_BP" label={t("clinic.desk.diastolic")} inputMode="numeric" placeholder={was("DIASTOLIC_BP", "80")} />
+                <TextField name="HEART_RATE" label={t("clinic.desk.pulse")} inputMode="numeric" placeholder={was("HEART_RATE", "72")} />
               </CardBody>
             </Card>
           ) : null}
@@ -372,7 +395,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
             <CardBody className="grid gap-4 sm:grid-cols-2">
               {doctorOptions.length ? <DoctorCodeInput doctors={doctorCodes} /> : null}
               {doctorOptions.length ? (
-                <SelectField name="doctorProfileId" label={t("clinic.desk.doctor")} options={doctorOptions} defaultValue={sp.doctor ?? doctorOptions[0]!.value} />
+                <SelectField name="doctorProfileId" label={t("clinic.desk.doctor")} options={doctorOptions} defaultValue={sp.doctor ?? lastDoctor ?? doctorOptions[0]!.value} hint={!sp.doctor && lastDoctor ? t("clinic.desk.suggest.lastDoctor") : undefined} />
               ) : (
                 <Alert tone="warning">{t("clinic.desk.noDoctors")}</Alert>
               )}
@@ -393,7 +416,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
 
         {/* Beside the form on a desktop: always in view, never taller than the screen. Only a long
             queue scrolls, inside its own card. */}
-        <div className="h-fit min-w-0 space-y-3 lg:sticky lg:top-0 lg:flex lg:max-h-[calc(100dvh-8.5rem)] lg:flex-col">
+        <div className="h-fit min-w-0 space-y-3 lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100dvh-7.5rem)] lg:flex-col">
         <dl aria-hidden className="hidden shrink-0 grid-cols-2 gap-2 lg:grid">
           {stats.map(([label, value, tone]) => (
             <div key={label} className="min-w-0 rounded-[16px] bg-surface px-3 py-2 shadow-card">

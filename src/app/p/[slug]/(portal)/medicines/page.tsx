@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { PCard, PChip, PEmpty, PTitle } from "@/components/patient/ui";
 import { TabletFractionPicture } from "@/components/tablet-fraction";
 import { rxDrugLabel } from "@/lib/rx";
-import { parseTimes } from "@/lib/rx-schedule";
+import { nextDose, nowHmIn, parseTimes } from "@/lib/rx-schedule";
 import { listMyMedicines } from "@/server/portal/medicines";
 import { requirePatient } from "@/server/portal/guards";
 
@@ -14,6 +14,7 @@ export default async function PortalMedicinesPage({ params }: { params: Promise<
   const { slug } = await params;
   const p = await requirePatient(slug);
   const [t, tp, list] = await Promise.all([getTranslations("portal.medicines"), getTranslations("patientApp"), listMyMedicines(p)]);
+  const next = nextDose(list, nowHmIn(p.tenant.timezone));
   return (
     <>
       <PTitle title={t("title")} subtitle={t("subtitle")} />
@@ -40,11 +41,16 @@ export default async function PortalMedicinesPage({ params }: { params: Promise<
                       {tp("times")}
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {times.map((time) => (
-                        <span key={time} className="rounded-[14px] bg-pa-brand-soft px-4 py-2 text-[1.25rem] font-bold tabular-nums text-pa-brand">
-                          {time}
-                        </span>
-                      ))}
+                      {times.map((time) => {
+                        // The very next dose of the day stands out (filled), with its label for screen readers too.
+                        const isNext = next?.med.id === m.id && next.time === time.padStart(5, "0");
+                        return (
+                          <span key={time} className={`rounded-[14px] px-4 py-2 text-[1.25rem] font-bold tabular-nums ${isNext ? "bg-pa-brand-solid text-white" : "bg-pa-brand-soft text-pa-brand"}`}>
+                            {time}
+                            {isNext ? <span className="ml-2 align-middle text-[0.8125rem] font-semibold">{tp("nextDose")}</span> : null}
+                          </span>
+                        );
+                      })}
                     </div>
                   </div>
                 ) : m.times ? (

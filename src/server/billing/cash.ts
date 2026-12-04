@@ -140,3 +140,35 @@ export async function listExpenses(ctx: ClinicContext, from: string, to: string)
     }),
   );
 }
+
+// ───────────── Shift takings (for the cash desk's charts) ─────────────
+
+/**
+ * What the cashier took during one shift, every method (not only cash): per
+ * method and per local hour, minus the refunds they gave. Amounts only, no
+ * patient data. The window is the shift's open time to its close (or now).
+ */
+export async function shiftTakings(ctx: ClinicContext, shift: { branchId: string; currency: string; openedAt: Date; closedAt: Date | null }) {
+  requirePermission(ctx, "cash.shift");
+  const to = shift.closedAt ?? new Date();
+  const where = { receivedById: ctx.principal.user.id, branchId: shift.branchId, currency: shift.currency, receivedAt: { gte: shift.openedAt, lte: to } };
+  const [payments, refunds] = await inClinic(ctx, (tx) =>
+    sequential([
+      tx.payment.findMany({
+        where,
+        select: { id: true, amountMinor: true, method: true, receivedAt: true, refundedMinor: true, invoice: { select: { id: true, patient: { select: { id: true, lastName: true, firstName: true, middleName: true } } } } },
+        orderBy: { receivedAt: "desc" },
+      }),
+      tx.refund.findMany({ where: { createdById: ctx.principal.user.id, createdAt: { gte: shift.openedAt, lte: to }, payment: { branchId: shift.branchId, currency: shift.currency } }, select: { amountMinor: true, createdAt: true, payment: { select: { method: true } } } }),
+    ]),
+  );
+  const hourOf = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: ctx.tenant.timezone });
+  const hour = (d: Date) => Number(hourOf.format(d));
+  const rows = [
+    ...payments.map((p) => ({ method: p.method as string, amount: p.amountMinor, hour: hour(p.receivedAt), refund: false })),
+    ...refunds.map((r) => ({ method: r.payment.method as string, amount: -r.amountMinor, hour: hour(r.createdAt), refund: true })),
+  ];
+  // The latest payments for the list under the chart (who paid, when, how much, how).
+  const recent = payments.slice(0, 30).map((p) => ({ id: p.id, at: p.receivedAt, method: p.method as string, amount: p.amountMinor, refunded: p.refundedMinor, invoiceId: p.invoice.id, patient: p.invoice.patient }));
+  return { rows, recent, payments: payments.length, refunds: refunds.length, firstHour: hour(shift.openedAt), lastHour: hour(to) };
+}

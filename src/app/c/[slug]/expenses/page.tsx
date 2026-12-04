@@ -3,6 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { Drawer } from "@/components/ui/drawer";
 import { Form, SelectField, SubmitButton, TextField } from "@/components/ui/form";
+import { FinanceNav } from "@/components/finance-nav";
 import { ButtonLink, Card, CardHeader, EmptyState, PageHeader, Table, Td, Th, buttonClass } from "@/components/ui/primitives";
 import { FilterChips, Toolbar, hrefWith, type Chip } from "@/components/ui/toolbar";
 import { requireClinic } from "@/server/auth/guards";
@@ -59,6 +60,7 @@ export default async function ExpensesPage({ params, searchParams }: { params: P
 
   return (
     <>
+      <FinanceNav ctx={ctx} active="expenses" />
       <PageHeader
         title={t("clinic.expenses.title")}
         description={t("clinic.expenses.subtitle")}

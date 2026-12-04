@@ -5,6 +5,17 @@ import { useEffect, useRef, useState } from "react";
 import { useFormResult } from "@/components/ui/form";
 import { formatMoneyText, parseMoney } from "@/lib/money";
 import { echoWithoutEcg, isEcg, otherSexService } from "@/lib/service-hints";
+import { History, Sparkles } from "lucide-react";
+
+/** Offers made before anything is typed (see deskSuggestions on the server). */
+export interface PickerSuggest {
+  /** The patient's services of last time, with the date already formatted. */
+  last?: { serviceIds: string[]; when: string } | null;
+  /** The clinic's usual services, most chosen first. */
+  popular?: string[];
+  /** serviceId → doctors who provide it: the doctor field follows the ticked services. */
+  providers?: Record<string, string[]>;
+}
 
 export interface PickerService {
   id: string;
@@ -31,6 +42,7 @@ export function ServicePicker({
   initial = [],
   dense = false,
   patientSex,
+  suggest,
 }: {
   services: PickerService[];
   withPayment: boolean;
@@ -39,6 +51,7 @@ export function ServicePicker({
   dense?: boolean;
   /** The patient's sex when known; else read from the form's sex buttons (a new patient at the desk). */
   patientSex?: string | null;
+  suggest?: PickerSuggest;
 }) {
   const t = useTranslations("clinic.desk");
   const tm = useTranslations("paymentMethod");
@@ -93,7 +106,33 @@ export function ServicePicker({
   const splitInvalid = splitValues.some((v) => v === null);
   const splitSum = splitValues.reduce<bigint>((s, v) => s + (v ?? 0n), 0n);
   const found = q.trim() ? services.filter((s) => s.name.toLowerCase().includes(q.trim().toLowerCase())) : services;
-  const visible = [...found.filter((s) => !otherSexService(s.name, sex)), ...found.filter((s) => otherSexService(s.name, sex))];
+  const rank = (id: string) => {
+    const i = suggest?.popular?.indexOf(id) ?? -1;
+    return i < 0 ? 99 : i;
+  };
+  const ordered = q.trim() || !suggest?.popular?.length ? found : [...found].sort((a, b) => rank(a.id) - rank(b.id));
+  const visible = [...ordered.filter((s) => !otherSexService(s.name, sex)), ...ordered.filter((s) => otherSexService(s.name, sex))];
+  const popularSet = new Set((suggest?.popular ?? []).slice(0, 4));
+  const lastServices = (suggest?.last?.serviceIds ?? []).map((id) => services.find((s) => s.id === id)).filter((s): s is PickerService => !!s);
+  const lastAll = lastServices.length > 0 && lastServices.every((s) => chosen.has(s.id));
+
+  // The doctor follows the services: when the ticked services are provided by certain doctors
+  // and the chosen doctor is not one of them, the first of them who is offered is chosen.
+  const [autoDoctor, setAutoDoctor] = useState<string | null>(null);
+  useEffect(() => {
+    const providers = suggest?.providers;
+    if (!providers || chosen.size === 0) return;
+    const form = box.current?.closest("form");
+    const select = form?.querySelector<HTMLSelectElement>('select[name="doctorProfileId"]');
+    if (!select) return;
+    const wanted = new Set([...chosen].flatMap((id) => providers[id] ?? []));
+    if (wanted.size === 0 || wanted.has(select.value)) return;
+    const option = [...select.options].find((o) => wanted.has(o.value));
+    if (!option) return;
+    select.value = option.value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    setAutoDoctor(option.text.replace(/^S+ · /, ""));
+  }, [chosen, suggest?.providers]);
   const toggle = (id: string) =>
     setChosen((prev) => {
       const next = new Set(prev);
@@ -116,6 +155,26 @@ export function ServicePicker({
           />
         </label>
       ) : null}
+      {lastServices.length ? (
+        <button
+          type="button"
+          onClick={() => setChosen((prev) => new Set([...prev, ...lastServices.map((s) => s.id)]))}
+          disabled={lastAll}
+          className="flex w-full items-start gap-3 rounded-[var(--radius-control)] border border-accent bg-accent-soft px-3.5 py-2.5 text-left text-[0.875rem] transition-colors hover:bg-accent-soft/70 disabled:border-border disabled:bg-surface-2 disabled:text-text-2"
+        >
+          <History aria-hidden className="mt-0.5 size-4 shrink-0 text-accent-hover" />
+          <span className="min-w-0">
+            <span className="block font-semibold">{lastAll ? t("suggest.lastAdded") : t("suggest.last", { date: suggest!.last!.when })}</span>
+            <span className="block text-text-2">{lastServices.map((s) => s.name).join(", ")}</span>
+          </span>
+        </button>
+      ) : null}
+      {autoDoctor ? (
+        <p role="status" className="flex items-center gap-2 text-[0.8125rem] text-text-2">
+          <Sparkles aria-hidden className="size-4 shrink-0 text-accent-hover" />
+          {t("suggest.doctorPicked", { name: autoDoctor })}
+        </p>
+      ) : null}
       <fieldset>
         <legend className="sr-only">{t("services")}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -131,6 +190,7 @@ export function ServicePicker({
                   <input type="checkbox" name="serviceIds" value={s.id} checked={on} onChange={() => toggle(s.id)} className="size-4 shrink-0 accent-[var(--accent)]" />
                   <span className="min-w-0 break-words">
                     <span className="font-medium">{s.name}</span>
+                    {popularSet.has(s.id) && !q.trim() ? <span className="ml-1.5 whitespace-nowrap rounded-full bg-tile px-1.5 py-px text-[0.6875rem] font-semibold text-text-2">{t("suggest.popular")}</span> : null}
                     {other ? <span className={`block text-[0.75rem] ${on ? "font-semibold text-danger" : "text-text-2"}`}>{t(sex === "FEMALE" ? "forMenOnly" : "forWomenOnly")}</span> : null}
                   </span>
                 </span>

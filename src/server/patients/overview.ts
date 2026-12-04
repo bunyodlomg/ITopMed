@@ -57,13 +57,14 @@ export async function patientVisitSummaries(ctx: ClinicContext, patientIds: stri
   return out;
 }
 
-export type PatientListFilter = "recent" | "today" | "debt" | "new";
+export type PatientListFilter = "mine" | "recent" | "today" | "debt" | "new";
 
 const listSelect = { id: true, mrn: true, lastName: true, firstName: true, middleName: true, birthDate: true, birthYearOnly: true, sex: true, phone: true, status: true, createdAt: true } as const;
 
 /**
  * The patient list without a search: the latest registrations, today's patients,
- * patients with an unpaid bill (only for people who see bills), or new this month.
+ * patients with an unpaid bill (only for people who see bills), new this month,
+ * or "mine": the patients the signed-in doctor has seen, the latest visit first.
  */
 export async function listPatients(ctx: ClinicContext, filter: PatientListFilter, take = 50) {
   requirePermission(ctx, "patients.read");
@@ -71,6 +72,12 @@ export async function listPatients(ctx: ClinicContext, filter: PatientListFilter
   const day = todayIn(tz);
   const base = { tenantId: ctx.tenant.id, status: { not: "MERGED" as const } };
   return inClinic(ctx, async (tx) => {
+    if (filter === "mine") {
+      const seen = await tx.encounter.findMany({ where: { doctor: { membershipId: ctx.membershipId } }, select: { patientId: true }, orderBy: { startedAt: "desc" }, distinct: ["patientId"], take });
+      const order = new Map(seen.map((e, i) => [e.patientId, i]));
+      const rows = await tx.patient.findMany({ where: { ...base, id: { in: [...order.keys()] } }, select: listSelect });
+      return rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+    }
     if (filter === "today") {
       return tx.patient.findMany({
         where: { ...base, appointments: { some: { status: { not: "CANCELLED" }, startsAt: { gte: localToInstant(day, 0, tz), lt: localToInstant(addDays(day, 1), 0, tz) } } } },
