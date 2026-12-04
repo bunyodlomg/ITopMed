@@ -43,7 +43,7 @@ export default async function LabReportPrintPage({ params }: { params: Promise<{
         <Letterhead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
         <h1 className="text-center text-[1.1875rem] font-bold uppercase tracking-[0.04em]">{t("clinic.lab.reportTitle")}</h1>
         <p>
-          <span className="font-semibold">{t("diagnostics.patient")}:</span> {patientName(o.patient)}, {await formatBirthDate(o.patient.birthDate)} · {o.patient.mrn}
+          <span className="font-semibold">{t("diagnostics.patient")}:</span> {patientName(o.patient)}, {await formatBirthDate(o.patient.birthDate, o.patient.birthYearOnly)} · {o.patient.mrn}
           <br />
           <span className="font-semibold">{t("clinic.lab.number")}:</span> {o.number}
           <br />

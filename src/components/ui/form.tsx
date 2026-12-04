@@ -126,10 +126,15 @@ export function TextField({
   required,
   autoFocus,
   list,
+  min,
+  max,
   ...field
 }: FieldProps & {
   /** id of a <datalist> with suggested values (the field stays free text). */
   list?: string;
+  /** Plausible numeric range for a free-text number (checked by step wizards; the server re-checks). */
+  min?: number;
+  max?: number;
   type?: string;
   defaultValue?: string | null;
   autoComplete?: string;
@@ -154,6 +159,8 @@ export function TextField({
         required={required}
         autoFocus={autoFocus}
         list={list}
+        data-min={min}
+        data-max={max}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : field.hint ? `${id}-hint` : undefined}
         className={cx(inputClass, "h-11")}
@@ -212,10 +219,10 @@ export function CheckboxGroup({ name, label, hint, options }: { name: string; la
   );
 }
 
-export function SubmitButton({ children, pendingLabel, variant = "primary", size = "md", className, full }: { children: ReactNode; pendingLabel?: string; variant?: "primary" | "secondary" | "danger"; /** md = the height of a field (44px), to sit next to inputs; sm for row actions. */ size?: "sm" | "md"; className?: string; full?: boolean }) {
+export function SubmitButton({ children, pendingLabel, variant = "primary", size = "md", className, full, disabled, title }: { children: ReactNode; pendingLabel?: string; variant?: "primary" | "secondary" | "danger"; /** md = the height of a field (44px), to sit next to inputs; sm for row actions. */ size?: "sm" | "md"; className?: string; full?: boolean; /** Nothing to do yet (e.g. an empty queue); `title` says why. */ disabled?: boolean; title?: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} aria-busy={pending} className={buttonClass(variant, size, cx(full && "w-full", className))}>
+    <button type="submit" disabled={pending || disabled} title={title} aria-busy={pending} className={buttonClass(variant, size, cx(full && "w-full", disabled && "cursor-not-allowed opacity-50", className))}>
       {pending ? (
         <>
           <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" />

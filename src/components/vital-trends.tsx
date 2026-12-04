@@ -58,7 +58,7 @@ export async function VitalTrends({ vitals, timeZone, compact = false }: { vital
               {value} <span className="text-[0.75rem] font-normal text-text-3">{unit}</span>
             </p>
             <p className="text-[0.75rem] text-text-3">
-              {format.dateTime(cur.at, { dateStyle: "short", timeZone })}
+              {format.dateTime(cur.at, { dateStyle: "medium", timeZone })}
               {prev && Math.abs(delta) >= 0.05 ? (
                 <span className="ml-1.5 tabular-nums text-text-2">
                   {delta > 0 ? "↑" : "↓"} {show(Math.abs(delta))} {t("clinic.trend.sincePrev")}

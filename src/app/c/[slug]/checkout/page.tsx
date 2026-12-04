@@ -101,7 +101,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                         <span className="block truncate text-[0.875rem] font-semibold">{patientName(d.patient)}</span>
                         <span className="block truncate text-[0.78125rem] text-text-2">
                           {d.patient.mrn} · {t("clinic.checkout.services", { count: d.lines })}
-                          {d.today ? ` · ${t("clinic.checkout.today")}` : ` · ${format.dateTime(d.lastAt, { dateStyle: "short", timeZone: tz })}`}
+                          {d.today ? ` · ${t("clinic.checkout.today")}` : ` · ${format.dateTime(d.lastAt, { dateStyle: "medium", timeZone: tz })}`}
                         </span>
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-1">
@@ -174,7 +174,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                                 {l.discountMinor > 0n ? <span className="block text-[0.78125rem] text-text-3">{t("clinic.checkout.discount", { amount: money(l.discountMinor, account.currency) })}</span> : null}
                               </Td>
                               <Td label={t("clinic.checkout.colAddedBy")}>{l.addedBy ?? "—"}</Td>
-                              <Td label={t("clinic.checkout.colWhen")}>{format.dateTime(l.addedAt, { dateStyle: "short", timeStyle: "short", timeZone: tz })}</Td>
+                              <Td label={t("clinic.checkout.colWhen")}>{format.dateTime(l.addedAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}</Td>
                               <Td label={t("clinic.checkout.colPrice")} className="text-right font-semibold">{money(l.totalMinor, account.currency)}</Td>
                             </tr>
                           )),

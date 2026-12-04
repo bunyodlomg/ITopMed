@@ -30,6 +30,7 @@ import { todayIn } from "@/server/scheduling/time";
 import { deskCheckInAction, payDebtAction } from "../../../desk-actions";
 import { PAYMENT_METHODS } from "@/server/billing/billing";
 import { queueEta, roundUp5 } from "@/lib/queue-eta";
+import { VITALS } from "@/server/emr/record";
 
 /**
  * Qabulxona - the reception desk on one screen: find or register the patient,
@@ -380,11 +381,11 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
             <Card data-step={wizardSteps.findIndex((w) => w.key === "vitals")}>
               <CardHeader title={t("clinic.desk.step3")} description={t("clinic.desk.step3Hint")} />
               <CardBody className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-                <TextField name="HEIGHT" label={t("clinic.desk.height")} inputMode="decimal" placeholder="170" defaultValue={chosen && ageOn(chosen.birthDate, todayIn(tz)) >= 18 ? lastVitals.get("HEIGHT") : undefined} />
-                <TextField name="WEIGHT" label={t("clinic.desk.weight")} inputMode="decimal" placeholder={was("WEIGHT", "75")} />
-                <TextField name="SYSTOLIC_BP" label={t("clinic.desk.systolic")} inputMode="numeric" placeholder={was("SYSTOLIC_BP", "120")} />
-                <TextField name="DIASTOLIC_BP" label={t("clinic.desk.diastolic")} inputMode="numeric" placeholder={was("DIASTOLIC_BP", "80")} />
-                <TextField name="HEART_RATE" label={t("clinic.desk.pulse")} inputMode="numeric" placeholder={was("HEART_RATE", "72")} />
+                <TextField name="HEIGHT" min={VITALS.HEIGHT.min} max={VITALS.HEIGHT.max} label={t("clinic.desk.height")} inputMode="decimal" placeholder="170" defaultValue={chosen && ageOn(chosen.birthDate, todayIn(tz)) >= 18 ? lastVitals.get("HEIGHT") : undefined} />
+                <TextField name="WEIGHT" min={VITALS.WEIGHT.min} max={VITALS.WEIGHT.max} label={t("clinic.desk.weight")} inputMode="decimal" placeholder={was("WEIGHT", "75")} />
+                <TextField name="SYSTOLIC_BP" min={VITALS.SYSTOLIC_BP.min} max={VITALS.SYSTOLIC_BP.max} label={t("clinic.desk.systolic")} inputMode="numeric" placeholder={was("SYSTOLIC_BP", "120")} />
+                <TextField name="DIASTOLIC_BP" min={VITALS.DIASTOLIC_BP.min} max={VITALS.DIASTOLIC_BP.max} label={t("clinic.desk.diastolic")} inputMode="numeric" placeholder={was("DIASTOLIC_BP", "80")} />
+                <TextField name="HEART_RATE" min={VITALS.HEART_RATE.min} max={VITALS.HEART_RATE.max} label={t("clinic.desk.pulse")} inputMode="numeric" placeholder={was("HEART_RATE", "72")} />
               </CardBody>
             </Card>
           ) : null}

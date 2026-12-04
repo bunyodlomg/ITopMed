@@ -19,7 +19,7 @@ export default async function IntegrationsPage({ params, searchParams }: { param
   const canManage = ctx.permissions.has("clinic.settings.manage");
   const [t, format, settings, log, tg] = await Promise.all([getTranslations(), getFormatter(), getNotificationSettings(ctx), listNotifications(ctx, { status: sp.status }), telegramStatus(ctx)]);
   const base = `/c/${ctx.tenant.slug}/integrations`;
-  const dt = (d: Date) => format.dateTime(d, { dateStyle: "short", timeStyle: "short", timeZone: ctx.tenant.timezone });
+  const dt = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeStyle: "short", timeZone: ctx.tenant.timezone });
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">

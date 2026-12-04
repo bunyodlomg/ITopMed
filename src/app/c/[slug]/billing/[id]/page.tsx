@@ -188,11 +188,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ slug: 
                           <span className="font-semibold tabular-nums">{money(p.amountMinor, p.currency)}</span> · {t(`paymentMethod.${p.method}`)}
                           {p.externalRef ? <span className="font-mono text-[0.75rem] text-text-3"> · {p.externalRef}</span> : null}
                         </span>
-                        <span className="text-[0.78125rem] text-text-3">{format.dateTime(p.receivedAt, { dateStyle: "short", timeStyle: "short", timeZone: tz })}</span>
+                        <span className="text-[0.78125rem] text-text-3">{format.dateTime(p.receivedAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}</span>
                       </div>
                       {p.refunds.map((r) => (
                         <p key={r.id} className="text-[0.8125rem] text-text-2">
-                          −{money(r.amountMinor, p.currency)} · {t(`refundReason.${r.reason}`)} · {format.dateTime(r.createdAt, { dateStyle: "short", timeStyle: "short", timeZone: tz })}
+                          −{money(r.amountMinor, p.currency)} · {t(`refundReason.${r.reason}`)} · {format.dateTime(r.createdAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}
                         </p>
                       ))}
                       {refundable > 0n && can("billing.refund") ? (
@@ -235,12 +235,18 @@ export default async function InvoicePage({ params }: { params: Promise<{ slug: 
             </Card>
           ) : null}
 
+          {payable && !can("billing.payment") ? (
+            <Card>
+              <CardHeader title={t("clinic.billing.payAtCashTitle")} description={t("clinic.billing.payAtCashHint")} />
+            </Card>
+          ) : null}
+
           {payable && can("billing.payment") ? (
             <Card>
               <CardHeader title={t("clinic.billing.debtTitle")} description={t("clinic.billing.debtHint")} />
               <CardBody>
                 {inv.debtApprovedAt ? (
-                  <Alert tone="success">{t("clinic.billing.debtApprovedAt", { date: format.dateTime(inv.debtApprovedAt, { dateStyle: "short", timeStyle: "short", timeZone: ctx.tenant.timezone }) })}</Alert>
+                  <Alert tone="success">{t("clinic.billing.debtApprovedAt", { date: format.dateTime(inv.debtApprovedAt, { dateStyle: "medium", timeStyle: "short", timeZone: ctx.tenant.timezone }) })}</Alert>
                 ) : (
                   <Form action={approveDebtAction}>
                     {hidden}

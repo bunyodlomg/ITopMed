@@ -24,7 +24,7 @@ export async function HomeReadingsTable({ readings, timeZone, caption }: { readi
           const band = readingBand(r);
           return (
             <tr key={r.id}>
-              <Td className="tabular-nums">{format.dateTime(r.measuredAt, { dateStyle: "short", timeStyle: "short", timeZone })}</Td>
+              <Td className="tabular-nums">{format.dateTime(r.measuredAt, { dateStyle: "medium", timeStyle: "short", timeZone })}</Td>
               <Td label={t("bp")} className="tabular-nums">
                 <span className="font-semibold">
                   {r.systolic}/{r.diastolic}

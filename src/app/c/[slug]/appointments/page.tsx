@@ -32,7 +32,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const bookable = doctors.filter((d) => d.profile && !d.profile.archivedAt && d.weeklyMinutes > 0);
   const patient = patientId
     ? await withAppContext({ tenantId: ctx.tenant.id, userId: ctx.principal.user.id }, (tx) =>
-        tx.patient.findFirst({ where: { id: patientId, status: "ACTIVE" }, select: { id: true, mrn: true, lastName: true, firstName: true, middleName: true, birthDate: true } }),
+        tx.patient.findFirst({ where: { id: patientId, status: "ACTIVE" }, select: { id: true, mrn: true, lastName: true, firstName: true, middleName: true, birthDate: true, birthYearOnly: true } }),
       )
     : null;
   const results = !patient && q.trim().length >= 2 ? await searchPatients(ctx, q) : null;
@@ -52,7 +52,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               <div>
                 <p className="font-medium">{patientName(patient)}</p>
                 <p className="text-[0.8125rem] text-text-3">
-                  {patient.mrn} · {await formatBirthDate(patient.birthDate)}
+                  {patient.mrn} · {await formatBirthDate(patient.birthDate, patient.birthYearOnly)}
                 </p>
               </div>
               <Link href={`${base}?${new URLSearchParams(Object.entries(keep).filter((e): e is [string, string] => Boolean(e[1]))).toString()}`} className={buttonClass("ghost", "sm")}>

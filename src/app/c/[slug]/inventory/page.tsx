@@ -93,7 +93,7 @@ export default async function InventoryPage({ params, searchParams }: { params: 
         />
         {shown.length === 0 ? (
           <CardBody>
-            <p className="text-[0.875rem] text-text-2">{items.length === 0 && !q ? t("clinic.inventory.empty") : t("clinic.inventory.noMatches")}</p>
+            <p className="text-[0.875rem] text-text-2">{items.length === 0 && !q ? (canManage ? t("clinic.inventory.empty") : t("clinic.inventory.emptyReadOnly")) : t("clinic.inventory.noMatches")}</p>
           </CardBody>
         ) : (
           <Table caption={t("clinic.inventory.items")}>

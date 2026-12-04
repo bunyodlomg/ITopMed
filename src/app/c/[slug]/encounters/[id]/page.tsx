@@ -352,7 +352,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="font-medium">{r.title} {r.enteredInErrorAt ? <Badge tone="danger">{tdg("inError")}</Badge> : null}</p>
-                            <p className="text-[0.78125rem] text-text-3">{format.dateTime(r.performedAt, { dateStyle: "short", timeStyle: "short", timeZone: tz })} · {r.performedByName}</p>
+                            <p className="text-[0.78125rem] text-text-3">{format.dateTime(r.performedAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })} · {r.performedByName}</p>
                           </div>
                           {canPrintHere ? <ButtonLink href={`/c/${s}/diagnostics/${r.id}/print`} variant="secondary" size="sm">{tdg("print")}</ButtonLink> : null}
                         </div>

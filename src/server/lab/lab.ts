@@ -153,7 +153,7 @@ export async function createLabOrder(ctx: ClinicContext, encounterId: string, ra
 // ───────────── Laboratory work (lab staff, nurses) ─────────────
 
 const orderInclude = {
-  patient: { select: { id: true, mrn: true, lastName: true, firstName: true, middleName: true, birthDate: true, sex: true } },
+  patient: { select: { id: true, mrn: true, lastName: true, firstName: true, middleName: true, birthDate: true, birthYearOnly: true, sex: true } },
   doctor: { select: { membership: { select: { user: { select: { fullName: true } } } } } },
   branch: { select: { name: true } },
   items: {

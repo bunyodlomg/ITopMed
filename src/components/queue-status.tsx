@@ -39,7 +39,7 @@ export function QueueSummary({ items, className }: { items: { group: QueueGroup;
     <dl className={cx("grid grid-cols-3 gap-2", className)}>
       {items.map((it) => (
         <div key={it.group} className={cx("min-w-0 rounded-[18px] px-3 py-2.5", QUEUE_TONE[it.group].tile)}>
-          <dt className="truncate text-[0.78125rem] font-semibold">{it.label}</dt>
+          <dt className="text-[0.78125rem] font-semibold leading-tight [overflow-wrap:anywhere] hyphens-auto">{it.label}</dt>
           <dd className="text-[1.75rem] font-extrabold leading-tight tracking-[-0.03em] tabular-nums">{it.count}</dd>
         </div>
       ))}

@@ -281,7 +281,9 @@ function FitPills({ items, pathname }: { items: NavItem[]; pathname: string }) {
   return (
     <div ref={box} className="relative flex min-w-0 flex-1 items-center">
       {/* Invisible copy of every pill (+ the More pill) for measuring. */}
-      <ul ref={ruler} aria-hidden inert className="pointer-events-none invisible absolute left-0 top-0 flex w-max gap-1">
+      {/* Clipped wrapper: the ruler is wider than the bar on purpose, and must not widen the page (horizontal scroll). */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      <ul ref={ruler} aria-hidden inert className="invisible absolute left-0 top-0 flex w-max gap-1">
         {items.map((i) => (
           <li key={i.href}>{pill(i, true)}</li>
         ))}
@@ -292,6 +294,7 @@ function FitPills({ items, pathname }: { items: NavItem[]; pathname: string }) {
           </span>
         </li>
       </ul>
+      </div>
       <ul className="relative flex min-w-0 items-center gap-1">
         <NavPill dep={`${pathname}|${shown.length}|${compact}`} />
         {shown.map((item) => (

@@ -1047,7 +1047,9 @@
       "debtApprovedAt": "Долг разрешён: {date}",
       "approveDebt": "Разрешить долг",
       "debtApproved": "Долг разрешён.",
-      "searchPlaceholder": "Пациент, № карты или номер счёта…"
+      "searchPlaceholder": "Пациент, № карты или номер счёта…",
+      "payAtCashTitle": "Оплата принимается в кассе",
+      "payAtCashHint": "Этот счёт закрывает кассир: направьте пациента в кассу. У вашей роли нет права принимать деньги."
     },
     "cash": {
       "title": "Касса",
@@ -1331,7 +1333,8 @@
       "kindOption": {
         "DISPENSE": "Выдать пациенту",
         "ISSUE": "Выдать в отделение"
-      }
+      },
+      "emptyReadOnly": "Пока нет позиций. Лекарства и материалы добавляет сотрудник с правом на склад (например, провизор) — при необходимости дайте своей роли это право в разделе «Роли и права»."
     },
     "hr": {
       "title": "Кадры",
@@ -1688,7 +1691,9 @@
         "filledSummary": "Измерений: {count}",
         "more": "Дополнительно: отчество, кто направил, льгота",
         "check": "Проверьте",
-        "empty": "—"
+        "empty": "—",
+        "required": "Заполните это поле.",
+        "range": "Введите число от {min} до {max}."
       },
       "notPaid": "Не оплачено",
       "forMenOnly": "Только для мужчин",
@@ -4204,5 +4209,66 @@
     "callToBook": "Позвонить для записи",
     "free": "Бесплатно",
     "todayVisit": "Ваш приём сегодня"
+  },
+  "auditAction": {
+    "clinic_login": "Вход в систему",
+    "clinic_logout": "Выход из системы",
+    "emr_viewed": "Открыта медкарта",
+    "emr_exported": "Медкарта экспортирована",
+    "emr_exported_fhir": "Медкарта экспортирована в FHIR",
+    "emr_bulk_exported": "Массовый экспорт медкарт",
+    "emr_access_denied": "Доступ к медкарте отклонён",
+    "emr_break_glass": "Экстренный доступ",
+    "emr_history_saved": "История болезни сохранена",
+    "patient_created": "Пациент зарегистрирован",
+    "patient_updated": "Данные пациента изменены",
+    "patient_viewed": "Просмотр данных пациента",
+    "patient_deleted": "Пациент удалён",
+    "appointment_booked": "Запись на приём",
+    "appointment_cancelled": "Приём отменён",
+    "appointment_checked_in": "Пациент пришёл",
+    "appointment_no_show": "Пациент не пришёл",
+    "appointment_rescheduled": "Приём перенесён",
+    "appointment_walk_in": "Пациент без записи",
+    "encounter_started": "Приём начат",
+    "encounter_closed": "Приём завершён",
+    "encounter_next_visit_set": "Назначен следующий визит",
+    "note_draft_saved": "Черновик записи сохранён",
+    "note_signed": "Запись подписана",
+    "note_amended": "Запись исправлена",
+    "diagnosis_recorded": "Поставлен диагноз",
+    "diagnosis_status_changed": "Изменён статус диагноза",
+    "prescription_created": "Выписан рецепт",
+    "prescription_cancelled": "Рецепт отменён",
+    "vitals_recorded": "Записаны показатели",
+    "allergy_recorded": "Записана аллергия",
+    "invoice_created": "Счёт создан",
+    "invoice_issued": "Счёт выставлен",
+    "invoice_voided": "Счёт аннулирован",
+    "invoice_debt_approved": "Долг одобрен",
+    "invoice_discount_applied": "Применена скидка",
+    "invoice_line_removed": "Услуга удалена из счёта",
+    "payment_recorded": "Оплата принята",
+    "billing_payment_recorded": "Оплата принята",
+    "billing_payment_voided": "Оплата аннулирована",
+    "refund_recorded": "Оформлен возврат",
+    "cash_shift_opened": "Кассовая смена открыта",
+    "cash_shift_closed": "Кассовая смена закрыта",
+    "expense_recorded": "Записан расход",
+    "service_created": "Добавлена услуга",
+    "service_updated": "Услуга изменена",
+    "service_price_changed": "Изменена цена услуги",
+    "medicine_created": "Добавлено лекарство",
+    "medicine_updated": "Лекарство изменено",
+    "lab_ordered": "Назначен анализ",
+    "lab_results_entered": "Введены результаты анализа",
+    "lab_verified": "Анализ подтверждён",
+    "membership_created": "Добавлен сотрудник",
+    "clinic_settings_updated": "Изменены настройки клиники",
+    "clinic_policy_updated": "Изменены ограничения",
+    "template_created": "Создан шаблон",
+    "template_updated": "Шаблон изменён",
+    "record_extract_printed": "Напечатана выписка",
+    "doctor_cabinet_set": "Назначен кабинет врача"
   }
 }

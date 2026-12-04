@@ -54,7 +54,7 @@ export default async function SupportAccessPage({ params }: { params: Promise<{ 
                     ) : null}
                   </dl>
                   {status === "APPROVED" && g.expiresAt ? (
-                    <p className="text-[0.8125rem] text-success">{t("clinic.supportAccess.activeUntil", { date: format.dateTime(g.expiresAt, { timeStyle: "short", dateStyle: "short", timeZone: tz }) })}</p>
+                    <p className="text-[0.8125rem] text-success">{t("clinic.supportAccess.activeUntil", { date: format.dateTime(g.expiresAt, { timeStyle: "short", dateStyle: "medium", timeZone: tz }) })}</p>
                   ) : null}
                   {status === "REQUESTED" || status === "APPROVED" ? (
                     <Form action={supportDecisionAction} className="space-y-3">

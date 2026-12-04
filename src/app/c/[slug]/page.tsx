@@ -182,7 +182,7 @@ export default async function ClinicDashboard({ params, searchParams }: { params
                   ))}
                 </ul>
               )}
-              <p className="mt-4 text-[0.8125rem] text-text-3">{t("clinic.dashboard.appointmentsNext")}</p>
+              {!working ? <p className="mt-4 text-[0.8125rem] text-text-3">{t("clinic.dashboard.appointmentsNext")}</p> : null}
             </CardBody>
           </Card>
         ) : null}

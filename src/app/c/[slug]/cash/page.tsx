@@ -165,7 +165,7 @@ export default async function CashPage({ params }: { params: Promise<{ slug: str
                   <div>
                     <p className="font-medium">{s.branch.name}</p>
                     <p className="text-[0.78125rem] text-text-3">
-                      {format.dateTime(s.openedAt, { dateStyle: "short", timeStyle: "short", timeZone: tz })} → {s.closedAt ? format.dateTime(s.closedAt, { timeStyle: "short", timeZone: tz }) : ""}
+                      {format.dateTime(s.openedAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })} → {s.closedAt ? format.dateTime(s.closedAt, { timeStyle: "short", timeZone: tz }) : ""}
                     </p>
                   </div>
                   <div className="text-right">

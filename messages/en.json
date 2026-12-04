@@ -1047,7 +1047,9 @@
       "debtApprovedAt": "Debt allowed: {date}",
       "approveDebt": "Allow debt",
       "debtApproved": "Debt allowed.",
-      "searchPlaceholder": "Patient, card no. or invoice number…"
+      "searchPlaceholder": "Patient, card no. or invoice number…",
+      "payAtCashTitle": "Payment is taken at the cash desk",
+      "payAtCashHint": "A cashier settles this invoice: send the patient to the cash desk. Your role cannot take payments."
     },
     "cash": {
       "title": "Cash desk",
@@ -1331,7 +1333,8 @@
       "kindOption": {
         "DISPENSE": "Dispense to a patient",
         "ISSUE": "Issue to a department"
-      }
+      },
+      "emptyReadOnly": "No items yet. A staff member with stock rights (e.g. the pharmacist) adds medicines and supplies — if needed, give your role that right under “Roles and permissions”."
     },
     "hr": {
       "title": "HR",
@@ -1688,7 +1691,9 @@
         "filledSummary": "{count} measured",
         "more": "More: middle name, referral, benefit",
         "check": "Check",
-        "empty": "—"
+        "empty": "—",
+        "required": "Please fill in this field.",
+        "range": "Enter a number from {min} to {max}."
       },
       "notPaid": "Not paid",
       "forMenOnly": "Men only",
@@ -4204,5 +4209,66 @@
     "callToBook": "Call to book a visit",
     "free": "Free",
     "todayVisit": "Your visit today"
+  },
+  "auditAction": {
+    "clinic_login": "Signed in",
+    "clinic_logout": "Signed out",
+    "emr_viewed": "Medical record opened",
+    "emr_exported": "Medical record exported",
+    "emr_exported_fhir": "Medical record exported (FHIR)",
+    "emr_bulk_exported": "Records bulk-exported",
+    "emr_access_denied": "Record access denied",
+    "emr_break_glass": "Break-glass access",
+    "emr_history_saved": "Medical history saved",
+    "patient_created": "Patient registered",
+    "patient_updated": "Patient updated",
+    "patient_viewed": "Patient viewed",
+    "patient_deleted": "Patient deleted",
+    "appointment_booked": "Appointment booked",
+    "appointment_cancelled": "Appointment cancelled",
+    "appointment_checked_in": "Patient checked in",
+    "appointment_no_show": "No-show",
+    "appointment_rescheduled": "Appointment rescheduled",
+    "appointment_walk_in": "Walk-in patient",
+    "encounter_started": "Visit started",
+    "encounter_closed": "Visit closed",
+    "encounter_next_visit_set": "Next visit set",
+    "note_draft_saved": "Note draft saved",
+    "note_signed": "Note signed",
+    "note_amended": "Note amended",
+    "diagnosis_recorded": "Diagnosis recorded",
+    "diagnosis_status_changed": "Diagnosis status changed",
+    "prescription_created": "Prescription created",
+    "prescription_cancelled": "Prescription cancelled",
+    "vitals_recorded": "Vitals recorded",
+    "allergy_recorded": "Allergy recorded",
+    "invoice_created": "Invoice created",
+    "invoice_issued": "Invoice issued",
+    "invoice_voided": "Invoice voided",
+    "invoice_debt_approved": "Debt approved",
+    "invoice_discount_applied": "Discount applied",
+    "invoice_line_removed": "Invoice line removed",
+    "payment_recorded": "Payment recorded",
+    "billing_payment_recorded": "Payment recorded",
+    "billing_payment_voided": "Payment voided",
+    "refund_recorded": "Refund recorded",
+    "cash_shift_opened": "Cash shift opened",
+    "cash_shift_closed": "Cash shift closed",
+    "expense_recorded": "Expense recorded",
+    "service_created": "Service created",
+    "service_updated": "Service updated",
+    "service_price_changed": "Service price changed",
+    "medicine_created": "Medicine added",
+    "medicine_updated": "Medicine updated",
+    "lab_ordered": "Lab test ordered",
+    "lab_results_entered": "Lab results entered",
+    "lab_verified": "Lab results verified",
+    "membership_created": "Staff member added",
+    "clinic_settings_updated": "Clinic settings changed",
+    "clinic_policy_updated": "Policy updated",
+    "template_created": "Template created",
+    "template_updated": "Template updated",
+    "record_extract_printed": "Record extract printed",
+    "doctor_cabinet_set": "Doctor's room set"
   }
 }

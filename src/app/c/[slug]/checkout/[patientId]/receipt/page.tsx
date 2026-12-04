@@ -49,7 +49,7 @@ export default async function CheckoutReceiptPage({ params, searchParams }: { pa
           <p className="text-center font-semibold">{t("clinic.checkout.receiptTitle")}</p>
           <p className="flex justify-between gap-3"><span className="text-text-2">{t("clinic.billing.patient")}</span><span className="text-right">{patientName(account.patient)}</span></p>
           <p className="flex justify-between gap-3"><span className="text-text-2">{t("clinic.patients.mrn")}</span><span>{account.patient.mrn}</span></p>
-          <p className="flex justify-between gap-3"><span className="text-text-2">{t("clinic.checkout.date")}</span><span className="tabular-nums">{format.dateTime(new Date(), { dateStyle: "short", timeStyle: "short", timeZone: tz })}</span></p>
+          <p className="flex justify-between gap-3"><span className="text-text-2">{t("clinic.checkout.date")}</span><span className="tabular-nums">{format.dateTime(new Date(), { dateStyle: "medium", timeStyle: "short", timeZone: tz })}</span></p>
         </div>
         <ul className="space-y-1 border-b border-dashed border-border py-3">
           {account.paidTodayLines.map((l, i) => (

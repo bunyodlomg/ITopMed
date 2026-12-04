@@ -143,7 +143,7 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
       <PageHeader
         eyebrow={`${t("clinic.record.title")} · ${patient.mrn}`}
         title={patientName(patient)}
-        description={`${t("clinic.desk.age", { age })} · ${await formatBirthDate(patient.birthDate)} · ${t(`sex.${patient.sex}`)}`}
+        description={`${t("clinic.desk.age", { age })} · ${await formatBirthDate(patient.birthDate, patient.birthYearOnly)} · ${t(`sex.${patient.sex}`)}`}
         action={
           <div className="flex flex-wrap items-center gap-2">
             {canExtract ? (
@@ -209,7 +209,7 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
                   {activeMeds.slice(0, 8).map((p) => (
                     <li key={p.id} className="px-6 py-2.5 text-[0.875rem]">
                       <p className="font-medium">{rxDrugLabel(p)}</p>
-                      <p className="text-text-2">{[p.dose, p.frequency, p.times, format.dateTime(p.createdAt, { dateStyle: "short", timeZone: tz })].filter(Boolean).join(" · ")}</p>
+                      <p className="text-text-2">{[p.dose, p.frequency, p.times, format.dateTime(p.createdAt, { dateStyle: "medium", timeZone: tz })].filter(Boolean).join(" · ")}</p>
                     </li>
                   ))}
                 </ul>
@@ -230,7 +230,7 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
               <ul className="divide-y divide-border">
                 {studies.slice(0, 3).map((r) => (
                   <li key={r.id} className="px-6 py-2.5 text-[0.875rem]">
-                    <p className="font-medium">{r.title} <span className="font-normal text-text-3">· {format.dateTime(r.performedAt, { dateStyle: "short", timeZone: tz })}</span></p>
+                    <p className="font-medium">{r.title} <span className="font-normal text-text-3">· {format.dateTime(r.performedAt, { dateStyle: "medium", timeZone: tz })}</span></p>
                     <p className="line-clamp-2 whitespace-pre-wrap text-text-2">{r.conclusion}</p>
                   </li>
                 ))}
@@ -272,7 +272,7 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
               <ul className="divide-y divide-border">
                 {studies.map((r) => (
                   <li key={r.id} className="px-6 py-3 text-[0.875rem]">
-                    <p className="font-medium">{r.title} <span className="font-normal text-text-3">· {format.dateTime(r.performedAt, { dateStyle: "short", timeZone: tz })}</span></p>
+                    <p className="font-medium">{r.title} <span className="font-normal text-text-3">· {format.dateTime(r.performedAt, { dateStyle: "medium", timeZone: tz })}</span></p>
                     <p className="whitespace-pre-wrap text-text-2">{r.conclusion}</p>
                   </li>
                 ))}
@@ -318,8 +318,8 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
                         <span className="block text-[0.78125rem] text-text-3">{t(`diagnosisKind.${d.kind}` as never)}</span>
                       </Td>
                       <Td label={t("clinic.profile.colCode")}><span className="font-mono">{d.icd10Code || "—"}</span></Td>
-                      <Td label={t("clinic.profile.colFirst")}>{format.dateTime(d.first, { dateStyle: "short", timeZone: tz })}</Td>
-                      <Td label={t("clinic.profile.colLast")}>{format.dateTime(d.last, { dateStyle: "short", timeZone: tz })}</Td>
+                      <Td label={t("clinic.profile.colFirst")}>{format.dateTime(d.first, { dateStyle: "medium", timeZone: tz })}</Td>
+                      <Td label={t("clinic.profile.colLast")}>{format.dateTime(d.last, { dateStyle: "medium", timeZone: tz })}</Td>
                       <Td label={t("clinic.profile.colTimes")}>{d.count}</Td>
                       <Td label={t("clinic.profile.colStatus")}><Badge tone={d.status === "ACTIVE" ? "accent" : "neutral"}>{t(`status.${d.status}` as never)}</Badge></Td>
                     </tr>
@@ -344,7 +344,7 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-6 py-2.5 text-[0.875rem]">
                     <div className="min-w-0">
                       <p className="font-medium">{rxDrugLabel(p)}</p>
-                      <p className="text-text-2">{[p.dose, p.frequency, p.times, format.dateTime(p.createdAt, { dateStyle: "short", timeZone: tz })].filter(Boolean).join(" · ")}</p>
+                      <p className="text-text-2">{[p.dose, p.frequency, p.times, format.dateTime(p.createdAt, { dateStyle: "medium", timeZone: tz })].filter(Boolean).join(" · ")}</p>
                     </div>
                     <Badge tone={STATUS_TONE[p.status] ?? "neutral"}>{t(`status.${p.status}` as never)}</Badge>
                   </li>

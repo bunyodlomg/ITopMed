@@ -37,7 +37,7 @@ export default async function LabOrderPage({ params }: { params: Promise<{ slug:
       <PageHeader
         eyebrow={t("clinic.lab.title")}
         title={order.number}
-        description={`${patientName(order.patient)} · ${order.patient.mrn} · ${await formatBirthDate(order.patient.birthDate)} · ${t(`sex.${order.patient.sex}`)}`}
+        description={`${patientName(order.patient)} · ${order.patient.mrn} · ${await formatBirthDate(order.patient.birthDate, order.patient.birthYearOnly)} · ${t(`sex.${order.patient.sex}`)}`}
         action={
           <>
             {order.priority === "URGENT" ? <Badge tone="danger">{t("priority.URGENT")}</Badge> : null}

@@ -51,7 +51,7 @@ export async function listRoles(ctx: ClinicContext) {
   return inClinic(ctx, (tx) =>
     tx.role.findMany({
       orderBy: [{ isSystem: "desc" }, { createdAt: "asc" }],
-      include: { permissions: { select: { permission: true } }, _count: { select: { members: true } } },
+      include: { permissions: { select: { permission: true } }, _count: { select: { members: { where: { membership: { status: { not: "REMOVED" } } } } } } },
     }),
   );
 }

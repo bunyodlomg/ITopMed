@@ -102,7 +102,7 @@ export default async function NurseStationPage({ params }: { params: Promise<{ s
                             <li key={r.id} className="rounded-[10px] bg-sunken px-3 py-2 text-[0.84375rem]">
                               <span className="font-medium">{tn(`kindV.${r.kind}` as never)}:</span> {r.text}
                               {r.drug ? <span> · {[r.drug, r.dose, r.route].filter(Boolean).join(" ")}</span> : null}
-                              <span className="block text-[0.75rem] text-text-3">{tn("by", { name: r.recordedByName, time: format.dateTime(r.recordedAt, { dateStyle: "short", timeStyle: "short", timeZone: tz }) })}</span>
+                              <span className="block text-[0.75rem] text-text-3">{tn("by", { name: r.recordedByName, time: format.dateTime(r.recordedAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz }) })}</span>
                             </li>
                           ))}
                         </ul>

@@ -82,13 +82,29 @@ export function DeskWizard({
 
   const fields = (i: number) => [...(root.current?.querySelectorAll<HTMLElement>(`[data-step="${i}"]`) ?? [])].flatMap((p) => [...p.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea")]);
 
-  /** The visible step's required fields; reports the first empty one. */
+  /**
+   * The visible step's fields: the first empty required one, or a number outside
+   * its plausible range (data-min / data-max, e.g. height 9999 or weight -5), is
+   * reported in the interface language before the step can be left.
+   */
   const check = (i: number) => {
     for (const el of fields(i)) {
-      if (el.form?.id !== formId || !el.required) continue;
-      if (!el.value.trim()) {
+      if (el.form?.id !== formId) continue;
+      el.setCustomValidity("");
+      const value = el.value.trim();
+      let problem = "";
+      if (el.required && !value) problem = t("required");
+      else if (value && (el.dataset.min || el.dataset.max)) {
+        const n = Number(value.replace(",", "."));
+        const min = Number(el.dataset.min ?? -Infinity);
+        const max = Number(el.dataset.max ?? Infinity);
+        if (!Number.isFinite(n) || n < min || n > max) problem = t("range", { min: el.dataset.min ?? "", max: el.dataset.max ?? "" });
+      }
+      if (problem) {
+        el.setCustomValidity(problem);
         el.reportValidity();
         el.focus();
+        el.addEventListener("input", () => el.setCustomValidity(""), { once: true });
         return false;
       }
     }
@@ -168,7 +184,7 @@ export function DeskWizard({
                   </span>
                   <span className="hidden min-w-0 sm:block">
                     <span className={`block truncate text-[0.84375rem] font-semibold ${state === "todo" ? "text-text-2" : "text-text"}`}>{s.label}</span>
-                    <span className="block truncate text-[0.75rem] text-text-3">{summary[s.key] ?? (state === "todo" ? t("pending") : "")}</span>
+                    <span className="block truncate text-[0.75rem] text-text-3" title={summary[s.key]}>{summary[s.key] ?? (state === "todo" ? t("pending") : "")}</span>
                   </span>
                   <span className="sr-only sm:hidden">{s.label}</span>
                 </button>

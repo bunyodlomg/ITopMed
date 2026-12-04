@@ -58,7 +58,7 @@ export function amendmentHash(a: { id: string; noteId: string; authorId: string;
 export async function getMedicalRecord(ctx: ClinicContext, patientId: string, meta: RequestMeta, opts: { breakGlass?: BreakGlassReason } = {}) {
   return withRecordAccess(ctx, patientId, meta, { breakGlass: opts.breakGlass }, async (tx, access) => {
     const [patient, allergies, diagnoses, vitals, encounters, labOrders] = await sequential([
-      tx.patient.findUniqueOrThrow({ where: { id: patientId }, select: { id: true, mrn: true, lastName: true, firstName: true, middleName: true, birthDate: true, sex: true } }),
+      tx.patient.findUniqueOrThrow({ where: { id: patientId }, select: { id: true, mrn: true, lastName: true, firstName: true, middleName: true, birthDate: true, birthYearOnly: true, sex: true } }),
       tx.allergy.findMany({ where: { patientId, status: { not: "ENTERED_IN_ERROR" } }, orderBy: { recordedAt: "desc" } }),
       tx.diagnosis.findMany({ where: { patientId, status: { not: "ENTERED_IN_ERROR" } }, orderBy: { recordedAt: "desc" } }),
       tx.vitalSign.findMany({ where: { patientId }, orderBy: { measuredAt: "desc" }, take: 240 }),

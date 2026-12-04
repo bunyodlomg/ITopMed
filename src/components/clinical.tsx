@@ -125,7 +125,7 @@ export async function VitalsTable({ vitals, timeZone }: { vitals: { id: string; 
           <p className="text-[1rem] font-semibold tabular-nums">
             {v.value.toString().replace(/\.0+$/, "")} <span className="text-[0.75rem] font-normal text-text-3">{t(`vitalUnit.${v.kind}` as never)}</span>
           </p>
-          <p className="text-[0.71875rem] text-text-3">{format.dateTime(v.measuredAt, { dateStyle: "short", timeStyle: "short", timeZone })}</p>
+          <p className="text-[0.71875rem] text-text-3">{format.dateTime(v.measuredAt, { dateStyle: "medium", timeStyle: "short", timeZone })}</p>
         </li>
       ))}
     </ul>

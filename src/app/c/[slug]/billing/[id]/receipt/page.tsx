@@ -73,7 +73,7 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
           <p className="flex justify-between font-semibold"><span>{t("clinic.billing.total")}</span><span className="tabular-nums">{money(inv.totalMinor, inv.currency)}</span></p>
           {inv.payments.map((p) => (
             <p key={p.id} className="flex justify-between text-text-2">
-              <span>{t(`paymentMethod.${p.method}`)} · {format.dateTime(p.receivedAt, { dateStyle: "short", timeStyle: "short", timeZone: tz })}</span>
+              <span>{t(`paymentMethod.${p.method}`)} · {format.dateTime(p.receivedAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}</span>
               <span className="tabular-nums">{money(p.amountMinor - p.refundedMinor, p.currency)}</span>
             </p>
           ))}
