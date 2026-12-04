@@ -76,7 +76,7 @@ export function InstallApp({ compact, variant = "inline" }: { compact?: boolean;
   if (installed === null) return page ? <div aria-hidden className="h-12" /> : null;
   if (installed) {
     return page ? (
-      <p className="flex items-center justify-center gap-2 rounded-[14px] bg-success-soft px-4 py-3 text-[14px] font-semibold text-success">
+      <p className="flex items-center justify-center gap-2 rounded-[14px] bg-success-soft px-4 py-3 text-[0.875rem] font-semibold text-success">
         <CheckCircle2 aria-hidden className="size-5" />
         {t("installed")}
       </p>
@@ -96,8 +96,8 @@ export function InstallApp({ compact, variant = "inline" }: { compact?: boolean;
         }}
         className={
           page
-            ? buttonClass("primary", "md", "h-12 w-full text-[15px]")
-            : "flex h-9 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] bg-accent-soft px-3 text-[13px] font-semibold text-accent hover:opacity-90"
+            ? buttonClass("primary", "md", "h-12 w-full text-[0.9375rem]")
+            : "flex h-9 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] bg-accent-soft px-3 text-[0.8125rem] font-semibold text-accent-hover hover:opacity-90"
         }
       >
         <Download aria-hidden className="size-4" />
@@ -108,7 +108,7 @@ export function InstallApp({ compact, variant = "inline" }: { compact?: boolean;
 
   if (ios) {
     return (
-      <p className={compact ? "hidden" : "flex items-start gap-2 rounded-[10px] bg-accent-soft px-3 py-2 text-[12.5px] leading-snug text-accent"}>
+      <p className={compact ? "hidden" : "flex items-start gap-2 rounded-[10px] bg-accent-soft px-3 py-2 text-[0.78125rem] leading-snug text-accent-hover"}>
         <Share aria-hidden className="mt-0.5 size-4 shrink-0" />
         {t("iosHint")}
       </p>
@@ -116,10 +116,10 @@ export function InstallApp({ compact, variant = "inline" }: { compact?: boolean;
   }
 
   // No install prompt here (Firefox, Safari on a Mac, or the browser hasn't offered it yet).
-  if (page) return <p className="rounded-[14px] bg-surface-2 px-4 py-3 text-center text-[13.5px] leading-relaxed text-text-2">{t("useMenu")}</p>;
+  if (page) return <p className="rounded-[14px] bg-surface-2 px-4 py-3 text-center text-[0.84375rem] leading-relaxed text-text-2">{t("useMenu")}</p>;
   if (compact) return null;
   return (
-    <Link href="/install" className="flex h-9 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] bg-accent-soft px-3 text-[13px] font-semibold text-accent hover:opacity-90">
+    <Link href="/install" className="flex h-9 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] bg-accent-soft px-3 text-[0.8125rem] font-semibold text-accent-hover hover:opacity-90">
       <Download aria-hidden className="size-4" />
       {t("install")}
     </Link>

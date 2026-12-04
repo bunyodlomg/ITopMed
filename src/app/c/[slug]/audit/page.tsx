@@ -27,7 +27,7 @@ export default async function ClinicAuditPage({ params }: { params: Promise<{ sl
               {events.map((e) => (
                 <tr key={e.id}>
                   <Td className="whitespace-nowrap text-text-2 tabular-nums">{format.dateTime(e.createdAt, { dateStyle: "short", timeStyle: "medium", timeZone: ctx.tenant.timezone })}</Td>
-                  <Td className="font-mono text-[13px]">{e.action}</Td>
+                  <Td className="font-mono text-[0.8125rem]">{e.action}</Td>
                   <Td className="text-text-2">{e.actorName ?? t(`auditActor.${e.actorType}` as never)}</Td>
                   <Td>
                     <Badge tone={STATUS_TONE[e.outcome]}>{t(`status.${e.outcome}`)}</Badge>

@@ -61,12 +61,12 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
         action={<ButtonLink href={`${base}/desk`} variant="secondary">{t("clinic.deskPrint.back")}</ButtonLink>}
       />
       {ok ? (
-        <div className="flex items-start gap-3 rounded-[var(--radius-card)] border border-success bg-success-soft px-4 py-3 text-[14px]" role="status">
+        <div className="flex items-start gap-3 rounded-[var(--radius-card)] border border-success bg-success-soft px-4 py-3 text-[0.875rem]" role="status">
           <CheckCircle2 aria-hidden className="mt-0.5 size-5 shrink-0 text-success" />
           <p className="font-semibold">{t("clinic.deskPrint.ready")}</p>
         </div>
       ) : (
-        <div className="flex items-start gap-3 rounded-[var(--radius-card)] border border-danger bg-danger-soft px-4 py-3 text-[14px]" role="status">
+        <div className="flex items-start gap-3 rounded-[var(--radius-card)] border border-danger bg-danger-soft px-4 py-3 text-[0.875rem]" role="status">
           <XCircle aria-hidden className="mt-0.5 size-5 shrink-0 text-danger" />
           <div>
             <p className="font-semibold">{t("clinic.deskPrint.title")}</p>
@@ -82,7 +82,7 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
           <ul className="divide-y divide-border">
             {items.map((i) => (
               <li key={i.key} className="flex items-center justify-between gap-3 px-6 py-3">
-                <span className="flex min-w-0 items-center gap-2.5 text-[14px] font-medium">
+                <span className="flex min-w-0 items-center gap-2.5 text-[0.875rem] font-medium">
                   {i.icon}
                   <span className="min-w-0 break-words">{i.label}</span>
                 </span>
@@ -91,7 +91,7 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
                     {t("clinic.deskPrint.print")}
                   </Link>
                 ) : (
-                  <span className="shrink-0 text-[13px] text-text-3">{t("clinic.deskPrint.locked")}</span>
+                  <span className="shrink-0 text-[0.8125rem] text-text-3">{t("clinic.deskPrint.locked")}</span>
                 )}
               </li>
             ))}
@@ -103,7 +103,7 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
           <CardHeader title={t("clinic.deskPrint.tgTitle")} description={t("clinic.deskPrint.tgHint")} />
           <CardBody>
             {!ok ? (
-              <p className="text-[14px] text-text-2">{t("clinic.deskPrint.tgLocked")}</p>
+              <p className="text-[0.875rem] text-text-2">{t("clinic.deskPrint.tgLocked")}</p>
             ) : !tg.ready ? (
               <Alert tone="accent">{t("clinic.deskPrint.tgNoBot")}</Alert>
             ) : !tg.linked ? (
@@ -113,21 +113,21 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
                 <input type="hidden" name="$slug" value={ctx.tenant.slug} />
                 <input type="hidden" name="appointmentId" value={appointmentId} />
                 <fieldset className="space-y-2">
-                  <legend className="mb-1 text-[14px] font-medium">{t("clinic.deskPrint.tgWhich")}</legend>
+                  <legend className="mb-1 text-[0.875rem] font-medium">{t("clinic.deskPrint.tgWhich")}</legend>
                   {items.filter((i) => i.send).map((i) => (
-                    <label key={i.key} className="flex items-start gap-3 text-[14px]">
+                    <label key={i.key} className="flex items-start gap-3 text-[0.875rem]">
                       <input type="checkbox" name="items" value={i.send} defaultChecked className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
                       <span className="min-w-0 break-words">{i.label}</span>
                     </label>
                   ))}
                 </fieldset>
                 <fieldset className="flex flex-wrap gap-x-6 gap-y-2">
-                  <legend className="mb-1 text-[14px] font-medium">{t("clinic.deskPrint.tgFormat")}</legend>
-                  <label className="flex items-center gap-2 text-[14px]">
+                  <legend className="mb-1 text-[0.875rem] font-medium">{t("clinic.deskPrint.tgFormat")}</legend>
+                  <label className="flex items-center gap-2 text-[0.875rem]">
                     <input type="radio" name="format" value="pdf" defaultChecked className="size-4 accent-[var(--accent)]" />
                     {t("clinic.deskPrint.tgPdf")}
                   </label>
-                  <label className="flex items-center gap-2 text-[14px]">
+                  <label className="flex items-center gap-2 text-[0.875rem]">
                     <input type="radio" name="format" value="docx" className="size-4 accent-[var(--accent)]" />
                     {t("clinic.deskPrint.tgWord")}
                   </label>

@@ -50,9 +50,9 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
     <div className="mx-auto w-full max-w-4xl space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-text-3">{tdg("studyEyebrow")}</p>
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em]">{patientName(e.patient)}</h1>
-          <p className="mt-1 text-[15px] text-text-2">
+          <p className="text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-text-3">{tdg("studyEyebrow")}</p>
+          <h1 className="text-[1.625rem] font-semibold leading-tight tracking-[-0.03em]">{patientName(e.patient)}</h1>
+          <p className="mt-1 text-[0.9375rem] text-text-2">
             {t("clinic.desk.age", { age: year - e.patient.birthDate.getUTCFullYear() })} ({e.patient.birthDate.getUTCFullYear()}) · {t(`sex.${e.patient.sex}`)}
           </p>
         </div>
@@ -67,7 +67,7 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
           <CardBody className="py-4 sm:py-4">
             <ul className="space-y-2">
               {today.results.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-[14px]">
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-[0.875rem]">
                   <span className="flex items-center gap-2">
                     <CheckCircle2 aria-hidden className="size-4 text-success" />
                     <span className={r.enteredInErrorAt ? "line-through text-text-3" : "font-medium"}>{r.title}</span>

@@ -36,7 +36,7 @@ export default async function NetworksPage() {
                         <Link href={`/admin/networks/${n.id}`} className="font-medium text-accent hover:underline">
                           {n.name}
                         </Link>
-                        {n.contactName ? <span className="block text-[13px] text-text-2">{n.contactName}</span> : null}
+                        {n.contactName ? <span className="block text-[0.8125rem] text-text-2">{n.contactName}</span> : null}
                       </Td>
                       <Td className="text-right tabular-nums" label={t("admin.networks.clinics")}>
                         {format.number(n._count.tenants)}

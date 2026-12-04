@@ -21,19 +21,19 @@ import { cx } from "./ui/primitives";
 
 const ease = "transition-[background-color,border-color,color,box-shadow,transform] duration-[var(--dur-quick)] ease-[var(--ease-out)]";
 const chipBase = cx(
-  "inline-flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-full border px-4 text-[14px] font-medium active:scale-[.97] has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[var(--focus)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]",
+  "inline-flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-full border px-4 text-[0.875rem] font-medium active:scale-[.97] has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[var(--focus)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]",
   ease,
 );
 const chipOff = "border-border-strong bg-surface text-text hover:bg-surface-2";
 const chipOn = "border-accent bg-accent-soft text-accent";
 const smallChip = cx(
-  "inline-flex min-h-9 cursor-pointer select-none items-center rounded-full border px-3 text-[13px] font-medium tabular-nums active:scale-[.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]",
+  "inline-flex min-h-9 cursor-pointer select-none items-center rounded-full border px-3 text-[0.8125rem] font-medium tabular-nums active:scale-[.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]",
   ease,
 );
-const input = "block h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-3.5 text-[15px] focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
-const area = "block w-full resize-none [field-sizing:content] rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 py-2.5 text-[14.5px] leading-relaxed focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
-const mini = "block h-9 rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-2.5 text-[14px] tabular-nums focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
-const labelText = "mb-1.5 block text-[13px] font-medium text-text-2";
+const input = "block h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-3.5 text-[0.9375rem] focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
+const area = "block w-full resize-none [field-sizing:content] rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 py-2.5 text-[0.90625rem] leading-relaxed focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
+const mini = "block h-9 rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-2.5 text-[0.875rem] tabular-nums focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
+const labelText = "mb-1.5 block text-[0.8125rem] font-medium text-text-2";
 
 export interface HistoryWizardProps {
   vitals: { systolic?: number; diastolic?: number; weightKg?: number; heightCm?: number };
@@ -78,11 +78,11 @@ function Section({ n, title, icon, done, children }: { n: number; title: string;
     <fieldset className="min-w-0 rounded-[var(--radius-card)] border border-border bg-surface p-5 sm:p-6">
       <legend className="sr-only">{title}</legend>
       <div aria-hidden className="mb-4 flex items-center gap-3">
-        <span className={cx("grid size-8 shrink-0 place-items-center rounded-full text-[13px] font-bold", ease, done ? "bg-accent-solid text-on-accent" : "bg-sunken text-text-2")}>
+        <span className={cx("grid size-8 shrink-0 place-items-center rounded-full text-[0.8125rem] font-bold", ease, done ? "bg-accent-solid text-on-accent" : "bg-sunken text-text-2")}>
           {done ? <Check className="size-4" strokeWidth={3} /> : n}
         </span>
         <span className="text-text-3">{icon}</span>
-        <h2 className="text-[16px] font-bold tracking-[-0.01em]">{title}</h2>
+        <h2 className="text-[1rem] font-bold tracking-[-0.01em]">{title}</h2>
       </div>
       <div className="space-y-5">{children}</div>
     </fieldset>
@@ -184,7 +184,7 @@ export function HistoryWizard({ vitals, existing, initial }: HistoryWizardProps)
           <div className="space-y-3">
             {COMPLAINT_GROUPS.map((g) => (
               <div key={g.id} className="grid min-w-0 gap-2 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:items-center" role="group" aria-labelledby={`hw-g-${g.id}`}>
-                <p id={`hw-g-${g.id}`} className="text-[12px] font-semibold uppercase tracking-[0.04em] text-text-3">
+                <p id={`hw-g-${g.id}`} className="text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-text-3">
                   {t(`group.${g.id}`)}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -349,11 +349,11 @@ export function HistoryWizard({ vitals, existing, initial }: HistoryWizardProps)
         <div className="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface lg:max-h-[calc(100dvh-8.5rem)]">
           <div className="shrink-0 space-y-3 border-b border-border bg-surface-2 px-5 py-4">
             <div className="flex items-center justify-between gap-3">
-              <p className="flex items-center gap-2 text-[15px] font-bold">
+              <p className="flex items-center gap-2 text-[0.9375rem] font-bold">
                 <Stethoscope aria-hidden className="size-[18px] text-text-3" />
                 {t("previewTitle")}
               </p>
-              <span className="shrink-0 text-[12.5px] font-semibold tabular-nums text-text-2">{t("progress", { done: doneCount, total: done.length })}</span>
+              <span className="shrink-0 text-[0.78125rem] font-semibold tabular-nums text-text-2">{t("progress", { done: doneCount, total: done.length })}</span>
             </div>
             <div aria-hidden className="flex gap-1">
               {done.map((d, i) => (
@@ -361,7 +361,7 @@ export function HistoryWizard({ vitals, existing, initial }: HistoryWizardProps)
               ))}
             </div>
             {today.length ? (
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-text-2">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.78125rem] text-text-2">
                 <User aria-hidden className="size-3.5" />
                 <span className="font-medium">{t("today")}</span>
                 {today.map((x) => (
@@ -378,12 +378,12 @@ export function HistoryWizard({ vitals, existing, initial }: HistoryWizardProps)
             <PreviewField id="hw-ht" name="historyText" label={t("historyText")} rows={4} value={historyValue} edited={historyEdit !== null} onChange={setHistoryEdit} onRebuild={() => setHistoryEdit(null)} empty={t("previewEmpty")} rebuild={t("rebuild")} />
 
             <div className="border-t border-border pt-4" role="group" aria-labelledby="hw-dx">
-              <p id="hw-dx" className="flex items-center gap-2 text-[14px] font-bold">
+              <p id="hw-dx" className="flex items-center gap-2 text-[0.875rem] font-bold">
                 {t("dxTitle")}
               </p>
-              <p className="mb-2.5 mt-0.5 text-[12.5px] text-text-3">{t("dxHint")}</p>
+              <p className="mb-2.5 mt-0.5 text-[0.78125rem] text-text-3">{t("dxHint")}</p>
               {suggestions.length === 0 ? (
-                <p className="rounded-[var(--radius-control)] border border-dashed border-border-strong px-3 py-3 text-[13px] text-text-3">{t("dxNone")}</p>
+                <p className="rounded-[var(--radius-control)] border border-dashed border-border-strong px-3 py-3 text-[0.8125rem] text-text-3">{t("dxNone")}</p>
               ) : (
                 <ul className="space-y-1.5">
                   {suggestions.map((code) => {
@@ -396,9 +396,9 @@ export function HistoryWizard({ vitals, existing, initial }: HistoryWizardProps)
                           <span aria-hidden className={cx("grid size-5 shrink-0 place-items-center rounded-[6px] border", on ? "border-accent-solid bg-accent-solid text-on-accent" : "border-border-strong")}>
                             {on ? <Check className="size-3.5" strokeWidth={3} /> : null}
                           </span>
-                          <span className="font-mono text-[12.5px] text-text-2">{code}</span>
-                          <span className="min-w-0 flex-1 text-[14px] text-text">{label}</span>
-                          {on && chosen[0] === code ? <span className="shrink-0 rounded-full bg-accent-solid px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.04em] text-on-accent">{t("dxPrimary")}</span> : null}
+                          <span className="font-mono text-[0.78125rem] text-text-2">{code}</span>
+                          <span className="min-w-0 flex-1 text-[0.875rem] text-text">{label}</span>
+                          {on && chosen[0] === code ? <span className="shrink-0 rounded-full bg-accent-solid px-2 py-0.5 text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-on-accent">{t("dxPrimary")}</span> : null}
                         </label>
                       </li>
                     );
@@ -412,7 +412,7 @@ export function HistoryWizard({ vitals, existing, initial }: HistoryWizardProps)
             <SubmitButton full pendingLabel={t("saving")}>
               {t("save")}
             </SubmitButton>
-            <p className="hidden text-center text-[12px] text-text-3 lg:block">{t("shortcut")}</p>
+            <p className="hidden text-center text-[0.75rem] text-text-3 lg:block">{t("shortcut")}</p>
           </div>
         </div>
       </aside>
@@ -420,7 +420,7 @@ export function HistoryWizard({ vitals, existing, initial }: HistoryWizardProps)
       {/* Phone and tablet: Save always at hand above the tab bar. */}
       <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 lg:hidden">
         <div className="flex items-center gap-3 rounded-full border border-border bg-surface p-1.5 pl-4 shadow-pop">
-          <span className="shrink-0 text-[13px] font-semibold tabular-nums text-text-2">{t("progress", { done: doneCount, total: done.length })}</span>
+          <span className="shrink-0 text-[0.8125rem] font-semibold tabular-nums text-text-2">{t("progress", { done: doneCount, total: done.length })}</span>
           <SubmitButton full pendingLabel={t("saving")}>
             {t("save")}
           </SubmitButton>
@@ -434,11 +434,11 @@ function PreviewField({ id, name, label, rows, value, edited, onChange, onRebuil
   return (
     <div>
       <div className="mb-1.5 flex min-h-6 items-center justify-between gap-2">
-        <label htmlFor={id} className="text-[13px] font-semibold text-text-2">
+        <label htmlFor={id} className="text-[0.8125rem] font-semibold text-text-2">
           {label}
         </label>
         {edited ? (
-          <button type="button" onClick={onRebuild} className="inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-[12px] font-medium text-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]">
+          <button type="button" onClick={onRebuild} className="inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-[0.75rem] font-medium text-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]">
             <RotateCcw aria-hidden className="size-3" />
             {rebuild}
           </button>

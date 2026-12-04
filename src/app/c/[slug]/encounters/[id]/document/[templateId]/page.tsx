@@ -48,15 +48,15 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
       <div className="flex justify-end print:hidden">
         <PrintButton label={t("clinic.rx.printNow")} />
       </div>
-      <article className="paper space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[15px] leading-relaxed print:border-0 print:p-0 print:text-[14px]">
+      <article className="paper space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed print:border-0 print:p-0 print:text-[0.875rem]">
         <Letterhead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
-        <h1 className="text-center text-[19px] font-bold uppercase tracking-[0.04em]">{d.template.name}</h1>
+        <h1 className="text-center text-[1.1875rem] font-bold uppercase tracking-[0.04em]">{d.template.name}</h1>
         <DocumentText text={text} />
         {qr ? (
           <div className="flex items-center gap-3 border-t border-border pt-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={qr} alt={t("templates.qrAlt")} width={88} height={88} />
-            <p className="text-[12.5px] text-text-2">{t("templates.qrHint")}</p>
+            <p className="text-[0.78125rem] text-text-2">{t("templates.qrHint")}</p>
           </div>
         ) : null}
         <PaperFooter data={head} />

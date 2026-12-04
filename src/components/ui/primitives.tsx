@@ -21,9 +21,9 @@ const variants: Record<Variant, string> = {
   danger: "bg-danger-solid text-white shadow-control hover:opacity-90",
 };
 const sizes: Record<Size, string> = {
-  sm: "min-h-9 px-3.5 py-1 text-[13px]",
-  md: "min-h-11 px-5 py-2 text-[14.5px]",
-  lg: "min-h-12 px-7 py-2.5 text-[15.5px]",
+  sm: "min-h-9 px-3.5 py-1 text-[0.8125rem]",
+  md: "min-h-11 px-5 py-2 text-[0.90625rem]",
+  lg: "min-h-12 px-7 py-2.5 text-[0.96875rem]",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra?: string) {
@@ -53,8 +53,8 @@ export function CardHeader({ title, description, action }: { title: ReactNode; d
     // No divider: the title leads by size and weight; the content follows on the same white.
     <div className="flex flex-wrap items-start justify-between gap-3 px-5 pb-1 pt-5 sm:px-6">
       <div className="min-w-0">
-        <h2 className="text-balance text-[18px] font-semibold tracking-[-0.02em]">{title}</h2>
-        {description ? <p className="mt-1 text-pretty text-[13.5px] text-text-3">{description}</p> : null}
+        <h2 className="text-balance text-[1.125rem] font-semibold tracking-[-0.02em]">{title}</h2>
+        {description ? <p className="mt-1 text-pretty text-[0.84375rem] text-text-3">{description}</p> : null}
       </div>
       {action}
     </div>
@@ -69,13 +69,13 @@ export function PageHeader({ title, description, action, eyebrow, count }: { tit
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
       <div className="min-w-0 max-w-3xl">
-        {eyebrow ? <p className="mb-2 text-[13.5px] font-medium text-text-3">{eyebrow}</p> : null}
+        {eyebrow ? <p className="mb-2 text-[0.84375rem] font-medium text-text-3">{eyebrow}</p> : null}
         {/* Large but not heavy: size and tight tracking carry the title, weight stays calm. */}
-        <h1 className="text-balance text-[28px] font-semibold leading-[1.1] tracking-[-0.035em] [overflow-wrap:anywhere] sm:text-[34px] xl:text-[38px]">
+        <h1 className="text-balance text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.035em] [overflow-wrap:anywhere] sm:text-[2.125rem] xl:text-[2.375rem]">
           {title}
           {count !== undefined ? <>{" "}<span className="ml-1.5 align-middle text-[0.55em] font-medium tracking-normal text-text-3 tabular-nums">{count}</span></> : null}
         </h1>
-        {description ? <p className="mt-2.5 text-pretty text-[15.5px] leading-relaxed text-text-2">{description}</p> : null}
+        {description ? <p className="mt-2.5 text-pretty text-[0.96875rem] leading-relaxed text-text-2">{description}</p> : null}
       </div>
       {/* Wraps on narrow screens instead of pushing the page wider than the phone. */}
       {action ? <div className="flex min-w-0 max-w-full flex-wrap gap-2">{action}</div> : null}
@@ -103,7 +103,7 @@ const dotTones: Record<Tone, string> = {
 /** Status: a coloured dot and the word, no box (quiet in tables, still unmistakable). */
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={cx("inline-flex items-center gap-1.5 text-[13px] font-medium leading-5", dotTones[tone])}>
+    <span className={cx("inline-flex items-center gap-1.5 text-[0.8125rem] font-medium leading-5", dotTones[tone])}>
       <span aria-hidden className={cx("size-[7px] shrink-0 rounded-full bg-current", tone === "neutral" && "opacity-60")} />
       {children}
     </span>
@@ -155,7 +155,7 @@ export const STATUS_TONE: Record<string, Tone> = {
 
 export function Alert({ tone = "accent", title, children }: { tone?: Tone; title?: ReactNode; children?: ReactNode }) {
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={cx("rounded-[16px] px-4 py-3 text-[14px] leading-relaxed", tones[tone])}>
+    <div role={tone === "danger" ? "alert" : "status"} className={cx("rounded-[16px] px-4 py-3 text-[0.875rem] leading-relaxed", tones[tone])}>
       {title ? <p className="font-semibold">{title}</p> : null}
       {children ? <div className={title ? "mt-0.5" : undefined}>{children}</div> : null}
     </div>
@@ -171,8 +171,8 @@ export function EmptyState({ title, description, action, icon }: { title: ReactN
           <div className="grid size-14 place-items-center rounded-[18px] bg-surface text-text-2 shadow-raise [&_svg]:size-6">{icon}</div>
         </div>
       ) : null}
-      <p className="text-balance text-[16px] font-semibold tracking-[-0.01em]">{title}</p>
-      {description ? <p className="mt-1.5 max-w-md text-pretty text-[14px] leading-relaxed text-text-2">{description}</p> : null}
+      <p className="text-balance text-[1rem] font-semibold tracking-[-0.01em]">{title}</p>
+      {description ? <p className="mt-1.5 max-w-md text-pretty text-[0.875rem] leading-relaxed text-text-2">{description}</p> : null}
       {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
@@ -182,7 +182,7 @@ export function EmptyState({ title, description, action, icon }: { title: ReactN
 export function Delta({ value, direction }: { value: ReactNode; direction: "up" | "down" | "flat" }) {
   const tone = direction === "up" ? "bg-success-soft text-success" : direction === "down" ? "bg-danger-soft text-danger" : "bg-chip text-text-2";
   return (
-    <span className={cx("inline-flex items-center gap-0.5 rounded-[8px] px-1.5 py-0.5 text-[12px] font-semibold tabular-nums", tone)}>
+    <span className={cx("inline-flex items-center gap-0.5 rounded-[8px] px-1.5 py-0.5 text-[0.75rem] font-semibold tabular-nums", tone)}>
       <span aria-hidden>{direction === "up" ? "\u2191" : direction === "down" ? "\u2193" : "\u2192"}</span>
       {value}
     </span>
@@ -216,13 +216,13 @@ export function Stat({
   return (
     <div className={cx("@container flex min-w-0 flex-col p-4 sm:p-5", shell, className)}>
       <div className="flex items-start justify-between gap-2">
-        <p className={cx("min-w-0 pt-1 text-[13.5px] font-medium", variant === "hero" ? "text-on-hero" : "text-text-2")}>{label}</p>
+        <p className={cx("min-w-0 pt-1 text-[0.84375rem] font-medium", variant === "hero" ? "text-on-hero" : "text-text-2")}>{label}</p>
         {icon ? <span className={cx("grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4", iconShell)}>{icon}</span> : null}
       </div>
       {/* Size follows the tile width, so large sums never leave it; the currency may wrap below the digits. */}
       <p className="mt-auto pt-4 text-[clamp(1.25rem,13cqi,2.25rem)] font-semibold leading-[1.1] tracking-[-0.035em] tabular-nums [overflow-wrap:anywhere]">{typeof value === "string" || typeof value === "number" ? <CountUp value={String(value)} /> : value}</p>
       {delta || hint ? (
-        <div className={cx("mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]", meta)}>
+        <div className={cx("mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.78125rem]", meta)}>
           {delta}
           {hint ? <span className="min-w-0">{hint}</span> : null}
         </div>
@@ -248,7 +248,7 @@ export function Table({ children, caption, phone = "cards" }: { children: ReactN
     // Focusable so keyboard users can scroll wide tables on narrow screens (WCAG 2.1.1).
     // Sits in a quiet rounded well inside its card: grey head, white rows.
     <div className="mx-3 mb-3 mt-2 overflow-x-auto rounded-[var(--radius-tile)] border border-border sm:mx-4 sm:mb-4" tabIndex={0} role={caption ? "region" : undefined} aria-label={caption}>
-      <table className={cx("w-full border-collapse text-left text-[14px] tabular-nums [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-surface-2", phone === "cards" ? "table-cards sm:min-w-[640px]" : "min-w-[640px]")}>
+      <table className={cx("w-full border-collapse text-left text-[0.875rem] tabular-nums [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-surface-2", phone === "cards" ? "table-cards sm:min-w-[640px]" : "min-w-[640px]")}>
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         {children}
       </table>
@@ -258,7 +258,7 @@ export function Table({ children, caption, phone = "cards" }: { children: ReactN
 
 export function Th({ children, className }: { children?: ReactNode; className?: string }) {
   return (
-    <th scope="col" className={cx("border-b border-border bg-tile px-4 py-3 text-[13px] font-medium text-text-3 first:pl-5", className)}>
+    <th scope="col" className={cx("border-b border-border bg-tile px-4 py-3 text-[0.8125rem] font-medium text-text-3 first:pl-5", className)}>
       {children}
     </th>
   );
@@ -278,8 +278,8 @@ export function DescriptionList({ items }: { items: { label: ReactNode; value: R
     <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
       {items.map((it, i) => (
         <div key={i} className="min-w-0">
-          <dt className="text-[12px] font-medium uppercase tracking-[0.04em] text-text-3">{it.label}</dt>
-          <dd className="mt-1 break-words text-[14px]">{it.value}</dd>
+          <dt className="text-[0.75rem] font-medium uppercase tracking-[0.04em] text-text-3">{it.label}</dt>
+          <dd className="mt-1 break-words text-[0.875rem]">{it.value}</dd>
         </div>
       ))}
     </dl>

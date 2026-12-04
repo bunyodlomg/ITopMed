@@ -18,8 +18,8 @@ export async function DataCard({ ctx }: { ctx: ClinicContext }) {
     <label className={`flex items-start gap-3 rounded-[12px] border border-border p-4 ${disabled ? "opacity-60" : "cursor-pointer"}`}>
       <input type="radio" name="mode" value={value} defaultChecked={d.mode === value} disabled={disabled} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
       <span className="min-w-0">
-        <span className="block text-[14.5px] font-medium">{t(value === "LOCAL" ? "clinic.data.local" : "clinic.data.connected")}</span>
-        <span className="block text-[13px] text-text-2">{t(value === "LOCAL" ? "clinic.data.localHint" : local ? "clinic.data.connectedHintLocal" : "clinic.data.connectedHintServer")}</span>
+        <span className="block text-[0.90625rem] font-medium">{t(value === "LOCAL" ? "clinic.data.local" : "clinic.data.connected")}</span>
+        <span className="block text-[0.8125rem] text-text-2">{t(value === "LOCAL" ? "clinic.data.localHint" : local ? "clinic.data.connectedHintLocal" : "clinic.data.connectedHintServer")}</span>
       </span>
     </label>
   );
@@ -39,21 +39,21 @@ export async function DataCard({ ctx }: { ctx: ClinicContext }) {
             {option("LOCAL", !local)}
             {option("CONNECTED", false)}
           </fieldset>
-          {!local ? <p className="text-[13px] text-text-2">{t("clinic.data.serverNote")}</p> : null}
+          {!local ? <p className="text-[0.8125rem] text-text-2">{t("clinic.data.serverNote")}</p> : null}
           {isOwner && local ? <SubmitButton>{t("common.save")}</SubmitButton> : null}
-          {!isOwner ? <p className="text-[13px] text-text-2">{t("clinic.policy.ownerOnly")}</p> : null}
+          {!isOwner ? <p className="text-[0.8125rem] text-text-2">{t("clinic.policy.ownerOnly")}</p> : null}
         </Form>
 
         <div className="border-t border-border pt-5">
-          <p className="text-[14.5px] font-medium">{t("clinic.data.filesTitle")}</p>
-          <p className="mb-4 text-[13px] text-text-2">{t("clinic.data.filesHint")}</p>
+          <p className="text-[0.90625rem] font-medium">{t("clinic.data.filesTitle")}</p>
+          <p className="mb-4 text-[0.8125rem] text-text-2">{t("clinic.data.filesHint")}</p>
 
           {local ? (
             headDoctor && canManage ? (
               d.filesEnabled ? (
                 <div className="space-y-4">
                   <Alert tone="success" title={t("clinic.data.filesOn")}>
-                    <span className="block break-all font-mono text-[13px]">{d.filesDir}</span>
+                    <span className="block break-all font-mono text-[0.8125rem]">{d.filesDir}</span>
                     <span className="block">{d.syncedAt ? t("clinic.data.syncedAt", { date: format.dateTime(d.syncedAt, { dateStyle: "medium", timeStyle: "short", timeZone: ctx.tenant.timezone }) }) : t("clinic.data.notSyncedYet")}</span>
                   </Alert>
                   <div className="flex flex-wrap gap-3">
@@ -72,15 +72,15 @@ export async function DataCard({ ctx }: { ctx: ClinicContext }) {
                 <Form action={patientFilesAction}>
                   <input type="hidden" name="$slug" value={s} />
                   <TextField name="dir" label={t("clinic.data.folder")} hint={t("clinic.data.folderHint")} defaultValue={d.filesDir} />
-                  <p className="text-[13px] text-text-2">{t("clinic.data.privacyNote")}</p>
+                  <p className="text-[0.8125rem] text-text-2">{t("clinic.data.privacyNote")}</p>
                   <SubmitButton pendingLabel={t("clinic.data.writing")}>{t("clinic.data.turnOn")}</SubmitButton>
                 </Form>
               )
             ) : (
-              <p className="text-[13px] text-text-2">{t("clinic.data.needsHeadDoctor")}</p>
+              <p className="text-[0.8125rem] text-text-2">{t("clinic.data.needsHeadDoctor")}</p>
             )
           ) : (
-            <p className="text-[13px] text-text-2">{t("clinic.data.filesLocalOnly")}</p>
+            <p className="text-[0.8125rem] text-text-2">{t("clinic.data.filesLocalOnly")}</p>
           )}
 
           {headDoctor ? (
@@ -88,7 +88,7 @@ export async function DataCard({ ctx }: { ctx: ClinicContext }) {
               <button type="submit" className={buttonClass("secondary", "md")}>
                 {t("clinic.data.downloadAll")}
               </button>
-              <p className="mt-2 text-[13px] text-text-2">{t("clinic.data.downloadAllHint")}</p>
+              <p className="mt-2 text-[0.8125rem] text-text-2">{t("clinic.data.downloadAllHint")}</p>
             </form>
           ) : null}
         </div>

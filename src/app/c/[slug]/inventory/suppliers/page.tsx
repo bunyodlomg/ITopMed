@@ -15,14 +15,14 @@ export default async function SuppliersPage({ params }: { params: Promise<{ slug
       <Card>
         {suppliers.length === 0 ? (
           <CardBody>
-            <p className="text-[14px] text-text-2">{t("clinic.inventory.noSuppliers")}</p>
+            <p className="text-[0.875rem] text-text-2">{t("clinic.inventory.noSuppliers")}</p>
           </CardBody>
         ) : (
           <ul className="divide-y divide-border">
             {suppliers.map((x) => (
-              <li key={x.id} className="px-6 py-3 text-[14px]">
+              <li key={x.id} className="px-6 py-3 text-[0.875rem]">
                 <p className="font-medium">{x.name}</p>
-                <p className="text-[12.5px] text-text-3">{[x.taxId ? `${t("clinic.inventory.taxId")} ${x.taxId}` : null, x.phone].filter(Boolean).join(" · ") || "—"}</p>
+                <p className="text-[0.78125rem] text-text-3">{[x.taxId ? `${t("clinic.inventory.taxId")} ${x.taxId}` : null, x.phone].filter(Boolean).join(" · ") || "—"}</p>
               </li>
             ))}
           </ul>

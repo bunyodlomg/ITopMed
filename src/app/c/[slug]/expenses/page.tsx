@@ -85,9 +85,9 @@ export default async function ExpensesPage({ params, searchParams }: { params: P
           action={
             totals.size ? (
               <p className="text-right">
-                <span className="block text-[12.5px] text-text-3">{t("clinic.expenses.total")}</span>
+                <span className="block text-[0.78125rem] text-text-3">{t("clinic.expenses.total")}</span>
                 {[...totals.entries()].map(([cur, sum]) => (
-                  <span key={cur} className="block text-[20px] font-semibold tabular-nums tracking-[-0.02em]">
+                  <span key={cur} className="block text-[1.25rem] font-semibold tabular-nums tracking-[-0.02em]">
                     {money(sum, cur)}
                   </span>
                 ))}
@@ -116,7 +116,7 @@ export default async function ExpensesPage({ params, searchParams }: { params: P
                   <Td className="whitespace-nowrap text-text-2">{format.dateTime(e.spentOn, { dateStyle: "medium", timeZone: "UTC" })}</Td>
                   <Td>
                     <p className={e.voidedAt ? "font-medium line-through" : "font-medium"}>{t(`expenseCategory.${e.category}`)}</p>
-                    {e.description ? <p className="text-[12.5px] text-text-3">{e.description}</p> : null}
+                    {e.description ? <p className="text-[0.78125rem] text-text-3">{e.description}</p> : null}
                   </Td>
                   <Td label={t("clinic.expenses.branch")} className="text-text-2">
                     {e.branch?.name ?? t("clinic.expenses.allBranches")}
@@ -126,7 +126,7 @@ export default async function ExpensesPage({ params, searchParams }: { params: P
                   </Td>
                   <Td className="text-right">
                     {e.voidedAt ? (
-                      <span className="text-[13px]">{t("clinic.expenses.voidedBadge")}</span>
+                      <span className="text-[0.8125rem]">{t("clinic.expenses.voidedBadge")}</span>
                     ) : (
                       <Form action={expenseAction} className="space-y-0">
                         <input type="hidden" name="$slug" value={ctx.tenant.slug} />

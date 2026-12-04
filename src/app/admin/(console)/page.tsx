@@ -115,7 +115,7 @@ export default async function AdminDashboard() {
                     <Td label={t("admin.clinics.colPlan")} className="text-text-2">
                       {plan ? localizedName(plan.name, locale) : "—"}
                       {r.tenant.subscription?.status === "TRIALING" && r.tenant.subscription.trialEndsAt ? (
-                        <span className="block text-[12px] text-text-3">{t("admin.control.trialUntil", { date: format.dateTime(r.tenant.subscription.trialEndsAt, { dateStyle: "medium" }) })}</span>
+                        <span className="block text-[0.75rem] text-text-3">{t("admin.control.trialUntil", { date: format.dateTime(r.tenant.subscription.trialEndsAt, { dateStyle: "medium" }) })}</span>
                       ) : null}
                     </Td>
                     <Td label={t("admin.control.debt")} className="text-right tabular-nums">

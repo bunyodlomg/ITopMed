@@ -41,7 +41,7 @@ function ItemList({ items, pathname }: { items: NavItem[]; pathname: string }) {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cx(
-                "flex h-11 items-center gap-3 rounded-full px-4 lg:h-10 text-[14px] font-medium transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)] active:scale-[0.98]",
+                "flex h-11 items-center gap-3 rounded-full px-4 lg:h-10 text-[0.875rem] font-medium transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)] active:scale-[0.98]",
                 active ? "bg-accent-solid font-semibold text-on-accent" : "text-text-2 hover:bg-surface hover:text-text",
               )}
             >
@@ -55,7 +55,7 @@ function ItemList({ items, pathname }: { items: NavItem[]; pathname: string }) {
   );
 }
 
-const headingClass = "px-4 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-text-3";
+const headingClass = "px-4 text-[0.71875rem] font-semibold uppercase tracking-[0.06em] text-text-3";
 
 export function NavLinks({ items, label, groups = [] }: { items: NavItem[]; label: string; groups?: NavGroup[] }) {
   const pathname = usePathname();

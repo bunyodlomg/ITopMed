@@ -25,6 +25,15 @@ export async function setLocaleAction(fd: FormData) {
   }
 }
 
+/** Text size for this browser (Apple Dynamic Type / Android font size, inside the app): 100, 112.5 or 125 %. */
+export async function setTextSizeAction(fd: FormData) {
+  const size = fd.get("text");
+  if (size !== "normal" && size !== "large" && size !== "xl") return;
+  const store = await cookies();
+  if (size === "normal") store.delete("itm_text");
+  else store.set("itm_text", size, { path: "/", maxAge: YEAR, sameSite: "lax" });
+}
+
 export async function setThemeAction(fd: FormData) {
   const theme = fd.get("theme");
   if (theme !== "light" && theme !== "dark" && theme !== "system") return;

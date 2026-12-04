@@ -24,7 +24,7 @@ export default async function PortalHomePage({ params }: { params: Promise<{ slu
   const phone = o.phone ? o.phone.replace(/[^\d+]/g, "") : null;
   return (
     <>
-      <h1 className="pt-1 text-balance text-[24px] font-bold leading-tight tracking-[-0.01em]">{t("patientApp.hello", { name: p.patient.firstName })}</h1>
+      <h1 className="pt-1 text-balance text-[1.5rem] font-bold leading-tight tracking-[-0.01em]">{t("patientApp.hello", { name: p.patient.firstName })}</h1>
 
       {next ? (
         <PatientVisitCard a={next} timeZone={tz} slug={p.tenant.slug} label={t("patientApp.nextVisit")} />
@@ -34,7 +34,7 @@ export default async function PortalHomePage({ params }: { params: Promise<{ slu
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-pa-brand-soft text-pa-brand">
               <CalendarDays aria-hidden className="size-5" />
             </span>
-            <p className="min-w-0 text-pretty text-[17px] text-pa-ink-2">{t("patientApp.noVisit")}</p>
+            <p className="min-w-0 text-pretty text-[1.0625rem] text-pa-ink-2">{t("patientApp.noVisit")}</p>
           </div>
           <PButtonLink href={`${base}/book`}>
             <CalendarPlus aria-hidden className="size-5" />

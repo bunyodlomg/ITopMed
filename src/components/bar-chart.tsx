@@ -21,7 +21,7 @@ export function BarChart({ label, bars }: { label: string; bars: { key: string; 
       </div>
       <div className="flex gap-1.5 sm:gap-2" aria-hidden>
         {bars.map((b) => (
-          <span key={b.key} className={`min-w-0 flex-1 text-center text-[12px] tabular-nums ${b.highlight ? "font-semibold text-text" : "text-text-3"}`}>
+          <span key={b.key} className={`min-w-0 flex-1 text-center text-[0.75rem] tabular-nums ${b.highlight ? "font-semibold text-text" : "text-text-3"}`}>
             {b.short}
           </span>
         ))}

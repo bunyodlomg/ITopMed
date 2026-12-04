@@ -170,7 +170,7 @@ function OfflineStatus({ owner, warm }: { owner: string; warm: string[] }) {
     pill = (
       <Pill tone="warning" icon={<CloudOff aria-hidden className="size-4" />} onClick={items.length ? () => setOpen(true) : undefined}>
         <span className="font-semibold">{t("offline")}</span>
-        <span className="text-[12.5px] opacity-90">
+        <span className="text-[0.78125rem] opacity-90">
           {[
             cachedAt !== null ? t("asOf", { time: new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(cachedAt) }) : null,
             !supported ? t("cannotSave") : pending ? t("savedCount", { count: pending }) : cachedAt === null ? t("keepWorking") : null,
@@ -190,7 +190,7 @@ function OfflineStatus({ owner, warm }: { owner: string; warm: string[] }) {
     pill = (
       <Pill tone="danger" icon={<TriangleAlert aria-hidden className="size-4" />} onClick={() => setOpen(true)}>
         <span className="font-semibold">{t("attention", { count: attention })}</span>
-        <span className="text-[12.5px] underline underline-offset-2">{t("review")}</span>
+        <span className="text-[0.78125rem] underline underline-offset-2">{t("review")}</span>
       </Pill>
     );
   } else if (pending > 0) {
@@ -228,7 +228,7 @@ const PILL_TONES = {
 
 function Pill({ tone, icon, onClick, children }: { tone: keyof typeof PILL_TONES; icon: ReactNode; onClick?: () => void; children: ReactNode }) {
   const cls = cx(
-    "animate-rise pointer-events-auto flex min-h-11 max-w-full items-center gap-2.5 rounded-full px-4 py-2 text-left text-[13.5px] leading-tight shadow-raise ring-1 backdrop-blur",
+    "animate-rise pointer-events-auto flex min-h-11 max-w-full items-center gap-2.5 rounded-full px-4 py-2 text-left text-[0.84375rem] leading-tight shadow-raise ring-1 backdrop-blur",
     PILL_TONES[tone],
   );
   const body = (
@@ -274,21 +274,21 @@ function OutboxPanel({ items, online, syncing, onClose, onSync }: { items: Outbo
       <div className="flex max-h-[min(80dvh,720px)] flex-col">
         <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0">
-            <h2 id="outbox-title" className="text-[18px] font-bold tracking-[-0.01em]">
+            <h2 id="outbox-title" className="text-[1.125rem] font-bold tracking-[-0.01em]">
               {t("panelTitle")}
             </h2>
-            <p className="mt-1 text-pretty text-[13px] leading-relaxed text-text-2">{t("panelHint")}</p>
+            <p className="mt-1 text-pretty text-[0.8125rem] leading-relaxed text-text-2">{t("panelHint")}</p>
           </div>
           <button type="button" onClick={onClose} aria-label={tc("close")} className="grid size-11 shrink-0 place-items-center rounded-full bg-tile text-text-2 hover:text-text">
             <X aria-hidden className="size-5" />
           </button>
         </div>
         <div tabIndex={0} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]">
-          {items.length === 0 ? <p className="py-6 text-center text-[14px] text-text-2">{t("empty")}</p> : items.map((item) => <OutboxRow key={item.id} item={item} />)}
+          {items.length === 0 ? <p className="py-6 text-center text-[0.875rem] text-text-2">{t("empty")}</p> : items.map((item) => <OutboxRow key={item.id} item={item} />)}
         </div>
         {waiting ? (
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-3">
-            {!online ? <p className="mr-auto text-[13px] text-text-2">{t("willSend")}</p> : null}
+            {!online ? <p className="mr-auto text-[0.8125rem] text-text-2">{t("willSend")}</p> : null}
             <button type="button" disabled={syncing} aria-busy={syncing} onClick={() => void onSync()} className={buttonClass("primary", "md")}>
               <CloudUpload aria-hidden className="size-4" />
               {t("sendNow")}
@@ -332,15 +332,15 @@ function OutboxRow({ item }: { item: OutboxItem }) {
     <article className="rounded-[18px] bg-surface-2 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-[14.5px] font-semibold">{env?.label || t("offline.untitled")}</p>
-          <p className="text-[12.5px] text-text-3">{t("offline.savedAt", { time: when })}</p>
+          <p className="truncate text-[0.90625rem] font-semibold">{env?.label || t("offline.untitled")}</p>
+          <p className="text-[0.78125rem] text-text-3">{t("offline.savedAt", { time: when })}</p>
         </div>
       </div>
-      <p className={cx("mt-2 text-[13px] leading-snug", bad ? "text-danger" : "text-text-2")}>{status}</p>
+      <p className={cx("mt-2 text-[0.8125rem] leading-snug", bad ? "text-danger" : "text-text-2")}>{status}</p>
       {fields.length ? (
         <details className="mt-2">
-          <summary className="cursor-pointer text-[13px] font-medium text-accent">{t("offline.fields")}</summary>
-          <dl className="mt-2 space-y-1.5 text-[13px]">
+          <summary className="cursor-pointer text-[0.8125rem] font-medium text-accent">{t("offline.fields")}</summary>
+          <dl className="mt-2 space-y-1.5 text-[0.8125rem]">
             {fields.slice(0, 40).map((f, i) => (
               <div key={i} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-2">
                 <dt className="truncate text-text-3">{f.name}</dt>

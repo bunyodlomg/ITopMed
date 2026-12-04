@@ -15,10 +15,10 @@ export function Letterhead({ data, compact = false, locationLabel }: { data: Dat
           // eslint-disable-next-line @next/next/no-img-element -- inline data URL uploaded by the clinic
           <img src={data.logo} alt="" className="mx-auto mb-1 max-h-12 w-auto" />
         ) : null}
-        <p className="text-[16px] font-bold uppercase leading-tight tracking-[0.02em]">{data.name}</p>
-        {legal ? <p className="text-[11px] font-medium leading-snug">{legal}</p> : null}
-        {data.address ? <p className="text-[11px] leading-snug text-text-2">{data.address}</p> : null}
-        {data.phone ? <p className="text-[11px] font-semibold">{data.phone}</p> : null}
+        <p className="text-[1rem] font-bold uppercase leading-tight tracking-[0.02em]">{data.name}</p>
+        {legal ? <p className="text-[0.6875rem] font-medium leading-snug">{legal}</p> : null}
+        {data.address ? <p className="text-[0.6875rem] leading-snug text-text-2">{data.address}</p> : null}
+        {data.phone ? <p className="text-[0.6875rem] font-semibold">{data.phone}</p> : null}
       </header>
     );
   }
@@ -29,17 +29,17 @@ export function Letterhead({ data, compact = false, locationLabel }: { data: Dat
         <img src={data.logo} alt="" className="h-20 w-20 shrink-0 object-contain" />
       ) : null}
       <div className="min-w-0 flex-1">
-        <p className="text-[24px] font-extrabold uppercase leading-none tracking-[0.03em] text-accent">{data.name}</p>
-        {legal ? <p className="mt-1 text-[13px] font-semibold leading-snug">{legal}</p> : null}
-        {data.license ? <p className="text-[11.5px] leading-snug text-text-2">{data.license}</p> : null}
-        {data.address ? <p className="text-[11.5px] leading-snug text-text-2">{data.address}</p> : null}
-        {data.phone ? <p className="text-[12.5px] font-semibold leading-snug">{data.phone}</p> : null}
+        <p className="text-[1.5rem] font-extrabold uppercase leading-none tracking-[0.03em] text-accent">{data.name}</p>
+        {legal ? <p className="mt-1 text-[0.8125rem] font-semibold leading-snug">{legal}</p> : null}
+        {data.license ? <p className="text-[0.71875rem] leading-snug text-text-2">{data.license}</p> : null}
+        {data.address ? <p className="text-[0.71875rem] leading-snug text-text-2">{data.address}</p> : null}
+        {data.phone ? <p className="text-[0.78125rem] font-semibold leading-snug">{data.phone}</p> : null}
       </div>
       {data.locationQr ? (
         <figure className="shrink-0 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element -- QR code generated on the server */}
           <img src={data.locationQr} alt={locationLabel ?? ""} width={64} height={64} className="mx-auto" />
-          {locationLabel ? <figcaption className="text-[10px] text-text-2">{locationLabel}</figcaption> : null}
+          {locationLabel ? <figcaption className="text-[0.625rem] text-text-2">{locationLabel}</figcaption> : null}
         </figure>
       ) : null}
     </header>
@@ -49,7 +49,7 @@ export function Letterhead({ data, compact = false, locationLabel }: { data: Dat
 /** The clinic's name and phone at the foot of an A4 paper, so a single page always says where it came from. */
 export function PaperFooter({ data }: { data: Data }) {
   return (
-    <p className="flex flex-wrap items-center justify-center gap-x-2 border-t border-border-strong pt-2 text-center text-[11.5px] text-text-2">
+    <p className="flex flex-wrap items-center justify-center gap-x-2 border-t border-border-strong pt-2 text-center text-[0.71875rem] text-text-2">
       {data.logo ? (
         // eslint-disable-next-line @next/next/no-img-element -- inline data URL uploaded by the clinic
         <img src={data.logo} alt="" className="h-4 w-4 object-contain" />

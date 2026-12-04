@@ -33,7 +33,11 @@
     "filters": "Filtrlar",
     "nothingFound": "Hech narsa topilmadi",
     "nothingFoundHint": "Qidiruv yoki filtrni oʻzgartirib koʻring.",
-    "morePages": "Yana {count}"
+    "morePages": "Yana {count}",
+    "textSize": "Matn o'lchami",
+    "textNormal": "Matn: oddiy",
+    "textLarge": "Matn: katta",
+    "textXl": "Matn: juda katta"
   },
   "a11y": {
     "skipToContent": "Asosiy mazmunga oʻtish",

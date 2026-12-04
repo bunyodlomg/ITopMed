@@ -27,7 +27,7 @@ export default async function IntegrationsPage({ params, searchParams }: { param
 
       <Card id="telegram">
         <CardHeader title={t("clinic.telegram.title")} description={t("clinic.telegram.hint")} />
-        <CardBody className="space-y-4 text-[14px]">
+        <CardBody className="space-y-4 text-[0.875rem]">
           {tg.transport === "dev-outbox" ? <p className="text-text-2">{t("clinic.telegram.simulated")}</p> : null}
           {tg.bot ? (
             <p>
@@ -50,8 +50,8 @@ export default async function IntegrationsPage({ params, searchParams }: { param
           {integrationStatuses({ telegramBot: Boolean(tg.bot) }).map((i) => (
             <li key={i.key} className="flex flex-wrap items-start justify-between gap-3 px-6 py-3">
               <div className="min-w-0 max-w-2xl">
-                <p className="text-[14.5px] font-medium">{t(`integration.${i.key}.name`)}</p>
-                <p className="text-[13px] text-text-2">{t(`integration.${i.key}.note`)}</p>
+                <p className="text-[0.90625rem] font-medium">{t(`integration.${i.key}.name`)}</p>
+                <p className="text-[0.8125rem] text-text-2">{t(`integration.${i.key}.note`)}</p>
               </div>
               <Badge tone={STATUS_TONE[i.status]}>{t(`integrationStatus.${i.status}`)}</Badge>
             </li>
@@ -67,7 +67,7 @@ export default async function IntegrationsPage({ params, searchParams }: { param
             <fieldset disabled={!canManage} className="space-y-3">
               <div className="grid gap-2 sm:grid-cols-2">
                 {SWITCHES.map((k) => (
-                  <label key={k} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 px-3 text-[14px] has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+                  <label key={k} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 px-3 text-[0.875rem] has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
                     <input type="checkbox" name={k} defaultChecked={settings[k]} className="size-4 accent-[var(--accent)]" />
                     {t(`notificationKind.${k}`)}
                   </label>
@@ -79,7 +79,7 @@ export default async function IntegrationsPage({ params, searchParams }: { param
               <div className="max-w-xs">
                 <TextField name="checkInDays" label={t("clinic.integrations.checkInDays")} hint={t("clinic.integrations.checkInDaysHint")} defaultValue={String(settings.checkInDays)} inputMode="numeric" />
               </div>
-              <p className="text-[13px] text-text-2">{t("clinic.integrations.telegramOnlyHint")}</p>
+              <p className="text-[0.8125rem] text-text-2">{t("clinic.integrations.telegramOnlyHint")}</p>
             </fieldset>
             {canManage ? <SubmitButton>{t("common.save")}</SubmitButton> : null}
           </Form>
@@ -106,7 +106,7 @@ export default async function IntegrationsPage({ params, searchParams }: { param
             <Link
               key={st || "all"}
               href={st ? `${base}?status=${st}` : base}
-              className={`rounded-full px-3 py-1 text-[13px] ${(sp.status ?? "") === st ? "bg-accent-solid text-on-accent" : "bg-sunken text-text-2"}`}
+              className={`rounded-full px-3 py-1 text-[0.8125rem] ${(sp.status ?? "") === st ? "bg-accent-solid text-on-accent" : "bg-sunken text-text-2"}`}
             >
               {st ? `${t(`notificationStatus.${st}`)} · ${log.counts[st] ?? 0}` : t("clinic.integrations.all")}
             </Link>
@@ -114,7 +114,7 @@ export default async function IntegrationsPage({ params, searchParams }: { param
         </div>
         {log.rows.length === 0 ? (
           <CardBody>
-            <p className="text-[14px] text-text-2">{t("clinic.integrations.empty")}</p>
+            <p className="text-[0.875rem] text-text-2">{t("clinic.integrations.empty")}</p>
           </CardBody>
         ) : (
           <Table caption={t("clinic.integrations.log")}>
@@ -131,18 +131,18 @@ export default async function IntegrationsPage({ params, searchParams }: { param
               {log.rows.map((n) => (
                 <tr key={n.id}>
                   <Td>{t(`notificationKind.${KIND_KEY[n.kind]}`)}</Td>
-                  <Td className="font-mono text-[13px]">{n.patient.mrn}</Td>
+                  <Td className="font-mono text-[0.8125rem]">{n.patient.mrn}</Td>
                   <Td>
                     {t(`notificationChannel.${n.channel}`)}
-                    {n.transport ? <p className="text-[12px] text-text-3">{n.transport}</p> : null}
+                    {n.transport ? <p className="text-[0.75rem] text-text-3">{n.transport}</p> : null}
                   </Td>
-                  <Td className="text-[13px] tabular-nums">
+                  <Td className="text-[0.8125rem] tabular-nums">
                     {n.sentAt ? dt(n.sentAt) : dt(n.dueAt)}
-                    {n.attempts > 0 && n.status !== "SENT" ? <p className="text-[12px] text-text-3">{t("clinic.integrations.attempts", { count: n.attempts })}</p> : null}
+                    {n.attempts > 0 && n.status !== "SENT" ? <p className="text-[0.75rem] text-text-3">{t("clinic.integrations.attempts", { count: n.attempts })}</p> : null}
                   </Td>
                   <Td>
                     <Badge tone={LOG_TONE[n.status]}>{t(`notificationStatus.${n.status}`)}</Badge>
-                    {n.lastError ? <p className="mt-1 text-[12px] text-text-3">{t(`notificationReason.${n.lastError}` as never)}</p> : null}
+                    {n.lastError ? <p className="mt-1 text-[0.75rem] text-text-3">{t(`notificationReason.${n.lastError}` as never)}</p> : null}
                   </Td>
                 </tr>
               ))}

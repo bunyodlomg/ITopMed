@@ -73,7 +73,7 @@ export function PaletteTrigger({ compact }: { compact?: boolean }) {
       <button
         type="button"
         onClick={(e) => {
-          // Lives in the phone header's <summary>: open the search, not the menu.
+          // Beside the phone menu button: never toggles the menu.
           e.preventDefault();
           e.stopPropagation();
           open();
@@ -88,12 +88,12 @@ export function PaletteTrigger({ compact }: { compact?: boolean }) {
       type="button"
       onClick={open}
       aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
-      className="flex h-14 min-w-0 shrink-0 items-center gap-2.5 rounded-full bg-surface pl-4 pr-2 text-[14px] text-text-3 shadow-control transition-shadow hover:shadow-raise xl:w-[210px] 2xl:w-[280px]"
+      className="flex h-14 min-w-14 shrink items-center gap-2.5 overflow-hidden rounded-full bg-surface pl-4 pr-2 text-[0.875rem] text-text-3 shadow-control transition-shadow hover:shadow-raise xl:w-[210px] 2xl:w-[280px]"
     >
       <Search aria-hidden className="size-[18px] shrink-0" />
       <span className="hidden min-w-0 flex-1 truncate text-left xl:block">{t("placeholderShort")}</span>
       <span className="sr-only xl:hidden">{t("open")}</span>
-      <kbd className="hidden shrink-0 rounded-full bg-tile px-2.5 py-1 font-sans text-[12px] font-semibold text-text-2 xl:block">{mac ? "⌘K" : "Ctrl K"}</kbd>
+      <kbd className="hidden shrink-0 rounded-full bg-tile px-2.5 py-1 font-sans text-[0.75rem] font-semibold text-text-2 xl:block">{mac ? "⌘K" : "Ctrl K"}</kbd>
     </button>
   );
 }
@@ -249,14 +249,14 @@ export function CommandPalette({ pages, actions = [], patientSearchUrl, patientH
           }}
           onKeyDown={onKeyDown}
           placeholder={patientSearchUrl ? t("placeholder") : t("placeholderPages")}
-          className="h-16 min-w-0 flex-1 border-0 bg-transparent text-[17px] shadow-none outline-none ring-0 placeholder:text-text-3 focus:outline-none focus-visible:outline-none!"
+          className="h-16 min-w-0 flex-1 border-0 bg-transparent text-[1.0625rem] shadow-none outline-none ring-0 placeholder:text-text-3 focus:outline-none focus-visible:outline-none!"
         />
-        <kbd className="hidden shrink-0 rounded-full bg-tile px-2.5 py-1 font-sans text-[12px] font-semibold text-text-2 sm:block">Esc</kbd>
+        <kbd className="hidden shrink-0 rounded-full bg-tile px-2.5 py-1 font-sans text-[0.75rem] font-semibold text-text-2 sm:block">Esc</kbd>
       </div>
 
       <ul ref={list} id={`${id}-list`} role="listbox" aria-label={t("title")} className="max-h-[min(460px,calc(100dvh-12rem))] overflow-y-auto overscroll-contain p-2">
         {items.length === 0 ? (
-          <li role="presentation" className="px-4 py-10 text-center text-[14px] text-text-3">
+          <li role="presentation" className="px-4 py-10 text-center text-[0.875rem] text-text-3">
             {busy ? t("searching") : shownQuery.length >= 2 ? t("nothing", { q: shownQuery }) : t("startTyping")}
           </li>
         ) : null}
@@ -265,7 +265,7 @@ export function CommandPalette({ pages, actions = [], patientSearchUrl, patientH
           const on = i === active;
           return (
             <li key={item.key} role="presentation">
-              {head ? <p className="px-3 pb-1.5 pt-3 text-[11.5px] font-semibold uppercase tracking-[0.05em] text-text-3">{sectionTitle[item.section]}</p> : null}
+              {head ? <p className="px-3 pb-1.5 pt-3 text-[0.71875rem] font-semibold uppercase tracking-[0.05em] text-text-3">{sectionTitle[item.section]}</p> : null}
               <div
                 id={`${id}-${i}`}
                 role="option"
@@ -279,8 +279,8 @@ export function CommandPalette({ pages, actions = [], patientSearchUrl, patientH
                   {item.kind === "patient" ? <UserRound className="size-[18px]" /> : item.icon ? <Icon name={item.icon} className="size-[18px]" /> : <FileText className="size-[18px]" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-medium">{item.label}</span>
-                  {item.hint ? <span className="block truncate text-[12.5px] text-text-3 tabular-nums">{item.hint}</span> : null}
+                  <span className="block truncate text-[0.9375rem] font-medium">{item.label}</span>
+                  {item.hint ? <span className="block truncate text-[0.78125rem] text-text-3 tabular-nums">{item.hint}</span> : null}
                 </span>
                 {on ? <ArrowRight aria-hidden className="size-4 shrink-0 text-text-2" /> : null}
               </div>
@@ -289,7 +289,7 @@ export function CommandPalette({ pages, actions = [], patientSearchUrl, patientH
         })}
       </ul>
 
-      <div aria-hidden className="hidden items-center gap-4 border-t border-border bg-surface-2 px-5 py-2.5 text-[12px] text-text-3 sm:flex">
+      <div aria-hidden className="hidden items-center gap-4 border-t border-border bg-surface-2 px-5 py-2.5 text-[0.75rem] text-text-3 sm:flex">
         <span className="flex items-center gap-1.5">
           <kbd className="rounded-[6px] bg-tile px-1.5 font-sans font-semibold text-text-2">↑</kbd>
           <kbd className="rounded-[6px] bg-tile px-1.5 font-sans font-semibold text-text-2">↓</kbd>

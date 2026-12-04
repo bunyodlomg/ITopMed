@@ -10,10 +10,16 @@
  * Uses the installed Microsoft Edge (or Chrome) — nothing is downloaded.
  *
  *   ITM_AUDIT_LOGIN=… ITM_AUDIT_PASSWORD=… npm run ui:audit -- --slug shifo-med [--base http://127.0.0.1:3000] [--only billing]
+ *
+ * --a11y also runs axe-core (WCAG 2.0/2.1/2.2 A + AA rules: contrast, names,
+ * labels, landmarks, target size …) on every screen and counts its violations.
+ * --text large|xl audits with the account menu's larger text size.
  */
 import "dotenv/config";
 import { chromium, type Browser, type Page } from "playwright-core";
 import pg from "pg";
+import fs from "node:fs";
+import { createRequire } from "node:module";
 
 const args = process.argv.slice(2);
 const arg = (name: string, fallback: string) => {
@@ -23,6 +29,20 @@ const arg = (name: string, fallback: string) => {
 const BASE = arg("base", "http://127.0.0.1:3000");
 const SLUG = arg("slug", "shifo-med");
 const ONLY = arg("only", "");
+const A11Y = args.includes("--a11y");
+const TEXT = arg("text", "");
+const AXE = A11Y ? fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8") : "";
+
+/** axe-core in the page: WCAG A/AA violations as one line each (rule, impact, how many, first target). */
+async function axe(page: Page): Promise<string[]> {
+  if (!(await page.evaluate(() => "axe" in window))) await page.addScriptTag({ content: AXE });
+  const out = await page.evaluate(async () => {
+    const w = window as unknown as { axe: { run: (c: Document, o: object) => Promise<{ violations: { id: string; impact: string; help: string; nodes: { target: string[]; failureSummary?: string }[] }[] }> } };
+    const r = await w.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, resultTypes: ["violations"] });
+    return r.violations.map((v) => `A11Y ${v.impact} ${v.id} ×${v.nodes.length}: ${v.help} — ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
+  });
+  return out;
+}
 const EMAIL = process.env.ITM_AUDIT_LOGIN ?? process.env.ITM_AUDIT_EMAIL ?? "";
 const PASSWORD = process.env.ITM_AUDIT_PASSWORD ?? "";
 const WIDTHS = [
@@ -191,6 +211,7 @@ async function main() {
             continue;
           }
           const issues = await page.evaluate(detect);
+          if (A11Y) issues.push(...(await axe(page)));
           // The same screen with every fold opened (debt payment, vitals, …): what a user sees after a click.
           if (await page.evaluate(() => Array.from(document.querySelectorAll("details:not([open])")).map((d) => ((d as HTMLDetailsElement).open = true)).length))
             issues.push(...(await page.evaluate(detect)).map((i) => `(opened) ${i}`));
@@ -207,6 +228,7 @@ async function main() {
   };
   const fresh = async () => {
     const ctx = await browser.newContext();
+    if (TEXT) await ctx.addCookies([{ name: "itm_text", value: TEXT, url: BASE }]);
     // tsx/esbuild wraps named functions with __name(); provide it in the page for detect().
     await ctx.addInitScript({ content: "window.__name = (f) => f;" });
     return ctx.newPage();

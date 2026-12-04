@@ -112,7 +112,7 @@ export function ServicePicker({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("searchServices")}
-            className="h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[14px] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+            className="h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.875rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
           />
         </label>
       ) : null}
@@ -125,13 +125,13 @@ export function ServicePicker({
             return (
               <label
                 key={s.id}
-                className={`flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-control)] border px-3 ${dense ? "py-1.5 text-[13.5px] leading-snug" : "py-2.5 text-[14px]"} transition-colors ${on ? (other ? "border-danger bg-danger-soft" : "border-accent bg-accent-soft") : other ? "border-dashed border-border bg-surface text-text-2" : "border-border bg-surface-2 hover:border-border-strong"}`}
+                className={`flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-control)] border px-3 ${dense ? "py-1.5 text-[0.84375rem] leading-snug" : "py-2.5 text-[0.875rem]"} transition-colors ${on ? (other ? "border-danger bg-danger-soft" : "border-accent bg-accent-soft") : other ? "border-dashed border-border bg-surface text-text-2" : "border-border bg-surface-2 hover:border-border-strong"}`}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   <input type="checkbox" name="serviceIds" value={s.id} checked={on} onChange={() => toggle(s.id)} className="size-4 shrink-0 accent-[var(--accent)]" />
                   <span className="min-w-0 break-words">
                     <span className="font-medium">{s.name}</span>
-                    {other ? <span className={`block text-[12px] ${on ? "font-semibold text-danger" : "text-text-2"}`}>{t(sex === "FEMALE" ? "forMenOnly" : "forWomenOnly")}</span> : null}
+                    {other ? <span className={`block text-[0.75rem] ${on ? "font-semibold text-danger" : "text-text-2"}`}>{t(sex === "FEMALE" ? "forMenOnly" : "forWomenOnly")}</span> : null}
                   </span>
                 </span>
                 <span className="shrink-0 tabular-nums text-text-2">{money(BigInt(s.priceMinor))}</span>
@@ -146,23 +146,23 @@ export function ServicePicker({
       </fieldset>
 
       {echoWithoutEcg(services.filter((s) => chosen.has(s.id)).map((s) => s.name)) && services.some((s) => isEcg(s.name)) ? (
-        <p role="status" className="rounded-[var(--radius-control)] bg-warning-soft px-3 py-2 text-[13.5px] font-medium text-warning">
+        <p role="status" className="rounded-[var(--radius-control)] bg-warning-soft px-3 py-2 text-[0.84375rem] font-medium text-warning">
           {t("echoNeedsEcg")}
         </p>
       ) : null}
       <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-[var(--radius-control)] bg-surface-2 px-4 py-3">
-        <span className="text-[14px] text-text-2">
+        <span className="text-[0.875rem] text-text-2">
           {t("total")} · {t("chosenCount", { count: chosen.size })}
         </span>
-        <span className="text-[22px] font-semibold tabular-nums">{money(total)}</span>
+        <span className="text-[1.375rem] font-semibold tabular-nums">{money(total)}</span>
       </div>
 
       {withPayment && total > 0n ? (
         <fieldset className="space-y-3">
-          <legend className="mb-2 text-[14px] font-medium">{t("payment")}</legend>
+          <legend className="mb-2 text-[0.875rem] font-medium">{t("payment")}</legend>
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {(["full", "split", "partial", "debt"] as const).map((m) => (
-              <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border px-3 py-2.5 text-[14px] ${mode === m ? "border-accent bg-accent-soft" : "border-border bg-surface-2"}`}>
+              <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border px-3 py-2.5 text-[0.875rem] ${mode === m ? "border-accent bg-accent-soft" : "border-border bg-surface-2"}`}>
                 <input type="radio" name="payMode" value={m} checked={mode === m} onChange={() => setMode(m)} className="size-4 accent-[var(--accent)]" />
                 <span className="font-medium">{t(`payMode.${m}`)}</span>
               </label>
@@ -170,17 +170,17 @@ export function ServicePicker({
           </div>
           {mode === "partial" ? (
             <label className="block max-w-xs">
-              <span className="mb-1.5 block text-[14px] font-medium">{t("amountNow")}</span>
-              <input name="amount" inputMode="decimal" required placeholder="50 000" className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 text-[15px] tabular-nums focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
+              <span className="mb-1.5 block text-[0.875rem] font-medium">{t("amountNow")}</span>
+              <input name="amount" inputMode="decimal" required placeholder="50 000" className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 text-[0.9375rem] tabular-nums focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
             </label>
           ) : null}
           {mode === "split" ? (
             <div className="space-y-3">
-              <p className="text-[13px] text-text-2">{t("splitHint")}</p>
+              <p className="text-[0.8125rem] text-text-2">{t("splitHint")}</p>
               <div className="grid gap-3 sm:grid-cols-3">
                 {SPLIT_METHODS.map((m) => (
                   <label key={m} className="block min-w-0">
-                    <span className="mb-1.5 block text-[14px] font-medium">{tm(m)}</span>
+                    <span className="mb-1.5 block text-[0.875rem] font-medium">{tm(m)}</span>
                     <input
                       name={`split_${m}`}
                       inputMode="decimal"
@@ -188,12 +188,12 @@ export function ServicePicker({
                       value={split[m] ?? ""}
                       onChange={(e) => setSplit((prev) => ({ ...prev, [m]: e.target.value }))}
                       placeholder="0"
-                      className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 text-[15px] tabular-nums focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+                      className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 text-[0.9375rem] tabular-nums focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
                     />
                   </label>
                 ))}
               </div>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-[var(--radius-control)] border border-border px-4 py-2.5 text-[14px]" aria-live="polite">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-[var(--radius-control)] border border-border px-4 py-2.5 text-[0.875rem]" aria-live="polite">
                 <span>
                   {t("splitSum")}: <span className="font-semibold tabular-nums">{money(splitSum)}</span>
                 </span>
@@ -213,12 +213,12 @@ export function ServicePicker({
               {METHODS.map((m, i) => (
                 <label key={m} className="cursor-pointer">
                   <input type="radio" name="method" value={m} defaultChecked={i === 0} className="peer sr-only" />
-                  <span className="inline-flex h-9 items-center rounded-full border border-border bg-surface px-3.5 text-[13px] font-medium peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:text-accent peer-focus-visible:ring-4 peer-focus-visible:ring-[var(--focus)]">{tm(m)}</span>
+                  <span className="inline-flex h-9 items-center rounded-full border border-border bg-surface px-3.5 text-[0.8125rem] font-medium peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:text-accent peer-focus-visible:ring-4 peer-focus-visible:ring-[var(--focus)]">{tm(m)}</span>
                 </label>
               ))}
             </div>
           ) : (
-            <p className="text-[13px] text-text-2">{t("debtHint")}</p>
+            <p className="text-[0.8125rem] text-text-2">{t("debtHint")}</p>
           )}
         </fieldset>
       ) : (

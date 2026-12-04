@@ -11,19 +11,19 @@ import { TelegramConnect } from "@/components/telegram-connect";
 import { myTelegram } from "@/server/notifications/telegram";
 
 /** Patient form fields: the shared fields, sized for the patient app (56 px, 17 px type). */
-const BIG_FIELDS = "space-y-4 [&_input]:h-14 [&_input]:text-[17px] [&_label]:text-[16px] [&_select]:h-14 [&_select]:text-[17px]";
+const BIG_FIELDS = "space-y-4 [&_input]:h-14 [&_input]:text-[1.0625rem] [&_label]:text-[1rem] [&_select]:h-14 [&_select]:text-[1.0625rem]";
 
 /** A card with an icon and a title; `fold` = closed until tapped (things rarely needed). */
 function Section({ icon, title, hint, fold, children }: { icon: ReactNode; title: string; hint?: string; fold?: boolean; children: ReactNode }) {
   const head = (
     <span className="flex min-w-0 flex-1 items-center gap-3">
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-pa-brand-soft text-pa-brand [&>svg]:size-5">{icon}</span>
-      <span className="min-w-0 text-[18px] font-bold">{title}</span>
+      <span className="min-w-0 text-[1.125rem] font-bold">{title}</span>
     </span>
   );
   const body = (
     <div className="space-y-4">
-      {hint ? <p className="text-pretty text-[16px] leading-snug text-pa-ink-2">{hint}</p> : null}
+      {hint ? <p className="text-pretty text-[1rem] leading-snug text-pa-ink-2">{hint}</p> : null}
       {children}
     </div>
   );
@@ -89,8 +89,8 @@ export default async function PortalAccountPage({ params }: { params: Promise<{ 
         <ul className="divide-y divide-pa-line">
           {consents.map((c) => (
             <li key={c.id} className="space-y-2 py-3 first:pt-0">
-              <p className="break-words text-[17px] font-semibold">{t(`consentPurpose.${c.purpose}`)}</p>
-              <p className="text-[15px] text-pa-ink-2">
+              <p className="break-words text-[1.0625rem] font-semibold">{t(`consentPurpose.${c.purpose}`)}</p>
+              <p className="text-[0.9375rem] text-pa-ink-2">
                 {t(`consentMethod.${c.method}`)} · {date(c.grantedAt)}
                 {c.withdrawnAt ? ` · ${t("portal.account.withdrawnOn", { date: date(c.withdrawnAt) })}` : ""}
               </p>

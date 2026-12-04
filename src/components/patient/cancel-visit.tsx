@@ -33,7 +33,7 @@ export function CancelVisit({ action, slug, appointmentId, when }: { action: (s:
   }
   return (
     <div className="space-y-3 rounded-[18px] bg-danger-soft p-4">
-      <p ref={question} tabIndex={-1} className="text-pretty text-[17px] font-semibold text-danger outline-none">
+      <p ref={question} tabIndex={-1} className="text-pretty text-[1.0625rem] font-semibold text-danger outline-none">
         {t("cancelConfirm", { when })}
       </p>
       <Form action={action} className="space-y-3">

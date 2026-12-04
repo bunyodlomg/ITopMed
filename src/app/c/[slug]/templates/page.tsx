@@ -29,7 +29,7 @@ export default async function TemplatesPage({ params, searchParams }: { params: 
       />
       {items.length === 0 ? (
         <CardBody>
-          <p className="text-[14px] text-text-2">{t("templates.none")}</p>
+          <p className="text-[0.875rem] text-text-2">{t("templates.none")}</p>
         </CardBody>
       ) : (
         <ul className="divide-y divide-border">
@@ -93,13 +93,13 @@ export default async function TemplatesPage({ params, searchParams }: { params: 
           <Form action={importTemplatesAction}>
             <input type="hidden" name="$slug" value={ctx.tenant.slug} />
             <label className="block space-y-1.5">
-              <span className="block text-[13px] font-medium">{t("templates.importFile")}</span>
+              <span className="block text-[0.8125rem] font-medium">{t("templates.importFile")}</span>
               <input
                 type="file"
                 name="file"
                 required
                 accept=".json,application/json"
-                className="block w-full text-[14px] file:mr-3 file:rounded-[var(--radius-control)] file:border file:border-border-strong file:bg-surface file:px-3 file:py-2 file:text-[14px]"
+                className="block w-full text-[0.875rem] file:mr-3 file:rounded-[var(--radius-control)] file:border file:border-border-strong file:bg-surface file:px-3 file:py-2 file:text-[0.875rem]"
               />
             </label>
             <div className="flex justify-end">

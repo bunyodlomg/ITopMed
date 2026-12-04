@@ -26,9 +26,9 @@ export default async function MySchedulePage({ params }: { params: Promise<{ slu
             <CardHeader title={t("clinic.doctors.exceptions")} />
             <CardBody>
               {detail.exceptions.length === 0 ? (
-                <p className="text-[14px] text-text-2">{t("clinic.doctors.noExceptions")}</p>
+                <p className="text-[0.875rem] text-text-2">{t("clinic.doctors.noExceptions")}</p>
               ) : (
-                <ul className="space-y-1.5 text-[14px]">
+                <ul className="space-y-1.5 text-[0.875rem]">
                   {detail.exceptions.map((e) => (
                     <li key={e.id}>
                       <span className="font-medium">{format.dateTime(new Date(`${e.localDate}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" })}</span>

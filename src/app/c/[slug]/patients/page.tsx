@@ -64,7 +64,7 @@ export default async function PatientsPage({ params, searchParams }: { params: P
         search={<SearchBox placeholder={t("clinic.patients.searchPlaceholder")} label={t("common.search")} clearLabel={t("common.clearSearch")} minLength={2} autoFocus />}
         filters={<FilterChips chips={chips} label={t("clinic.patients.filterLabel")} />}
       />
-      <p className="-mt-1 mb-3 text-[12.5px] text-text-3">{t("clinic.patients.searchTips")}</p>
+      <p className="-mt-1 mb-3 text-[0.78125rem] text-text-3">{t("clinic.patients.searchTips")}</p>
       <Card className="overflow-hidden">
         <CardHeader title={searching ? t("clinic.patients.resultsTitle", { count: rows.length }) : t(`clinic.patients.filterTitle.${filter}`)} />
         {rows.length === 0 ? (
@@ -92,7 +92,7 @@ export default async function PatientsPage({ params, searchParams }: { params: P
                       <Link href={`${base}/${p.id}`} className="font-medium hover:text-accent">
                         {patientName(p)}
                       </Link>
-                      <p className="font-mono text-[12px] text-text-3">{p.mrn}</p>
+                      <p className="font-mono text-[0.75rem] text-text-3">{p.mrn}</p>
                       <div className="mt-1 flex flex-wrap gap-1.5">
                         {v?.today ? <Badge tone="accent">{t("clinic.patients.todayBadge")}</Badge> : null}
                         {owes > 0n ? <Badge tone="danger">{t("clinic.desk.debtShort", { amount: money(owes, ctx.tenant.currency) })}</Badge> : null}
@@ -100,7 +100,7 @@ export default async function PatientsPage({ params, searchParams }: { params: P
                     </Td>
                     <Td label={t("clinic.patients.colBirth")} className="text-text-2">
                       <span className="block">{t("clinic.desk.age", { age: ageOn(p.birthDate, today) })}</span>
-                      <span className="text-[12.5px] text-text-3">{birth[i]}</span>
+                      <span className="text-[0.78125rem] text-text-3">{birth[i]}</span>
                     </Td>
                     <Td label={t("clinic.patients.colPhone")} className="tabular-nums text-text-2">
                       {p.phone ?? "—"}
@@ -109,14 +109,14 @@ export default async function PatientsPage({ params, searchParams }: { params: P
                       {v && v.visits > 0 && v.last ? (
                         <>
                           <span className="block text-text">{t("clinic.patients.visitsCount", { count: v.visits })}</span>
-                          <span className="block text-[12.5px] text-text-3">
+                          <span className="block text-[0.78125rem] text-text-3">
                             {t("clinic.patients.lastVisitShort", { date: format.dateTime(v.last.at, { dateStyle: "medium", timeZone: tz }), doctor: v.last.doctor })}
                           </span>
                         </>
                       ) : (
-                        <span className="text-[13px] text-text-3">{t("clinic.patients.noVisits")}</span>
+                        <span className="text-[0.8125rem] text-text-3">{t("clinic.patients.noVisits")}</span>
                       )}
-                      {v?.next ? <span className="block text-[12.5px] text-accent">{t("clinic.patients.nextVisit", { date: format.dateTime(v.next.at, { dateStyle: "medium", timeStyle: "short", timeZone: tz }) })}</span> : null}
+                      {v?.next ? <span className="block text-[0.78125rem] text-accent">{t("clinic.patients.nextVisit", { date: format.dateTime(v.next.at, { dateStyle: "medium", timeStyle: "short", timeZone: tz }) })}</span> : null}
                     </Td>
                     <Td className="text-right">
                       <div className="flex flex-wrap justify-end gap-1.5">

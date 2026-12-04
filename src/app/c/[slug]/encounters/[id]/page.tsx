@@ -190,13 +190,13 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                         </div>
                         <SubmitButton variant="secondary">{t("templates.apply")}</SubmitButton>
                       </div>
-                      <p className="mt-1 text-[12.5px] text-text-3">{t("templates.applyHint")}</p>
+                      <p className="mt-1 text-[0.78125rem] text-text-3">{t("templates.applyHint")}</p>
                     </Form>
                   ) : null}
                   {canWrite && hasDraft ? (
                     <div className="space-y-3 rounded-[12px] border border-border p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-[14px] font-semibold">{tv("quickTitle")}</p>
+                        <p className="text-[0.875rem] font-semibold">{tv("quickTitle")}</p>
                         <Form action={copyPreviousNoteAction} className="space-y-0">
                           <input type="hidden" name="$slug" value={s} />
                           <input type="hidden" name="encounterId" value={e.id} />
@@ -211,7 +211,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                           { field: "examination", label: tv("edemaGroup"), phrases: tv.raw("edema") as string[] },
                         ]}
                       />
-                      <p className="text-[12.5px] text-text-3">{tv("copyPreviousHint")}</p>
+                      <p className="text-[0.78125rem] text-text-3">{tv("copyPreviousHint")}</p>
                     </div>
                   ) : null}
                   {e.notes.map((n) =>
@@ -243,7 +243,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                         </div>
                       </Form>
                     ) : (
-                      <p key={n.id} className="text-[14px] text-text-2">{t("status.DRAFT")}</p>
+                      <p key={n.id} className="text-[0.875rem] text-text-2">{t("status.DRAFT")}</p>
                     ),
                   )}
                 </CardBody>
@@ -268,7 +268,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                 <CardBody className="space-y-4">
                   <VitalsTable vitals={e.vitals} timeZone={tz} />
                   {bmiNow.ok ? (
-                    <p className="text-[14px]">
+                    <p className="text-[0.875rem]">
                       <span className="font-semibold">{tv("bmi")}:</span> {bmiNow.value.bmi} kg/m² · {tcalc(`bmiClass.${bmiNow.value.class}` as never)}
                       {bsaNow.ok ? <> · <span className="font-semibold">{tv("bsa")}:</span> {bsaNow.value.bsa} m²</> : null}
                     </p>
@@ -345,31 +345,31 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                 <CardHeader title={tdg("cardTitle")} description={tdg("cardHint")} />
                 <CardBody className="space-y-4">
                   {sp.files ? <Alert tone={sp.files === "uploaded" ? "success" : "danger"}>{tdg(`upload.${["uploaded", "fileTooLarge", "fileType", "noFile", "tooManyFiles"].includes(sp.files) ? sp.files : "failed"}` as never)}</Alert> : null}
-                  {studies.length === 0 ? <p className="text-[14px] text-text-2">{tdg("none")}</p> : null}
+                  {studies.length === 0 ? <p className="text-[0.875rem] text-text-2">{tdg("none")}</p> : null}
                   <ul className="space-y-3">
                     {studies.map((r) => (
                       <li key={r.id} className={`rounded-[12px] border border-border p-3 ${r.enteredInErrorAt ? "opacity-60" : ""}`}>
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="font-medium">{r.title} {r.enteredInErrorAt ? <Badge tone="danger">{tdg("inError")}</Badge> : null}</p>
-                            <p className="text-[12.5px] text-text-3">{format.dateTime(r.performedAt, { dateStyle: "short", timeStyle: "short", timeZone: tz })} · {r.performedByName}</p>
+                            <p className="text-[0.78125rem] text-text-3">{format.dateTime(r.performedAt, { dateStyle: "short", timeStyle: "short", timeZone: tz })} · {r.performedByName}</p>
                           </div>
                           {canPrintHere ? <ButtonLink href={`/c/${s}/diagnostics/${r.id}/print`} variant="secondary" size="sm">{tdg("print")}</ButtonLink> : null}
                         </div>
                         {DIAGNOSTIC_FIELDS[r.kind as DiagnosticKindKey].some((f) => r.data[f.key] !== undefined) ? (
-                          <p className="mt-2 text-[13.5px] text-text-2">
+                          <p className="mt-2 text-[0.84375rem] text-text-2">
                             {DIAGNOSTIC_FIELDS[r.kind as DiagnosticKindKey]
                               .filter((f) => r.data[f.key] !== undefined)
                               .map((f) => `${tdg(`field.${f.key}` as never)}: ${r.data[f.key]}${f.type === "number" && f.unit ? ` ${tdg(`unit.${unitKey(f.unit)}` as never)}` : ""}`)
                               .join(" · ")}
                           </p>
                         ) : null}
-                        <p className="mt-1 whitespace-pre-wrap text-[14px]">{r.conclusion}</p>
+                        <p className="mt-1 whitespace-pre-wrap text-[0.875rem]">{r.conclusion}</p>
                         {r.files.length ? (
                           <ul className="mt-2 flex flex-wrap gap-2">
                             {r.files.map((f) => (
                               <li key={f.id}>
-                                <a href={`/c/${s}/diagnostics/files/${f.id}`} target="_blank" rel="noopener" className="text-[13px] font-medium text-accent hover:underline">
+                                <a href={`/c/${s}/diagnostics/files/${f.id}`} target="_blank" rel="noopener" className="text-[0.8125rem] font-medium text-accent hover:underline">
                                   {f.mimeType === "application/pdf" ? "PDF" : tdg("image")}: {f.fileName}
                                 </a>
                               </li>
@@ -380,9 +380,9 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                           <div className="mt-2 flex flex-wrap items-end gap-3 border-t border-border pt-2">
                             <form method="post" action={`/c/${s}/diagnostics/${r.id}/files`} encType="multipart/form-data" className="flex flex-wrap items-center gap-2">
                               <input type="hidden" name="$back" value={`/c/${s}/encounters/${e.id}`} />
-                              <label className="text-[13px]">
+                              <label className="text-[0.8125rem]">
                                 <span className="sr-only">{tdg("attach")}</span>
-                                <input type="file" name="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" className="max-w-[16rem] text-[13px]" />
+                                <input type="file" name="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" className="max-w-[16rem] text-[0.8125rem]" />
                               </label>
                               <button className={buttonClass("secondary", "sm")}>{tdg("attach")}</button>
                             </form>
@@ -391,7 +391,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                                 <input type="hidden" name="$slug" value={s} />
                                 <input type="hidden" name="$back" value={`/c/${s}/encounters/${e.id}`} />
                                 <input type="hidden" name="resultId" value={r.id} />
-                                <button className="min-h-8 text-[13px] text-text-3 hover:text-danger">{tdg("markError")}</button>
+                                <button className="min-h-8 text-[0.8125rem] text-text-3 hover:text-danger">{tdg("markError")}</button>
                               </Form>
                             ) : null}
                           </div>
@@ -401,14 +401,14 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                   </ul>
                   {canStudy ? (
                     <details className="border-t border-border pt-4">
-                      <summary className="cursor-pointer text-[14px] font-medium text-accent">{tdg("add")}</summary>
+                      <summary className="cursor-pointer text-[0.875rem] font-medium text-accent">{tdg("add")}</summary>
                       <Form action={diagnosticAction} className="mt-3">
                         <input type="hidden" name="$slug" value={s} />
                         <input type="hidden" name="$back" value={`/c/${s}/encounters/${e.id}`} />
                         <input type="hidden" name="patientId" value={e.patient.id} />
                         <input type="hidden" name="encounterId" value={e.id} />
                         <DiagnosticFields templates={studyTemplates} />
-                        <p className="text-[12.5px] text-text-3">{tdg("filesAfter")}</p>
+                        <p className="text-[0.78125rem] text-text-3">{tdg("filesAfter")}</p>
                         <SubmitButton variant="secondary">{tdg("save")}</SubmitButton>
                       </Form>
                     </details>
@@ -421,16 +421,16 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                   <LabResultsList orders={labOrders} timeZone={tz} release={isOwn && ctx.permissions.has("emr.write") && ctx.modules.has("patient_portal") ? { slug: s, action: labReleaseAction } : undefined} />
                   {canWrite && ctx.permissions.has("orders.create") ? (
                     labTests.length === 0 ? (
-                      <p className="text-[13px] text-text-3">{t("clinic.labOrder.noLabTests")}</p>
+                      <p className="text-[0.8125rem] text-text-3">{t("clinic.labOrder.noLabTests")}</p>
                     ) : (
                       <Form action={labOrderAction} className="border-t border-border pt-4">
                         <input type="hidden" name="$slug" value={s} />
                         <input type="hidden" name="encounterId" value={e.id} />
                         <fieldset>
-                          <legend className="text-[13px] font-medium">{t("clinic.labOrder.chooseTests")}</legend>
+                          <legend className="text-[0.8125rem] font-medium">{t("clinic.labOrder.chooseTests")}</legend>
                           <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                             {labTests.map((x) => (
-                              <label key={x.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 px-3 text-[14px] has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+                              <label key={x.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 px-3 text-[0.875rem] has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
                                 <input type="checkbox" name="serviceIds" value={x.id} className="size-4 accent-[var(--accent)]" />
                                 {x.name}
                               </label>
@@ -441,7 +441,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                           <SelectField name="priority" label={t("clinic.lab.priority")} options={(["ROUTINE", "URGENT"] as const).map((p) => ({ value: p, label: t(`priority.${p}`) }))} />
                           <TextField name="indication" label={t("clinic.lab.indication")} optionalLabel={t("common.optional")} />
                         </div>
-                        {canBill ? <p className="text-[13px] text-text-2">{t("clinic.checkout.labChargeHint")}</p> : null}
+                        {canBill ? <p className="text-[0.8125rem] text-text-2">{t("clinic.checkout.labChargeHint")}</p> : null}
                         <SubmitButton variant="secondary">{t("clinic.labOrder.order")}</SubmitButton>
                       </Form>
                     )
@@ -461,7 +461,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                     />
                     {canWrite ? <ToothForm action={toothAction} slug={s} encounterId={e.id} tooth={Number(sp.tooth) || undefined} /> : null}
                     <details>
-                      <summary className="cursor-pointer text-[13px] font-medium text-accent">{t("dental.history")}</summary>
+                      <summary className="cursor-pointer text-[0.8125rem] font-medium text-accent">{t("dental.history")}</summary>
                       <div className="mt-2">
                         <DentalHistory history={dental.history} timeZone={tz} />
                       </div>
@@ -498,10 +498,10 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                   }
                 />
                 <CardBody className="space-y-4">
-                  {e.prescriptions.length === 0 ? <p className="text-[14px] text-text-2">{t("clinic.rx.none")}</p> : null}
+                  {e.prescriptions.length === 0 ? <p className="text-[0.875rem] text-text-2">{t("clinic.rx.none")}</p> : null}
                   <ul className="space-y-3">
                     {e.prescriptions.map((p) => (
-                      <li key={p.id} className={p.status === "CANCELLED" ? "text-[14px] text-text-3 line-through" : "text-[14px]"}>
+                      <li key={p.id} className={p.status === "CANCELLED" ? "text-[0.875rem] text-text-3 line-through" : "text-[0.875rem]"}>
                         <p className="font-medium">
                           {rxDrugLabel(p)}
                           {p.allergyOverride ? (
@@ -531,7 +531,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                             <input type="hidden" name="$slug" value={s} />
                             <input type="hidden" name="encounterId" value={e.id} />
                             <input type="hidden" name="prescriptionId" value={p.id} />
-                            <button className="min-h-8 text-[13px] text-text-3 hover:text-danger">{t("clinic.rx.cancel")}</button>
+                            <button className="min-h-8 text-[0.8125rem] text-text-3 hover:text-danger">{t("clinic.rx.cancel")}</button>
                           </Form>
                         ) : null}
                       </li>
@@ -543,7 +543,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                       <input type="hidden" name="encounterId" value={e.id} />
                       <MedicinePicker slug={s} canManage={ctx.permissions.has("medicines.manage")} doseSuggestions={[...DOSE_SUGGESTIONS]} tabletWord={t("clinic.rx.tabletWord")} />
                       {allergies.length > 0 ? (
-                        <div className="space-y-2 rounded-[var(--radius-control)] border border-border bg-sunken p-3 text-[14px]">
+                        <div className="space-y-2 rounded-[var(--radius-control)] border border-border bg-sunken p-3 text-[0.875rem]">
                           <p>{t("clinic.rx.allergyCheck", { list: allergies.map((a) => a.substance).join(", ") })}</p>
                           <label className="flex items-start gap-2">
                             <input type="checkbox" name="allergyOverride" className="mt-0.5 size-4 accent-[var(--accent)]" />
@@ -556,8 +556,8 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                   ) : null}
                   {canPrescribe && rxSchemes.length > 0 ? (
                     <div className="space-y-2 border-t border-border pt-4">
-                      <p className="text-[14px] font-semibold">{t("clinic.rx.schemes")}</p>
-                      <p className="text-[12.5px] text-text-3">{t("clinic.rx.schemesHint")}</p>
+                      <p className="text-[0.875rem] font-semibold">{t("clinic.rx.schemes")}</p>
+                      <p className="text-[0.78125rem] text-text-3">{t("clinic.rx.schemesHint")}</p>
                       {rxSchemes.map((x) => (
                         <details key={x.id} className="rounded-[12px] border border-border">
                           <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-4 py-2 font-medium">
@@ -571,7 +571,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                             <ul className="space-y-2">
                               {x.items.map((it, i) => (
                                 <li key={i}>
-                                  <label className="flex items-start gap-2 text-[14px]">
+                                  <label className="flex items-start gap-2 text-[0.875rem]">
                                     <input type="checkbox" name="line" value={i} defaultChecked className="mt-1 size-4 shrink-0 accent-[var(--accent)]" />
                                     <span className="min-w-0">
                                       <span className="font-medium">{rxDrugLabel(it)}</span>
@@ -582,7 +582,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                               ))}
                             </ul>
                             {allergies.length > 0 ? (
-                              <div className="space-y-2 rounded-[var(--radius-control)] border border-border bg-sunken p-3 text-[14px]">
+                              <div className="space-y-2 rounded-[var(--radius-control)] border border-border bg-sunken p-3 text-[0.875rem]">
                                 <p>{t("clinic.rx.allergyCheck", { list: allergies.map((a) => a.substance).join(", ") })}</p>
                                 <label className="flex items-start gap-2">
                                   <input type="checkbox" name="allergyOverride" className="mt-0.5 size-4 accent-[var(--accent)]" />
@@ -623,11 +623,11 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                     <div className="flex flex-wrap gap-2">
                       {paidToday ? (
                         <>
-                          <span className="text-[14px] text-text-2">{paidToday.services.join(", ")}</span>
+                          <span className="text-[0.875rem] text-text-2">{paidToday.services.join(", ")}</span>
                           <Badge tone={paidToday.paidMinor >= paidToday.totalMinor ? "success" : "warning"}>{t("clinic.desk.paidOf", { paid: money(paidToday.paidMinor, paidToday.currency), total: money(paidToday.totalMinor, paidToday.currency) })}</Badge>
                         </>
                       ) : (
-                        <span className="text-[14px] text-text-2">{t("clinic.desk.noServicesToday")}</span>
+                        <span className="text-[0.875rem] text-text-2">{t("clinic.desk.noServicesToday")}</span>
                       )}
                       {owes > 0n ? <Badge tone="danger">{t("clinic.desk.debtShort", { amount: money(owes, ctx.tenant.currency) })}</Badge> : null}
                     </div>
@@ -639,7 +639,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                         <input type="hidden" name="branchId" value={e.branchId} />
                         {e.appointmentId ? <input type="hidden" name="appointmentId" value={e.appointmentId} /> : null}
                         <ServicePicker services={priced} withPayment={canTakeMoney} patientSex={e.patient.sex} />
-                        {!canTakeMoney ? <p className="text-[13px] text-text-2">{t("clinic.checkout.chargeHint")}</p> : null}
+                        {!canTakeMoney ? <p className="text-[0.8125rem] text-text-2">{t("clinic.checkout.chargeHint")}</p> : null}
                         <SubmitButton>{canTakeMoney ? t("clinic.desk.addExtra") : t("clinic.checkout.addToBill")}</SubmitButton>
                       </Form>
                     ) : null}
@@ -675,8 +675,8 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                       <input type="hidden" name="$slug" value={s} />
                       <input type="hidden" name="encounterId" value={e.id} />
                       <label className="block">
-                        <span className="mb-1 block text-[13px] font-medium">{tv("nextVisitDate")}</span>
-                        <input type="date" name="nextVisitDate" defaultValue={e.nextVisitDate ? e.nextVisitDate.toISOString().slice(0, 10) : ""} className="h-10 rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[14px]" />
+                        <span className="mb-1 block text-[0.8125rem] font-medium">{tv("nextVisitDate")}</span>
+                        <input type="date" name="nextVisitDate" defaultValue={e.nextVisitDate ? e.nextVisitDate.toISOString().slice(0, 10) : ""} className="h-10 rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.875rem]" />
                       </label>
                       <SubmitButton variant="secondary">{t("common.save")}</SubmitButton>
                     </Form>
@@ -687,7 +687,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                 <Form action={finishVisitAction} className="flex flex-wrap items-center justify-end gap-3">
                   <input type="hidden" name="$slug" value={s} />
                   <input type="hidden" name="encounterId" value={e.id} />
-                  <p className="text-[13px] text-text-3">{t("clinic.visit.finishHint")}</p>
+                  <p className="text-[0.8125rem] text-text-3">{t("clinic.visit.finishHint")}</p>
                   <SubmitButton>{t("clinic.visit.finish")}</SubmitButton>
                 </Form>
               ) : null}

@@ -29,11 +29,11 @@ export default async function NewClinicPage({ searchParams }: { searchParams: Pr
   ]);
   const optional = (await getTranslations("common"))("optional");
   const check = (name: string, label: string, hint: string, defaultChecked: boolean) => (
-    <label className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 p-3 text-[14px] has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+    <label className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 p-3 text-[0.875rem] has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
       <input type="checkbox" name={name} defaultChecked={defaultChecked} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
       <span className="min-w-0">
         <span className="font-medium">{label}</span>
-        <span className="mt-0.5 block text-[13px] text-text-2">{hint}</span>
+        <span className="mt-0.5 block text-[0.8125rem] text-text-2">{hint}</span>
       </span>
     </label>
   );
@@ -53,12 +53,12 @@ export default async function NewClinicPage({ searchParams }: { searchParams: Pr
                   <label key={pt} className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 p-4 has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
                     <input type="radio" name="practiceType" value={pt} defaultChecked={pt === "SOLO_PRACTICE"} className="mt-1 size-4 shrink-0 accent-[var(--accent)]" />
                     <span className="min-w-0">
-                      <span className="flex items-center gap-2 text-[15px] font-semibold">
+                      <span className="flex items-center gap-2 text-[0.9375rem] font-semibold">
                         <Icon aria-hidden className="size-4 shrink-0 text-accent" />
                         {tAll(`practiceType.${pt}.name`)}
                       </span>
-                      <span className="mt-1 block text-[13px] text-text-2">{tAll(`practiceType.${pt}.hint`)}</span>
-                      <span className="mt-1.5 block text-[12px] text-text-3">
+                      <span className="mt-1 block text-[0.8125rem] text-text-2">{tAll(`practiceType.${pt}.hint`)}</span>
+                      <span className="mt-1.5 block text-[0.75rem] text-text-3">
                         {tAll("setup.modulesOn")}: {PRESET_MODULES[pt].map((m) => tAll(`modules.${m}` as never)).join(", ") || "—"}
                       </span>
                     </span>
@@ -110,7 +110,7 @@ export default async function NewClinicPage({ searchParams }: { searchParams: Pr
             <SelectField name="defaultLocale" label={t("defaultLocale")} options={LOCALES.map((l) => ({ value: l, label: LOCALE_NATIVE_NAMES[l] }))} defaultValue="uz-Latn" />
             <SelectField name="timezone" label={t("timezone")} options={TIMEZONES.map((z) => ({ value: z, label: z }))} defaultValue="Asia/Tashkent" />
             {isNetworkAdmin ? (
-              <p className="text-[14px] text-text-2 sm:col-span-3">{t("networkFixed", { name: myNetwork?.name ?? "—" })}</p>
+              <p className="text-[0.875rem] text-text-2 sm:col-span-3">{t("networkFixed", { name: myNetwork?.name ?? "—" })}</p>
             ) : networks.length > 0 ? (
               <div className="sm:col-span-3 sm:max-w-sm">
                 <SelectField name="networkId" label={t("network")} hint={t("networkHint")} defaultValue={sp.network ?? ""} options={[{ value: "", label: t("networkNone") }, ...networks.map((n) => ({ value: n.id, label: n.name }))]} />

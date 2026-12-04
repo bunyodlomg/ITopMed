@@ -24,7 +24,7 @@ export default async function BillingPage() {
             <Form action={billingSettingsAction}>
               <TextField name="dueDays" label={t("admin.billing.dueDays")} hint={t("admin.billing.dueDaysHint")} defaultValue={String(o.settings.dueDays)} inputMode="numeric" required />
               <TextField name="suspendAfterDays" label={t("admin.billing.suspendAfterDays")} hint={t("admin.billing.suspendAfterDaysHint")} defaultValue={String(o.settings.suspendAfterDays)} inputMode="numeric" required />
-              <label className="flex items-start gap-3 text-[14px]">
+              <label className="flex items-start gap-3 text-[0.875rem]">
                 <input type="checkbox" name="autoSuspend" defaultChecked={o.settings.autoSuspend} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
                 <span>{t("admin.billing.autoSuspend")}</span>
               </label>

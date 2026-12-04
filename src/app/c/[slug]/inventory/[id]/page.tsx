@@ -95,7 +95,7 @@ export default async function InventoryItemPage({ params, searchParams }: { para
         <CardHeader title={t("clinic.inventory.batches")} description={t("clinic.inventory.batchesHint")} />
         {batches.length === 0 ? (
           <CardBody>
-            <p className="text-[14px] text-text-2">{t("clinic.inventory.noBatches")}</p>
+            <p className="text-[0.875rem] text-text-2">{t("clinic.inventory.noBatches")}</p>
           </CardBody>
         ) : (
           <Table caption={t("clinic.inventory.batches")}>
@@ -115,7 +115,7 @@ export default async function InventoryItemPage({ params, searchParams }: { para
                   <tr key={b.id} className={b.quantity === 0 ? "text-text-3" : ""}>
                     <Td>
                       <span className="font-mono">{b.lotNumber}</span>
-                      {branches.length > 1 ? <p className="text-[12px] text-text-3">{b.branch.name}</p> : null}
+                      {branches.length > 1 ? <p className="text-[0.75rem] text-text-3">{b.branch.name}</p> : null}
                     </Td>
                     <Td>
                       <span className="flex flex-wrap items-center gap-2 tabular-nums">
@@ -124,7 +124,7 @@ export default async function InventoryItemPage({ params, searchParams }: { para
                       </span>
                     </Td>
                     <Td label={t("clinic.inventory.quantity")} className="text-right font-semibold tabular-nums">{b.quantity}</Td>
-                    <Td className="text-[13px] text-text-2">
+                    <Td className="text-[0.8125rem] text-text-2">
                       {d(b.receivedAt)}
                       {b.supplier ? ` · ${b.supplier.name}` : ""}
                       {b.unitCostMinor !== null ? ` · ${money(b.unitCostMinor, b.currency)}` : ""}
@@ -132,7 +132,7 @@ export default async function InventoryItemPage({ params, searchParams }: { para
                     {canManage ? (
                       <Td>
                         {b.quantity > 0 || !expired ? (
-                          <details className="text-[13px]">
+                          <details className="text-[0.8125rem]">
                             <summary className="cursor-pointer font-medium text-accent">{t("clinic.inventory.batchActions")}</summary>
                             <div className="mt-2 grid gap-3">
                               {b.quantity > 0 ? (
@@ -171,21 +171,21 @@ export default async function InventoryItemPage({ params, searchParams }: { para
         <CardHeader title={t("clinic.inventory.movements")} description={t("clinic.inventory.movementsHint")} />
         {movements.length === 0 ? (
           <CardBody>
-            <p className="text-[14px] text-text-2">{t("clinic.inventory.noMovements")}</p>
+            <p className="text-[0.875rem] text-text-2">{t("clinic.inventory.noMovements")}</p>
           </CardBody>
         ) : (
           <ul className="divide-y divide-border">
             {movements.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 text-[14px]">
+              <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 text-[0.875rem]">
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2">
                     <Badge tone={KIND_TONE[m.kind]}>{t(`stockKind.${m.kind}`)}</Badge>
-                    <span className="font-mono text-[13px]">{m.batch.lotNumber}</span>
+                    <span className="font-mono text-[0.8125rem]">{m.batch.lotNumber}</span>
                     {m.reason ? <span className="text-text-2">· {t(`stockReason.${m.reason}`)}</span> : null}
                     {m.patient ? <span className="text-text-2">· {m.patient.mrn}</span> : null}
                     {m.documentRef ? <span className="text-text-2">· {m.documentRef}</span> : null}
                   </p>
-                  <p className="text-[12.5px] text-text-3">
+                  <p className="text-[0.78125rem] text-text-3">
                     {format.dateTime(m.createdAt, { dateStyle: "medium", timeStyle: "short", timeZone: ctx.tenant.timezone })} · {m.createdByName ?? "—"}
                     {branches.length > 1 ? ` · ${m.branch.name}` : ""}
                   </p>
@@ -201,7 +201,7 @@ export default async function InventoryItemPage({ params, searchParams }: { para
 
       {canManage && !item.archivedAt ? (
         <details className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
-          <summary className="cursor-pointer text-[15px] font-semibold">{t("clinic.inventory.editItem")}</summary>
+          <summary className="cursor-pointer text-[0.9375rem] font-semibold">{t("clinic.inventory.editItem")}</summary>
           <Form action={itemAction} className="mt-4">
             {hidden}
             <div className="grid gap-3 sm:grid-cols-4">

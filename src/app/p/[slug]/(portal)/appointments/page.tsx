@@ -49,8 +49,8 @@ export default async function PortalAppointmentsPage({ params, searchParams }: {
             {list.past.map((a) => (
               <div key={a.id} className="flex items-start justify-between gap-3 px-5 py-4">
                 <div className="min-w-0">
-                  <p className="text-[17px] font-semibold">{format.dateTime(a.startsAt, { day: "numeric", month: "long", year: "numeric", timeZone: tz })}</p>
-                  <p className="break-words text-[15px] text-pa-ink-2">
+                  <p className="text-[1.0625rem] font-semibold">{format.dateTime(a.startsAt, { day: "numeric", month: "long", year: "numeric", timeZone: tz })}</p>
+                  <p className="break-words text-[0.9375rem] text-pa-ink-2">
                     {a.doctor ? `${a.doctor.fullName} · ${t(`specialties.${a.doctor.specialty}` as never)}` : a.branch.name}
                   </p>
                 </div>

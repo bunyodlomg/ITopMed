@@ -31,7 +31,7 @@ export default async function CashPage({ params }: { params: Promise<{ slug: str
                 { label: t("clinic.cash.openingFloat"), value: money(s.openingFloatMinor, s.currency) },
                 { label: t("clinic.cash.cashIn"), value: money(s.live!.cashIn, s.currency) },
                 { label: t("clinic.cash.cashOut"), value: money(s.live!.cashOut, s.currency) },
-                { label: t("clinic.cash.expected"), value: <span className="text-[18px] font-semibold">{money(s.live!.expected, s.currency)}</span> },
+                { label: t("clinic.cash.expected"), value: <span className="text-[1.125rem] font-semibold">{money(s.live!.expected, s.currency)}</span> },
               ]}
             />
             <Form action={closeShiftAction} className="border-t border-border pt-4">
@@ -44,7 +44,7 @@ export default async function CashPage({ params }: { params: Promise<{ slug: str
         </Card>
       ))}
 
-      {open.length === 0 ? <p className="text-[14px] text-text-2">{t("clinic.cash.noShift")}</p> : null}
+      {open.length === 0 ? <p className="text-[0.875rem] text-text-2">{t("clinic.cash.noShift")}</p> : null}
 
       {free.length > 0 ? (
         <Card>
@@ -70,10 +70,10 @@ export default async function CashPage({ params }: { params: Promise<{ slug: str
             {closed.map((s) => {
               const diff = s.differenceMinor ?? 0n;
               return (
-                <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 text-[14px]">
+                <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 text-[0.875rem]">
                   <div>
                     <p className="font-medium">{s.branch.name}</p>
-                    <p className="text-[12.5px] text-text-3">
+                    <p className="text-[0.78125rem] text-text-3">
                       {format.dateTime(s.openedAt, { dateStyle: "short", timeStyle: "short", timeZone: tz })} → {s.closedAt ? format.dateTime(s.closedAt, { timeStyle: "short", timeZone: tz }) : ""}
                     </p>
                   </div>

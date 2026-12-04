@@ -14,7 +14,7 @@ export default async function AccountSecurityPage({ searchParams }: { searchPara
     <AuthLayout title={t("title")} subtitle={p.user.fullName}>
       <div className="space-y-5">
         <DescriptionList items={[{ label: t("login"), value: <span className="break-all font-mono">{p.user.username}</span> }]} />
-        <p className="text-[14px] text-text-2">{t("passwordByAdmin")}</p>
+        <p className="text-[0.875rem] text-text-2">{t("passwordByAdmin")}</p>
         <ButtonLink href={next} variant="secondary" className="w-full">
           {t("continue")}
         </ButtonLink>

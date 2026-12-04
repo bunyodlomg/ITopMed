@@ -36,7 +36,7 @@ export default async function BillingPage({ params, searchParams }: { params: Pr
               <li key={v.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
                 <div className="min-w-0">
                   <p className="font-medium">{patientName(v.patient)}</p>
-                  <p className="text-[13px] text-text-2">
+                  <p className="text-[0.8125rem] text-text-2">
                     {format.dateTime(v.startsAt, { timeStyle: "short", timeZone: tz })} · {v.doctor.membership.user.fullName}
                     {v.service ? ` · ${v.service.name} · ${money(v.service.priceMinor, v.service.currency)}` : ""}
                   </p>
@@ -83,13 +83,13 @@ export default async function BillingPage({ params, searchParams }: { params: Pr
               {invoices.map((i) => (
                 <tr key={i.id} className="hover:bg-surface-2">
                   <Td>
-                    <Link href={`${base}/${i.id}`} className="font-mono text-[13px] font-medium hover:text-accent">
+                    <Link href={`${base}/${i.id}`} className="font-mono text-[0.8125rem] font-medium hover:text-accent">
                       {i.number ?? t("clinic.billing.draft")}
                     </Link>
                   </Td>
                   <Td>
                     <p className="font-medium">{patientName(i.patient)}</p>
-                    <p className="text-[12px] text-text-3">{i.patient.mrn}</p>
+                    <p className="text-[0.75rem] text-text-3">{i.patient.mrn}</p>
                   </Td>
                   <Td className="whitespace-nowrap text-text-2">{format.dateTime(i.issuedAt ?? i.createdAt, { dateStyle: "medium", timeZone: tz })}</Td>
                   <Td label={t("clinic.billing.colTotal")} className="text-right font-medium tabular-nums">{money(i.totalMinor, i.currency)}</Td>

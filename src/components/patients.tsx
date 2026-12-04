@@ -37,7 +37,7 @@ export async function PatientFields({
   return (
     <div className="space-y-6">
       <fieldset className="grid gap-5 sm:grid-cols-6">
-        <legend className="mb-3 text-[13px] font-semibold uppercase tracking-[0.04em] text-text-3">{t("clinic.patients.identity")}</legend>
+        <legend className="mb-3 text-[0.8125rem] font-semibold uppercase tracking-[0.04em] text-text-3">{t("clinic.patients.identity")}</legend>
         <TextField name="lastName" label={t("clinic.patients.lastName")} defaultValue={initial?.lastName} autoComplete="off" required className="sm:col-span-2" />
         <TextField name="firstName" label={t("clinic.patients.firstName")} defaultValue={initial?.firstName} autoComplete="off" required className="sm:col-span-2" />
         <TextField name="middleName" label={t("clinic.patients.middleName")} defaultValue={initial?.middleName} autoComplete="off" optionalLabel={opt} className="sm:col-span-2" />
@@ -54,7 +54,7 @@ export async function PatientFields({
         <TextField name="passport" label={t("clinic.patients.passport")} hint={t("clinic.patients.passportHint")} defaultValue={initial?.passport} autoComplete="off" optionalLabel={opt} className="sm:col-span-3" />
       </fieldset>
       <fieldset className="grid gap-5 sm:grid-cols-2">
-        <legend className="mb-3 text-[13px] font-semibold uppercase tracking-[0.04em] text-text-3">{t("clinic.patients.contacts")}</legend>
+        <legend className="mb-3 text-[0.8125rem] font-semibold uppercase tracking-[0.04em] text-text-3">{t("clinic.patients.contacts")}</legend>
         <TextField name="phone" type="tel" label={t("clinic.patients.phone")} inputMode="tel" placeholder="+998" defaultValue={initial?.phone} autoComplete="off" optionalLabel={opt} />
         <TextField name="address" label={t("clinic.patients.address")} defaultValue={initial?.address} autoComplete="off" optionalLabel={opt} className="sm:col-span-2" />
       </fieldset>
@@ -97,20 +97,20 @@ export async function PatientPicker({
         <button className={buttonClass("secondary", "lg", "sr-only focus:not-sr-only")}>{t("common.search")}</button>
       </form>
       {results === null ? null : results.length === 0 ? (
-        <p className="text-[14px] text-text-2">{t("clinic.patients.noResults")}</p>
+        <p className="text-[0.875rem] text-text-2">{t("clinic.patients.noResults")}</p>
       ) : (
         <ul className="divide-y divide-border rounded-xl border border-border">
           {await Promise.all(
             results.map(async (p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                 <div className="min-w-0">
-                  <p className="truncate text-[14px] font-medium">{patientName(p)}</p>
-                  <p className="text-[12.5px] text-text-3">
+                  <p className="truncate text-[0.875rem] font-medium">{patientName(p)}</p>
+                  <p className="text-[0.78125rem] text-text-3">
                     {p.mrn} · {await formatBirthDate(p.birthDate, p.birthYearOnly)}
                     {p.phone ? ` · ${p.phone}` : ""}
                   </p>
                   {visits?.get(p.id) ? (
-                    <p className="text-[12.5px] text-text-2">
+                    <p className="text-[0.78125rem] text-text-2">
                       {visits.get(p.id)!.last
                         ? t("clinic.patients.lastVisitShort", { date: format.dateTime(visits.get(p.id)!.last!.at, { dateStyle: "medium", timeZone }), doctor: visits.get(p.id)!.last!.doctor }) + ` · ${t("clinic.patients.visitsCount", { count: visits.get(p.id)!.visits })}`
                         : t("clinic.patients.noVisits")}

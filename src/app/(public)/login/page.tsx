@@ -34,13 +34,13 @@ export default async function ClinicLoginPage({ searchParams }: { searchParams: 
         <TextField name="username" label={t("auth.username")} autoComplete="username" required autoFocus />
         <TextField name="password" type="password" label={t("auth.password")} autoComplete="current-password" required />
         <SubmitButton full>{t("auth.submit")}</SubmitButton>
-        <p className="text-center text-[13px]">
+        <p className="text-center text-[0.8125rem]">
           <Link href="/forgot-password" className="text-accent hover:underline">
             {t("auth.forgot")}
           </Link>
         </p>
         {process.env.LOCAL_MODE === "1" ? (
-          <p className="text-center text-[13px]">
+          <p className="text-center text-[0.8125rem]">
             <Link href="/connect" className="text-accent hover:underline">
               {t("connect.link")}
             </Link>

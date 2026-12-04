@@ -53,19 +53,19 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                   <div className="flex min-w-0 items-start gap-4 sm:flex-1">
                     <div className="flex w-16 shrink-0 flex-col items-center gap-1">
                       <QueueNumber n={a.queueNumber} group={groupOf(a)} size={focus ? "lg" : "md"} label={a.queueNumber ? t("clinic.queue.numberLabel", { number: a.queueNumber }) : undefined} />
-                      <p className="text-[13px] font-medium tabular-nums text-text-2">{format.dateTime(a.startsAt, { timeStyle: "short", timeZone: tz })}</p>
+                      <p className="text-[0.8125rem] font-medium tabular-nums text-text-2">{format.dateTime(a.startsAt, { timeStyle: "short", timeZone: tz })}</p>
                     </div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-[17px] font-semibold">{patientName(a.patient)}</p>
-                        {a.id === nextId ? <span className={cx("rounded-full px-2.5 py-0.5 text-[12.5px] font-bold", QUEUE_TONE.waiting.tile)}>{a.calledAt ? t("clinic.call.calledBadge") : t("clinic.queue.nextBadge")}</span> : a.calledAt && a.status === "CHECKED_IN" ? <span className={cx("rounded-full px-2.5 py-0.5 text-[12.5px] font-bold", QUEUE_TONE.waiting.tile)}>{t("clinic.call.calledBadge")}</span> : null}
+                        <p className="text-[1.0625rem] font-semibold">{patientName(a.patient)}</p>
+                        {a.id === nextId ? <span className={cx("rounded-full px-2.5 py-0.5 text-[0.78125rem] font-bold", QUEUE_TONE.waiting.tile)}>{a.calledAt ? t("clinic.call.calledBadge") : t("clinic.queue.nextBadge")}</span> : a.calledAt && a.status === "CHECKED_IN" ? <span className={cx("rounded-full px-2.5 py-0.5 text-[0.78125rem] font-bold", QUEUE_TONE.waiting.tile)}>{t("clinic.call.calledBadge")}</span> : null}
                       </div>
-                      <p className="text-[13px] text-text-2">
+                      <p className="text-[0.8125rem] text-text-2">
                         {t("clinic.desk.age", { age: year - a.patient.birthDate.getUTCFullYear() })} ({a.patient.birthDate.getUTCFullYear()}) · {t(`sex.${a.patient.sex}` as never)}
                         {a.patient.address ? ` · ${a.patient.address}` : ""}
                         {a.room ? ` · ${a.room.name}` : ""}
                       </p>
-                      <p className="text-[13px] text-text-2">
+                      <p className="text-[0.8125rem] text-text-2">
                         {history.get(a.patientId)?.lastEarlier
                           ? t("clinic.patients.returning", { count: history.get(a.patientId)!.earlier, date: format.dateTime(history.get(a.patientId)!.lastEarlier!.at, { dateStyle: "medium", timeZone: ctx.tenant.timezone }), doctor: history.get(a.patientId)!.lastEarlier!.doctor })
                           : <span className="font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>}
@@ -84,9 +84,9 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                             </Form>
                           ))}
                         </div>
-                      ) : paid.get(a.patientId)?.services.length ? <p className="text-[13px] text-text-2">{paid.get(a.patientId)!.services.join(", ")}</p> : a.service ? <p className="text-[13px] text-text-2">{a.service.name}</p> : null}
+                      ) : paid.get(a.patientId)?.services.length ? <p className="text-[0.8125rem] text-text-2">{paid.get(a.patientId)!.services.join(", ")}</p> : a.service ? <p className="text-[0.8125rem] text-text-2">{a.service.name}</p> : null}
                       {vitals.get(a.patientId) ? (
-                        <p className="mt-1 flex flex-wrap gap-x-3 text-[13px] font-medium">
+                        <p className="mt-1 flex flex-wrap gap-x-3 text-[0.8125rem] font-medium">
                           {vitals.get(a.patientId)!.systolic ? <span>{t("clinic.desk.bp")}: {vitals.get(a.patientId)!.systolic}/{vitals.get(a.patientId)!.diastolic ?? "—"}</span> : null}
                           {vitals.get(a.patientId)!.pulse ? <span>{t("clinic.desk.pulse")}: {vitals.get(a.patientId)!.pulse}</span> : null}
                           {vitals.get(a.patientId)!.weight ? <span>{t("clinic.desk.weight")}: {vitals.get(a.patientId)!.weight}</span> : null}
@@ -123,7 +123,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
       {sp.ready ? <Alert tone="success">{t("clinic.visit.studyReady")}</Alert> : null}
       {!profileId ? <Alert tone="neutral">{t("clinic.mySchedule.noProfile")}</Alert> : null}
       {profileId ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative z-20 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <Form action={callNextAction}>
               <input type="hidden" name="$slug" value={ctx.tenant.slug} />
@@ -138,15 +138,15 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
               <SubmitButton variant="secondary">{t("clinic.call.recall")}</SubmitButton>
             </Form>
           </div>
-          <details className="group/cab relative">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full px-3 text-[14px] text-text-2 hover:bg-chip hover:text-text [&::-webkit-details-marker]:hidden">
+          <details className="group/cab sm:relative">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full px-3 text-[0.875rem] text-text-2 hover:bg-chip hover:text-text [&::-webkit-details-marker]:hidden">
               <DoorOpen aria-hidden className="size-4" />
               <span>
                 {t("clinic.call.cabinet")}: <span className="font-semibold text-text">{cabinet || "—"}</span>
               </span>
               <Pencil aria-hidden className="size-3.5 text-text-3" />
             </summary>
-            <div className="animate-drop absolute right-0 top-[calc(100%+6px)] z-20 w-[300px] rounded-[20px] border border-border bg-surface p-3 shadow-pop">
+            <div className="animate-drop absolute inset-x-0 top-[calc(100%+6px)] z-20 min-w-[16rem] sm:left-auto sm:w-[20rem] rounded-[20px] border border-border bg-surface p-3 shadow-pop">
               <Form action={cabinetAction} className="flex items-end gap-2">
                 <input type="hidden" name="$slug" value={ctx.tenant.slug} />
                 <div className="min-w-0 flex-1">

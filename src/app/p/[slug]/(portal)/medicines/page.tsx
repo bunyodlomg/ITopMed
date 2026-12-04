@@ -25,8 +25,8 @@ export default async function PortalMedicinesPage({ params }: { params: Promise<
             const times = parseTimes(m.times);
             return (
               <PCard key={m.id} className="space-y-3">
-                <p className="break-words text-[20px] font-bold leading-snug">{rxDrugLabel(m)}</p>
-                <p className="flex flex-wrap items-center gap-2 break-words text-[17px]">
+                <p className="break-words text-[1.25rem] font-bold leading-snug">{rxDrugLabel(m)}</p>
+                <p className="flex flex-wrap items-center gap-2 break-words text-[1.0625rem]">
                   <TabletFractionPicture dose={m.dose} />
                   <span>
                     {m.dose} · {m.frequency}
@@ -35,22 +35,22 @@ export default async function PortalMedicinesPage({ params }: { params: Promise<
                 </p>
                 {times.length ? (
                   <div className="space-y-2">
-                    <p className="flex items-center gap-1.5 text-[15px] font-semibold text-pa-ink-2">
+                    <p className="flex items-center gap-1.5 text-[0.9375rem] font-semibold text-pa-ink-2">
                       <Clock aria-hidden className="size-4" />
                       {tp("times")}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {times.map((time) => (
-                        <span key={time} className="rounded-[14px] bg-pa-brand-soft px-4 py-2 text-[20px] font-bold tabular-nums text-pa-brand">
+                        <span key={time} className="rounded-[14px] bg-pa-brand-soft px-4 py-2 text-[1.25rem] font-bold tabular-nums text-pa-brand">
                           {time}
                         </span>
                       ))}
                     </div>
                   </div>
                 ) : m.times ? (
-                  <p className="text-[16px] font-semibold">{m.times}</p>
+                  <p className="text-[1rem] font-semibold">{m.times}</p>
                 ) : null}
-                {m.instructions ? <p className="whitespace-pre-line break-words text-[16px] text-pa-ink-2">{m.instructions}</p> : null}
+                {m.instructions ? <p className="whitespace-pre-line break-words text-[1rem] text-pa-ink-2">{m.instructions}</p> : null}
                 <PChip tone="neutral">{m.open ? t("noDuration") : t("until", { date: dmy(m.until) })}</PChip>
               </PCard>
             );
@@ -59,7 +59,7 @@ export default async function PortalMedicinesPage({ params }: { params: Promise<
       )}
       {list.length ? (
         <PCard className="bg-warning-soft">
-          <p className="text-pretty text-[16px] font-medium text-warning">{t("note")}</p>
+          <p className="text-pretty text-[1rem] font-medium text-warning">{t("note")}</p>
         </PCard>
       ) : null}
     </>

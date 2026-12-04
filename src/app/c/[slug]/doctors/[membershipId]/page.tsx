@@ -13,7 +13,7 @@ import { isLocalDate, todayIn } from "@/server/scheduling/time";
 import { addBlockAction, addExceptionAction, commissionAction, doctorProfileAction, doctorServicesAction, removeScheduleItemAction } from "../../../../workspace-actions";
 
 const choice =
-  "flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 px-3 text-[14px] has-[:checked]:border-accent has-[:checked]:bg-accent-soft";
+  "flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 px-3 text-[0.875rem] has-[:checked]:border-accent has-[:checked]:bg-accent-soft";
 
 export default async function DoctorPage({ params, searchParams }: { params: Promise<{ slug: string; membershipId: string }>; searchParams: Promise<{ date?: string }> }) {
   const { slug, membershipId } = await params;
@@ -105,7 +105,7 @@ export default async function DoctorPage({ params, searchParams }: { params: Pro
               <CardBody className="border-t border-border">
                 <Form action={addBlockAction}>
                   {hidden}
-                  <p className="text-[14px] font-semibold">{t("clinic.doctors.addBlock")}</p>
+                  <p className="text-[0.875rem] font-semibold">{t("clinic.doctors.addBlock")}</p>
                   <div className="grid gap-4 sm:grid-cols-5">
                     <SelectField name="weekday" label={t("clinic.doctors.weekday")} options={[1, 2, 3, 4, 5, 6, 7].map((d) => ({ value: String(d), label: names[d]! }))} />
                     <TextField name="start" type="time" label={t("clinic.doctors.start")} defaultValue="09:00" />
@@ -125,11 +125,11 @@ export default async function DoctorPage({ params, searchParams }: { params: Pro
             <Card>
               <CardHeader title={t("clinic.doctors.exceptions")} description={t("clinic.doctors.privacyHint")} />
               {detail.exceptions.length === 0 ? (
-                <CardBody><p className="text-[14px] text-text-2">{t("clinic.doctors.noExceptions")}</p></CardBody>
+                <CardBody><p className="text-[0.875rem] text-text-2">{t("clinic.doctors.noExceptions")}</p></CardBody>
               ) : (
                 <ul className="divide-y divide-border">
                   {detail.exceptions.map((e) => (
-                    <li key={e.id} className="flex items-center justify-between gap-3 px-6 py-2.5 text-[14px]">
+                    <li key={e.id} className="flex items-center justify-between gap-3 px-6 py-2.5 text-[0.875rem]">
                       <span>
                         <span className="font-medium">{format.dateTime(new Date(`${e.localDate}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" })}</span>
                         <span className="text-text-2"> · {t(`exceptionKind.${e.kind}`)}</span>
@@ -163,20 +163,20 @@ export default async function DoctorPage({ params, searchParams }: { params: Pro
             <Card>
               <CardHeader title={t("clinic.doctors.slotsTitle")} />
               <CardBody className="space-y-4">
-                <form method="get" className="flex items-end gap-2">
-                  <label className="flex-1">
-                    <span className="mb-1.5 block text-[13px] font-medium">{t("clinic.doctors.date")}</span>
-                    <input type="date" name="date" defaultValue={date} className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[15px]" />
+                <form method="get" className="flex flex-wrap items-end gap-2">
+                  <label className="min-w-0 grow basis-40">
+                    <span className="mb-1.5 block text-[0.8125rem] font-medium">{t("clinic.doctors.date")}</span>
+                    <input type="date" name="date" defaultValue={date} className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.9375rem]" />
                   </label>
                   <button className={buttonClass("secondary", "lg")}>{t("clinic.doctors.showSlots")}</button>
                 </form>
-                <p className="text-[13px] font-medium text-text-2">{t("clinic.doctors.slotsFor", { date: format.dateTime(new Date(`${date}T12:00:00Z`), { dateStyle: "full", timeZone: "UTC" }) })}</p>
+                <p className="text-[0.8125rem] font-medium text-text-2">{t("clinic.doctors.slotsFor", { date: format.dateTime(new Date(`${date}T12:00:00Z`), { dateStyle: "full", timeZone: "UTC" }) })}</p>
                 {slots.length === 0 ? (
-                  <p className="text-[14px] text-text-2">{t("clinic.doctors.noSlots")}</p>
+                  <p className="text-[0.875rem] text-text-2">{t("clinic.doctors.noSlots")}</p>
                 ) : (
                   <ul className="flex flex-wrap gap-2">
                     {slots.map((s) => (
-                      <li key={s.start.toISOString()} className="rounded-lg bg-accent-soft px-2.5 py-1 text-[13px] font-medium tabular-nums text-accent">
+                      <li key={s.start.toISOString()} className="rounded-lg bg-accent-soft px-2.5 py-1 text-[0.8125rem] font-medium tabular-nums text-accent">
                         {format.dateTime(s.start, { timeStyle: "short", timeZone: tz })}
                       </li>
                     ))}
@@ -198,7 +198,7 @@ export default async function DoctorPage({ params, searchParams }: { params: Pro
                         <input type="checkbox" name="serviceIds" value={s.id} defaultChecked={detail.serviceIds.includes(s.id)} className="size-4 accent-[var(--accent)]" />
                         <span className="min-w-0">
                           <span className="block truncate">{s.name}</span>
-                          <span className="block font-mono text-[11px] text-text-3">{s.code}</span>
+                          <span className="block font-mono text-[0.6875rem] text-text-3">{s.code}</span>
                         </span>
                       </label>
                     ))}

@@ -25,13 +25,13 @@ export function PTitle({ title, subtitle, back }: { title: string; subtitle?: st
   return (
     <div className="space-y-1 pb-1 pt-2">
       {back ? (
-        <Link href={back.href} className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-[16px] font-semibold text-pa-brand">
+        <Link href={back.href} className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-[1rem] font-semibold text-pa-brand">
           <ChevronLeft aria-hidden className="size-5" />
           {back.label}
         </Link>
       ) : null}
-      <h1 className="text-balance text-[28px] font-bold leading-tight tracking-[-0.02em]">{title}</h1>
-      {subtitle ? <p className="text-pretty text-[16px] leading-snug text-pa-ink-2">{subtitle}</p> : null}
+      <h1 className="text-balance text-[1.75rem] font-bold leading-tight tracking-[-0.02em]">{title}</h1>
+      {subtitle ? <p className="text-pretty text-[1rem] leading-snug text-pa-ink-2">{subtitle}</p> : null}
     </div>
   );
 }
@@ -54,9 +54,9 @@ export function PSection({ title, action, children }: { title: string; action?: 
   return (
     <section className="space-y-3">
       <div className="flex items-end justify-between gap-3 px-1">
-        <h2 className="text-[20px] font-bold tracking-[-0.01em]">{title}</h2>
+        <h2 className="text-[1.25rem] font-bold tracking-[-0.01em]">{title}</h2>
         {action ? (
-          <Link href={action.href} className="inline-flex min-h-11 items-center text-[16px] font-semibold text-pa-brand">
+          <Link href={action.href} className="inline-flex min-h-11 items-center text-[1rem] font-semibold text-pa-brand">
             {action.label}
           </Link>
         ) : null}
@@ -72,7 +72,7 @@ export function PButtonLink({ href, children, variant = "primary", className }: 
     <Link
       href={href}
       className={cx(
-        "flex min-h-14 w-full items-center justify-center gap-2 rounded-[18px] px-5 text-[17px] font-bold active:scale-[0.99]",
+        "flex min-h-14 w-full items-center justify-center gap-2 rounded-[18px] px-5 text-[1.0625rem] font-bold active:scale-[0.99]",
         variant === "primary" ? "bg-pa-brand-solid text-pa-on-brand" : "bg-pa-brand-soft text-pa-brand",
         className,
       )}
@@ -86,7 +86,7 @@ export type PButtonVariant = "primary" | "soft" | "quiet" | "danger";
 
 export const pButtonClass = (variant: PButtonVariant = "primary", className?: string) =>
   cx(
-    "inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[18px] px-5 text-[17px] font-bold active:scale-[0.99] disabled:opacity-60",
+    "inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[18px] px-5 text-[1.0625rem] font-bold active:scale-[0.99] disabled:opacity-60",
     variant === "primary"
       ? "bg-pa-brand-solid text-pa-on-brand"
       : variant === "soft"
@@ -106,8 +106,8 @@ export function PMenuRow({ href, icon, label, sub, tone = "brand", subTone, exte
     <>
       <span className={cx("grid size-11 shrink-0 place-items-center rounded-full [&>svg]:size-5", P_TONE[tone])}>{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="block break-words text-[17px] font-semibold leading-snug">{label}</span>
-        {sub ? <span className={cx("block break-words text-[15px] leading-snug", subTone === "warning" ? "font-semibold text-warning" : "text-pa-ink-2")}>{sub}</span> : null}
+        <span className="block break-words text-[1.0625rem] font-semibold leading-snug">{label}</span>
+        {sub ? <span className={cx("block break-words text-[0.9375rem] leading-snug", subTone === "warning" ? "font-semibold text-warning" : "text-pa-ink-2")}>{sub}</span> : null}
       </span>
       <ChevronRight aria-hidden className="size-5 shrink-0 text-pa-ink-3" />
     </>
@@ -129,7 +129,7 @@ export function PTile({ href, icon, label, tone, external }: { href: string; ico
   const inner = (
     <>
       <span className={cx("grid size-12 place-items-center rounded-full [&>svg]:size-6", P_TONE[tone])}>{icon}</span>
-      <span className="text-[16px] font-semibold leading-tight">{label}</span>
+      <span className="text-[1rem] font-semibold leading-tight">{label}</span>
     </>
   );
   const cls = "flex min-h-[116px] flex-col justify-between gap-3 rounded-[24px] bg-pa-card p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] active:scale-[0.98]";
@@ -145,7 +145,7 @@ export function PTile({ href, icon, label, tone, external }: { href: string; ico
 }
 
 export function PChip({ tone, children }: { tone: PTone; children: ReactNode }) {
-  return <span className={cx("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[14px] font-semibold", P_TONE[tone])}>{children}</span>;
+  return <span className={cx("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.875rem] font-semibold", P_TONE[tone])}>{children}</span>;
 }
 
 /** Nothing here yet: an icon, one sentence, maybe the next step. */
@@ -153,7 +153,7 @@ export function PEmpty({ icon, text, action }: { icon: ReactNode; text: string; 
   return (
     <PCard className="flex flex-col items-center gap-3 py-8 text-center">
       <span className="grid size-14 place-items-center rounded-full bg-pa-brand-soft text-pa-brand [&>svg]:size-7">{icon}</span>
-      <p className="max-w-xs text-pretty text-[17px] text-pa-ink-2">{text}</p>
+      <p className="max-w-xs text-pretty text-[1.0625rem] text-pa-ink-2">{text}</p>
       {action ? <div className="w-full pt-1">{action}</div> : null}
     </PCard>
   );
@@ -161,5 +161,5 @@ export function PEmpty({ icon, text, action }: { icon: ReactNode; text: string; 
 
 /** A quiet line of advice under a screen. */
 export function PNote({ children }: { children: ReactNode }) {
-  return <p className="px-1 text-pretty text-[15px] leading-snug text-pa-ink-3">{children}</p>;
+  return <p className="px-1 text-pretty text-[0.9375rem] leading-snug text-pa-ink-3">{children}</p>;
 }

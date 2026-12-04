@@ -77,7 +77,7 @@ export function TopNav({ items, label }: { items: NavItem[]; label: string }) {
                 aria-current={active ? "page" : undefined}
                 data-pill-item
                 className={cx(
-                  "relative flex h-11 items-center rounded-full px-5 text-[15px] whitespace-nowrap transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)] active:scale-[0.97]",
+                  "relative flex h-11 items-center rounded-full px-5 text-[0.9375rem] whitespace-nowrap transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)] active:scale-[0.97]",
                   active ? "bg-accent-solid font-semibold text-on-accent" : "font-medium text-text-2 hover:bg-chip hover:text-text",
                 )}
               >
@@ -132,7 +132,7 @@ export function RailTip({ label, children }: { label: string; children: (on: { o
             <span
               aria-hidden
               style={{ left: at.x, top: at.y }}
-              className="animate-tip pointer-events-none fixed z-[60] -translate-y-1/2 rounded-full bg-accent-solid px-3 py-1.5 text-[13px] font-medium whitespace-nowrap text-on-accent shadow-pop"
+              className="animate-tip pointer-events-none fixed z-[60] -translate-y-1/2 rounded-full bg-accent-solid px-3 py-1.5 text-[0.8125rem] font-medium whitespace-nowrap text-on-accent shadow-pop"
             >
               {label}
             </span>,
@@ -169,7 +169,7 @@ export function SectionTopNav({ items, groups, label }: { items: NavItem[]; grou
     <nav aria-label={group ? `${label}: ${group.label}` : label} className="min-w-0 flex-1">
       <div className="flex h-14 min-w-0 items-center gap-1 rounded-full bg-surface p-1.5 shadow-control">
         {group ? (
-          <span className="hidden shrink-0 items-center gap-2 pl-3 pr-3 text-[13px] font-semibold text-text-3 2xl:flex">
+          <span className="hidden shrink-0 items-center gap-2 pl-3 pr-3 text-[0.8125rem] font-semibold text-text-3 2xl:flex">
             {group.icon ? <Icon name={group.icon} className="size-4" /> : null}
             {group.label}
             <span aria-hidden className="ml-2 h-5 w-px bg-border-strong" />
@@ -182,7 +182,7 @@ export function SectionTopNav({ items, groups, label }: { items: NavItem[]; grou
 }
 
 const pillClass =
-  "relative flex h-11 items-center gap-2 rounded-full pl-3.5 pr-4 text-[14.5px] whitespace-nowrap 2xl:gap-2.5 2xl:pl-4 2xl:pr-5 2xl:text-[15px] transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)] active:scale-[0.97]";
+  "relative flex h-11 items-center gap-2 rounded-full pl-3.5 pr-4 text-[0.90625rem] whitespace-nowrap 2xl:gap-2.5 2xl:pl-4 2xl:pr-5 2xl:text-[0.9375rem] transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)] active:scale-[0.97]";
 
 /**
  * The section's pages as pills that never scroll sideways: as many as fit the
@@ -300,7 +300,7 @@ function FitPills({ items, pathname }: { items: NavItem[]; pathname: string }) {
             <ul className="animate-rise absolute right-0 top-[calc(100%+10px)] z-40 min-w-[240px] space-y-0.5 rounded-[24px] border border-border bg-surface p-2 shadow-pop">
               {hidden.map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href} className="flex h-11 items-center gap-3 rounded-full px-3.5 text-[14px] font-medium text-text-2 hover:bg-chip hover:text-text">
+                  <Link href={item.href} className="flex h-11 items-center gap-3 rounded-full px-3.5 text-[0.875rem] font-medium text-text-2 hover:bg-chip hover:text-text">
                     <Icon name={item.icon} className="size-[18px] shrink-0" />
                     {item.label}
                   </Link>
@@ -492,7 +492,7 @@ export function RailLanguage() {
         aria-expanded={!!at}
         aria-controls={at ? id : undefined}
         aria-busy={pending}
-        className={cx(railButton(at ? "pressed" : "idle"), "text-[13px] font-bold tracking-[0.02em]", pending && "animate-pulse")}
+        className={cx(railButton(at ? "pressed" : "idle"), "text-[0.8125rem] font-bold tracking-[0.02em]", pending && "animate-pulse")}
       >
         {LOCALE_CODES[locale]}
       </button>
@@ -516,11 +516,11 @@ export function RailLanguage() {
                     aria-pressed={on}
                     onClick={() => choose(l)}
                     className={cx(
-                      "flex h-11 items-center gap-2 rounded-full pl-2 pr-4 text-[14px] whitespace-nowrap transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)] active:scale-[0.97]",
+                      "flex h-11 items-center gap-2 rounded-full pl-2 pr-4 text-[0.875rem] whitespace-nowrap transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)] active:scale-[0.97]",
                       on ? "bg-accent-solid font-semibold text-on-accent shadow-ink" : "font-medium text-text-2 hover:bg-chip hover:text-text",
                     )}
                   >
-                    <span aria-hidden className={cx("grid size-7 place-items-center rounded-full text-[11px] font-bold", on ? "bg-white/15" : "bg-tile")}>
+                    <span aria-hidden className={cx("grid size-7 place-items-center rounded-full text-[0.6875rem] font-bold", on ? "bg-white/15" : "bg-tile")}>
                       {LOCALE_CODES[l]}
                     </span>
                     {LOCALE_NATIVE_NAMES[l]}

@@ -37,11 +37,11 @@ export default async function HrPage({ params }: { params: Promise<{ slug: strin
                   <Link href={`${base}/${m.id}`} className="font-medium hover:underline">
                     {m.user.fullName}
                   </Link>
-                  <p className="text-[12.5px] text-text-3">{m.roles.map((r) => roleLabel(t as never, r.role.key, r.role.name)).join(", ")}</p>
+                  <p className="text-[0.78125rem] text-text-3">{m.roles.map((r) => roleLabel(t as never, r.role.key, r.role.name)).join(", ")}</p>
                 </Td>
                 <Td className="text-text-2">
                   {m.staffProfile?.position ?? "—"}
-                  {m.staffProfile?.department ? <p className="text-[12.5px] text-text-3">{m.staffProfile.department.name}</p> : null}
+                  {m.staffProfile?.department ? <p className="text-[0.78125rem] text-text-3">{m.staffProfile.department.name}</p> : null}
                 </Td>
                 <Td>
                   {m.expiredCredentials > 0 ? (
@@ -58,7 +58,7 @@ export default async function HrPage({ params }: { params: Promise<{ slug: strin
                   {m.onLeaveNow && m.nextLeave ? (
                     <Badge tone="warning">{t("clinic.hr.onLeaveUntil", { date: d(m.nextLeave.endsOn) })}</Badge>
                   ) : m.nextLeave ? (
-                    <span className="text-[13px] text-text-2">{t("clinic.hr.leaveFrom", { date: d(m.nextLeave.startsOn) })}</span>
+                    <span className="text-[0.8125rem] text-text-2">{t("clinic.hr.leaveFrom", { date: d(m.nextLeave.startsOn) })}</span>
                   ) : (
                     <span className="text-text-3">—</span>
                   )}

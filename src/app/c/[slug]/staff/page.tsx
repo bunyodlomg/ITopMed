@@ -94,7 +94,7 @@ export default async function StaffPage({ params, searchParams }: { params: Prom
                     <Link href={`${path}/${m.id}`} className="font-medium hover:text-accent">
                       {m.user.fullName}
                     </Link>
-                    <p className="break-all text-[13px] text-text-3">{m.user.username}</p>
+                    <p className="break-all text-[0.8125rem] text-text-3">{m.user.username}</p>
                   </Td>
                   <Td className="text-text-2">{m.roles.map((r) => roleLabel(t as never, r.role.key, r.role.name)).join(", ")}</Td>
                   <Td>

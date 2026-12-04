@@ -57,9 +57,9 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
       </div>
       <article className="paper space-y-3 rounded-[24px] bg-surface p-5 text-center shadow-card print:rounded-none print:p-0 print:shadow-none">
         <Letterhead data={head} compact />
-        <p className="text-[14px] font-bold text-text-2">{t("clinic.desk.ticketTitle")}</p>
-        <p className="text-[72px] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{a.queueNumber ?? "—"}</p>
-        <div className="space-y-0.5 text-[14px]">
+        <p className="text-[0.875rem] font-bold text-text-2">{t("clinic.desk.ticketTitle")}</p>
+        <p className="text-[4.5rem] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{a.queueNumber ?? "—"}</p>
+        <div className="space-y-0.5 text-[0.875rem]">
           <p className="font-semibold">{patientName(a.patient)}</p>
           <p>
             {a.doctor.membership.user.fullName} · {t(`specialties.${a.doctor.specialty}` as never)}
@@ -69,12 +69,12 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
         </div>
         {eta ? (
           <div className="rounded-[12px] border-2 border-text px-3 py-2">
-            <p className="text-[13px]">{t("clinic.queue.ticketEta")}</p>
-            <p className="text-[26px] font-extrabold tabular-nums">≈ {format.dateTime(roundUp5(eta.at), { timeStyle: "short", timeZone: tz })}</p>
-            <p className="text-[12.5px]">{t("clinic.queue.ticketAhead", { count: eta.ahead })}</p>
+            <p className="text-[0.8125rem]">{t("clinic.queue.ticketEta")}</p>
+            <p className="text-[1.625rem] font-extrabold tabular-nums">≈ {format.dateTime(roundUp5(eta.at), { timeStyle: "short", timeZone: tz })}</p>
+            <p className="text-[0.78125rem]">{t("clinic.queue.ticketAhead", { count: eta.ahead })}</p>
           </div>
         ) : null}
-        <p className="border-t border-dashed border-border pt-2 text-[12px] text-text-3">{t("clinic.desk.ticketHint")}</p>
+        <p className="border-t border-dashed border-border pt-2 text-[0.75rem] text-text-3">{t("clinic.desk.ticketHint")}</p>
       </article>
     </div>
   );

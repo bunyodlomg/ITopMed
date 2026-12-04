@@ -60,7 +60,7 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
       <PageHeader
         eyebrow={t("nav.clinics")}
         title={tenant.name}
-        description={<span className="font-mono text-[14px]">{url}</span>}
+        description={<span className="font-mono text-[0.875rem]">{url}</span>}
         action={<Badge tone={STATUS_TONE[tenant.status]}>{t(`status.${tenant.status}`)}</Badge>}
       />
 
@@ -68,7 +68,7 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
         <div className="mb-6">
           <Alert tone="success" title={t("admin.clinicNew.createdReady")}>
             <span className="block">{t("admin.clinicNew.createdReadyHow")}</span>
-            <span className="mt-1 block break-all font-mono text-[13px]">{env().APP_URL.replace(/\/$/, "")}/login</span>
+            <span className="mt-1 block break-all font-mono text-[0.8125rem]">{env().APP_URL.replace(/\/$/, "")}/login</span>
           </Alert>
         </div>
       ) : null}
@@ -97,7 +97,7 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
           <Card id="billing">
             <CardHeader title={t("admin.billing.clinicTitle")} description={t("admin.billing.clinicHint")} />
             {billing ? (
-              <CardBody className="space-y-5 text-[14px]">
+              <CardBody className="space-y-5 text-[0.875rem]">
                 <DescriptionList
                   items={[
                     { label: t("admin.billing.invoiced"), value: money(billing.balance?.invoicedMinor ?? 0n, billing.balance?.currency ?? tenant.currency) },
@@ -141,8 +141,8 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
                       {billing.invoices.map((i) => (
                         <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
                           <span className="min-w-0">
-                            <span className="block break-all font-mono text-[13px]">{i.number}</span>
-                            <span className="text-[12px] text-text-3">{t("admin.billing.dueOn", { date: format.dateTime(i.dueDate, { dateStyle: "medium", timeZone: "UTC" }) })}</span>
+                            <span className="block break-all font-mono text-[0.8125rem]">{i.number}</span>
+                            <span className="text-[0.75rem] text-text-3">{t("admin.billing.dueOn", { date: format.dateTime(i.dueDate, { dateStyle: "medium", timeZone: "UTC" }) })}</span>
                           </span>
                           <span className="flex items-center gap-2">
                             <span className={i.voidedAt ? "tabular-nums text-text-3 line-through" : "tabular-nums"}>{money(i.amountMinor, i.currency)}</span>
@@ -165,7 +165,7 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
                             <span className="block">
                               {format.dateTime(x.receivedOn, { dateStyle: "medium", timeZone: "UTC" })} · {t(`admin.billing.methods.${x.method}`)}
                             </span>
-                            {x.note ? <span className="block break-words text-[12px] text-text-3">{x.note}</span> : null}
+                            {x.note ? <span className="block break-words text-[0.75rem] text-text-3">{x.note}</span> : null}
                           </span>
                           <span className="flex items-center gap-2">
                             <span className={x.voidedAt ? "tabular-nums text-text-3 line-through" : "tabular-nums"}>{money(x.amountMinor, x.currency)}</span>
@@ -179,7 +179,7 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
               </CardBody>
             ) : (
               <CardBody>
-                <p className="text-[14px] text-text-2">{t("admin.billing.superOnly")}</p>
+                <p className="text-[0.875rem] text-text-2">{t("admin.billing.superOnly")}</p>
               </CardBody>
             )}
           </Card>
@@ -208,7 +208,7 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
                   <Form key={m.membershipId} action={clinicLoginAction} className="space-y-3 border-t border-border pt-4 first:border-t-0 first:pt-0">
                     <input type="hidden" name="tenantId" value={tenant.id} />
                     <input type="hidden" name="membershipId" value={m.membershipId} />
-                    <p className="text-[14px] font-semibold">
+                    <p className="text-[0.875rem] font-semibold">
                       {m.fullName} <span className="font-normal text-text-2">· {m.roleKeys.map((k) => t(`roles.${k}` as never)).join(", ")}</span>
                     </p>
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -224,14 +224,14 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
 
           <Card id="telegram-bot">
             <CardHeader title={t("admin.clinicBot.title")} description={t("admin.clinicBot.hint")} />
-            <CardBody className="space-y-4 text-[14px]">
+            <CardBody className="space-y-4 text-[0.875rem]">
               {bot ? (
                 <DescriptionList
                   items={[
                     { label: t("admin.clinicBot.bot"), value: <span className="font-medium">@{bot.username}</span> },
                     { label: t("admin.clinicBot.connectedAt"), value: format.dateTime(bot.connectedAt, { dateStyle: "medium", timeStyle: "short" }) },
-                    { label: t("admin.clinicBot.miniApp"), value: <span className="break-all font-mono text-[13px]">{appBase}/tg/{tenant.slug}</span> },
-                    { label: t("admin.clinicBot.loginPage"), value: <span className="break-all font-mono text-[13px]">{appBase}/login/{tenant.slug}</span> },
+                    { label: t("admin.clinicBot.miniApp"), value: <span className="break-all font-mono text-[0.8125rem]">{appBase}/tg/{tenant.slug}</span> },
+                    { label: t("admin.clinicBot.loginPage"), value: <span className="break-all font-mono text-[0.8125rem]">{appBase}/login/{tenant.slug}</span> },
                   ]}
                 />
               ) : (
@@ -268,11 +268,11 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
                 return (
                   <li key={m.key} className="flex items-center justify-between gap-3 px-6 py-3">
                     <div className="flex min-w-0 items-center gap-2">
-                      <span className="text-[14px] font-medium">{t(`modules.${m.key}`)}</span>
+                      <span className="text-[0.875rem] font-medium">{t(`modules.${m.key}`)}</span>
                       {m.status === "planned" ? <Badge>{t("common.planned")}</Badge> : null}
                     </div>
                     {m.core ? (
-                      <span className="text-[13px] text-text-3">{t("admin.clinicDetail.alwaysOn")}</span>
+                      <span className="text-[0.8125rem] text-text-3">{t("admin.clinicDetail.alwaysOn")}</span>
                     ) : platformCan(role, "modules.manage") ? (
                       <form action={moduleAction}>
                         <input type="hidden" name="tenantId" value={tenant.id} />
@@ -320,7 +320,7 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
             <CardHeader title={t("admin.clinicDetail.branches")} />
             <ul className="divide-y divide-border">
               {tenant.branches.map((b) => (
-                <li key={b.id} className="flex items-center justify-between gap-2 px-6 py-3 text-[14px]">
+                <li key={b.id} className="flex items-center justify-between gap-2 px-6 py-3 text-[0.875rem]">
                   <span className="truncate">{b.name}</span>
                   {b.isMain ? <Badge tone="accent">{t("admin.clinicDetail.main")}</Badge> : null}
                 </li>
@@ -332,13 +332,13 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
             <CardHeader title={t("admin.support.title")} description={t("admin.support.hint")} />
             <CardBody className="space-y-4">
               {grants.length === 0 ? (
-                <p className="text-[14px] text-text-2">{t("admin.support.none")}</p>
+                <p className="text-[0.875rem] text-text-2">{t("admin.support.none")}</p>
               ) : (
                 <ul className="space-y-2">
                   {grants.map((g) => {
                     const st = effectiveStatus(g);
                     return (
-                      <li key={g.id} className="flex items-center justify-between gap-2 text-[13px]">
+                      <li key={g.id} className="flex items-center justify-between gap-2 text-[0.8125rem]">
                         <span className="min-w-0 truncate">
                           {t(`supportScope.${g.scope}`)} · {g.requesterName}
                         </span>
@@ -383,7 +383,7 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
 /** Voids an invoice or a payment after an explicit confirmation (never deletes: the record stays, struck through). */
 function VoidForm({ kind, id, label, confirm }: { kind: "invoice" | "payment"; id: string; label: string; confirm: string }) {
   return (
-    <details className="text-[13px]">
+    <details className="text-[0.8125rem]">
       <summary className="cursor-pointer text-danger">{label}</summary>
       <Form action={voidBillingEntryAction} className="mt-2 space-y-2">
         <input type="hidden" name="kind" value={kind} />

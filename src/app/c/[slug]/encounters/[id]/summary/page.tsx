@@ -85,10 +85,10 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
     <div className="mx-auto max-w-[800px] space-y-4 print:max-w-none">
       <PaperStyle width="a4" />
       <form method="get" className="space-y-3 rounded-[16px] border border-border bg-surface p-4 print:hidden">
-        <p className="text-[14px] font-semibold">{t("clinic.summary.chooseTitle")}</p>
+        <p className="text-[0.875rem] font-semibold">{t("clinic.summary.chooseTitle")}</p>
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           {SECTIONS.filter((s) => available[s]).map((s) => (
-            <label key={s} className="flex items-center gap-2 text-[14px]">
+            <label key={s} className="flex items-center gap-2 text-[0.875rem]">
               <input type="checkbox" name="on" value={s} defaultChecked={on(s)} className="size-4 accent-[var(--accent)]" />
               {t(`clinic.summary.section.${s}`)}
             </label>
@@ -96,16 +96,16 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
         </div>
         <input type="hidden" name="all" value={SECTIONS.filter((s) => available[s]).join(",")} />
         <div className="flex flex-wrap justify-end gap-2">
-          <button className="inline-flex min-h-10 items-center rounded-full border border-border px-4 text-[14px] font-medium hover:border-accent">{t("clinic.summary.apply")}</button>
+          <button className="inline-flex min-h-10 items-center rounded-full border border-border px-4 text-[0.875rem] font-medium hover:border-accent">{t("clinic.summary.apply")}</button>
           <PrintButton label={t("clinic.rx.printNow")} />
         </div>
       </form>
 
-      <article className="paper space-y-4 rounded-[16px] border border-border bg-surface p-8 text-[14.5px] leading-relaxed print:border-0 print:p-0 print:text-[13.5px]">
+      <article className="paper space-y-4 rounded-[16px] border border-border bg-surface p-8 text-[0.90625rem] leading-relaxed print:border-0 print:p-0 print:text-[0.84375rem]">
         <Letterhead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
-        <h1 className="text-center text-[20px] font-extrabold uppercase tracking-[0.06em]">{t("clinic.summary.title")}</h1>
+        <h1 className="text-center text-[1.25rem] font-extrabold uppercase tracking-[0.06em]">{t("clinic.summary.title")}</h1>
 
-        <table className="w-full border-collapse text-[13.5px] [&_td]:border [&_td]:border-text-3 [&_td]:px-2 [&_td]:py-1">
+        <table className="w-full border-collapse text-[0.84375rem] [&_td]:border [&_td]:border-text-3 [&_td]:px-2 [&_td]:py-1">
           <tbody>
             <tr>
               <td className="w-[22%] font-semibold">{t("clinic.summary.patient")}</td>
@@ -183,13 +183,13 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
                 </li>
               ))}
             </ul>
-            <p className="mt-1 text-[12px] text-text-2">{t("clinic.summary.studiesNote")}</p>
+            <p className="mt-1 text-[0.75rem] text-text-2">{t("clinic.summary.studiesNote")}</p>
           </section>
         ) : null}
         {show("medicines") ? (
           <section>
             <PaperHeading no={no("medicines")}>{t("clinic.summary.section.medicines")}</PaperHeading>
-            <table className="w-full border-collapse text-[13px] [&_td]:border [&_td]:border-text-3 [&_td]:px-1.5 [&_td]:py-1 [&_td]:align-top [&_th]:border [&_th]:border-text-3 [&_th]:bg-sunken [&_th]:px-1.5 [&_th]:py-1 [&_th]:text-left [print-color-adjust:exact]">
+            <table className="w-full border-collapse text-[0.8125rem] [&_td]:border [&_td]:border-text-3 [&_td]:px-1.5 [&_td]:py-1 [&_td]:align-top [&_th]:border [&_th]:border-text-3 [&_th]:bg-sunken [&_th]:px-1.5 [&_th]:py-1 [&_th]:text-left [print-color-adjust:exact]">
               <thead>
                 <tr>
                   <th className="w-7">№</th>
@@ -235,7 +235,7 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
         {show("nextVisit") && e.nextVisitDate ? (
           <section>
             <PaperHeading no={no("nextVisit")}>{t("clinic.summary.section.nextVisit")}</PaperHeading>
-            <p className="text-[16px] font-bold tabular-nums">{e.nextVisitDate.toISOString().slice(0, 10).split("-").reverse().join(".")}</p>
+            <p className="text-[1rem] font-bold tabular-nums">{e.nextVisitDate.toISOString().slice(0, 10).split("-").reverse().join(".")}</p>
           </section>
         ) : null}
 
@@ -246,17 +246,17 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
                 <span className="font-semibold">{t("clinic.summary.doctor")}:</span> {doctorName}
               </p>
               {d.doctor?.contactPhone || d.doctor?.contactTelegram ? (
-                <p className="text-[13px] text-text-2">{[d.doctor.contactPhone, d.doctor.contactTelegram ? `Telegram: ${d.doctor.contactTelegram}` : null].filter(Boolean).join(" · ")}</p>
+                <p className="text-[0.8125rem] text-text-2">{[d.doctor.contactPhone, d.doctor.contactTelegram ? `Telegram: ${d.doctor.contactTelegram}` : null].filter(Boolean).join(" · ")}</p>
               ) : null}
               <p className="pt-4">{t("clinic.rx.signature")}: ______________________</p>
             </div>
-            <div className="grid size-28 place-items-center rounded-full border border-dashed border-text-3 text-[12px] text-text-3">{t("clinic.rx.stamp")}</div>
+            <div className="grid size-28 place-items-center rounded-full border border-dashed border-text-3 text-[0.75rem] text-text-3">{t("clinic.rx.stamp")}</div>
           </div>
           {qr ? (
             <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element -- QR as a data URL */}
               <img src={qr} alt={t("templates.qrAlt")} width={76} height={76} />
-              <p className="text-[12px] text-text-2">{t("templates.qrHint")}</p>
+              <p className="text-[0.75rem] text-text-2">{t("templates.qrHint")}</p>
             </div>
           ) : null}
         </footer>

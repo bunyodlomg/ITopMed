@@ -40,7 +40,7 @@ export default async function RolesPage({ params, searchParams }: { params: Prom
                 <Td className="text-text-2">{t("clinic.roles.permissionsCount", { count: r.permissions.length })}</Td>
                 <Td label={t("clinic.roles.colMembers")} className="text-right tabular-nums">{r._count.members}</Td>
                 <Td className="text-right">
-                  <Link href={`${base}/${r.id}`} className="text-[14px] font-medium text-accent hover:underline">
+                  <Link href={`${base}/${r.id}`} className="text-[0.875rem] font-medium text-accent hover:underline">
                     {t("clinic.roles.edit")}
                   </Link>
                 </Td>

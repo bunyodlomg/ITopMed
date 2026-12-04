@@ -19,14 +19,14 @@ const STYLE: Record<string, string> = {
 
 function Tooth({ n, state, href, selected, description }: { n: number; state?: ToothState; href?: string; selected?: boolean; description?: string }) {
   const cls = cx(
-    "flex h-14 w-full min-w-0 flex-col items-center justify-center rounded-[8px] border text-[11px] font-semibold tabular-nums transition-colors",
+    "flex h-14 w-full min-w-0 flex-col items-center justify-center rounded-[8px] border text-[0.6875rem] font-semibold tabular-nums transition-colors",
     state ? STYLE[state.condition] : "border-border bg-surface text-text-2",
     selected && "ring-2 ring-[var(--accent)] ring-offset-1",
   );
   const body = (
     <>
       <span>{n}</span>
-      <span className="text-[10px] font-medium" aria-hidden={!state}>
+      <span className="text-[0.625rem] font-medium" aria-hidden={!state}>
         {state ? <Abbr c={state.condition} surfaces={state.surfaces} /> : "·"}
       </span>
       {/* Screen readers hear the full condition after the visible code. */}
@@ -89,9 +89,9 @@ export async function DentalChart({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[13px] text-text-2">{t(`dental.${dentition}`)}</p>
+        <p className="text-[0.8125rem] text-text-2">{t(`dental.${dentition}`)}</p>
         {switchHref ? (
-          <Link href={switchHref} scroll={false} className="text-[13px] font-medium text-accent hover:underline">
+          <Link href={switchHref} scroll={false} className="text-[0.8125rem] font-medium text-accent hover:underline">
             {t(dentition === "permanent" ? "dental.showPrimary" : "dental.showPermanent")}
           </Link>
         ) : null}
@@ -99,17 +99,17 @@ export async function DentalChart({
       {/* Focusable so keyboard users can scroll the chart on narrow screens. */}
       <div className="overflow-x-auto pb-1" tabIndex={0} role="group" aria-label={t("dental.title")}>
         <div className="min-w-[560px] space-y-2">
-          <p className="text-center text-[11px] uppercase tracking-[0.06em] text-text-3">{t("dental.upper")}</p>
+          <p className="text-center text-[0.6875rem] uppercase tracking-[0.06em] text-text-3">{t("dental.upper")}</p>
           {row(rows.upper)}
           <div className="border-t border-dashed border-border" />
           {row(rows.lower)}
-          <p className="text-center text-[11px] uppercase tracking-[0.06em] text-text-3">{t("dental.lower")}</p>
+          <p className="text-center text-[0.6875rem] uppercase tracking-[0.06em] text-text-3">{t("dental.lower")}</p>
         </div>
       </div>
-      <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-text-2" aria-label={t("dental.legend")}>
+      <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[0.75rem] text-text-2" aria-label={t("dental.legend")}>
         {TOOTH_CONDITIONS.map((c) => (
           <li key={c} className="flex items-center gap-1.5">
-            <span className={cx("inline-grid h-5 min-w-5 place-items-center rounded border px-1 text-[10px] font-semibold", STYLE[c])}>{t(`toothAbbr.${c}` as never)}</span>
+            <span className={cx("inline-grid h-5 min-w-5 place-items-center rounded border px-1 text-[0.625rem] font-semibold", STYLE[c])}>{t(`toothAbbr.${c}` as never)}</span>
             {t(`toothCondition.${c}`)}
           </li>
         ))}
@@ -131,11 +131,11 @@ export async function ToothForm({ action, slug, encounterId, tooth }: { action: 
         <SelectField name="condition" label={t("dental.condition")} options={TOOTH_CONDITIONS.map((c) => ({ value: c, label: t(`toothCondition.${c}`) }))} />
       </div>
       <fieldset>
-        <legend className="text-[13px] font-medium">{t("dental.surfaces")}</legend>
-        <p className="text-[12.5px] text-text-3">{t("dental.surfacesHint")}</p>
+        <legend className="text-[0.8125rem] font-medium">{t("dental.surfaces")}</legend>
+        <p className="text-[0.78125rem] text-text-3">{t("dental.surfacesHint")}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {SURFACES.map((sf) => (
-            <label key={sf} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border border-border bg-surface-2 px-3 text-[13px] has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+            <label key={sf} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border border-border bg-surface-2 px-3 text-[0.8125rem] has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
               <input type="checkbox" name="surfaces" value={sf} className="size-4 accent-[var(--accent)]" />
               {t(`toothSurface.${sf}`)}
             </label>
@@ -150,9 +150,9 @@ export async function ToothForm({ action, slug, encounterId, tooth }: { action: 
 /** Recent chart entries (history). */
 export async function DentalHistory({ history, timeZone }: { history: { id: string; tooth: number; condition: string; surfaces: string[]; recordedAt: Date }[]; timeZone: string }) {
   const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
-  if (history.length === 0) return <p className="text-[13px] text-text-3">{t("dental.noEntries")}</p>;
+  if (history.length === 0) return <p className="text-[0.8125rem] text-text-3">{t("dental.noEntries")}</p>;
   return (
-    <ul className="space-y-1 text-[13px]">
+    <ul className="space-y-1 text-[0.8125rem]">
       {history.map((h) => (
         <li key={h.id} className="flex flex-wrap justify-between gap-2">
           <span>

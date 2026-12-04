@@ -60,10 +60,10 @@ export default async function RecordExtractPage({ params, searchParams }: { para
     <div className="mx-auto max-w-[800px] space-y-4 print:max-w-none">
       <PaperStyle width="a4" />
       <form method="get" className="space-y-3 rounded-[16px] border border-border bg-surface p-4 print:hidden">
-        <p className="text-[14px] font-semibold">{t("clinic.summary.chooseTitle")}</p>
+        <p className="text-[0.875rem] font-semibold">{t("clinic.summary.chooseTitle")}</p>
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           {SECTIONS.filter((s) => available[s]).map((s) => (
-            <label key={s} className="flex items-center gap-2 text-[14px]">
+            <label key={s} className="flex items-center gap-2 text-[0.875rem]">
               <input type="checkbox" name="on" value={s} defaultChecked={on(s)} className="size-4 accent-[var(--accent)]" />
               {t(`clinic.profile.section.${s}`)}
             </label>
@@ -71,15 +71,15 @@ export default async function RecordExtractPage({ params, searchParams }: { para
         </div>
         <input type="hidden" name="all" value="1" />
         <div className="flex flex-wrap justify-end gap-2">
-          <button className="inline-flex min-h-10 items-center rounded-full border border-border px-4 text-[14px] font-medium hover:border-accent">{t("clinic.summary.apply")}</button>
+          <button className="inline-flex min-h-10 items-center rounded-full border border-border px-4 text-[0.875rem] font-medium hover:border-accent">{t("clinic.summary.apply")}</button>
           <PrintButton label={t("clinic.rx.printNow")} />
         </div>
       </form>
 
-      <article className="paper space-y-4 rounded-[16px] border border-border bg-surface p-8 text-[14px] leading-relaxed print:border-0 print:p-0 print:text-[13px]">
+      <article className="paper space-y-4 rounded-[16px] border border-border bg-surface p-8 text-[0.875rem] leading-relaxed print:border-0 print:p-0 print:text-[0.8125rem]">
         <Letterhead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
-        <h1 className="text-center text-[20px] font-extrabold uppercase tracking-[0.06em]">{t("clinic.profile.extractTitle")}</h1>
-        <table className={`w-full border-collapse text-[13.5px] ${cell}`}>
+        <h1 className="text-center text-[1.25rem] font-extrabold uppercase tracking-[0.06em]">{t("clinic.profile.extractTitle")}</h1>
+        <table className={`w-full border-collapse text-[0.84375rem] ${cell}`}>
           <tbody>
             <tr>
               <td className="w-[22%] font-semibold">{t("clinic.summary.patient")}</td>
@@ -103,7 +103,7 @@ export default async function RecordExtractPage({ params, searchParams }: { para
         {show("diagnoses") ? (
           <section>
             <PaperHeading no={no("diagnoses")}>{t("clinic.profile.section.diagnoses")}</PaperHeading>
-            <table className={`w-full border-collapse text-[13px] ${cell}`}>
+            <table className={`w-full border-collapse text-[0.8125rem] ${cell}`}>
               <thead>
                 <tr>
                   <th>{t("clinic.profile.colDx")}</th>
@@ -136,7 +136,7 @@ export default async function RecordExtractPage({ params, searchParams }: { para
         {show("medicines") ? (
           <section>
             <PaperHeading no={no("medicines")}>{t("clinic.profile.section.medicines")}</PaperHeading>
-            <table className={`w-full border-collapse text-[13px] ${cell}`}>
+            <table className={`w-full border-collapse text-[0.8125rem] ${cell}`}>
               <thead>
                 <tr>
                   <th>{t("clinic.summary.colMedicine")}</th>
@@ -229,7 +229,7 @@ export default async function RecordExtractPage({ params, searchParams }: { para
             <span className="font-semibold">{t("clinic.summary.doctor")}:</span> {r.printedBy.fullName}
             {r.printedBy.specialty ? ` · ${t(`specialties.${r.printedBy.specialty}` as never)}` : ""}
           </p>
-          <div className="flex flex-wrap justify-between gap-6 text-[13px]">
+          <div className="flex flex-wrap justify-between gap-6 text-[0.8125rem]">
             <span>{t("clinic.rx.signature")}: ______________________</span>
             <span className="text-text-3">{t("clinic.rx.stamp")}</span>
           </div>

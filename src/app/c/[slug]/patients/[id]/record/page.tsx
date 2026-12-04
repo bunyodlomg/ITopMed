@@ -49,17 +49,17 @@ export default async function RecordPage({ params }: { params: Promise<{ slug: s
           <PageHeader title={t("clinic.record.title")} />
           <Card>
             <CardBody className="space-y-4">
-              <p className="flex items-center gap-2 text-[16px] font-semibold">
+              <p className="flex items-center gap-2 text-[1rem] font-semibold">
                 <ShieldAlert aria-hidden className="size-5 text-warning" />
                 {t("clinic.record.breakGlassTitle")}
               </p>
-              <p className="text-[14px] text-text-2">{t("clinic.record.breakGlassBody")}</p>
+              <p className="text-[0.875rem] text-text-2">{t("clinic.record.breakGlassBody")}</p>
               <form action={breakGlassAction} className="flex flex-wrap items-end gap-2">
                 <input type="hidden" name="$slug" value={ctx.tenant.slug} />
                 <input type="hidden" name="patientId" value={id} />
                 <label className="flex-1">
-                  <span className="mb-1.5 block text-[13px] font-medium">{t("clinic.record.breakGlassReason")}</span>
-                  <select name="bg" className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[15px]">
+                  <span className="mb-1.5 block text-[0.8125rem] font-medium">{t("clinic.record.breakGlassReason")}</span>
+                  <select name="bg" className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.9375rem]">
                     {BREAK_GLASS_REASONS.map((r) => (
                       <option key={r} value={r}>{t(`breakGlass.${r}`)}</option>
                     ))}
@@ -117,7 +117,7 @@ export default async function RecordPage({ params }: { params: Promise<{ slug: s
       <Card>
         <CardHeader title={t("clinic.profile.dxTitle")} description={t("clinic.profile.dxHint")} />
         {dxAll.length === 0 ? (
-          <CardBody><p className="text-[14px] text-text-2">{t("clinic.profile.noDx")}</p></CardBody>
+          <CardBody><p className="text-[0.875rem] text-text-2">{t("clinic.profile.noDx")}</p></CardBody>
         ) : (
           <Table caption={t("clinic.profile.dxTitle")}>
             <thead>
@@ -136,7 +136,7 @@ export default async function RecordPage({ params }: { params: Promise<{ slug: s
                   <Td>
                     <span className="font-semibold">{d.description}</span>
                     {d.stage ? <span className="text-text-2">, {d.stage}</span> : null}
-                    <span className="block text-[12.5px] text-text-3">{t(`diagnosisKind.${d.kind}` as never)}</span>
+                    <span className="block text-[0.78125rem] text-text-3">{t(`diagnosisKind.${d.kind}` as never)}</span>
                   </Td>
                   <Td label={t("clinic.profile.colCode")}><span className="font-mono">{d.icd10Code || "—"}</span></Td>
                   <Td label={t("clinic.profile.colFirst")}>{format.dateTime(d.first, { dateStyle: "short", timeZone: tz })}</Td>
@@ -154,11 +154,11 @@ export default async function RecordPage({ params }: { params: Promise<{ slug: s
         <Card>
           <CardHeader title={t("clinic.profile.medsTitle")} />
           {activeMeds.length === 0 ? (
-            <CardBody><p className="text-[14px] text-text-2">{t("clinic.rx.none")}</p></CardBody>
+            <CardBody><p className="text-[0.875rem] text-text-2">{t("clinic.rx.none")}</p></CardBody>
           ) : (
             <ul className="divide-y divide-border">
               {activeMeds.map((p) => (
-                <li key={p.id} className="px-6 py-2.5 text-[14px]">
+                <li key={p.id} className="px-6 py-2.5 text-[0.875rem]">
                   <p className="font-medium">{rxDrugLabel(p)}</p>
                   <p className="text-text-2">{[p.dose, p.frequency, p.times, format.dateTime(p.createdAt, { dateStyle: "short", timeZone: tz })].filter(Boolean).join(" · ")}</p>
                 </li>
@@ -169,11 +169,11 @@ export default async function RecordPage({ params }: { params: Promise<{ slug: s
         <Card>
           <CardHeader title={t("clinic.profile.studiesTitle")} />
           {studies.length === 0 ? (
-            <CardBody><p className="text-[14px] text-text-2">{t("diagnostics.none")}</p></CardBody>
+            <CardBody><p className="text-[0.875rem] text-text-2">{t("diagnostics.none")}</p></CardBody>
           ) : (
             <ul className="divide-y divide-border">
               {studies.slice(0, 20).map((r) => (
-                <li key={r.id} className="px-6 py-2.5 text-[14px]">
+                <li key={r.id} className="px-6 py-2.5 text-[0.875rem]">
                   <p className="font-medium">{r.title} <span className="font-normal text-text-3">· {format.dateTime(r.performedAt, { dateStyle: "short", timeZone: tz })}</span></p>
                   <p className="line-clamp-3 whitespace-pre-wrap text-text-2">{r.conclusion}</p>
                 </li>
@@ -221,13 +221,13 @@ export default async function RecordPage({ params }: { params: Promise<{ slug: s
       <Card>
         <CardHeader title={t("clinic.record.encounters")} />
         {encounters.length === 0 ? (
-          <CardBody><p className="text-[14px] text-text-2">{t("clinic.record.noEncounters")}</p></CardBody>
+          <CardBody><p className="text-[0.875rem] text-text-2">{t("clinic.record.noEncounters")}</p></CardBody>
         ) : (
           <ul className="divide-y divide-border">
             {encounters.map((e) => (
               <li key={e.id} className="space-y-3 px-6 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[14px] font-semibold">
+                  <p className="text-[0.875rem] font-semibold">
                     {format.dateTime(e.startedAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}
                     <span className="font-normal text-text-2">
                       {" "}

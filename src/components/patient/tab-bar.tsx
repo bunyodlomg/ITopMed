@@ -22,7 +22,7 @@ export function PatientTabBar({ tabs, label }: { tabs: PatientTab[]; label: stri
           const active = tab.exact ? path === tab.href : path === tab.href || path.startsWith(`${tab.href}/`);
           return (
             <li key={tab.key}>
-              <Link href={tab.href} aria-current={active ? "page" : undefined} className={cx("flex min-h-[68px] flex-col items-center justify-center gap-1 px-1 text-[13px] font-semibold", active ? "text-pa-brand" : "text-pa-ink-3")}>
+              <Link href={tab.href} aria-current={active ? "page" : undefined} className={cx("flex min-h-[68px] flex-col items-center justify-center gap-1 px-1 text-[0.8125rem] font-semibold", active ? "text-pa-brand" : "text-pa-ink-3")}>
                 <span className={cx("grid h-8 w-14 place-items-center rounded-full transition-colors", active && "bg-pa-brand-soft")}>
                   <Icon aria-hidden className="size-[22px]" strokeWidth={active ? 2.4 : 2} />
                 </span>

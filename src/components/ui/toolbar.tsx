@@ -39,7 +39,7 @@ export function FilterChips({ chips, label }: { chips: Chip[]; label: string }) 
               scroll={false}
               aria-current={c.active ? "true" : undefined}
               className={cx(
-                "flex h-9 items-center gap-2 rounded-full px-4 text-[13.5px] whitespace-nowrap transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)]",
+                "flex h-9 items-center gap-2 rounded-full px-4 text-[0.84375rem] whitespace-nowrap transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)]",
                 c.active ? "bg-accent-solid font-semibold text-on-accent shadow-ink" : "bg-surface font-medium text-text-2 shadow-control hover:text-text",
               )}
             >

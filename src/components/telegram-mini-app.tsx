@@ -98,7 +98,7 @@ export function TelegramMiniApp({ slug, next }: { slug?: string; next?: string }
     setState({ s: "patient", phoneKnown: false, waiting: true, again });
   };
 
-  if (state.s === "loading") return <p className="text-center text-[15px] text-text-2" role="status">{t("loading")}</p>;
+  if (state.s === "loading") return <p className="text-center text-[0.9375rem] text-text-2" role="status">{t("loading")}</p>;
 
   if (state.s === "outside")
     return (
@@ -113,7 +113,7 @@ export function TelegramMiniApp({ slug, next }: { slug?: string; next?: string }
   if (state.s === "choose")
     return (
       <div className="space-y-3">
-        <p className="text-[15px] text-text-2">{t("chooseIntro")}</p>
+        <p className="text-[0.9375rem] text-text-2">{t("chooseIntro")}</p>
         {state.choices.map((c) => (
           <button
             key={c.key}
@@ -134,7 +134,7 @@ export function TelegramMiniApp({ slug, next }: { slug?: string; next?: string }
     return state.phoneKnown ? (
       <div className="space-y-4">
         <Alert tone="neutral">{t("notFound")}</Alert>
-        <p className="text-[14px] leading-relaxed text-text-2">{t("notFoundHint")}</p>
+        <p className="text-[0.875rem] leading-relaxed text-text-2">{t("notFoundHint")}</p>
         <button
           type="button"
           className={buttonClass("primary", "lg", "w-full")}
@@ -153,12 +153,12 @@ export function TelegramMiniApp({ slug, next }: { slug?: string; next?: string }
       </div>
     ) : (
       <div className="space-y-4">
-        <p className="text-[15px] leading-relaxed text-text-2">{t("shareIntro")}</p>
+        <p className="text-[0.9375rem] leading-relaxed text-text-2">{t("shareIntro")}</p>
         <button type="button" onClick={sharePhone} disabled={state.waiting} className={buttonClass("primary", "lg", "w-full")}>
           <Phone aria-hidden className="size-4" />
           {state.waiting ? t("waiting") : t("share")}
         </button>
-        <p className="text-[13px] leading-relaxed text-text-3">{t("sharePrivacy")}</p>
+        <p className="text-[0.8125rem] leading-relaxed text-text-3">{t("sharePrivacy")}</p>
       </div>
     );
 

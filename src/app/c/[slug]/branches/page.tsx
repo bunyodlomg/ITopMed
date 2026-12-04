@@ -20,7 +20,7 @@ export default async function BranchesPage({ params }: { params: Promise<{ slug:
               <li key={b.id} className="flex items-start justify-between gap-3 px-6 py-4">
                 <div className="min-w-0">
                   <p className="font-medium">{b.name}</p>
-                  {b.address || b.phone ? <p className="mt-0.5 text-[13px] text-text-2">{[b.address, b.phone].filter(Boolean).join(" · ")}</p> : null}
+                  {b.address || b.phone ? <p className="mt-0.5 text-[0.8125rem] text-text-2">{[b.address, b.phone].filter(Boolean).join(" · ")}</p> : null}
                 </div>
                 {b.isMain ? <Badge tone="accent">{t("clinic.branches.main")}</Badge> : null}
               </li>

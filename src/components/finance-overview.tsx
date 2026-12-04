@@ -82,7 +82,7 @@ export async function FinanceOverview({ ctx, period, base }: { ctx: ClinicContex
         <CardHeader title={t("chartTitle")} description={t(chart.unit === "day" ? "chartByDay" : "chartByMonth")} />
         <CardBody>
           {now.total === 0n && chart.items.every((b) => b.cash + b.card + b.other === 0n) ? (
-            <p className="text-[14px] text-text-2">{t("empty")}</p>
+            <p className="text-[0.875rem] text-text-2">{t("empty")}</p>
           ) : (
             <StackedBars
               caption={t("chartTitle")}
@@ -141,8 +141,8 @@ function PeriodBar({ period, base, t, range }: { period: Period; base: string; t
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h2 id="finance-h" className="text-[18px] font-semibold">{t("title")}</h2>
-        <p className="text-[13px] text-text-3">
+        <h2 id="finance-h" className="text-[1.125rem] font-semibold">{t("title")}</h2>
+        <p className="text-[0.8125rem] text-text-3">
           {range} · {t("vsPrev")}
         </p>
       </div>
@@ -154,17 +154,17 @@ function PeriodBar({ period, base, t, range }: { period: Period; base: string; t
             </Link>
           ))}
         </nav>
-        <form method="get" action={base} className="flex flex-wrap items-end gap-1.5">
+        <form method="get" action={base} className="grid w-full grid-cols-2 items-end gap-1.5 sm:flex sm:w-auto sm:flex-wrap">
           <input type="hidden" name="fp" value="custom" />
-          <label className="text-[12px] text-text-3">
+          <label className="text-[0.75rem] text-text-3">
             {t("from")}
-            <input type="date" name="from" required defaultValue={period.from} className="mt-0.5 block h-9 rounded-[var(--radius-control)] border border-border-strong bg-surface px-2 text-[13px] text-text" />
+            <input type="date" name="from" required defaultValue={period.from} className="mt-0.5 block h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-border-strong bg-surface px-2 text-[0.8125rem] text-text" />
           </label>
-          <label className="text-[12px] text-text-3">
+          <label className="text-[0.75rem] text-text-3">
             {t("to")}
-            <input type="date" name="to" required defaultValue={period.to} className="mt-0.5 block h-9 rounded-[var(--radius-control)] border border-border-strong bg-surface px-2 text-[13px] text-text" />
+            <input type="date" name="to" required defaultValue={period.to} className="mt-0.5 block h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-border-strong bg-surface px-2 text-[0.8125rem] text-text" />
           </label>
-          <button className={buttonClass(period.key === "custom" ? "primary" : "secondary", "sm")}>{t("show")}</button>
+          <button className={buttonClass(period.key === "custom" ? "primary" : "secondary", "sm", "col-span-2")}>{t("show")}</button>
         </form>
       </div>
     </div>
@@ -201,7 +201,7 @@ function StackedBars({
     <figure className="space-y-5">
       <ul className="flex flex-wrap gap-2" aria-hidden>
         {sums.map((s) => (
-          <li key={s.key} className="flex min-w-0 items-center gap-2 rounded-full bg-sunken px-3 py-1.5 text-[13px]">
+          <li key={s.key} className="flex min-w-0 items-center gap-2 rounded-full bg-sunken px-3 py-1.5 text-[0.8125rem]">
             <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
             <span className="text-text-2">{names[s.key]}</span>
             {fmt ? <span className="font-semibold tabular-nums">{fmt(s.value)}</span> : null}
@@ -220,7 +220,7 @@ function StackedBars({
             const total = b.cash + b.card + b.other;
             return (
               <div key={b.key} tabIndex={0} className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end rounded-t-[12px] outline-none hover:bg-sunken/60 focus-visible:bg-sunken/60" aria-label={`${b.label}: ${b.money(total)}`}>
-                {labelled && total > 0n ? <span className="mb-1.5 hidden max-w-full px-0.5 text-center text-[12px] font-semibold leading-tight tabular-nums text-text sm:block">{b.money(total)}</span> : null}
+                {labelled && total > 0n ? <span className="mb-1.5 hidden max-w-full px-0.5 text-center text-[0.75rem] font-semibold leading-tight tabular-nums text-text sm:block">{b.money(total)}</span> : null}
                 {/* 2px gaps between the colours; the whole bar is rounded. */}
                 <div className="flex w-full max-w-[44px] flex-col-reverse gap-[2px] overflow-hidden rounded-[10px]">
                   {SERIES.map((s) =>
@@ -229,7 +229,7 @@ function StackedBars({
                 </div>
                 <div
                   role="tooltip"
-                  className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-max max-w-[15rem] -translate-x-1/2 rounded-[14px] border border-border bg-surface px-3.5 py-2.5 text-[13px] shadow-pop group-hover:block group-focus-visible:block"
+                  className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-max max-w-[15rem] -translate-x-1/2 rounded-[14px] border border-border bg-surface px-3.5 py-2.5 text-[0.8125rem] shadow-pop group-hover:block group-focus-visible:block"
                 >
                   <p className="mb-1 font-semibold">{b.label}</p>
                   {SERIES.map((s) => (
@@ -253,14 +253,14 @@ function StackedBars({
       </div>
       <div className="flex gap-1 sm:gap-2" aria-hidden>
         {items.map((b, i) => (
-          <span key={b.key} className="min-w-0 flex-1 truncate text-center text-[12px] tabular-nums text-text-3">
+          <span key={b.key} className="min-w-0 flex-1 truncate text-center text-[0.75rem] tabular-nums text-text-3">
             {i % every === 0 ? b.label : ""}
           </span>
         ))}
       </div>
       <details>
-        <summary className="cursor-pointer text-[13px] font-medium text-accent">{names.table}</summary>
-        <table className="mt-2 w-full text-[13px] tabular-nums">
+        <summary className="cursor-pointer text-[0.8125rem] font-medium text-accent">{names.table}</summary>
+        <table className="mt-2 w-full text-[0.8125rem] tabular-nums">
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr className="border-b border-border text-left text-text-3">
@@ -294,15 +294,15 @@ function Ranked({ title, rows, empty }: { title: string; rows: { key: string; la
       <CardHeader title={title} />
       {rows.length === 0 ? (
         <CardBody>
-          <p className="text-[14px] text-text-2">{empty}</p>
+          <p className="text-[0.875rem] text-text-2">{empty}</p>
         </CardBody>
       ) : (
         <ul className="divide-y divide-border">
           {rows.map((r) => (
-            <li key={r.key} className="flex items-start justify-between gap-3 px-5 py-2.5 text-[14px]">
+            <li key={r.key} className="flex items-start justify-between gap-3 px-5 py-2.5 text-[0.875rem]">
               <span className="min-w-0">
                 <span className="block [overflow-wrap:anywhere]">{r.label}</span>
-                {r.sub ? <span className="block text-[12px] text-text-3">{r.sub}</span> : null}
+                {r.sub ? <span className="block text-[0.75rem] text-text-3">{r.sub}</span> : null}
               </span>
               <span className="max-w-[55%] text-right font-semibold tabular-nums">{r.value}</span>
             </li>

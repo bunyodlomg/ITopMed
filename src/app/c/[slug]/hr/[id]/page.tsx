@@ -74,17 +74,17 @@ export default async function StaffHrPage({ params }: { params: Promise<{ slug: 
         <CardHeader title={t("clinic.hr.credentials")} description={t("clinic.hr.credentialsHint")} />
         {credentials.length === 0 ? (
           <CardBody>
-            <p className="text-[14px] text-text-2">{t("clinic.hr.noCredentials")}</p>
+            <p className="text-[0.875rem] text-text-2">{t("clinic.hr.noCredentials")}</p>
           </CardBody>
         ) : (
           <ul className="divide-y divide-border">
             {credentials.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 text-[14px]">
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 text-[0.875rem]">
                 <div className="min-w-0">
                   <p className="font-medium">
                     {c.title} <span className="font-normal text-text-3">· {t(`credentialKind.${c.kind}`)}</span>
                   </p>
-                  <p className="text-[12.5px] text-text-3">
+                  <p className="text-[0.78125rem] text-text-3">
                     {[c.number, c.issuer, c.issuedOn ? t("clinic.hr.issued", { date: d(c.issuedOn) }) : null].filter(Boolean).join(" · ")}
                   </p>
                 </div>
@@ -132,15 +132,15 @@ export default async function StaffHrPage({ params }: { params: Promise<{ slug: 
         <CardHeader title={t("clinic.hr.leave")} description={t("clinic.hr.leaveHint")} />
         {leaves.length === 0 ? (
           <CardBody>
-            <p className="text-[14px] text-text-2">{t("clinic.hr.noLeave")}</p>
+            <p className="text-[0.875rem] text-text-2">{t("clinic.hr.noLeave")}</p>
           </CardBody>
         ) : (
           <ul className="divide-y divide-border">
             {leaves.map((l) => (
-              <li key={l.id} className={`flex flex-wrap items-center justify-between gap-3 px-6 py-3 text-[14px] ${l.status === "CANCELLED" ? "text-text-3 line-through" : ""}`}>
+              <li key={l.id} className={`flex flex-wrap items-center justify-between gap-3 px-6 py-3 text-[0.875rem] ${l.status === "CANCELLED" ? "text-text-3 line-through" : ""}`}>
                 <div>
                   <p className="font-medium">{t(`leaveKind.${l.kind}`)}</p>
-                  <p className="text-[12.5px] text-text-3">
+                  <p className="text-[0.78125rem] text-text-3">
                     {d(l.startsOn)} — {d(l.endsOn)}
                   </p>
                 </div>

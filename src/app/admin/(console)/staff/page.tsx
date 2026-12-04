@@ -61,7 +61,7 @@ export default async function PlatformStaffPage() {
                 <tr key={s.id}>
                   <Td>
                     <p className="font-medium">{s.fullName}</p>
-                    <p className="break-all text-[13px] text-text-2">{s.username}</p>
+                    <p className="break-all text-[0.8125rem] text-text-2">{s.username}</p>
                   </Td>
                   <Td className="text-text-2">{t(`platformRole.${s.role}`)}</Td>
                   <Td>

@@ -66,7 +66,7 @@ export default async function TemplateEditPage({ params, searchParams }: { param
                   />
                 ) : null}
               </div>
-              {services.length ? <p className="-mt-3 text-[12.5px] text-text-3">{t("templates.serviceHint")}</p> : null}
+              {services.length ? <p className="-mt-3 text-[0.78125rem] text-text-3">{t("templates.serviceHint")}</p> : null}
               {kind === "PRESCRIPTION" ? (
                 <TextAreaField
                   name="schemeText"
@@ -86,13 +86,13 @@ export default async function TemplateEditPage({ params, searchParams }: { param
               ) : kind === "DOCUMENT" ? (
                 <>
                   <TextAreaField name="body" label={t("templates.body")} rows={14} defaultValue={template?.content} />
-                  <details className="rounded-[var(--radius-control)] border border-border bg-sunken p-3 text-[13px]" open={isNew}>
+                  <details className="rounded-[var(--radius-control)] border border-border bg-sunken p-3 text-[0.8125rem]" open={isNew}>
                     <summary className="cursor-pointer font-medium">{t("templates.placeholders")}</summary>
                     <p className="mt-2 text-text-2">{t("templates.placeholdersHint")}</p>
                     <ul className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
                       {PLACEHOLDERS.map((p) => (
                         <li key={p} className="min-w-0">
-                          <code className="select-all font-mono text-[12.5px]">{`{{${p}}}`}</code> <span className="text-text-2">— {t(`templates.ph.${p.replace(".", "_")}` as never)}</span>
+                          <code className="select-all font-mono text-[0.78125rem]">{`{{${p}}}`}</code> <span className="text-text-2">— {t(`templates.ph.${p.replace(".", "_")}` as never)}</span>
                         </li>
                       ))}
                     </ul>

@@ -115,7 +115,7 @@ export default async function ServicesPage({ params, searchParams }: { params: P
                     ) : (
                       <span className="font-medium">{s.name}</span>
                     )}
-                    <p className="font-mono text-[12px] text-text-3">
+                    <p className="font-mono text-[0.75rem] text-text-3">
                       {s.code}
                       {s.department ? ` · ${s.department.name}` : ""}
                     </p>

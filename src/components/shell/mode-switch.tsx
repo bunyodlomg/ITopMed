@@ -18,7 +18,7 @@ export function ModeSwitch({ slug, mode, labels, action }: { slug: string; mode:
           type="submit"
           aria-pressed={on}
           className={cx(
-            "flex h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition-[background-color,color] duration-[var(--dur-quick)] lg:h-10 lg:flex-none",
+            "flex h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[0.875rem] font-semibold transition-[background-color,color] duration-[var(--dur-quick)] lg:h-10 lg:flex-none",
             on ? "bg-accent-solid text-on-accent" : "text-text-2 hover:bg-tile hover:text-text",
           )}
         >

@@ -21,18 +21,18 @@ export async function weekdayNames() {
 /** Weekly working hours grouped by day; optional remove buttons for schedule managers. */
 export async function ScheduleView({ blocks, removeAction, slug }: { blocks: ScheduleBlockView[]; removeAction?: (s: never, fd: FormData) => Promise<unknown>; slug?: string }) {
   const [t, names] = await Promise.all([getTranslations("clinic.doctors"), weekdayNames()]);
-  if (blocks.length === 0) return <p className="px-6 py-5 text-[14px] text-text-2">{t("noBlocks")}</p>;
+  if (blocks.length === 0) return <p className="px-6 py-5 text-[0.875rem] text-text-2">{t("noBlocks")}</p>;
   const days = [1, 2, 3, 4, 5, 6, 7].filter((d) => blocks.some((b) => b.weekday === d));
   return (
     <ul className="divide-y divide-border">
       {days.map((d) => (
         <li key={d} className="grid gap-2 px-6 py-3 sm:grid-cols-[160px_1fr]">
-          <p className="text-[14px] font-medium capitalize">{names[d]}</p>
+          <p className="text-[0.875rem] font-medium capitalize">{names[d]}</p>
           <ul className="space-y-1.5">
             {blocks
               .filter((b) => b.weekday === d)
               .map((b) => (
-                <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 text-[14px]">
+                <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 text-[0.875rem]">
                   <span>
                     <span className="font-medium tabular-nums">
                       {formatHm(b.startMinute)}–{formatHm(b.endMinute)}

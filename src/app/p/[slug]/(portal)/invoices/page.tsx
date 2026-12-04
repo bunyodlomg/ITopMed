@@ -24,8 +24,8 @@ export default async function PortalInvoicesPage({ params }: { params: Promise<{
               <PCard key={inv.id} className="space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[15px] text-pa-ink-2">{inv.issuedAt ? format.dateTime(inv.issuedAt, { day: "numeric", month: "long", year: "numeric", timeZone: tz }) : inv.branch.name}</p>
-                    <p className="text-[24px] font-bold tabular-nums">{money(inv.totalMinor, inv.currency)}</p>
+                    <p className="text-[0.9375rem] text-pa-ink-2">{inv.issuedAt ? format.dateTime(inv.issuedAt, { day: "numeric", month: "long", year: "numeric", timeZone: tz }) : inv.branch.name}</p>
+                    <p className="text-[1.5rem] font-bold tabular-nums">{money(inv.totalMinor, inv.currency)}</p>
                   </div>
                   {inv.status === "VOID" ? (
                     <PChip tone="neutral">{t("status.VOID")}</PChip>
@@ -36,8 +36,8 @@ export default async function PortalInvoicesPage({ params }: { params: Promise<{
                   )}
                 </div>
                 <details className="group">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center text-[16px] font-semibold text-pa-brand [&::-webkit-details-marker]:hidden">{t("patientApp.details")}</summary>
-                  <ul className="mt-1 space-y-2 text-[16px]">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center text-[1rem] font-semibold text-pa-brand [&::-webkit-details-marker]:hidden">{t("patientApp.details")}</summary>
+                  <ul className="mt-1 space-y-2 text-[1rem]">
                     {inv.lines.map((l) => (
                       <li key={l.id} className="flex justify-between gap-3">
                         <span className="min-w-0 break-words">

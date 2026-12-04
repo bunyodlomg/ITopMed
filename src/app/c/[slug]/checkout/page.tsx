@@ -71,14 +71,14 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                       className={`flex items-center justify-between gap-3 px-5 py-3 ${on ? "bg-accent-soft" : "hover:bg-surface-2"}`}
                     >
                       <span className="min-w-0">
-                        <span className="block truncate text-[14px] font-semibold">{patientName(d.patient)}</span>
-                        <span className="block truncate text-[12.5px] text-text-2">
+                        <span className="block truncate text-[0.875rem] font-semibold">{patientName(d.patient)}</span>
+                        <span className="block truncate text-[0.78125rem] text-text-2">
                           {d.patient.mrn} · {t("clinic.checkout.services", { count: d.lines })}
                           {d.today ? ` · ${t("clinic.checkout.today")}` : ` · ${format.dateTime(d.lastAt, { dateStyle: "short", timeZone: tz })}`}
                         </span>
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-1">
-                        <span className="text-[15px] font-bold tabular-nums text-danger">{money(d.owedMinor, d.currency)}</span>
+                        <span className="text-[0.9375rem] font-bold tabular-nums text-danger">{money(d.owedMinor, d.currency)}</span>
                         {d.approved ? <Badge tone="warning">{t("clinic.checkout.approvedShort")}</Badge> : null}
                       </span>
                     </Link>
@@ -92,7 +92,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
         <div className="min-w-0 space-y-6">
           {paidMsg ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-success bg-success-soft px-5 py-4" role="status">
-              <p className="flex items-center gap-2 text-[15px] font-semibold">
+              <p className="flex items-center gap-2 text-[0.9375rem] font-semibold">
                 <CheckCircle2 aria-hidden className="size-5 text-success" />
                 {t("clinic.checkout.paidDone", { paid: paidMsg })}
               </p>
@@ -144,7 +144,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                               <Td>
                                 <span className="font-medium">{l.description}</span>
                                 {l.quantity > 1 ? <span className="text-text-2"> × {l.quantity}</span> : null}
-                                {l.discountMinor > 0n ? <span className="block text-[12.5px] text-text-3">{t("clinic.checkout.discount", { amount: money(l.discountMinor, account.currency) })}</span> : null}
+                                {l.discountMinor > 0n ? <span className="block text-[0.78125rem] text-text-3">{t("clinic.checkout.discount", { amount: money(l.discountMinor, account.currency) })}</span> : null}
                               </Td>
                               <Td label={t("clinic.checkout.colAddedBy")}>{l.addedBy ?? "—"}</Td>
                               <Td label={t("clinic.checkout.colWhen")}>{format.dateTime(l.addedAt, { dateStyle: "short", timeStyle: "short", timeZone: tz })}</Td>
@@ -156,14 +156,14 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                     </Table>
                     <CardBody className="space-y-2 border-t border-border">
                       {account.open.some((i) => i.paidMinor > 0n) ? (
-                        <p className="flex justify-between gap-3 text-[14px] text-text-2">
+                        <p className="flex justify-between gap-3 text-[0.875rem] text-text-2">
                           <span>{t("clinic.checkout.alreadyPaid")}</span>
                           <span className="tabular-nums">{money(account.open.reduce((s, i) => s + i.paidMinor, 0n), account.currency)}</span>
                         </p>
                       ) : null}
                       <p className="flex flex-wrap items-baseline justify-between gap-3">
-                        <span className="text-[15px] font-semibold">{t("clinic.checkout.toPay")}</span>
-                        <span className="text-[28px] font-extrabold tabular-nums text-danger">{money(account.owedMinor, account.currency)}</span>
+                        <span className="text-[0.9375rem] font-semibold">{t("clinic.checkout.toPay")}</span>
+                        <span className="text-[1.75rem] font-extrabold tabular-nums text-danger">{money(account.owedMinor, account.currency)}</span>
                       </p>
                     </CardBody>
                   </>
@@ -182,11 +182,11 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                     </Form>
                     {account.open.some((i) => !i.debtApproved) ? (
                       <details className="rounded-[12px] border border-border px-4 py-3">
-                        <summary className="cursor-pointer text-[14px] font-medium">{t("clinic.checkout.leaveOwing")}</summary>
+                        <summary className="cursor-pointer text-[0.875rem] font-medium">{t("clinic.checkout.leaveOwing")}</summary>
                         <Form action={approvePatientDebtAction} className="mt-3 space-y-3">
                           <input type="hidden" name="$slug" value={ctx.tenant.slug} />
                           <input type="hidden" name="patientId" value={account.patient.id} />
-                          <p className="text-[13px] text-text-2">{t("clinic.checkout.leaveOwingHint")}</p>
+                          <p className="text-[0.8125rem] text-text-2">{t("clinic.checkout.leaveOwingHint")}</p>
                           <SubmitButton variant="secondary">{t("clinic.checkout.approveDebt")}</SubmitButton>
                         </Form>
                       </details>
@@ -202,7 +202,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                   <CardHeader title={t("clinic.checkout.paidTodayTitle")} />
                   <ul className="divide-y divide-border">
                     {account.paidToday.map((p, i) => (
-                      <li key={i} className="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 text-[14px]">
+                      <li key={i} className="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 text-[0.875rem]">
                         <span className="text-text-2">
                           {format.dateTime(p.receivedAt, { timeStyle: "short", timeZone: tz })} · {t(`paymentMethod.${p.method}` as never)}
                         </span>

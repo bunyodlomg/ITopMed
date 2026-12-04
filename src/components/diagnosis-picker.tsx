@@ -12,7 +12,7 @@ interface Suggestion {
 }
 
 const inputClass =
-  "block w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-4 text-[15px] text-text placeholder:text-text-3 transition-[background-color,border-color,box-shadow] duration-150 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)] aria-[invalid=true]:border-danger";
+  "block w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-4 text-[0.9375rem] text-text placeholder:text-text-3 transition-[background-color,border-color,box-shadow] duration-150 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)] aria-[invalid=true]:border-danger";
 const KINDS = ["PRIMARY", "SECONDARY", "COMPLICATION"] as const;
 
 /**
@@ -95,7 +95,7 @@ export function DiagnosisPicker({ slug, stageHint }: { slug: string; stageHint: 
   return (
     <div className="space-y-4">
       <div className="relative">
-        <label htmlFor={`${id}-q`} className="block text-[13px] font-medium">{t("clinic.dxPicker.search")}</label>
+        <label htmlFor={`${id}-q`} className="block text-[0.8125rem] font-medium">{t("clinic.dxPicker.search")}</label>
         <div className="relative mt-1.5">
           <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-text-3" />
           <input
@@ -132,7 +132,7 @@ export function DiagnosisPicker({ slug, stageHint }: { slug: string; stageHint: 
             className={`${inputClass} h-11 pl-11`}
           />
         </div>
-        <p className="mt-1.5 text-[12.5px] text-text-3">{t("clinic.dxPicker.hint")}</p>
+        <p className="mt-1.5 text-[0.78125rem] text-text-3">{t("clinic.dxPicker.hint")}</p>
         {open && items.length > 0 ? (
           <ul id={listId} role="listbox" aria-label={t("clinic.dxPicker.results")} className="absolute inset-x-0 top-[4.6rem] z-30 max-h-72 overflow-y-auto rounded-[var(--radius-control)] border border-border bg-surface p-1 shadow-lg">
             {items.map((d, i) => (
@@ -146,11 +146,11 @@ export function DiagnosisPicker({ slug, stageHint }: { slug: string; stageHint: 
                   choose(d);
                 }}
                 onMouseEnter={() => setActive(i)}
-                className={`flex cursor-pointer items-baseline gap-3 rounded-[8px] px-3 py-2 text-[14px] ${i === active ? "bg-accent-soft" : ""}`}
+                className={`flex cursor-pointer items-baseline gap-3 rounded-[8px] px-3 py-2 text-[0.875rem] ${i === active ? "bg-accent-soft" : ""}`}
               >
                 <span className="w-14 shrink-0 font-mono font-semibold">{d.icd10Code || "—"}</span>
                 <span className="min-w-0 flex-1 break-words">{d.description}</span>
-                <span className="shrink-0 text-[12px] text-text-3">{t("clinic.dxPicker.uses", { count: d.uses })}</span>
+                <span className="shrink-0 text-[0.75rem] text-text-3">{t("clinic.dxPicker.uses", { count: d.uses })}</span>
               </li>
             ))}
           </ul>
@@ -159,7 +159,7 @@ export function DiagnosisPicker({ slug, stageHint }: { slug: string; stageHint: 
 
       <div className="grid gap-3 sm:grid-cols-[130px_1fr]">
         <div className="space-y-1.5">
-          <label htmlFor={`${id}-code`} className="block text-[13px] font-medium">
+          <label htmlFor={`${id}-code`} className="block text-[0.8125rem] font-medium">
             {t("clinic.visit.icd10")} <span className="font-normal text-text-3">({t("common.optional")})</span>
           </label>
           <input
@@ -172,21 +172,21 @@ export function DiagnosisPicker({ slug, stageHint }: { slug: string; stageHint: 
             aria-invalid={fe.icd10Code ? true : undefined}
             className={`${inputClass} h-11 font-mono uppercase`}
           />
-          {fe.icd10Code ? <p className="text-[13px] text-danger">{t(fe.icd10Code as never)}</p> : null}
+          {fe.icd10Code ? <p className="text-[0.8125rem] text-danger">{t(fe.icd10Code as never)}</p> : null}
         </div>
         <div className="space-y-1.5">
-          <label htmlFor={`${id}-text`} className="block text-[13px] font-medium">{t("clinic.visit.description")}</label>
+          <label htmlFor={`${id}-text`} className="block text-[0.8125rem] font-medium">{t("clinic.visit.description")}</label>
           <textarea ref={text} id={`${id}-text`} name="description" rows={2} defaultValue={result.ok ? "" : (result.values?.description ?? "")} aria-invalid={fe.description ? true : undefined} className={`${inputClass} py-2.5`} />
-          {fe.description ? <p className="text-[13px] text-danger">{t(fe.description as never)}</p> : null}
+          {fe.description ? <p className="text-[0.8125rem] text-danger">{t(fe.description as never)}</p> : null}
         </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)] sm:items-start">
         <fieldset>
-          <legend className="mb-1.5 text-[13px] font-medium">{t("clinic.visit.kind")}</legend>
+          <legend className="mb-1.5 text-[0.8125rem] font-medium">{t("clinic.visit.kind")}</legend>
           <div className="grid grid-cols-3 gap-2">
             {KINDS.map((k) => (
-              <label key={k} className={`flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border px-2 text-center text-[13.5px] font-semibold ${kind === k ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface-2"}`}>
+              <label key={k} className={`flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border px-2 text-center text-[0.84375rem] font-semibold ${kind === k ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface-2"}`}>
                 <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
                 {t(`diagnosisKind.${k}`)}
               </label>
@@ -194,11 +194,11 @@ export function DiagnosisPicker({ slug, stageHint }: { slug: string; stageHint: 
           </div>
         </fieldset>
         <div className="space-y-1.5">
-          <label htmlFor={`${id}-stage`} className="block text-[13px] font-medium">
+          <label htmlFor={`${id}-stage`} className="block text-[0.8125rem] font-medium">
             {t("clinic.visit.stage")} <span className="font-normal text-text-3">({t("common.optional")})</span>
           </label>
           <input id={`${id}-stage`} name="stage" autoComplete="off" defaultValue="" key={result.nonce} className={`${inputClass} h-11`} />
-          <p className="text-[12.5px] text-text-3">{stageHint}</p>
+          <p className="text-[0.78125rem] text-text-3">{stageHint}</p>
         </div>
       </div>
     </div>

@@ -44,6 +44,7 @@ const PUBLIC_ACTIONS = new Set([
   "clinic-actions.ts:clinicLogoutAction",
   "portal-actions.ts:portalLogoutAction",
   "actions/preferences.ts:setThemeAction",
+  "actions/preferences.ts:setTextSizeAction", // one cookie on this browser (like the theme), no data
 ]);
 
 function exportedFunctions(src: string): { name: string; body: string }[] {

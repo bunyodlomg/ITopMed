@@ -87,16 +87,16 @@ export default async function MedicinePage({ params, searchParams }: { params: P
                 <>
                   <form method="post" action={`${base}/${m.id}/photo`} encType="multipart/form-data" className="space-y-2">
                     <input type="hidden" name="$slug" value={ctx.tenant.slug} />
-                    <label className="block text-[13px]">
+                    <label className="block text-[0.8125rem]">
                       <span className="sr-only">{t("medicines.choosePhoto")}</span>
-                      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" capture="environment" className="w-full text-[13px]" />
+                      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" capture="environment" className="w-full text-[0.8125rem]" />
                     </label>
                     <button className={buttonClass("secondary", "sm")}>{m.hasPhoto ? t("medicines.replacePhoto") : t("medicines.uploadPhoto")}</button>
                   </form>
                   {m.hasPhoto ? (
                     <form method="post" action={`${base}/${m.id}/photo`} encType="multipart/form-data">
                       <input type="hidden" name="remove" value="1" />
-                      <button className="min-h-8 text-[13px] text-text-3 hover:text-danger">{t("medicines.removePhoto")}</button>
+                      <button className="min-h-8 text-[0.8125rem] text-text-3 hover:text-danger">{t("medicines.removePhoto")}</button>
                     </form>
                   ) : null}
                 </>
@@ -105,7 +105,7 @@ export default async function MedicinePage({ params, searchParams }: { params: P
           </Card>
           <Card>
             <CardBody className="space-y-3">
-              <p className="text-[14px]">{t("medicines.usedTimes", { count: m.usageCount })}</p>
+              <p className="text-[0.875rem]">{t("medicines.usedTimes", { count: m.usageCount })}</p>
               {canManage ? (
                 <Form action={archiveMedicineAction} className="space-y-0">
                   <input type="hidden" name="$slug" value={ctx.tenant.slug} />

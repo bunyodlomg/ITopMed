@@ -22,7 +22,7 @@ export default async function PortalActivatePage({ params }: { params: Promise<{
         <TextField name="confirmPassword" type="password" label={t("invite.confirmPassword")} autoComplete="new-password" required />
         <SubmitButton full>{t("portal.activate.submit")}</SubmitButton>
       </Form>
-      <p className="mt-6 text-center text-[13.5px] text-text-2">
+      <p className="mt-6 text-center text-[0.84375rem] text-text-2">
         <Link href={`/p/${tenant.slug}/login`} className="font-medium text-accent hover:underline">
           {t("portal.activate.haveAccount")}
         </Link>

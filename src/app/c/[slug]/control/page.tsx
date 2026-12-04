@@ -27,7 +27,7 @@ export default async function ControlCenterPage({ params }: { params: Promise<{ 
       {attention === 0 ? <Alert tone="success">{t("control.allGood")}</Alert> : <Alert tone="warning">{t("control.attention", { count: attention })}</Alert>}
 
       <section aria-labelledby="today-h" className="space-y-3">
-        <h2 id="today-h" className="text-[18px] font-semibold">{t("control.today")}</h2>
+        <h2 id="today-h" className="text-[1.125rem] font-semibold">{t("control.today")}</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
           <Stat label={t("control.visitsToday")} value={format.number(visitsToday)} hint={t("control.completedOf", { done: c.appointments.COMPLETED ?? 0 })} />
           <Stat label={t("status.CHECKED_IN")} value={format.number((c.appointments.CHECKED_IN ?? 0) + (c.appointments.IN_PROGRESS ?? 0))} hint={t("control.waitingOrInRoom")} />
@@ -50,7 +50,7 @@ export default async function ControlCenterPage({ params }: { params: Promise<{ 
         {c.money ? (
           <Card>
             <CardHeader title={t("control.cash")} description={t("control.cashHint")} />
-            <CardBody className="space-y-4 text-[14px]">
+            <CardBody className="space-y-4 text-[0.875rem]">
               {c.shifts.length === 0 ? <p className="text-text-2">{t("control.noOpenShifts")}</p> : null}
               <ul className="space-y-2">
                 {c.shifts.map((s) => (
@@ -86,8 +86,8 @@ export default async function ControlCenterPage({ params }: { params: Promise<{ 
 
         {c.money ? (
           <Card>
-            <CardHeader title={t("control.discounts")} description={t("control.discountsHint")} action={<Link className="text-[14px] text-accent" href={`${base}/settings`}>{t("control.limits")}</Link>} />
-            <CardBody className="space-y-4 text-[14px]">
+            <CardHeader title={t("control.discounts")} description={t("control.discountsHint")} action={<Link className="text-[0.875rem] text-accent" href={`${base}/settings`}>{t("control.limits")}</Link>} />
+            <CardBody className="space-y-4 text-[0.875rem]">
               {c.discounts.length === 0 ? <p className="text-text-2">{t("control.noDiscounts")}</p> : null}
               <ul className="space-y-2">
                 {c.discounts.map((d, i) => (
@@ -121,7 +121,7 @@ export default async function ControlCenterPage({ params }: { params: Promise<{ 
 
         <Card>
           <CardHeader title={t("control.clinical")} description={t("control.clinicalHint")} />
-          <CardBody className="space-y-3 text-[14px]">
+          <CardBody className="space-y-3 text-[0.875rem]">
             <p className="flex flex-wrap justify-between gap-x-3">
               <span>{t("control.draftNotes")}</span>
               <Badge tone={draftTotal ? "warning" : "success"}>{format.number(draftTotal)}</Badge>
@@ -154,8 +154,8 @@ export default async function ControlCenterPage({ params }: { params: Promise<{ 
         </Card>
 
         <Card>
-          <CardHeader title={t("control.security")} description={t("control.securityHint")} action={<Link className="text-[14px] text-accent" href={`${base}/audit`}>{t("control.activityLog")}</Link>} />
-          <CardBody className="space-y-3 text-[14px]">
+          <CardHeader title={t("control.security")} description={t("control.securityHint")} action={<Link className="text-[0.875rem] text-accent" href={`${base}/audit`}>{t("control.activityLog")}</Link>} />
+          <CardBody className="space-y-3 text-[0.875rem]">
             <p className="flex flex-wrap justify-between gap-x-3">
               <span>{t("control.breakGlass")}</span>
               <Badge tone={c.security.breakGlass ? "warning" : "success"}>{format.number(c.security.breakGlass)}</Badge>
@@ -167,7 +167,7 @@ export default async function ControlCenterPage({ params }: { params: Promise<{ 
           </CardBody>
         </Card>
       </div>
-      <p className="text-[13px] text-text-3">{t("control.period")}</p>
+      <p className="text-[0.8125rem] text-text-3">{t("control.period")}</p>
     </div>
   );
 }

@@ -71,30 +71,30 @@ export default async function InvoicePage({ params }: { params: Promise<{ slug: 
         {/* Phone: one card per line — nothing to scroll sideways, every sum fully visible. */}
         <ul className="divide-y divide-border border-y border-border sm:hidden">
           {inv.lines.map((l) => (
-            <li key={l.id} className="px-5 py-3 text-[14px]">
+            <li key={l.id} className="px-5 py-3 text-[0.875rem]">
               <div className="flex items-start justify-between gap-3">
                 <p className="min-w-0 font-medium">{l.description}</p>
                 <p className="whitespace-nowrap text-right font-semibold tabular-nums">{money(l.totalMinor, inv.currency)}</p>
               </div>
-              <p className="mt-0.5 text-[13px] tabular-nums text-text-2">
+              <p className="mt-0.5 text-[0.8125rem] tabular-nums text-text-2">
                 {l.quantity} × {money(l.unitPriceMinor, inv.currency)}
                 {l.discountMinor > 0n ? ` · ${t("clinic.billing.discount")} −${money(l.discountMinor, inv.currency)}` : ""}
               </p>
-              {l.discountReason ? <p className="mt-0.5 text-[13px] text-text-3">{t("clinic.billing.discountReason")}: {l.discountReason}</p> : null}
+              {l.discountReason ? <p className="mt-0.5 text-[0.8125rem] text-text-3">{t("clinic.billing.discountReason")}: {l.discountReason}</p> : null}
               {draft && can("billing.invoice") ? (
                 <Form action={invoiceLineAction} className="mt-1 space-y-0">
                   {hidden}
                   <input type="hidden" name="lineId" value={l.id} />
-                  <button name="op" value="remove" className="min-h-8 text-[13px] text-text-3 hover:text-danger">{t("clinic.billing.remove")}</button>
+                  <button name="op" value="remove" className="min-h-8 text-[0.8125rem] text-text-3 hover:text-danger">{t("clinic.billing.remove")}</button>
                 </Form>
               ) : null}
             </li>
           ))}
         </ul>
         <div className="hidden overflow-x-auto sm:block">
-          <table className="w-full min-w-[560px] text-[14px]">
+          <table className="w-full min-w-[560px] text-[0.875rem]">
             <thead>
-              <tr className="text-left text-[12px] uppercase tracking-[0.04em] text-text-3">
+              <tr className="text-left text-[0.75rem] uppercase tracking-[0.04em] text-text-3">
                 <th className="px-6 py-2 font-medium">{t("clinic.billing.service")}</th>
                 <th className="px-3 py-2 text-right font-medium">{t("clinic.billing.quantity")}</th>
                 <th className="px-3 py-2 text-right font-medium">{t("clinic.billing.unitPrice")}</th>
@@ -107,12 +107,12 @@ export default async function InvoicePage({ params }: { params: Promise<{ slug: 
                 <tr key={l.id}>
                   <td className="px-6 py-2.5">
                     <span className="font-medium">{l.description}</span>
-                    {l.discountReason ? <span className="block text-[12.5px] text-text-3">{t("clinic.billing.discountReason")}: {l.discountReason}</span> : null}
+                    {l.discountReason ? <span className="block text-[0.78125rem] text-text-3">{t("clinic.billing.discountReason")}: {l.discountReason}</span> : null}
                     {draft && can("billing.invoice") ? (
                       <Form action={invoiceLineAction} className="inline-block space-y-0 pl-2 align-middle">
                         {hidden}
                         <input type="hidden" name="lineId" value={l.id} />
-                        <button name="op" value="remove" className="text-[12px] text-text-3 hover:text-danger">{t("clinic.billing.remove")}</button>
+                        <button name="op" value="remove" className="text-[0.75rem] text-text-3 hover:text-danger">{t("clinic.billing.remove")}</button>
                       </Form>
                     ) : null}
                   </td>
@@ -125,11 +125,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ slug: 
             </tbody>
           </table>
         </div>
-        {inv.lines.length === 0 ? <p className="px-6 py-3 text-[14px] text-text-2">{t("clinic.billing.noLines")}</p> : null}
-        <dl className="ml-auto max-w-sm space-y-1 px-5 py-4 text-[14px] sm:px-6">
+        {inv.lines.length === 0 ? <p className="px-6 py-3 text-[0.875rem] text-text-2">{t("clinic.billing.noLines")}</p> : null}
+        <dl className="ml-auto max-w-sm space-y-1 px-5 py-4 text-[0.875rem] sm:px-6">
           <div className="flex justify-between gap-3"><dt className="text-text-2">{t("clinic.billing.subtotal")}</dt><dd className="text-right tabular-nums">{money(inv.subtotalMinor, inv.currency)}</dd></div>
           {inv.discountMinor > 0n ? <div className="flex justify-between gap-3"><dt className="text-text-2">{t("clinic.billing.discount")}</dt><dd className="text-right tabular-nums">−{money(inv.discountMinor, inv.currency)}</dd></div> : null}
-          <div className="flex justify-between gap-3 text-[16px] font-semibold"><dt>{t("clinic.billing.total")}</dt><dd className="text-right tabular-nums">{money(inv.totalMinor, inv.currency)}</dd></div>
+          <div className="flex justify-between gap-3 text-[1rem] font-semibold"><dt>{t("clinic.billing.total")}</dt><dd className="text-right tabular-nums">{money(inv.totalMinor, inv.currency)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-text-2">{t("clinic.billing.paid")}</dt><dd className="text-right tabular-nums">{money(inv.paidMinor, inv.currency)}</dd></div>
           {payable ? <div className="flex justify-between gap-3 font-semibold text-accent"><dt>{t("clinic.billing.outstanding")}</dt><dd className="text-right tabular-nums">{money(outstanding, inv.currency)}</dd></div> : null}
         </dl>
@@ -152,7 +152,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ slug: 
                   optionalLabel={policy.discountReasonRequired ? undefined : t("common.optional")}
                 />
                 {policy.maxDiscountPercent < 100 && !ctx.roleKeys.includes("clinic_owner") ? (
-                  <p className="text-[13px] text-text-2">{t("clinic.billing.discountLimit", { percent: policy.maxDiscountPercent })}</p>
+                  <p className="text-[0.8125rem] text-text-2">{t("clinic.billing.discountLimit", { percent: policy.maxDiscountPercent })}</p>
                 ) : null}
               </Form>
             ) : null}
@@ -176,28 +176,28 @@ export default async function InvoicePage({ params }: { params: Promise<{ slug: 
           <Card>
             <CardHeader title={t("clinic.billing.payments")} />
             {inv.payments.length === 0 ? (
-              <CardBody><p className="text-[14px] text-text-2">{t("clinic.billing.noPayments")}</p></CardBody>
+              <CardBody><p className="text-[0.875rem] text-text-2">{t("clinic.billing.noPayments")}</p></CardBody>
             ) : (
               <ul className="divide-y divide-border">
                 {inv.payments.map((p) => {
                   const refundable = p.amountMinor - p.refundedMinor;
                   return (
                     <li key={p.id} className="space-y-2 px-6 py-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[14px]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[0.875rem]">
                         <span>
                           <span className="font-semibold tabular-nums">{money(p.amountMinor, p.currency)}</span> · {t(`paymentMethod.${p.method}`)}
-                          {p.externalRef ? <span className="font-mono text-[12px] text-text-3"> · {p.externalRef}</span> : null}
+                          {p.externalRef ? <span className="font-mono text-[0.75rem] text-text-3"> · {p.externalRef}</span> : null}
                         </span>
-                        <span className="text-[12.5px] text-text-3">{format.dateTime(p.receivedAt, { dateStyle: "short", timeStyle: "short", timeZone: tz })}</span>
+                        <span className="text-[0.78125rem] text-text-3">{format.dateTime(p.receivedAt, { dateStyle: "short", timeStyle: "short", timeZone: tz })}</span>
                       </div>
                       {p.refunds.map((r) => (
-                        <p key={r.id} className="text-[13px] text-text-2">
+                        <p key={r.id} className="text-[0.8125rem] text-text-2">
                           −{money(r.amountMinor, p.currency)} · {t(`refundReason.${r.reason}`)} · {format.dateTime(r.createdAt, { dateStyle: "short", timeStyle: "short", timeZone: tz })}
                         </p>
                       ))}
                       {refundable > 0n && can("billing.refund") ? (
                         <details>
-                          <summary className="cursor-pointer text-[13px] font-medium text-accent">{t("clinic.billing.refund")}</summary>
+                          <summary className="cursor-pointer text-[0.8125rem] font-medium text-accent">{t("clinic.billing.refund")}</summary>
                           <Form action={refundAction} className="mt-2">
                             <input type="hidden" name="$slug" value={s} />
                             <input type="hidden" name="paymentId" value={p.id} />

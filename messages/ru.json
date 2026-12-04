@@ -33,7 +33,11 @@
     "filters": "Фильтры",
     "nothingFound": "Ничего не найдено",
     "nothingFoundHint": "Измените запрос или фильтр.",
-    "morePages": "Ещё {count}"
+    "morePages": "Ещё {count}",
+    "textSize": "Размер текста",
+    "textNormal": "Текст: обычный",
+    "textLarge": "Текст: крупный",
+    "textXl": "Текст: очень крупный"
   },
   "a11y": {
     "skipToContent": "Перейти к основному содержимому",

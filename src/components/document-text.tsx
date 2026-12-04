@@ -21,7 +21,7 @@ export function DocumentText({ text }: { text: string }) {
             </p>
           );
         }
-        if (line.startsWith("# ")) return <p key={i} className="pt-1 text-center text-[17px] font-bold uppercase tracking-[0.03em]">{line.slice(2)}</p>;
+        if (line.startsWith("# ")) return <p key={i} className="pt-1 text-center text-[1.0625rem] font-bold uppercase tracking-[0.03em]">{line.slice(2)}</p>;
         const numbered = /^(\d{1,2})[.)]\s+(.*)$/.exec(line);
         if (numbered) {
           return (

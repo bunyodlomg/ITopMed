@@ -114,8 +114,8 @@ export default async function ClinicDashboard({ params, searchParams }: { params
         <Card>
           <CardBody className="flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0 max-w-xl">
-              <p className="text-[15px] font-semibold">{t("setup.promptTitle")}</p>
-              <p className="mt-1 text-[14px] text-text-2">{t("setup.promptBody")}</p>
+              <p className="text-[0.9375rem] font-semibold">{t("setup.promptTitle")}</p>
+              <p className="mt-1 text-[0.875rem] text-text-2">{t("setup.promptBody")}</p>
             </div>
             <ButtonLink href={`/c/${ctx.tenant.slug}/setup`}>{t("setup.open")}</ButtonLink>
           </CardBody>
@@ -169,20 +169,20 @@ export default async function ClinicDashboard({ params, searchParams }: { params
           <Card>
             <CardHeader title={t("clinic.dashboard.myDay")} action={<ButtonLink href={`${base}/my-schedule`} variant="ghost" size="sm">{t("clinic.dashboard.openMySchedule")}</ButtonLink>} />
             <CardBody>
-              <p className="text-[13px] font-medium text-text-2">{t("clinic.dashboard.myHoursToday")}</p>
+              <p className="text-[0.8125rem] font-medium text-text-2">{t("clinic.dashboard.myHoursToday")}</p>
               {myToday.length === 0 ? (
-                <p className="mt-1 text-[15px]">{t("clinic.dashboard.notWorkingToday")}</p>
+                <p className="mt-1 text-[0.9375rem]">{t("clinic.dashboard.notWorkingToday")}</p>
               ) : (
                 <ul className="mt-2 flex flex-wrap gap-2">
                   {myToday.map((b) => (
-                    <li key={b.id} className="rounded-xl bg-accent-soft px-3 py-2 text-[14px] text-accent">
+                    <li key={b.id} className="rounded-xl bg-accent-soft px-3 py-2 text-[0.875rem] text-accent">
                       <span className="font-semibold tabular-nums">{formatHm(b.startMinute)}–{formatHm(b.endMinute)}</span> · {b.branch.name}
                       {b.room ? ` · ${b.room.name}` : ""}
                     </li>
                   ))}
                 </ul>
               )}
-              <p className="mt-4 text-[13px] text-text-3">{t("clinic.dashboard.appointmentsNext")}</p>
+              <p className="mt-4 text-[0.8125rem] text-text-3">{t("clinic.dashboard.appointmentsNext")}</p>
             </CardBody>
           </Card>
         ) : null}
@@ -199,11 +199,11 @@ export default async function ClinicDashboard({ params, searchParams }: { params
                     <li key={d.profileId} className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
                       <div className="min-w-0">
                         <p className="font-medium">{d.fullName}</p>
-                        <p className="text-[13px] text-text-2">{t(`specialties.${d.specialty}` as never)}</p>
+                        <p className="text-[0.8125rem] text-text-2">{t(`specialties.${d.specialty}` as never)}</p>
                       </div>
                       <ul className="flex flex-wrap gap-1.5">
                         {d.blocks.map((b, i) => (
-                          <li key={i} className="rounded-lg bg-sunken px-2.5 py-1 text-[13px] tabular-nums">
+                          <li key={i} className="rounded-lg bg-sunken px-2.5 py-1 text-[0.8125rem] tabular-nums">
                             {formatHm(b.startMinute)}–{formatHm(b.endMinute)} · {b.branchName}
                             {b.roomName ? ` · ${b.roomName}` : ""}
                           </li>
@@ -212,7 +212,7 @@ export default async function ClinicDashboard({ params, searchParams }: { params
                     </li>
                   ))}
                 </ul>
-                <p className="border-t border-border px-6 py-3 text-[13px] text-text-3">{t("clinic.dashboard.appointmentsNext")}</p>
+                <p className="border-t border-border px-6 py-3 text-[0.8125rem] text-text-3">{t("clinic.dashboard.appointmentsNext")}</p>
               </>
             )}
           </Card>
@@ -238,7 +238,7 @@ export default async function ClinicDashboard({ params, searchParams }: { params
                     </span>
                   );
                   return (
-                    <li key={s.label} className="px-6 py-3.5 text-[14px]">
+                    <li key={s.label} className="px-6 py-3.5 text-[0.875rem]">
                       {s.href ? <Link href={s.href} className="block hover:text-accent">{body}</Link> : body}
                     </li>
                   );
@@ -264,8 +264,8 @@ export default async function ClinicDashboard({ params, searchParams }: { params
             <CardBody className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {MODULES.filter((m) => !m.core && ctx.modules.has(m.key)).map((m) => (
                 <div key={m.key} className="rounded-xl border border-border bg-surface-2 px-4 py-3">
-                  <p className="text-[14px] font-medium">{t(`modules.${m.key}`)}</p>
-                  <p className="mt-1 text-[12px] text-text-3">{m.status === "planned" ? t("common.planned") : t("common.moduleOn")}</p>
+                  <p className="text-[0.875rem] font-medium">{t(`modules.${m.key}`)}</p>
+                  <p className="mt-1 text-[0.75rem] text-text-3">{m.status === "planned" ? t("common.planned") : t("common.moduleOn")}</p>
                 </div>
               ))}
             </CardBody>

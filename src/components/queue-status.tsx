@@ -23,7 +23,7 @@ export function QueueNumber({ n, group, size = "md", label }: { n: number | null
     <span
       className={cx(
         "grid shrink-0 place-items-center rounded-[16px] font-extrabold leading-none tracking-[-0.03em] tabular-nums",
-        size === "lg" ? "size-16 text-[30px]" : "size-14 text-[24px]",
+        size === "lg" ? "size-16 text-[1.875rem]" : "size-14 text-[1.5rem]",
         QUEUE_TONE[group].tile,
       )}
     >
@@ -39,8 +39,8 @@ export function QueueSummary({ items, className }: { items: { group: QueueGroup;
     <dl className={cx("grid grid-cols-3 gap-2", className)}>
       {items.map((it) => (
         <div key={it.group} className={cx("min-w-0 rounded-[18px] px-3 py-2.5", QUEUE_TONE[it.group].tile)}>
-          <dt className="truncate text-[12.5px] font-semibold">{it.label}</dt>
-          <dd className="text-[28px] font-extrabold leading-tight tracking-[-0.03em] tabular-nums">{it.count}</dd>
+          <dt className="truncate text-[0.78125rem] font-semibold">{it.label}</dt>
+          <dd className="text-[1.75rem] font-extrabold leading-tight tracking-[-0.03em] tabular-nums">{it.count}</dd>
         </div>
       ))}
     </dl>
@@ -50,10 +50,10 @@ export function QueueSummary({ items, className }: { items: { group: QueueGroup;
 /** A group heading: coloured dot, plain-case name, count. */
 export function QueueGroupHeading({ group, count, children }: { group: QueueGroup; count: number; children: ReactNode }) {
   return (
-    <h3 className="flex items-center gap-2 px-4 py-2.5 text-[14px] font-semibold sm:px-6">
+    <h3 className="flex items-center gap-2 px-4 py-2.5 text-[0.875rem] font-semibold sm:px-6">
       <span aria-hidden className={cx("size-2.5 shrink-0 rounded-full", QUEUE_TONE[group].dot)} />
       <span className={QUEUE_TONE[group].text}>{children}</span>
-      <span className={cx("ml-auto grid min-w-7 place-items-center rounded-full px-2 text-[13px] font-bold tabular-nums", QUEUE_TONE[group].tile)}>{count}</span>
+      <span className={cx("ml-auto grid min-w-7 place-items-center rounded-full px-2 text-[0.8125rem] font-bold tabular-nums", QUEUE_TONE[group].tile)}>{count}</span>
     </h3>
   );
 }

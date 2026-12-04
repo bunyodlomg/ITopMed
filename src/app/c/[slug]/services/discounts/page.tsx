@@ -29,7 +29,7 @@ export default async function DiscountsPage({ params }: { params: Promise<{ slug
             <fieldset disabled={!isOwner} className="w-40">
               <TextField name="freeFollowUpDays" label={t("clinic.pricing.days")} inputMode="numeric" defaultValue={String(days)} />
             </fieldset>
-            {isOwner ? <SubmitButton variant="secondary">{t("common.save")}</SubmitButton> : <p className="text-[13px] text-text-2">{t("clinic.policy.ownerOnly")}</p>}
+            {isOwner ? <SubmitButton variant="secondary">{t("common.save")}</SubmitButton> : <p className="text-[0.8125rem] text-text-2">{t("clinic.policy.ownerOnly")}</p>}
           </Form>
         </CardBody>
       </Card>
@@ -58,7 +58,7 @@ export default async function DiscountsPage({ params }: { params: Promise<{ slug
               ))}
             </ul>
           ) : (
-            <p className="text-[14px] text-text-2">{t("clinic.pricing.noBenefits")}</p>
+            <p className="text-[0.875rem] text-text-2">{t("clinic.pricing.noBenefits")}</p>
           )}
           {canManage ? (
             <Form action={benefitAction} className="grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
@@ -84,8 +84,8 @@ export default async function DiscountsPage({ params }: { params: Promise<{ slug
                   <li key={p.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
                       <p className="font-medium">{p.name}</p>
-                      <p className="text-[13px] text-text-2">{p.items.map((i) => i.service.name).join(", ")}</p>
-                      <p className="text-[13px]">
+                      <p className="text-[0.8125rem] text-text-2">{p.items.map((i) => i.service.name).join(", ")}</p>
+                      <p className="text-[0.8125rem]">
                         <span className="text-text-3 line-through">{money(full, cur)}</span> → <span className="font-semibold">{money(price, cur)}</span>
                       </p>
                     </div>
@@ -106,7 +106,7 @@ export default async function DiscountsPage({ params }: { params: Promise<{ slug
               })}
             </ul>
           ) : (
-            <p className="text-[14px] text-text-2">{t("clinic.pricing.noPackages")}</p>
+            <p className="text-[0.875rem] text-text-2">{t("clinic.pricing.noPackages")}</p>
           )}
           {canManage && priced.length >= 2 ? (
             <Form action={packageAction} className="space-y-3">

@@ -33,7 +33,11 @@
     "filters": "Filters",
     "nothingFound": "Nothing found",
     "nothingFoundHint": "Try another search or filter.",
-    "morePages": "{count} more"
+    "morePages": "{count} more",
+    "textSize": "Text size",
+    "textNormal": "Text: normal",
+    "textLarge": "Text: large",
+    "textXl": "Text: extra large"
   },
   "a11y": {
     "skipToContent": "Skip to main content",

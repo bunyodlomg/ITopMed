@@ -34,14 +34,14 @@ export default async function DoctorsPage({ params }: { params: Promise<{ slug: 
                     <Link href={`${base}/${d.membershipId}`} className="font-medium hover:text-accent">
                       {d.fullName}
                     </Link>
-                    {d.profile?.department ? <p className="text-[12.5px] text-text-3">{d.profile.department.name}</p> : null}
+                    {d.profile?.department ? <p className="text-[0.78125rem] text-text-3">{d.profile.department.name}</p> : null}
                   </Td>
                   <Td className="text-text-2">{d.profile ? t(`specialties.${d.profile.specialty}` as never) : <Badge tone="warning">{t("clinic.doctors.noProfile")}</Badge>}</Td>
                   <Td className="tabular-nums text-text-2">
                     {d.weeklyMinutes > 0 ? t("clinic.doctors.perWeek", { hours: format.number(d.weeklyMinutes / 60, { maximumFractionDigits: 1 }) }) : <Badge>{t("clinic.doctors.noHours")}</Badge>}
                   </Td>
                   <Td className="text-right">
-                    <Link href={`${base}/${d.membershipId}`} className="text-[14px] font-medium text-accent hover:underline">
+                    <Link href={`${base}/${d.membershipId}`} className="text-[0.875rem] font-medium text-accent hover:underline">
                       {d.profile ? t("clinic.doctors.open") : t("clinic.doctors.setupProfile")}
                     </Link>
                   </Td>

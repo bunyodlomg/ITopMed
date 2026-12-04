@@ -48,9 +48,9 @@ export default async function InventoryPage({ params, searchParams }: { params: 
 
       <form className="flex flex-wrap items-end gap-3" action={base}>
         {branches.length > 1 ? (
-          <label className="text-[13px] font-medium">
+          <label className="text-[0.8125rem] font-medium">
             {t("clinic.inventory.branch")}
-            <select name="branch" defaultValue={branchId} className="mt-1 block h-10 rounded-[10px] border border-border-strong bg-surface px-3 text-[14px]">
+            <select name="branch" defaultValue={branchId} className="mt-1 block h-10 rounded-[10px] border border-border-strong bg-surface px-3 text-[0.875rem]">
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
@@ -61,11 +61,11 @@ export default async function InventoryPage({ params, searchParams }: { params: 
         ) : branchId ? (
           <input type="hidden" name="branch" value={branchId} />
         ) : null}
-        <label className="min-w-[220px] flex-1 text-[13px] font-medium">
+        <label className="min-w-[220px] flex-1 text-[0.8125rem] font-medium">
           {t("clinic.inventory.search")}
-          <input name="q" defaultValue={q} placeholder={t("clinic.inventory.searchHint")} className="mt-1 block h-10 w-full rounded-[10px] border border-border-strong bg-surface px-3 text-[14px]" />
+          <input name="q" defaultValue={q} placeholder={t("clinic.inventory.searchHint")} className="mt-1 block h-10 w-full rounded-[10px] border border-border-strong bg-surface px-3 text-[0.875rem]" />
         </label>
-        <button className="h-10 rounded-[10px] bg-sunken px-4 text-[14px] font-medium">{t("common.search")}</button>
+        <button className="h-10 rounded-[10px] bg-sunken px-4 text-[0.875rem] font-medium">{t("common.search")}</button>
       </form>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -85,7 +85,7 @@ export default async function InventoryPage({ params, searchParams }: { params: 
           title={filter ? t(`clinic.inventory.filter.${filter}`) : t("clinic.inventory.items")}
           action={
             filter ? (
-              <Link href={link(null)} className="text-[14px] font-medium text-accent hover:underline">
+              <Link href={link(null)} className="text-[0.875rem] font-medium text-accent hover:underline">
                 {t("clinic.inventory.showAll")}
               </Link>
             ) : null
@@ -93,7 +93,7 @@ export default async function InventoryPage({ params, searchParams }: { params: 
         />
         {shown.length === 0 ? (
           <CardBody>
-            <p className="text-[14px] text-text-2">{items.length === 0 && !q ? t("clinic.inventory.empty") : t("clinic.inventory.noMatches")}</p>
+            <p className="text-[0.875rem] text-text-2">{items.length === 0 && !q ? t("clinic.inventory.empty") : t("clinic.inventory.noMatches")}</p>
           </CardBody>
         ) : (
           <Table caption={t("clinic.inventory.items")}>
@@ -113,16 +113,16 @@ export default async function InventoryPage({ params, searchParams }: { params: 
                     <Link href={`${base}/${i.id}${branchId ? `?branch=${branchId}` : ""}`} className="font-medium hover:underline">
                       {i.name}
                     </Link>
-                    <p className="text-[12.5px] text-text-3">
+                    <p className="text-[0.78125rem] text-text-3">
                       <span className="font-mono">{i.code}</span>
                       {[i.form, i.strength].filter(Boolean).length ? ` · ${[i.form, i.strength].filter(Boolean).join(" ")}` : ""}
                     </p>
                   </Td>
                   <Td className="text-text-2">{t(`inventoryCategory.${i.category}`)}</Td>
                   <Td label={t("clinic.inventory.onHand")} className="text-right tabular-nums">
-                    <span className={i.low ? "font-semibold text-danger" : "font-semibold"}>{i.onHand}</span> <span className="text-[12px] text-text-3">{t(`inventoryUnit.${i.unit}` as never)}</span>
+                    <span className={i.low ? "font-semibold text-danger" : "font-semibold"}>{i.onHand}</span> <span className="text-[0.75rem] text-text-3">{t(`inventoryUnit.${i.unit}` as never)}</span>
                     {i.expired > 0 ? (
-                      <p className="text-[12px] text-danger">{t("clinic.inventory.expiredQty", { count: i.expired })}</p>
+                      <p className="text-[0.75rem] text-danger">{t("clinic.inventory.expiredQty", { count: i.expired })}</p>
                     ) : null}
                   </Td>
                   <Td label={t("clinic.inventory.minStock")} className="text-right tabular-nums text-text-2">{i.minStock || "—"}</Td>

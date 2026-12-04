@@ -45,7 +45,7 @@ export function DoctorCodeInput({ doctors, selectName = "doctorProfileId" }: { d
 
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium">
+      <label htmlFor={id} className="mb-1.5 block text-[0.8125rem] font-medium">
         {t("doctorCode")}
       </label>
       <input
@@ -56,9 +56,9 @@ export function DoctorCodeInput({ doctors, selectName = "doctorProfileId" }: { d
         onKeyDown={onKeyDown}
         onBlur={(e) => choose(e.currentTarget)}
         aria-describedby={`${id}-status`}
-        className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 text-[15px] tabular-nums focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+        className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 text-[0.9375rem] tabular-nums focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
       />
-      <p id={`${id}-status`} aria-live="polite" className={`mt-1 min-h-[1.25em] text-[12.5px] ${status ? (status.ok ? "font-medium text-success" : "text-danger") : "text-text-3"}`}>
+      <p id={`${id}-status`} aria-live="polite" className={`mt-1 min-h-[1.25em] text-[0.78125rem] ${status ? (status.ok ? "font-medium text-success" : "text-danger") : "text-text-3"}`}>
         {status ? status.text : t("doctorCodeHint")}
       </p>
     </div>

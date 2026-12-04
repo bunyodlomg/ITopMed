@@ -11,7 +11,7 @@ import { memberAccessAction, memberLoginAction, memberPasswordAction, memberStat
 import { suggestPassword } from "@/server/security/password";
 
 const choice =
-  "flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 px-3 text-[14px] has-[:checked]:border-accent has-[:checked]:bg-accent-soft";
+  "flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 px-3 text-[0.875rem] has-[:checked]:border-accent has-[:checked]:bg-accent-soft";
 
 export default async function MemberPage({ params }: { params: Promise<{ slug: string; membershipId: string }> }) {
   const { slug, membershipId } = await params;
@@ -74,7 +74,7 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
             <input type="hidden" name="membershipId" value={member.id} />
             <fieldset disabled={!canEdit} className="space-y-6">
               <div>
-                <legend className="text-[13px] font-medium">{t("clinic.member.roles")}</legend>
+                <legend className="text-[0.8125rem] font-medium">{t("clinic.member.roles")}</legend>
                 <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {assignable.map((r) => (
                     <label key={r.id} className={choice}>
@@ -85,7 +85,7 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
                 </div>
               </div>
               <div>
-                <p className="text-[13px] font-medium">{t("clinic.member.branches")}</p>
+                <p className="text-[0.8125rem] font-medium">{t("clinic.member.branches")}</p>
                 <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <label className={choice}>
                     <input type="radio" name="branchScope" value="all" defaultChecked={member.allBranches} className="size-4 accent-[var(--accent)]" />

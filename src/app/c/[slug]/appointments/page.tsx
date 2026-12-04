@@ -51,7 +51,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="font-medium">{patientName(patient)}</p>
-                <p className="text-[13px] text-text-3">
+                <p className="text-[0.8125rem] text-text-3">
                   {patient.mrn} · {await formatBirthDate(patient.birthDate)}
                 </p>
               </div>
@@ -68,11 +68,11 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       <Card>
         <CardHeader title={t("clinic.booking.doctor")} />
         <CardBody>
-          <form method="get" className="grid gap-4 sm:grid-cols-[2fr_1fr_2fr_auto] sm:items-end">
+          <form method="get" className="grid gap-4 sm:grid-cols-2 sm:items-end lg:grid-cols-[minmax(0,2fr)_minmax(10.5rem,1fr)_minmax(0,2fr)_auto]">
             {patientId ? <input type="hidden" name="patient" value={patientId} /> : null}
             <label>
-              <span className="mb-1.5 block text-[13px] font-medium">{t("clinic.booking.doctor")}</span>
-              <select name="doctor" defaultValue={doctorId ?? ""} className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[15px]">
+              <span className="mb-1.5 block text-[0.8125rem] font-medium">{t("clinic.booking.doctor")}</span>
+              <select name="doctor" defaultValue={doctorId ?? ""} className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.9375rem]">
                 <option value="">{t("clinic.booking.chooseDoctor")}</option>
                 {bookable.map((d) => (
                   <option key={d.profile!.id} value={d.profile!.id}>
@@ -82,12 +82,12 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               </select>
             </label>
             <label>
-              <span className="mb-1.5 block text-[13px] font-medium">{t("clinic.booking.date")}</span>
-              <input type="date" name="date" defaultValue={date} min={todayIn(tz)} className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[15px]" />
+              <span className="mb-1.5 block text-[0.8125rem] font-medium">{t("clinic.booking.date")}</span>
+              <input type="date" name="date" defaultValue={date} min={todayIn(tz)} className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.9375rem]" />
             </label>
             <label>
-              <span className="mb-1.5 block text-[13px] font-medium">{t("clinic.booking.service")}</span>
-              <select name="service" defaultValue={serviceId} className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[15px]">
+              <span className="mb-1.5 block text-[0.8125rem] font-medium">{t("clinic.booking.service")}</span>
+              <select name="service" defaultValue={serviceId} className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.9375rem]">
                 <option value="">{t("clinic.booking.anyService")}</option>
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -107,7 +107,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <CardBody>
             {!patient ? <div className="mb-4"><Alert tone="warning">{t("clinic.booking.needPatient")}</Alert></div> : null}
             {slots.length === 0 ? (
-              <p className="text-[14px] text-text-2">{t("clinic.booking.noSlots")}</p>
+              <p className="text-[0.875rem] text-text-2">{t("clinic.booking.noSlots")}</p>
             ) : (
               <Form action={bookAction}>
                 <input type="hidden" name="$slug" value={ctx.tenant.slug} />
@@ -119,10 +119,10 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                   <TextField name="adminNote" label={t("clinic.booking.adminNote")} hint={t("clinic.booking.adminNoteHint")} optionalLabel={t("common.optional")} />
                 </div>
                 <fieldset disabled={!patient}>
-                  <legend className="mb-2 text-[13px] font-medium">{t("clinic.booking.slots")}</legend>
+                  <legend className="mb-2 text-[0.8125rem] font-medium">{t("clinic.booking.slots")}</legend>
                   <div className="flex flex-wrap gap-2">
                     {slots.map((s) => (
-                      <button key={s.start.toISOString()} name="startsAt" value={s.start.toISOString()} className="h-10 min-w-20 rounded-[10px] border border-border-strong bg-surface px-3 text-[14px] font-medium tabular-nums hover:border-accent hover:bg-accent-soft hover:text-accent disabled:opacity-50">
+                      <button key={s.start.toISOString()} name="startsAt" value={s.start.toISOString()} className="h-10 min-w-20 rounded-[10px] border border-border-strong bg-surface px-3 text-[0.875rem] font-medium tabular-nums hover:border-accent hover:bg-accent-soft hover:text-accent disabled:opacity-50">
                         {format.dateTime(s.start, { timeStyle: "short", timeZone: tz })}
                       </button>
                     ))}

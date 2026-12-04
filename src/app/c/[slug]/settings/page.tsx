@@ -73,30 +73,30 @@ export default async function ClinicSettingsPage({ params }: { params: Promise<{
               <div className="max-w-xs">
                 <TextField name="maxDiscountPercent" label={t("clinic.policy.maxDiscount")} hint={t("clinic.policy.maxDiscountHint")} inputMode="numeric" defaultValue={String(policy.maxDiscountPercent)} />
               </div>
-              <label className="flex items-start gap-3 text-[14px]">
+              <label className="flex items-start gap-3 text-[0.875rem]">
                 <input type="checkbox" name="discountReasonRequired" defaultChecked={policy.discountReasonRequired} className="mt-0.5 size-4 accent-[var(--accent)]" />
                 <span>
                   <span className="font-medium">{t("clinic.policy.reasonRequired")}</span>
-                  <span className="block text-[13px] text-text-2">{t("clinic.policy.reasonRequiredHint")}</span>
+                  <span className="block text-[0.8125rem] text-text-2">{t("clinic.policy.reasonRequiredHint")}</span>
                 </span>
               </label>
-              <label className="flex items-start gap-3 text-[14px]">
+              <label className="flex items-start gap-3 text-[0.875rem]">
                 <input type="checkbox" name="printOnlyAtDesk" defaultChecked={policy.printOnlyAtDesk} className="mt-0.5 size-4 accent-[var(--accent)]" />
                 <span>
                   <span className="font-medium">{t("clinic.policy.printOnlyAtDesk")}</span>
-                  <span className="block text-[13px] text-text-2">{t("clinic.policy.printOnlyAtDeskHint")}</span>
+                  <span className="block text-[0.8125rem] text-text-2">{t("clinic.policy.printOnlyAtDeskHint")}</span>
                 </span>
               </label>
-              <label className="flex items-start gap-3 text-[14px]">
+              <label className="flex items-start gap-3 text-[0.875rem]">
                 <input type="checkbox" name="telegramDocuments" defaultChecked={policy.telegramDocuments} className="mt-0.5 size-4 accent-[var(--accent)]" />
                 <span>
                   <span className="font-medium">{t("clinic.policy.telegramDocuments")}</span>
-                  <span className="block text-[13px] text-text-2">{t("clinic.policy.telegramDocumentsHint")}</span>
+                  <span className="block text-[0.8125rem] text-text-2">{t("clinic.policy.telegramDocumentsHint")}</span>
                 </span>
               </label>
               <div className="border-t border-border pt-4">
-                <p className="text-[14px] font-medium">{t("clinic.policy.onlineTitle")}</p>
-                <p className="mb-3 text-[13px] text-text-2">{t("clinic.policy.onlineHint")}</p>
+                <p className="text-[0.875rem] font-medium">{t("clinic.policy.onlineTitle")}</p>
+                <p className="mb-3 text-[0.8125rem] text-text-2">{t("clinic.policy.onlineHint")}</p>
                 <div className="grid gap-4 sm:grid-cols-3">
                   <TextField name="onlineBookingDays" label={t("clinic.policy.bookingDays")} inputMode="numeric" defaultValue={String(policy.onlineBookingDays)} />
                   <TextField name="onlineBookingLeadHours" label={t("clinic.policy.leadHours")} inputMode="decimal" defaultValue={String(policy.onlineBookingLeadMinutes / 60)} />
@@ -115,8 +115,8 @@ export default async function ClinicSettingsPage({ params }: { params: Promise<{
           {modules.map((m) => (
             <li key={m.key} className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
               <div className="min-w-0">
-                <p className="text-[14.5px] font-medium">{t(`modules.${m.key}` as never)}</p>
-                <p className="text-[13px] text-text-2">{t(`moduleHint.${m.key}` as never)}</p>
+                <p className="text-[0.90625rem] font-medium">{t(`modules.${m.key}` as never)}</p>
+                <p className="text-[0.8125rem] text-text-2">{t(`moduleHint.${m.key}` as never)}</p>
               </div>
               <div className="flex items-center gap-2">
                 {!m.inPlan && !m.enabled ? <Badge>{t("clinic.modules.notInPlan")}</Badge> : <Badge tone={m.enabled ? "success" : "neutral"}>{t(m.enabled ? "clinic.modules.on" : "clinic.modules.off")}</Badge>}
@@ -145,12 +145,12 @@ export default async function ClinicSettingsPage({ params }: { params: Promise<{
             <Form action={letterheadAction}>
               <input type="hidden" name="$slug" value={ctx.tenant.slug} />
               <label className="block">
-                <span className="mb-1.5 block text-[14px] font-medium">{t("clinic.settings.logo")}</span>
-                <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="block w-full text-[14px] file:mr-3 file:rounded-[var(--radius-control)] file:border file:border-border-strong file:bg-surface file:px-3 file:py-2 file:text-[14px]" />
-                <span className="mt-1 block text-[13px] text-text-2">{t("clinic.settings.logoHint")}</span>
+                <span className="mb-1.5 block text-[0.875rem] font-medium">{t("clinic.settings.logo")}</span>
+                <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="block w-full text-[0.875rem] file:mr-3 file:rounded-[var(--radius-control)] file:border file:border-border-strong file:bg-surface file:px-3 file:py-2 file:text-[0.875rem]" />
+                <span className="mt-1 block text-[0.8125rem] text-text-2">{t("clinic.settings.logoHint")}</span>
               </label>
               {head.logo ? (
-                <label className="flex items-center gap-2 text-[14px]">
+                <label className="flex items-center gap-2 text-[0.875rem]">
                   <input type="checkbox" name="removeLogo" className="size-4 accent-[var(--accent)]" />
                   {t("clinic.settings.removeLogo")}
                 </label>

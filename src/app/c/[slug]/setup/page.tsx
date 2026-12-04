@@ -20,11 +20,11 @@ export default async function SetupPage({ params }: { params: Promise<{ slug: st
   const isDoctor = ctx.roleKeys.includes("doctor");
   const isFrontDesk = ctx.roleKeys.includes("receptionist") && ctx.roleKeys.includes("cashier");
   const check = (name: string, label: string, hint: string, defaultChecked: boolean) => (
-    <label className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 p-3 text-[14px] has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+    <label className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 p-3 text-[0.875rem] has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
       <input type="checkbox" name={name} defaultChecked={defaultChecked} className="mt-0.5 size-4 accent-[var(--accent)]" />
       <span>
         <span className="font-medium">{label}</span>
-        <span className="mt-0.5 block text-[13px] text-text-2">{hint}</span>
+        <span className="mt-0.5 block text-[0.8125rem] text-text-2">{hint}</span>
       </span>
     </label>
   );
@@ -45,12 +45,12 @@ export default async function SetupPage({ params }: { params: Promise<{ slug: st
                   <label key={p} className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 p-4 has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
                     <input type="radio" name="practiceType" value={p} defaultChecked={p === current} className="mt-1 size-4 accent-[var(--accent)]" />
                     <span className="min-w-0">
-                      <span className="flex items-center gap-2 text-[15px] font-semibold">
+                      <span className="flex items-center gap-2 text-[0.9375rem] font-semibold">
                         <Icon aria-hidden className="size-4 text-accent" />
                         {t(`practiceType.${p}.name`)}
                       </span>
-                      <span className="mt-1 block text-[13px] text-text-2">{t(`practiceType.${p}.hint`)}</span>
-                      <span className="mt-1.5 block text-[12px] text-text-3">
+                      <span className="mt-1 block text-[0.8125rem] text-text-2">{t(`practiceType.${p}.hint`)}</span>
+                      <span className="mt-1.5 block text-[0.75rem] text-text-3">
                         {t("setup.modulesOn")}: {PRESET_MODULES[p].map((m) => t(`modules.${m}` as never)).join(", ") || "—"}
                       </span>
                     </span>
@@ -82,7 +82,7 @@ export default async function SetupPage({ params }: { params: Promise<{ slug: st
           <CardHeader title={t("setup.ownerTitle")} description={t("setup.ownerHint")} />
           <CardBody className="space-y-3">
             {isDoctor ? (
-              <p className="text-[14px] text-text-2">{t("setup.alreadyDoctor")}</p>
+              <p className="text-[0.875rem] text-text-2">{t("setup.alreadyDoctor")}</p>
             ) : (
               <>
                 {check("ownerIsDoctor", t("setup.ownerIsDoctor"), t("setup.ownerIsDoctorHint"), false)}
@@ -98,7 +98,7 @@ export default async function SetupPage({ params }: { params: Promise<{ slug: st
         <Card>
           <CardHeader title={t("setup.frontDeskTitle")} description={t("setup.frontDeskHint")} />
           <CardBody>
-            {isFrontDesk ? <p className="text-[14px] text-text-2">{t("setup.alreadyFrontDesk")}</p> : check("ownerFrontDesk", t("setup.ownerFrontDesk"), t("setup.ownerFrontDeskHint"), false)}
+            {isFrontDesk ? <p className="text-[0.875rem] text-text-2">{t("setup.alreadyFrontDesk")}</p> : check("ownerFrontDesk", t("setup.ownerFrontDesk"), t("setup.ownerFrontDeskHint"), false)}
           </CardBody>
         </Card>
 

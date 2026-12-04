@@ -45,8 +45,8 @@ export default async function PortalBookPage({ params, searchParams }: { params:
                   <Stethoscope aria-hidden className="size-6" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block break-words text-[18px] font-semibold">{d.fullName}</span>
-                  <span className="block text-[15px] text-pa-ink-2">{t(`specialties.${d.specialty}` as never)}</span>
+                  <span className="block break-words text-[1.125rem] font-semibold">{d.fullName}</span>
+                  <span className="block text-[0.9375rem] text-pa-ink-2">{t(`specialties.${d.specialty}` as never)}</span>
                 </span>
               </div>
             </PLinkCard>
@@ -82,10 +82,10 @@ export default async function PortalBookPage({ params, searchParams }: { params:
         <PTitle back={{ href: here, label: t("patientApp.back") }} title={t("portal.book.confirmTitle")} />
         <PCard className="space-y-4">
           <div>
-            <p className="text-[18px] font-semibold first-letter:uppercase">{day(data.days.find((d) => d.slots.includes(slot))!.date)}</p>
-            <p className="text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{time(slot)}</p>
+            <p className="text-[1.125rem] font-semibold first-letter:uppercase">{day(data.days.find((d) => d.slots.includes(slot))!.date)}</p>
+            <p className="text-[2.75rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{time(slot)}</p>
           </div>
-          <p className="text-[17px]">
+          <p className="text-[1.0625rem]">
             <span className="font-semibold">{data.doctor.fullName}</span>
             <span className="block text-pa-ink-2">{t(`specialties.${data.doctor.specialty}` as never)}</span>
           </p>
@@ -113,14 +113,14 @@ export default async function PortalBookPage({ params, searchParams }: { params:
       {data.days.length === 0 ? <PEmpty icon={<CalendarPlus aria-hidden />} text={t("portal.book.noSlots")} /> : null}
       {data.days.map((d) => (
         <PCard key={d.date} className="space-y-3">
-          <h2 className="text-[18px] font-bold first-letter:uppercase">{day(d.date)}</h2>
+          <h2 className="text-[1.125rem] font-bold first-letter:uppercase">{day(d.date)}</h2>
           <div className="grid grid-cols-3 gap-2">
             {d.slots.map((s) => (
               <Link
                 key={s}
                 href={`${here}&slot=${encodeURIComponent(s)}`}
                 aria-disabled={full ? "true" : undefined}
-                className={cx("grid min-h-14 place-items-center rounded-[16px] bg-pa-brand-soft text-[19px] font-bold tabular-nums text-pa-brand active:scale-[0.98]", full && "pointer-events-none opacity-50")}
+                className={cx("grid min-h-14 place-items-center rounded-[16px] bg-pa-brand-soft text-[1.1875rem] font-bold tabular-nums text-pa-brand active:scale-[0.98]", full && "pointer-events-none opacity-50")}
               >
                 {time(s)}
               </Link>

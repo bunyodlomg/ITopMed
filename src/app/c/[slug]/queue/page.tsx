@@ -62,7 +62,7 @@ export default async function QueuePage({ params, searchParams }: { params: Prom
         description={t("clinic.queue.subtitle")}
         action={
           <form method="get" className="flex items-end gap-2">
-            <input type="date" name="date" defaultValue={date} aria-label={t("clinic.queue.date")} className="h-10 rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[14px]" />
+            <input type="date" name="date" defaultValue={date} aria-label={t("clinic.queue.date")} className="h-10 rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.875rem]" />
             <button className={buttonClass("secondary")}>{t("clinic.booking.show")}</button>
           </form>
         }
@@ -98,21 +98,21 @@ export default async function QueuePage({ params, searchParams }: { params: Prom
             {appointments.map((a) => (
               <li key={a.id} className="grid gap-3 px-5 py-3.5 sm:grid-cols-[72px_1fr_auto] sm:items-center sm:px-6">
                 <div className="flex items-center gap-3 sm:block">
-                  <p className="text-[15px] font-semibold tabular-nums">{format.dateTime(a.startsAt, { timeStyle: "short", timeZone: tz })}</p>
-                  {a.queueNumber ? <p className="rounded-md bg-accent-soft px-1.5 text-center text-[12px] font-semibold text-accent">#{a.queueNumber}</p> : null}
+                  <p className="text-[0.9375rem] font-semibold tabular-nums">{format.dateTime(a.startsAt, { timeStyle: "short", timeZone: tz })}</p>
+                  {a.queueNumber ? <p className="rounded-md bg-accent-soft px-1.5 text-center text-[0.75rem] font-semibold text-accent">#{a.queueNumber}</p> : null}
                 </div>
                 <div className="min-w-0">
                   <Link href={`/c/${ctx.tenant.slug}/patients/${a.patient.id}`} className="font-medium hover:text-accent">
                     {patientName(a.patient)}
                   </Link>
-                  <p className="truncate text-[13px] text-text-2">
+                  <p className="truncate text-[0.8125rem] text-text-2">
                     {a.patient.mrn} · {a.doctor.membership.user.fullName}
                     {a.service ? ` · ${a.service.name}` : ""}
                     {a.room ? ` · ${a.room.name}` : ""} · {t(`apptSource.${a.source}`)}
                   </p>
-                  {a.adminNote ? <p className="text-[12.5px] text-text-3">{a.adminNote}</p> : null}
+                  {a.adminNote ? <p className="text-[0.78125rem] text-text-3">{a.adminNote}</p> : null}
                   {eta.get(a.id) ? (
-                    <p className="text-[13px] font-medium text-accent">
+                    <p className="text-[0.8125rem] font-medium text-accent">
                       {eta.get(a.id)!.waitMinutes === 0
                         ? t("clinic.queue.etaNext")
                         : t("clinic.queue.etaLong", { time: format.dateTime(roundUp5(eta.get(a.id)!.at), { timeStyle: "short", timeZone: tz }), minutes: eta.get(a.id)!.waitMinutes, ahead: eta.get(a.id)!.ahead })}
@@ -136,13 +136,13 @@ export default async function QueuePage({ params, searchParams }: { params: Prom
                       <Form action={rescheduleAction} className="mt-2 space-y-3 rounded-[var(--radius-control)] border border-border bg-surface-2 p-3">
                         {hidden(a.id)}
                         <div className="grid grid-cols-2 gap-2">
-                          <label className="text-[12px] text-text-3">
+                          <label className="text-[0.75rem] text-text-3">
                             {t("clinic.queue.newDate")}
-                            <input type="date" name="date" defaultValue={date} min={today} required className="mt-1 block h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-2 text-[14px] text-text" />
+                            <input type="date" name="date" defaultValue={date} min={today} required className="mt-1 block h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-2 text-[0.875rem] text-text" />
                           </label>
-                          <label className="text-[12px] text-text-3">
+                          <label className="text-[0.75rem] text-text-3">
                             {t("clinic.queue.newTime")}
-                            <input type="time" name="time" step={300} required className="mt-1 block h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-2 text-[14px] text-text" />
+                            <input type="time" name="time" step={300} required className="mt-1 block h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-2 text-[0.875rem] text-text" />
                           </label>
                         </div>
                         <SubmitButton variant="secondary">{t("clinic.queue.rescheduleSubmit")}</SubmitButton>
@@ -153,7 +153,7 @@ export default async function QueuePage({ params, searchParams }: { params: Prom
                     <Form action={queueAction} className="space-y-0">
                       {hidden(a.id)}
                       <div className="flex gap-2">
-                        <select name="reason" aria-label={t("clinic.queue.cancelReason")} className="h-8 rounded-[8px] border border-border bg-surface px-2 text-[13px]">
+                        <select name="reason" aria-label={t("clinic.queue.cancelReason")} className="h-8 rounded-[8px] border border-border bg-surface px-2 text-[0.8125rem]">
                           {CANCELLATION_REASONS.map((r) => (
                             <option key={r} value={r}>{t(`cancelReason.${r}`)}</option>
                           ))}
@@ -178,7 +178,7 @@ export default async function QueuePage({ params, searchParams }: { params: Prom
                 <input type="hidden" name="$slug" value={ctx.tenant.slug} />
                 <input type="hidden" name="patientId" value={walkInPatient.id} />
                 <p className="font-medium">
-                  {patientName(walkInPatient)} <span className="text-[13px] font-normal text-text-3">{walkInPatient.mrn}</span>
+                  {patientName(walkInPatient)} <span className="text-[0.8125rem] font-normal text-text-3">{walkInPatient.mrn}</span>
                 </p>
                 <div className="grid gap-4 sm:grid-cols-3">
                   <SelectField name="doctorProfileId" label={t("clinic.booking.doctor")} options={doctors.filter((d) => d.profile).map((d) => ({ value: d.profile!.id, label: d.fullName }))} />

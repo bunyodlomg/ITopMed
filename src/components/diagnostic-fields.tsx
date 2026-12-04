@@ -6,8 +6,8 @@ import { flagOf, type TemplateField } from "@/lib/diagnostic-template";
 import { applyEchoCalculations, echoCalculations } from "@/lib/echo-calc";
 import { DIAGNOSTIC_FIELDS, DIAGNOSTIC_KINDS, unitKey, type DiagnosticKindKey } from "@/lib/diagnostics";
 
-const input = "h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[14px] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
-const area = "w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 py-2 text-[14px] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
+const input = "h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.875rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
+const area = "w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 py-2 text-[0.875rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
 
 export interface StudyTemplate {
   id: string;
@@ -88,7 +88,7 @@ export function DiagnosticFields({ templates, initialTemplateId = "", initialKin
     <div className="space-y-3">
       {templates.length ? (
         <label className="block">
-          <span className="mb-1 block text-[13px] font-medium">{t("template")}</span>
+          <span className="mb-1 block text-[0.8125rem] font-medium">{t("template")}</span>
           <select value={templateId} onChange={(e) => pickTemplate(e.target.value)} className={input}>
             <option value="">{t("noTemplate")}</option>
             {templates.map((x) => (
@@ -110,7 +110,7 @@ export function DiagnosticFields({ templates, initialTemplateId = "", initialKin
       <div className="grid gap-3 sm:grid-cols-2">
         {!tpl ? (
           <label className="block">
-            <span className="mb-1 block text-[13px] font-medium">{t("kindLabel")}</span>
+            <span className="mb-1 block text-[0.8125rem] font-medium">{t("kindLabel")}</span>
             <select
               name="kind"
               value={kind}
@@ -130,7 +130,7 @@ export function DiagnosticFields({ templates, initialTemplateId = "", initialKin
           </label>
         ) : null}
         <label className="block">
-          <span className="mb-1 block text-[13px] font-medium">{t("title")}</span>
+          <span className="mb-1 block text-[0.8125rem] font-medium">{t("title")}</span>
           <input name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required className={input} />
         </label>
       </div>
@@ -138,9 +138,9 @@ export function DiagnosticFields({ templates, initialTemplateId = "", initialKin
       {tpl ? (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[13px] text-text-2">{t("templateHint")}</p>
+            <p className="text-[0.8125rem] text-text-2">{t("templateHint")}</p>
             {tpl.fields.some((f) => f.normal) ? (
-              <button type="button" onClick={fillNormal} className="rounded-full border border-border bg-surface-2 px-3 py-1.5 text-[13px] font-medium hover:border-accent hover:text-accent">
+              <button type="button" onClick={fillNormal} className="rounded-full border border-border bg-surface-2 px-3 py-1.5 text-[0.8125rem] font-medium hover:border-accent hover:text-accent">
                 {t("fillNormal")}
               </button>
             ) : null}
@@ -150,7 +150,7 @@ export function DiagnosticFields({ templates, initialTemplateId = "", initialKin
               const flag = flagOf(f, values[f.key]);
               return (
                 <label key={`${tpl.id}-${f.key}`} className="block min-w-0">
-                  <span className="mb-1 block text-[12.5px] font-medium text-text-2">
+                  <span className="mb-1 block text-[0.78125rem] font-medium text-text-2">
                     {f.label}
                     {f.unit ? <span className="font-normal text-text-3"> ({f.unit})</span> : null}
                   </span>
@@ -164,22 +164,22 @@ export function DiagnosticFields({ templates, initialTemplateId = "", initialKin
                     className={`${input} ${flag ? "border-danger font-semibold text-danger" : ""}`}
                   />
                   {f.min !== undefined && f.max !== undefined ? (
-                    <span className={`mt-0.5 block text-[11.5px] ${flag ? "font-semibold text-danger" : "text-text-3"}`}>
+                    <span className={`mt-0.5 block text-[0.71875rem] ${flag ? "font-semibold text-danger" : "text-text-3"}`}>
                       {flag ? t(flag === "HIGH" ? "high" : "low") + " · " : ""}
                       {t("normalRange", { min: dec(f.min), max: dec(f.max) })}
                       {auto.has(f.key) ? ` · ${t("computed")}` : ""}
                     </span>
                   ) : auto.has(f.key) ? (
-                    <span className="mt-0.5 block text-[11.5px] text-text-3">{t("computed")}</span>
+                    <span className="mt-0.5 block text-[0.71875rem] text-text-3">{t("computed")}</span>
                   ) : computable.has(f.key) ? (
-                    <span className="mt-0.5 block text-[11.5px] text-text-3">{t("computable")}</span>
+                    <span className="mt-0.5 block text-[0.71875rem] text-text-3">{t("computable")}</span>
                   ) : null}
                 </label>
               );
             })}
           </div>
           {abnormal.length ? (
-            <p className="rounded-[10px] bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger" role="status">
+            <p className="rounded-[10px] bg-danger-soft px-3 py-2 text-[0.8125rem] font-medium text-danger" role="status">
               {t("abnormalList", { list: abnormal.map((f) => f.label).join(", ") })}
             </p>
           ) : null}
@@ -188,7 +188,7 @@ export function DiagnosticFields({ templates, initialTemplateId = "", initialKin
         <div className="grid gap-3 sm:grid-cols-3">
           {DIAGNOSTIC_FIELDS[kind].map((f) => (
             <label key={`${kind}-${f.key}`} className={`block min-w-0 ${f.type === "text" && f.max > 300 ? "sm:col-span-3" : ""}`}>
-              <span className="mb-1 block text-[12.5px] font-medium text-text-2">
+              <span className="mb-1 block text-[0.78125rem] font-medium text-text-2">
                 {t(`field.${f.key}`)}
                 {f.type === "number" && f.unit ? <span className="font-normal text-text-3"> ({t(`unit.${unitKey(f.unit)}`)})</span> : null}
               </span>
@@ -204,13 +204,13 @@ export function DiagnosticFields({ templates, initialTemplateId = "", initialKin
 
       {tpl ? (
         <div className="flex justify-end">
-          <button type="button" onClick={draftConclusion} className="rounded-full border border-border bg-surface-2 px-3 py-1.5 text-[13px] font-medium hover:border-accent hover:text-accent">
+          <button type="button" onClick={draftConclusion} className="rounded-full border border-border bg-surface-2 px-3 py-1.5 text-[0.8125rem] font-medium hover:border-accent hover:text-accent">
             {t("draftConclusion")}
           </button>
         </div>
       ) : null}
       <label className="block">
-        <span className="mb-1 block text-[13px] font-medium">{t("conclusion")}</span>
+        <span className="mb-1 block text-[0.8125rem] font-medium">{t("conclusion")}</span>
         <textarea name="conclusion" value={conclusion} onChange={(e) => setConclusion(e.target.value)} rows={3} maxLength={10000} required className={area} />
       </label>
     </div>

@@ -8,7 +8,7 @@ import { CONSENT_METHODS, CONSENT_PURPOSES } from "@/server/patients/patients";
 import { registerPatientAction } from "../../../../care-actions";
 
 const choice =
-  "flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 px-3 text-[14px] has-[:checked]:border-accent has-[:checked]:bg-accent-soft";
+  "flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 px-3 text-[0.875rem] has-[:checked]:border-accent has-[:checked]:bg-accent-soft";
 
 export default async function NewPatientPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

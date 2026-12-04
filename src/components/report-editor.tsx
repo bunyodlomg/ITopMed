@@ -82,11 +82,11 @@ export function ReportEditor({ template }: { template: ReportTemplate }) {
       <div className="rounded-[18px] border border-border bg-surface px-4 py-6 text-text shadow-card sm:px-10 sm:py-8">
         <label className="mb-4 block text-center">
           <span className="sr-only">{td("title")}</span>
-          <input name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required className="w-full rounded-[8px] border border-transparent bg-transparent text-center text-[19px] font-bold uppercase tracking-[0.03em] hover:border-border focus:border-accent focus:outline-none" />
+          <input name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required className="w-full rounded-[8px] border border-transparent bg-transparent text-center text-[1.1875rem] font-bold uppercase tracking-[0.03em] hover:border-border focus:border-accent focus:outline-none" />
         </label>
 
         {freeText === null ? (
-          <div ref={pageRef} className="space-y-1.5 font-[Georgia,'Times_New_Roman',serif] text-[16px] leading-[1.9]">
+          <div ref={pageRef} className="space-y-1.5 font-[Georgia,'Times_New_Roman',serif] text-[1rem] leading-[1.9]">
             {lines.map((line, i) => (
               <p key={i} className="min-h-[1em]">
                 {splitLine(line).map((part, j) =>
@@ -111,13 +111,13 @@ export function ReportEditor({ template }: { template: ReportTemplate }) {
           </div>
         ) : (
           <label className="block">
-            <span className="mb-1 block text-[13px] font-medium text-text-2">{t("freeTextLabel")}</span>
-            <textarea value={freeText} onChange={(e) => setFreeText(e.target.value)} rows={Math.min(40, freeText.split("\n").length + 2)} maxLength={20_000} className="block w-full rounded-[10px] border border-border-strong bg-surface px-3 py-2 font-[Georgia,'Times_New_Roman',serif] text-[16px] leading-[1.8] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
+            <span className="mb-1 block text-[0.8125rem] font-medium text-text-2">{t("freeTextLabel")}</span>
+            <textarea value={freeText} onChange={(e) => setFreeText(e.target.value)} rows={Math.min(40, freeText.split("\n").length + 2)} maxLength={20_000} className="block w-full rounded-[10px] border border-border-strong bg-surface px-3 py-2 font-[Georgia,'Times_New_Roman',serif] text-[1rem] leading-[1.8] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
           </label>
         )}
 
         <label className="mt-5 block">
-          <span className="mb-1 block text-[16px] font-bold">{td("conclusion")}</span>
+          <span className="mb-1 block text-[1rem] font-bold">{td("conclusion")}</span>
           <textarea
             id="report-conclusion"
             name="conclusion"
@@ -126,14 +126,14 @@ export function ReportEditor({ template }: { template: ReportTemplate }) {
             rows={Math.max(3, conclusion.split("\n").length + 1)}
             maxLength={10_000}
             required
-            className="block w-full rounded-[10px] border border-border-strong bg-surface px-3 py-2 font-[Georgia,'Times_New_Roman',serif] text-[16px] leading-[1.7] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+            className="block w-full rounded-[10px] border border-border-strong bg-surface px-3 py-2 font-[Georgia,'Times_New_Roman',serif] text-[1rem] leading-[1.7] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
           />
-          <span className="mt-1 block text-[12.5px] text-text-3">{t("conclusionHint")}</span>
+          <span className="mt-1 block text-[0.78125rem] text-text-3">{t("conclusionHint")}</span>
         </label>
       </div>
 
       {abnormal.length ? (
-        <p className="rounded-[10px] bg-danger-soft px-3 py-2 text-[14px] font-medium text-danger" role="status">
+        <p className="rounded-[10px] bg-danger-soft px-3 py-2 text-[0.875rem] font-medium text-danger" role="status">
           {td("abnormalList", { list: abnormal.map((f) => `${f.label} ${values[f.key]}`).join(", ") })}
         </p>
       ) : null}
@@ -148,7 +148,7 @@ export function ReportEditor({ template }: { template: ReportTemplate }) {
             <RotateCcw aria-hidden className="size-4" /> {t("backToBlank")}
           </button>
         )}
-        <span className="text-[12.5px] text-text-3">{freeText === null ? t("keysHint") : t("freeTextHint")}</span>
+        <span className="text-[0.78125rem] text-text-3">{freeText === null ? t("keysHint") : t("freeTextHint")}</span>
       </div>
     </div>
   );
@@ -238,7 +238,7 @@ function Blank({
         if (field.min !== undefined) selectAll(e.currentTarget);
       }}
       className={cx(
-        "inline min-w-[2.5ch] rounded-[4px] border-b-2 px-1 py-0.5 font-sans text-[15.5px] font-semibold outline-none transition-colors [box-decoration-break:clone] [-webkit-box-decoration-break:clone] empty:before:content-[attr(data-placeholder)] focus:bg-accent-soft focus:ring-2 focus:ring-[var(--focus)]",
+        "inline min-w-[2.5ch] rounded-[4px] border-b-2 px-1 py-0.5 font-sans text-[0.96875rem] font-semibold outline-none transition-colors [box-decoration-break:clone] [-webkit-box-decoration-break:clone] empty:before:content-[attr(data-placeholder)] focus:bg-accent-soft focus:ring-2 focus:ring-[var(--focus)]",
         // An empty blank is the place to type: it stands out (accent) in light and dark alike.
         flag
           ? "border-danger bg-danger-soft text-danger"

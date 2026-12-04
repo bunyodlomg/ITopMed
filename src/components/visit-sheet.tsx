@@ -260,7 +260,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
     }
   };
 
-  const err = (f: string) => (result.fieldErrors?.[f] ? <span className="mt-1 block text-[13px] font-medium text-danger">{t("fieldError")}</span> : null);
+  const err = (f: string) => (result.fieldErrors?.[f] ? <span className="mt-1 block text-[0.8125rem] font-medium text-danger">{t("fieldError")}</span> : null);
   const filled = (...f: SheetField[]) => f.some((k) => values[k].trim() !== "");
   const sections = [
     {
@@ -297,7 +297,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
           ) : null}
           {templates.length > 1 ? (
             <div role="group" aria-label={t("blank")} className="flex flex-wrap items-center gap-2">
-              <span className="text-[13px] font-semibold text-text-2">{t("blank")}</span>
+              <span className="text-[0.8125rem] font-semibold text-text-2">{t("blank")}</span>
               {templates.map((tpl) => (
                 <button key={tpl.id} type="button" aria-pressed={applied?.id === tpl.id} onClick={() => applyTemplate(tpl)} className={buttonClass(applied?.id === tpl.id ? "primary" : "secondary", "sm")}>
                   <FileText aria-hidden className="size-4" /> {tpl.name}
@@ -310,12 +310,12 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
               <ClipboardCopy aria-hidden className="size-4" /> {t("copyPrevious", { date: previous.when })}
             </button>
           ) : null}
-          {restored ? <span className="text-[13px] font-medium text-warning">{t("restored")}</span> : null}
+          {restored ? <span className="text-[0.8125rem] font-medium text-warning">{t("restored")}</span> : null}
         </div>
       ) : null}
 
       {auto ? (
-        <div role="status" className={cx("flex flex-wrap items-center justify-between gap-2 rounded-[14px] border px-4 py-2.5 text-[14px]", auto.parts.length ? "border-accent/50 bg-accent-soft text-text" : "border-border-strong bg-surface-2 text-text-2")}>
+        <div role="status" className={cx("flex flex-wrap items-center justify-between gap-2 rounded-[14px] border px-4 py-2.5 text-[0.875rem]", auto.parts.length ? "border-accent/50 bg-accent-soft text-text" : "border-border-strong bg-surface-2 text-text-2")}>
           <span className="flex min-w-0 items-center gap-2">
             <Sparkles aria-hidden className="size-4 shrink-0 text-accent" />
             {auto.parts.length ? t("autoFilled", { list: auto.parts.join(", ") }) : t("autoNothing")}
@@ -336,7 +336,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
           {showHistory ? (
             <SheetArea name="history" label={t("history")} value={values.history} onChange={set} rows={2} placeholder={t("phHistory")} />
           ) : (
-            <button type="button" onClick={() => setShowHistory(true)} className="inline-flex min-h-9 items-center gap-1.5 text-[14px] font-medium text-accent hover:underline">
+            <button type="button" onClick={() => setShowHistory(true)} className="inline-flex min-h-9 items-center gap-1.5 text-[0.875rem] font-medium text-accent hover:underline">
               <Plus aria-hidden className="size-4" /> {t("addHistory")}
             </button>
           )}
@@ -352,14 +352,14 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
           {err("dxPrimary")}
           {frequent.length ? (
             <div>
-              <p className="mb-1.5 text-[13px] font-medium text-text-2">{t("frequent")}</p>
+              <p className="mb-1.5 text-[0.8125rem] font-medium text-text-2">{t("frequent")}</p>
               <div className="flex flex-wrap gap-1.5">
                 {frequent.map((d) => (
                   <button
                     key={d}
                     type="button"
                     onClick={() => addLine("dxPrimary", d)}
-                    className="max-w-full truncate rounded-full border border-border-strong bg-surface-2 px-3 py-1.5 text-left text-[13px] font-medium text-text hover:border-accent hover:text-accent"
+                    className="max-w-full truncate rounded-full border border-border-strong bg-surface-2 px-3 py-1.5 text-left text-[0.8125rem] font-medium text-text hover:border-accent hover:text-accent"
                   >
                     + {d}
                   </button>
@@ -379,7 +379,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
           <SheetArea name="plan" label={t("plan")} hideLabel value={values.plan} onChange={set} rows={5} hint={t("planHint")} placeholder={t("phPlan")} />
           {err("plan")}
           <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="sheet-next" className="text-[14px] font-semibold">
+            <label htmlFor="sheet-next" className="text-[0.875rem] font-semibold">
               {t("nextVisit")}
             </label>
             <input
@@ -389,7 +389,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
               min={minNextVisit}
               value={values.nextVisitDate}
               onChange={(e) => set("nextVisitDate", e.target.value)}
-              className="h-10 rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-3 text-[15px] text-text focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+              className="h-10 rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-3 text-[0.9375rem] text-text focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
             />
             {quick.map((q) => {
               const on = values.nextVisitDate === inDays(q.n);
@@ -399,15 +399,15 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
                   type="button"
                   aria-pressed={on}
                   onClick={() => set("nextVisitDate", inDays(q.n))}
-                  className={cx("h-10 rounded-full border px-3 text-[13.5px] font-medium", on ? "border-accent bg-accent-soft text-accent" : "border-border-strong bg-surface-2 text-text hover:border-accent")}
+                  className={cx("h-10 rounded-full border px-3 text-[0.84375rem] font-medium", on ? "border-accent bg-accent-soft text-accent" : "border-border-strong bg-surface-2 text-text hover:border-accent")}
                 >
                   {q.label}
                 </button>
               );
             })}
-            {values.nextVisitDate ? <span className="text-[14px] font-semibold text-accent">{dateInWords(values.nextVisitDate, locale)}</span> : null}
+            {values.nextVisitDate ? <span className="text-[0.875rem] font-semibold text-accent">{dateInWords(values.nextVisitDate, locale)}</span> : null}
             {values.nextVisitDate ? (
-              <button type="button" onClick={() => set("nextVisitDate", "")} className="min-h-10 px-1 text-[13px] text-text-2 hover:text-danger">
+              <button type="button" onClick={() => set("nextVisitDate", "")} className="min-h-10 px-1 text-[0.8125rem] text-text-2 hover:text-danger">
                 {t("clear")}
               </button>
             ) : null}
@@ -419,10 +419,10 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
       {/* Always in reach: what is filled, save and finish */}
       <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[18px] border border-border-strong bg-surface px-3 py-2.5 sm:px-4 sm:py-3 shadow-[0_8px_28px_rgb(0_0_0/0.18)] max-lg:bottom-[calc(64px+env(safe-area-inset-bottom))]">
         <div className="min-w-0 flex-1 space-y-1">
-          <ol aria-label={t("progress")} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+          <ol aria-label={t("progress")} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem]">
             {sections.map((s, i) => (
               <li key={s.key} className={cx("flex items-center gap-1.5", s.done ? "font-medium text-success" : "text-text-2")}>
-                <span aria-hidden className={cx("grid size-5 place-items-center rounded-full text-[11px] font-bold", s.done ? "bg-success-soft" : "border border-border-strong")}>
+                <span aria-hidden className={cx("grid size-5 place-items-center rounded-full text-[0.6875rem] font-bold", s.done ? "bg-success-soft" : "border border-border-strong")}>
                   {s.done ? <Check className="size-3.5" /> : i + 1}
                 </span>
                 <span className="max-sm:sr-only">{s.label}</span>
@@ -430,11 +430,11 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
               </li>
             ))}
           </ol>
-          <p className={cx("text-[12.5px]", dirty ? "font-semibold text-warning" : "text-text-2 max-sm:sr-only")} role="status">
+          <p className={cx("text-[0.78125rem]", dirty ? "font-semibold text-warning" : "text-text-2 max-sm:sr-only")} role="status">
             {dirty ? `● ${t("unsaved")}` : t("keys")}
           </p>
         </div>
-        <div className="flex shrink-0 gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
+        <div className="flex shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
           <button name="op" value="draft" className={buttonClass("secondary", "lg")}>
             <Save aria-hidden className="size-4" /> {t("save")}
           </button>
@@ -453,8 +453,8 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
 function Section({ n, title, done, accent, children }: { n: number; title: string; done: boolean; accent?: boolean; children: ReactNode }) {
   return (
     <section aria-labelledby={`sheet-sec-${n}`} className={cx("space-y-3 px-4 py-5 sm:px-7 sm:py-6", accent && "bg-accent-soft/40")}>
-      <h2 id={`sheet-sec-${n}`} className="flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.01em] text-text">
-        <span aria-hidden className={cx("grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold", done ? "bg-success-soft text-success" : "bg-accent-soft text-accent")}>
+      <h2 id={`sheet-sec-${n}`} className="flex items-center gap-2.5 text-[1.0625rem] font-semibold tracking-[-0.01em] text-text">
+        <span aria-hidden className={cx("grid size-7 shrink-0 place-items-center rounded-full text-[0.8125rem] font-bold", done ? "bg-success-soft text-success" : "bg-accent-soft text-accent")}>
           {done ? <Check className="size-4" /> : n}
         </span>
         {title}
@@ -511,11 +511,11 @@ function SheetArea({
         </label>
       ) : (
         <div className={cx("mb-1.5 flex flex-wrap items-baseline justify-between gap-2", hideLabel && "-mt-10 ml-auto w-fit")}>
-          <label htmlFor={id} className={cx("text-[14px] font-semibold text-text", hideLabel && "sr-only")}>
+          <label htmlFor={id} className={cx("text-[0.875rem] font-semibold text-text", hideLabel && "sr-only")}>
             {label}
           </label>
           {hasChips ? (
-            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="ml-auto min-h-8 text-[13px] font-medium text-accent hover:underline">
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="ml-auto min-h-10 rounded-full px-2 text-[0.8125rem] font-medium text-accent hover:bg-accent-soft hover:underline">
               {chipsLabel}
             </button>
           ) : null}
@@ -524,7 +524,7 @@ function SheetArea({
       {open && chips && onChip ? (
         <div className="mb-2 flex flex-wrap gap-1.5">
           {chips.map((p) => (
-            <button key={p} type="button" onClick={() => onChip(name, p)} className="rounded-full border border-border-strong bg-surface-2 px-3 py-1.5 text-[13px] text-text hover:border-accent hover:text-accent">
+            <button key={p} type="button" onClick={() => onChip(name, p)} className="rounded-full border border-border-strong bg-surface-2 px-3 py-1.5 text-[0.8125rem] text-text hover:border-accent hover:text-accent">
               + {p}
             </button>
           ))}
@@ -541,11 +541,11 @@ function SheetArea({
         spellCheck={false}
         placeholder={placeholder}
         className={cx(
-          "block w-full resize-none overflow-hidden rounded-[10px] border border-border-strong bg-surface-2 px-3 py-2.5 text-[16px] leading-[1.6] text-text transition-[background-color,border-color] placeholder:text-text-3 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]",
+          "block w-full resize-none overflow-hidden rounded-[10px] border border-border-strong bg-surface-2 px-3 py-2.5 text-[1rem] leading-[1.6] text-text transition-[background-color,border-color] placeholder:text-text-3 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]",
           strong && "font-semibold",
         )}
       />
-      {hint ? <p className="mt-1 text-[13px] text-text-2">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-[0.8125rem] text-text-2">{hint}</p> : null}
     </div>
   );
 }

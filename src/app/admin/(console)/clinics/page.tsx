@@ -40,12 +40,12 @@ export default async function ClinicsPage({ searchParams }: { searchParams: Prom
             name="q"
             defaultValue={q}
             placeholder={t("admin.clinics.searchPlaceholder")}
-            className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface pl-10 pr-3 text-[15px] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+            className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface pl-10 pr-3 text-[0.9375rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
           />
         </label>
         <label>
           <span className="sr-only">{t("common.status")}</span>
-          <select name="status" defaultValue={status ?? ""} className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[15px] sm:w-48">
+          <select name="status" defaultValue={status ?? ""} className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.9375rem] sm:w-48">
             <option value="">{t("admin.clinics.filterAll")}</option>
             {STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -83,8 +83,8 @@ export default async function ClinicsPage({ searchParams }: { searchParams: Prom
                     <Link href={`/admin/clinics/${x.id}`} className="font-medium hover:text-accent">
                       {x.name}
                     </Link>
-                    <p className="font-mono text-[12px] text-text-3">/c/{x.slug}</p>
-                    {x.network ? <p className="text-[12px] text-text-2">{x.network.name}</p> : null}
+                    <p className="font-mono text-[0.75rem] text-text-3">/c/{x.slug}</p>
+                    {x.network ? <p className="text-[0.75rem] text-text-2">{x.network.name}</p> : null}
                   </Td>
                   <Td>
                     <Badge tone={STATUS_TONE[x.status]}>{t(`status.${x.status}`)}</Badge>

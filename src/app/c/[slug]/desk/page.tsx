@@ -121,18 +121,18 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
       <li key={a.id} className={`flex items-start gap-3 border-l-4 px-4 py-3 ${QUEUE_TONE[group as keyof typeof QUEUE_TONE].edge}`}>
         <QueueNumber n={a.queueNumber} group={group as keyof typeof QUEUE_TONE} label={a.queueNumber ? t("clinic.queue.numberLabel", { number: a.queueNumber }) : undefined} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[16px] font-semibold">{patientName(a.patient)}</p>
-          <p className="truncate text-[12.5px] text-text-2">
+          <p className="truncate text-[1rem] font-semibold">{patientName(a.patient)}</p>
+          <p className="truncate text-[0.78125rem] text-text-2">
             {a.doctor.membership.user.fullName}
             {a.room ? ` · ${a.room.name}` : ""}
             {group === "booked" ? ` · ${format.dateTime(a.startsAt, { timeStyle: "short", timeZone: tz })}` : ""}
           </p>
-          {m?.services.length ? <p className="truncate text-[12.5px] text-text-3">{m.services.join(", ")}</p> : null}
+          {m?.services.length ? <p className="truncate text-[0.78125rem] text-text-3">{m.services.join(", ")}</p> : null}
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {group === "inRoom" ? <Badge tone="accent">{a.status === "IN_PROGRESS" ? t("status.IN_PROGRESS") : t("clinic.call.calledBadge")}</Badge> : null}
             {group === "other" ? <Badge tone={STATUS_TONE[a.status]}>{t(`status.${a.status}`)}</Badge> : null}
             {group === "waiting" && eta.get(a.id) ? (
-              <span className="text-[12.5px] font-medium text-text-2">
+              <span className="text-[0.78125rem] font-medium text-text-2">
                 {t("clinic.queue.etaShort", { time: format.dateTime(roundUp5(eta.get(a.id)!.at), { timeStyle: "short", timeZone: tz }), ahead: eta.get(a.id)!.ahead })}
               </span>
             ) : null}
@@ -147,14 +147,14 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
             ) : null}
             {canPay && owes > (m ? m.totalMinor - m.paidMinor : 0n) ? <Badge tone="danger">{t("clinic.desk.debtShort", { amount: money(owes, ctx.tenant.currency) })}</Badge> : null}
             {owes > 0n && canPay && ctx.permissions.has("billing.read") ? (
-              <Link href={`${base}/checkout?patient=${a.patientId}`} className="text-[13px] font-semibold text-accent hover:underline">
+              <Link href={`${base}/checkout?patient=${a.patientId}`} className="text-[0.8125rem] font-semibold text-accent hover:underline">
                 {t("clinic.checkout.openCheckout")}
               </Link>
             ) : null}
           </div>
           {owes > 0n && canPay ? (
             <details className="mt-2">
-              <summary className="cursor-pointer text-[13px] font-medium text-accent">{t("clinic.desk.takeDebt")}</summary>
+              <summary className="cursor-pointer text-[0.8125rem] font-medium text-accent">{t("clinic.desk.takeDebt")}</summary>
               <Form action={payDebtAction} className="mt-2 space-y-2">
                 <input type="hidden" name="$slug" value={ctx.tenant.slug} />
                 <input type="hidden" name="patientId" value={a.patientId} />
@@ -203,12 +203,12 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
       {/* On a desktop the top bar already names the page and the figures sit beside the queue,
           so the whole check-in fits one screen without scrolling. */}
       <header className="flex flex-wrap items-center justify-between gap-3 lg:sr-only">
-        <h1 className="text-[28px] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[32px]">{t("clinic.desk.title")}</h1>
+        <h1 className="text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[2rem]">{t("clinic.desk.title")}</h1>
         <dl aria-label={t("clinic.desk.today")} className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
           {stats.map(([label, value, tone]) => (
             <div key={label} className="flex min-w-0 flex-wrap items-baseline gap-x-2 rounded-[16px] bg-surface px-3 py-1.5 shadow-card sm:rounded-full sm:px-4 sm:py-2">
-              <dt className="text-[12.5px] text-text-2">{label}</dt>
-              <dd className={`text-[15px] font-bold tabular-nums ${tone}`}>{value}</dd>
+              <dt className="text-[0.78125rem] text-text-2">{label}</dt>
+              <dd className={`text-[0.9375rem] font-bold tabular-nums ${tone}`}>{value}</dd>
             </div>
           ))}
         </dl>
@@ -222,17 +222,17 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
           <CardBody className="flex flex-wrap items-center justify-between gap-5">
             <div className="flex min-w-0 items-center gap-5">
               <div className="grid size-20 shrink-0 place-items-center rounded-[22px] bg-accent-solid text-on-accent">
-                <span className="text-[13px] font-medium leading-none opacity-90">{t("clinic.desk.number")}</span>
-                <span className="text-[34px] font-bold leading-none tabular-nums">{done.queueNumber ?? "—"}</span>
+                <span className="text-[0.8125rem] font-medium leading-none opacity-90">{t("clinic.desk.number")}</span>
+                <span className="text-[2.125rem] font-bold leading-none tabular-nums">{done.queueNumber ?? "—"}</span>
               </div>
               <div className="min-w-0">
-                <p className="text-[18px] font-semibold">{patientName(done.patient)}</p>
-                <p className="text-[14px] text-text-2">
+                <p className="text-[1.125rem] font-semibold">{patientName(done.patient)}</p>
+                <p className="text-[0.875rem] text-text-2">
                   {t("clinic.desk.toDoctor", { name: done.doctor.membership.user.fullName })}
                   {done.room ? ` · ${done.room.name}` : ""}
                 </p>
                 {doneInvoice && doneInvoice.totalMinor > doneInvoice.paidMinor && !canPay ? (
-                  <p className="mt-1 text-[15px] font-semibold text-warning">{t("clinic.desk.payAtCashier", { amount: money(doneInvoice.totalMinor - doneInvoice.paidMinor, doneInvoice.currency) })}</p>
+                  <p className="mt-1 text-[0.9375rem] font-semibold text-warning">{t("clinic.desk.payAtCashier", { amount: money(doneInvoice.totalMinor - doneInvoice.paidMinor, doneInvoice.currency) })}</p>
                 ) : null}
               </div>
             </div>
@@ -271,24 +271,24 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
 
           <Card data-step={0}>
             <CardBody className="space-y-3 py-4 sm:py-4">
-              <h2 className="text-balance text-[18px] font-semibold tracking-[-0.02em]">{chosen ? t("clinic.desk.step1") : t("clinic.desk.newPatient")}</h2>
+              <h2 className="text-balance text-[1.125rem] font-semibold tracking-[-0.02em]">{chosen ? t("clinic.desk.step1") : t("clinic.desk.newPatient")}</h2>
               {chosen ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-accent bg-accent-soft px-4 py-3">
                   <input type="hidden" name="patientId" value={chosen.id} />
                   <div className="min-w-0">
                     <p className="font-semibold">{patientName(chosen)}</p>
-                    <p className="text-[13px] text-text-2">
+                    <p className="text-[0.8125rem] text-text-2">
                       {chosen.mrn} · {t("clinic.desk.age", { age: ageOn(chosen.birthDate, today) })} ({await formatBirthDate(chosen.birthDate, chosen.birthYearOnly)})
                       {chosen.phone ? ` · ${chosen.phone}` : ""}
                       {chosen.address ? ` · ${chosen.address}` : ""}
                     </p>
-                    <p className="mt-1 text-[13px] text-text-2">
+                    <p className="mt-1 text-[0.8125rem] text-text-2">
                       {chosenVisits?.lastEarlier
                         ? t("clinic.patients.returning", { count: chosenVisits.earlier, date: format.dateTime(chosenVisits.lastEarlier.at, { dateStyle: "medium", timeZone: tz }), doctor: chosenVisits.lastEarlier.doctor })
                         : t("clinic.patients.firstVisit")}
                     </p>
-                    {chosenVisits?.today ? <p className="mt-1 text-[13px] font-semibold text-warning">{t("clinic.patients.alreadyToday")}</p> : null}
-                    {(debt.get(chosen.id) ?? 0n) > 0n ? <p className="mt-1 text-[13px] font-semibold text-danger">{t("clinic.desk.hasDebt", { amount: money(debt.get(chosen.id)!, ctx.tenant.currency) })}</p> : null}
+                    {chosenVisits?.today ? <p className="mt-1 text-[0.8125rem] font-semibold text-warning">{t("clinic.patients.alreadyToday")}</p> : null}
+                    {(debt.get(chosen.id) ?? 0n) > 0n ? <p className="mt-1 text-[0.8125rem] font-semibold text-danger">{t("clinic.desk.hasDebt", { amount: money(debt.get(chosen.id)!, ctx.tenant.currency) })}</p> : null}
                   </div>
                   <Link href={`${base}/desk`} className={buttonClass("ghost", "sm")}>
                     {t("clinic.desk.otherPatient")}
@@ -306,7 +306,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                     <TextField name="address" label={t("clinic.patients.address")} autoComplete="off" optionalLabel={t("common.optional")} />
                   </div>
                   <details className="group rounded-[var(--radius-control)] border border-border px-4 py-1">
-                    <summary className="flex min-h-9 cursor-pointer items-center text-[13.5px] font-medium text-text-2">{t("clinic.desk.wizard.more")}</summary>
+                    <summary className="flex min-h-9 cursor-pointer items-center text-[0.84375rem] font-medium text-text-2">{t("clinic.desk.wizard.more")}</summary>
                   <div className="grid gap-4 pb-2 pt-3 sm:grid-cols-3">
                     <TextField name="middleName" label={t("clinic.patients.middleName")} autoComplete="off" optionalLabel={t("common.optional")} />
                     <SelectField
@@ -335,13 +335,13 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
               />
               <CardBody className="space-y-3">
                 {priced.length ? <ServicePicker services={priced} withPayment={canPay && canInvoice} dense patientSex={chosen?.sex} /> : <Alert tone="warning">{t("clinic.desk.noPrices")}</Alert>}
-                {unpriced > 0 ? <p className="text-[12.5px] text-text-3">{t("clinic.desk.unpriced", { count: unpriced })}</p> : null}
+                {unpriced > 0 ? <p className="text-[0.78125rem] text-text-3">{t("clinic.desk.unpriced", { count: unpriced })}</p> : null}
                 {followUp?.freeUntil ? <Alert tone="success">{t("clinic.desk.followUpFree", { date: format.dateTime(followUp.freeUntil, { dateStyle: "medium", timeZone: tz }) })}</Alert> : null}
                 {canFreeVisit ? (
                   <details className="rounded-[12px] border border-border px-3 py-2">
-                    <summary className="cursor-pointer text-[13px] font-medium">{t("clinic.desk.freeVisit")}</summary>
+                    <summary className="cursor-pointer text-[0.8125rem] font-medium">{t("clinic.desk.freeVisit")}</summary>
                     <div className="mt-2 space-y-2">
-                      <label className="flex items-start gap-2 text-[13px]">
+                      <label className="flex items-start gap-2 text-[0.8125rem]">
                         <input type="checkbox" name="freeVisit" className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
                         <span>{t("clinic.desk.freeVisitConfirm")}</span>
                       </label>
@@ -397,31 +397,31 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
         <dl aria-hidden className="hidden shrink-0 grid-cols-2 gap-2 lg:grid">
           {stats.map(([label, value, tone]) => (
             <div key={label} className="min-w-0 rounded-[16px] bg-surface px-3 py-2 shadow-card">
-              <dt className="truncate text-[12px] text-text-2">{label}</dt>
-              <dd className={`text-[15px] font-bold tabular-nums ${tone}`}>{value}</dd>
+              <dt className="truncate text-[0.75rem] text-text-2">{label}</dt>
+              <dd className={`text-[0.9375rem] font-bold tabular-nums ${tone}`}>{value}</dd>
             </div>
           ))}
         </dl>
         <section aria-label={t("clinic.desk.nextUp")} className={`shrink-0 rounded-[var(--radius-card)] p-4 ${next ? "bg-accent-solid text-on-accent" : "bg-surface text-text-2 shadow-card"}`}>
-          <p className={`text-[13px] font-semibold ${next ? "opacity-80" : "text-text-3"}`}>{t("clinic.desk.nextUp")}</p>
+          <p className={`text-[0.8125rem] font-semibold ${next ? "opacity-80" : "text-text-3"}`}>{t("clinic.desk.nextUp")}</p>
           {next ? (
             // Compact: the number and the patient side by side, so today's queue below stays in view.
             <div className="mt-2 flex items-center gap-4">
-              <p className="text-[56px] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{next.queueNumber ?? "—"}</p>
+              <p className="text-[3.5rem] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{next.queueNumber ?? "—"}</p>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[16px] font-bold">{patientName(next.patient)}</p>
-                <p className="truncate text-[13px] opacity-80">
+                <p className="truncate text-[1rem] font-bold">{patientName(next.patient)}</p>
+                <p className="truncate text-[0.8125rem] opacity-80">
                   {next.doctor.membership.user.fullName}
                   {next.room ? ` · ${next.room.name}` : ""}
                 </p>
-                {waiting.length > 1 ? <p className="text-[13px] opacity-80">{t("clinic.queue.waitingMore", { count: waiting.length - 1 })}</p> : null}
+                {waiting.length > 1 ? <p className="text-[0.8125rem] opacity-80">{t("clinic.queue.waitingMore", { count: waiting.length - 1 })}</p> : null}
               </div>
               <Link href={`${base}/desk/ticket/${next.id}?print=1`} target="_blank" className="grid size-11 shrink-0 place-items-center rounded-full border border-current" aria-label={t("clinic.desk.printTicket")} title={t("clinic.desk.printTicket")}>
                 <Printer aria-hidden className="size-4" />
               </Link>
             </div>
           ) : (
-            <p className="mt-2 text-pretty text-[14px]">{t("clinic.desk.nextNone")}</p>
+            <p className="mt-2 text-pretty text-[0.875rem]">{t("clinic.desk.nextNone")}</p>
           )}
         </section>
         <Card className="lg:flex lg:min-h-0 lg:flex-col">

@@ -38,9 +38,9 @@ export default async function ConnectPage() {
       <AuthLayout title={t("desktopTitle")} subtitle={t("subtitle")}>
         {connectUrl ? (
           <div className="space-y-4 text-center">
-            <p className="text-[14px] text-text-2">{t("typeHint")}</p>
-            <p className="break-all rounded-[10px] bg-surface-2 px-3 py-2 font-mono text-[16px]">{connectUrl}</p>
-            {ips.length > 1 ? <p className="break-all text-[12px] text-text-3">{ips.slice(1).map((ip) => `http://${ip}:${LOCAL_PUBLIC_PORT}/connect`).join(" · ")}</p> : null}
+            <p className="text-[0.875rem] text-text-2">{t("typeHint")}</p>
+            <p className="break-all rounded-[10px] bg-surface-2 px-3 py-2 font-mono text-[1rem]">{connectUrl}</p>
+            {ips.length > 1 ? <p className="break-all text-[0.75rem] text-text-3">{ips.slice(1).map((ip) => `http://${ip}:${LOCAL_PUBLIC_PORT}/connect`).join(" · ")}</p> : null}
           </div>
         ) : (
           <Alert tone="warning">{t("noNetwork")}</Alert>
@@ -59,7 +59,7 @@ export default async function ConnectPage() {
         </a>
       ),
     },
-    { title: t("step2"), body: <p className="text-[14px] leading-relaxed text-text-2">{t(`trust.${platform}`)}</p> },
+    { title: t("step2"), body: <p className="text-[0.875rem] leading-relaxed text-text-2">{t(`trust.${platform}`)}</p> },
     {
       title: t("step3"),
       body: appUrl ? (
@@ -68,7 +68,7 @@ export default async function ConnectPage() {
         </a>
       ) : null,
     },
-    { title: t("step4"), body: <p className="text-[14px] leading-relaxed text-text-2">{t(`install.${platform}`)}</p> },
+    { title: t("step4"), body: <p className="text-[0.875rem] leading-relaxed text-text-2">{t(`install.${platform}`)}</p> },
   ];
 
   return (
@@ -79,24 +79,24 @@ export default async function ConnectPage() {
           <Link href="/login" className={buttonClass("primary", "md", "w-full")}>
             {t("open")}
           </Link>
-          <p className="text-[14px] leading-relaxed text-text-2">{t(`install.${platform}`)}</p>
+          <p className="text-[0.875rem] leading-relaxed text-text-2">{t(`install.${platform}`)}</p>
         </div>
       ) : (
         <ol className="space-y-5">
           {steps.map((s, i) => (
             <li key={s.title} className="flex gap-3">
-              <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-solid text-[13px] font-semibold text-on-accent">
+              <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-solid text-[0.8125rem] font-semibold text-on-accent">
                 {i + 1}
               </span>
               <div className="min-w-0 flex-1 space-y-2">
-                <p className="text-[15px] font-medium">{s.title}</p>
+                <p className="text-[0.9375rem] font-medium">{s.title}</p>
                 {s.body}
               </div>
             </li>
           ))}
         </ol>
       )}
-      <details className="mt-6 text-[13px] text-text-2">
+      <details className="mt-6 text-[0.8125rem] text-text-2">
         <summary className="cursor-pointer font-medium text-text">{t("otherDevices")}</summary>
         <dl className="mt-3 space-y-3">
           {(["android", "ios", "desktop"] as const).map((p) => (
@@ -109,7 +109,7 @@ export default async function ConnectPage() {
           ))}
         </dl>
       </details>
-      <p className="mt-4 text-[12px] leading-relaxed text-text-3">{t("why")}</p>
+      <p className="mt-4 text-[0.75rem] leading-relaxed text-text-3">{t("why")}</p>
       <Fingerprint label={t("fingerprint")} value={fingerprint} />
     </AuthLayout>
   );
@@ -118,7 +118,7 @@ export default async function ConnectPage() {
 function Fingerprint({ label, value }: { label: string; value: string | null }) {
   if (!value) return null;
   return (
-    <div className="mt-4 text-[12px] text-text-3">
+    <div className="mt-4 text-[0.75rem] text-text-3">
       <p>{label}</p>
       <p className="mt-1 break-all font-mono">{value}</p>
     </div>

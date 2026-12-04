@@ -630,3 +630,95 @@ dialog.drawer[open]::backdrop { animation: itm-fade-in var(--dur-panel) var(--ea
     --danger: #ad1f36;
   }
 }
+
+/* ── Accessibility preferences (WCAG 2.2, Apple HIG, Windows contrast themes) ── */
+
+/* Focus Not Obscured (WCAG 2.4.11): a field reached with Tab or scrolled to by a
+   link never hides under the sticky header or the sticky save / next bars. */
+html,
+[data-scroll-root] {
+  scroll-padding-top: 6rem;
+  scroll-padding-bottom: 9rem;
+}
+
+/* "Increase contrast" (macOS / iOS, some Android skins): darker secondary text,
+   visible field and card edges, underlined links. */
+@media (prefers-contrast: more) {
+  :root:not([data-theme="dark"]) {
+    --text-2: #2f3238;
+    --text-3: #3f434a;
+    --border: rgb(17 18 20 / 0.28);
+    --border-strong: rgb(17 18 20 / 0.6);
+    --chip: rgb(17 18 20 / 0.1);
+  }
+  :root[data-theme="dark"] {
+    --text-2: #e3e4e8;
+    --text-3: #c9cbd1;
+    --border: rgb(255 255 255 / 0.3);
+    --border-strong: rgb(255 255 255 / 0.62);
+  }
+  a:not([class*="rounded"]) {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --text-2: #e3e4e8;
+    --text-3: #c9cbd1;
+    --border: rgb(255 255 255 / 0.3);
+    --border-strong: rgb(255 255 255 / 0.62);
+  }
+}
+
+/* Windows contrast themes (forced colours): backgrounds are removed, so every
+   control and card keeps a visible edge, the focus ring uses the system
+   highlight, and the active place in a menu stays recognisable. */
+@media (forced-colors: active) {
+  button,
+  summary,
+  input,
+  select,
+  textarea,
+  [role="button"],
+  [role="tab"],
+  a[class*="rounded"] {
+    border: 1px solid ButtonText;
+  }
+  [aria-current="page"],
+  [aria-pressed="true"],
+  [aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
+  /* Cards are told apart by shadow and fill, both removed here. */
+  [class*="shadow-card"],
+  [class*="shadow-pop"] {
+    outline: 1px solid CanvasText;
+  }
+  svg {
+    forced-color-adjust: auto;
+  }
+  /* Charts and colour swatches carry meaning in their colour: keep them. */
+  [role="img"],
+  .paper {
+    forced-color-adjust: none;
+  }
+}
+
+/* Text size chosen in the account menu (sizes are in rem, so everything grows
+   together and the phone layout reflows). Papers print at their own size. */
+html[data-text="large"] {
+  font-size: 112.5%;
+}
+html[data-text="xl"] {
+  font-size: 125%;
+}
+@media print {
+  html[data-text] {
+    font-size: 100%;
+  }
+}

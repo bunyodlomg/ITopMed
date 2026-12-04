@@ -65,7 +65,7 @@ export async function HomeReadingsCard({
     <Card>
       <CardHeader title={readings.length ? t("title") : t("checkIn")} description={readings.length ? t("hint") : undefined} />
       {checkIn ? (
-        <p className="px-5 pt-3 text-[14px] sm:px-6">
+        <p className="px-5 pt-3 text-[0.875rem] sm:px-6">
           <span className="font-medium">{t("checkIn")}:</span>{" "}
           {checkIn.answer ? (
             <>

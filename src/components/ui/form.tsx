@@ -77,7 +77,7 @@ export function Form({
 
 const inputClass =
   // Filled well that turns white on focus; the border stays so the field's edge is always visible.
-  "block w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-4 text-[15px] text-text placeholder:text-text-3 transition-[background-color,border-color,box-shadow] duration-150 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)] aria-[invalid=true]:border-danger";
+  "block w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-4 text-[0.9375rem] text-text placeholder:text-text-3 transition-[background-color,border-color,box-shadow] duration-150 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)] aria-[invalid=true]:border-danger";
 
 interface FieldProps {
   name: string;
@@ -99,17 +99,17 @@ function useField(name: string) {
 function FieldShell({ id, label, hint, quietHint, optionalLabel, error, children, className }: FieldProps & { id: string; error?: string; children: ReactNode }) {
   return (
     <div className={cx("space-y-1.5", className)}>
-      <label htmlFor={id} className="block text-[13px] font-medium text-text">
+      <label htmlFor={id} className="block text-[0.8125rem] font-medium text-text">
         {label}
         {optionalLabel ? <span className="ml-1 font-normal text-text-3">({optionalLabel})</span> : null}
       </label>
       {children}
       {error ? (
-        <p id={`${id}-error`} className="text-[13px] text-danger">
+        <p id={`${id}-error`} className="text-[0.8125rem] text-danger">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className={quietHint ? "sr-only" : "text-[12.5px] text-text-3"}>
+        <p id={`${id}-hint`} className={quietHint ? "sr-only" : "text-[0.78125rem] text-text-3"}>
           {hint}
         </p>
       ) : null}
@@ -193,18 +193,18 @@ export function CheckboxGroup({ name, label, hint, options }: { name: string; la
   const id = useId();
   return (
     <fieldset aria-describedby={error ? `${id}-error` : undefined}>
-      <legend className="text-[13px] font-medium">{label}</legend>
-      {hint ? <p className="mt-0.5 text-[12.5px] text-text-3">{hint}</p> : null}
+      <legend className="text-[0.8125rem] font-medium">{label}</legend>
+      {hint ? <p className="mt-0.5 text-[0.78125rem] text-text-3">{hint}</p> : null}
       <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {options.map((o) => (
-          <label key={o.value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 px-3 text-[14px] has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+          <label key={o.value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 px-3 text-[0.875rem] has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
             <input type="checkbox" name={name} value={o.value} className="size-4 accent-[var(--accent)]" />
             {o.label}
           </label>
         ))}
       </div>
       {error ? (
-        <p id={`${id}-error`} className="mt-1.5 text-[13px] text-danger">
+        <p id={`${id}-error`} className="mt-1.5 text-[0.8125rem] text-danger">
           {error}
         </p>
       ) : null}

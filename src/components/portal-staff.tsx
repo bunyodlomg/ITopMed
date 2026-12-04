@@ -43,18 +43,18 @@ export async function PortalAccessCard({
       <CardHeader title={t("clinic.portal.title")} description={t("clinic.portal.hint")} action={<Badge tone={tone}>{t(`clinic.portal.status.${status}` as never)}</Badge>} />
       <CardBody className="space-y-4">
         {account?.status === "ACTIVE" ? (
-          <p className="text-[14px] text-text-2">
+          <p className="text-[0.875rem] text-text-2">
             {t("clinic.portal.activeInfo", { phone: account.login ?? "—", date: account.activatedAt ? dt(account.activatedAt) : "—" })}
             {account.lastLoginAt ? ` ${t("clinic.portal.lastLogin", { date: dt(account.lastLoginAt) })}` : ""}
           </p>
         ) : account?.status === "INVITED" ? (
-          <p className="text-[14px] text-text-2">{expired ? t("clinic.portal.codeExpired") : t("clinic.portal.waiting", { date: account.activationExpiresAt ? dt(account.activationExpiresAt) : "—" })}</p>
+          <p className="text-[0.875rem] text-text-2">{expired ? t("clinic.portal.codeExpired") : t("clinic.portal.waiting", { date: account.activationExpiresAt ? dt(account.activationExpiresAt) : "—" })}</p>
         ) : account?.status === "DISABLED" ? (
-          <p className="text-[14px] text-text-2">{t("clinic.portal.disabledInfo")}</p>
+          <p className="text-[0.875rem] text-text-2">{t("clinic.portal.disabledInfo")}</p>
         ) : (
-          <p className="text-[14px] text-text-2">{t("clinic.portal.none")}</p>
+          <p className="text-[0.875rem] text-text-2">{t("clinic.portal.none")}</p>
         )}
-        {account?.lockedUntil && account.lockedUntil > new Date() ? <p className="text-[13px] text-danger">{t("clinic.portal.locked", { date: dt(account.lockedUntil) })}</p> : null}
+        {account?.lockedUntil && account.lockedUntil > new Date() ? <p className="text-[0.8125rem] text-danger">{t("clinic.portal.locked", { date: dt(account.lockedUntil) })}</p> : null}
 
         {canManage ? (
           <div className="flex flex-wrap items-start gap-3">

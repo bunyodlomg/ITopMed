@@ -58,7 +58,7 @@ export default async function NetworkPage({ params, searchParams }: { params: Pr
                         <Link href={`/admin/clinics/${c.id}`} className="font-medium text-accent hover:underline">
                           {c.name}
                         </Link>
-                        <span className="block font-mono text-[12px] text-text-3">{c.slug}</span>
+                        <span className="block font-mono text-[0.75rem] text-text-3">{c.slug}</span>
                       </Td>
                       <Td label={t("admin.clinicNew.sectionType")}>{t(`practiceType.${c.practiceType}.name`)}</Td>
                       <Td label={t("admin.clinics.colStatus")}>
@@ -106,7 +106,7 @@ export default async function NetworkPage({ params, searchParams }: { params: Pr
                   <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
                     <div className="min-w-0">
                       <p className="font-medium">{a.fullName}</p>
-                      <p className="break-all text-[13px] text-text-2">{a.username}</p>
+                      <p className="break-all text-[0.8125rem] text-text-2">{a.username}</p>
                     </div>
                     <Badge tone={a.status === "ACTIVE" ? "success" : "neutral"}>{t(`status.${a.status}`)}</Badge>
                   </li>

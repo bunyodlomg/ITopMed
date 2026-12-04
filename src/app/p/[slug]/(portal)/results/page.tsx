@@ -22,8 +22,8 @@ export default async function PortalResultsPage({ params }: { params: Promise<{ 
             return (
               <PLinkCard key={r.id} href={`${base}/results/${r.id}`}>
                 <div className="space-y-2">
-                  <p className="break-words text-[17px] font-semibold">{r.items.map((i) => i.name).join(", ")}</p>
-                  <p className="text-[15px] text-pa-ink-2">{format.dateTime(r.releasedAt ?? r.orderedAt, { day: "numeric", month: "long", year: "numeric", timeZone: p.tenant.timezone })}</p>
+                  <p className="break-words text-[1.0625rem] font-semibold">{r.items.map((i) => i.name).join(", ")}</p>
+                  <p className="text-[0.9375rem] text-pa-ink-2">{format.dateTime(r.releasedAt ?? r.orderedAt, { day: "numeric", month: "long", year: "numeric", timeZone: p.tenant.timezone })}</p>
                   <PChip tone={abnormal ? "warning" : "success"}>{abnormal ? t("portal.results.outOfRangeCount", { count: abnormal }) : t("portal.results.allNormal")}</PChip>
                 </div>
               </PLinkCard>

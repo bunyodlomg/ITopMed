@@ -79,7 +79,7 @@ export function VisitStepper({ storageKey, steps, labels }: { storageKey: string
                 >
                   <span
                     className={
-                      "grid size-9 shrink-0 place-items-center rounded-full text-[14px] font-semibold tabular-nums transition-[background-color,color,transform] duration-200 motion-reduce:transition-none " +
+                      "grid size-9 shrink-0 place-items-center rounded-full text-[0.875rem] font-semibold tabular-nums transition-[background-color,color,transform] duration-200 motion-reduce:transition-none " +
                       (state === "current"
                         ? "scale-110 bg-accent-solid text-on-accent"
                         : state === "done"
@@ -89,7 +89,7 @@ export function VisitStepper({ storageKey, steps, labels }: { storageKey: string
                   >
                     {state === "done" ? <Check aria-hidden className="size-4" /> : i + 1}
                   </span>
-                  <span className={`hidden max-w-[7.5rem] text-center text-[12.5px] leading-tight md:block ${i === active ? "font-semibold text-text" : "text-text-2"}`}>{s.title}</span>
+                  <span className={`hidden max-w-[7.5rem] text-center text-[0.78125rem] leading-tight md:block ${i === active ? "font-semibold text-text" : "text-text-2"}`}>{s.title}</span>
                   <span className="sr-only">{`${labels.step} ${i + 1}: ${s.title}${s.done ? " ✓" : ""}`}</span>
                 </button>
                 {i < last ? (
@@ -101,7 +101,7 @@ export function VisitStepper({ storageKey, steps, labels }: { storageKey: string
             );
           })}
         </ol>
-        <p className="mt-2 text-center text-[14px] font-semibold md:hidden">
+        <p className="mt-2 text-center text-[0.875rem] font-semibold md:hidden">
           {active + 1}/{steps.length} · {steps[active]!.title}
         </p>
       </nav>

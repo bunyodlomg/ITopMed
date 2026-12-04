@@ -49,10 +49,10 @@ export function Drawer({ title, description, closeHref, children, wide }: { titl
       <div className="drawer-panel flex h-full flex-col overflow-hidden bg-surface shadow-pop sm:rounded-[28px]">
         <header className="flex shrink-0 items-start gap-3 border-b border-border px-5 pb-4 pt-5 sm:px-6">
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="text-balance text-[20px] font-semibold tracking-[-0.02em]">
+            <h2 id={titleId} className="text-balance text-[1.25rem] font-semibold tracking-[-0.02em]">
               {title}
             </h2>
-            {description ? <p className="mt-1 text-pretty text-[13.5px] text-text-3">{description}</p> : null}
+            {description ? <p className="mt-1 text-pretty text-[0.84375rem] text-text-3">{description}</p> : null}
           </div>
           <button type="button" onClick={close} aria-label={t("common.close")} className="grid size-10 shrink-0 place-items-center rounded-full bg-chip text-text-2 hover:bg-chip-hover hover:text-text">
             <X aria-hidden className="size-[18px]" />

@@ -18,7 +18,7 @@ function OpenLink() {
         <Send aria-hidden className="size-5" />
         {t("open")}
       </a>
-      <p className="text-pretty text-[16px] text-pa-ink-2">{t("afterOpen")}</p>
+      <p className="text-pretty text-[1rem] text-pa-ink-2">{t("afterOpen")}</p>
     </div>
   );
 }

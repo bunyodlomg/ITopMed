@@ -51,7 +51,7 @@ export default async function LabPage({ params, searchParams }: { params: Promis
                     <p className="font-medium">
                       <span className="font-mono">{o.number}</span> · {patientName(o.patient)}
                     </p>
-                    <p className="truncate text-[13px] text-text-2">
+                    <p className="truncate text-[0.8125rem] text-text-2">
                       {o.items.map((i) => i.name).join(", ")} · {format.dateTime(o.orderedAt, { dateStyle: "short", timeStyle: "short", timeZone: tz })} · {o.branch.name}
                     </p>
                   </div>

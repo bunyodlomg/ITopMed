@@ -19,8 +19,8 @@ export async function MedicineFields({ m }: { m?: MedicineOption }) {
         <TextField name="manufacturer" label={t("manufacturer")} defaultValue={m?.manufacturer ?? ""} optionalLabel={opt} />
       </div>
       <fieldset className="space-y-4 rounded-[12px] border border-border p-4">
-        <legend className="px-1 text-[14px] font-semibold">{t("defaults")}</legend>
-        <p className="text-[12.5px] text-text-3">{t("defaultsHint")}</p>
+        <legend className="px-1 text-[0.875rem] font-semibold">{t("defaults")}</legend>
+        <p className="text-[0.78125rem] text-text-3">{t("defaultsHint")}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField name="defaultDose" label={t("dose")} placeholder={t("dosePlaceholder")} defaultValue={m?.defaultDose ?? ""} optionalLabel={opt} />
           <TextField name="defaultFrequency" label={t("frequency")} placeholder={t("frequencyPlaceholder")} defaultValue={m?.defaultFrequency ?? ""} optionalLabel={opt} />

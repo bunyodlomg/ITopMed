@@ -46,9 +46,9 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
       <div className="flex justify-end print:hidden">
         <PrintButton label={tp("clinic.rx.printNow")} />
       </div>
-      <article className="paper space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[15px] leading-relaxed print:border-0 print:p-0 print:text-[14px]">
+      <article className="paper space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed print:border-0 print:p-0 print:text-[0.875rem]">
         <Letterhead data={head} locationLabel={tp("clinic.settings.locationQrLabel")} />
-        <h1 className="text-center text-[19px] font-bold uppercase tracking-[0.04em]">{r.title}</h1>
+        <h1 className="text-center text-[1.1875rem] font-bold uppercase tracking-[0.04em]">{r.title}</h1>
         {r.enteredInErrorAt ? <p className="text-center font-semibold text-danger">{tp("diagnostics.inError")}</p> : null}
         <p>
           <span className="font-semibold">{tp("diagnostics.patient")}:</span> {patientName(d.patient)}, {await formatBirthDate(d.patient.birthDate, d.patient.birthYearOnly)} · {d.patient.mrn}
@@ -73,7 +73,7 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
             ))}
           </div>
         ) : fields.length ? (
-          <table className="w-full border-collapse text-[14px]">
+          <table className="w-full border-collapse text-[0.875rem]">
             <tbody>
               {fields.map((f) => (
                 <tr key={f.key} className="border-b border-border">

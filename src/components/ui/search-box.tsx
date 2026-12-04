@@ -53,7 +53,7 @@ export function SearchBox({ placeholder, label, clearLabel, param = "q", minLeng
           autoComplete="off"
           spellCheck={false}
           placeholder={placeholder}
-          className="h-12 w-full rounded-full border border-border bg-surface pl-11 pr-11 text-[15px] shadow-control placeholder:text-text-3 focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+          className="h-12 w-full rounded-full border border-border bg-surface pl-11 pr-11 text-[0.9375rem] shadow-control placeholder:text-text-3 focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
         />
       </label>
       {value ? (

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
-import { currentTheme } from "@/components/shell/app-shell";
+import { currentTextSize, currentTheme } from "@/components/shell/app-shell";
 import { ServiceWorker } from "@/components/service-worker";
 import { TelegramViewport } from "@/components/telegram-viewport";
 import "./globals.css";
@@ -29,9 +29,9 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [locale, theme] = await Promise.all([getLocale(), currentTheme()]);
+  const [locale, theme, textSize] = await Promise.all([getLocale(), currentTheme(), currentTextSize()]);
   return (
-    <html lang={locale} data-theme={theme === "system" ? undefined : theme} className={sans.variable} suppressHydrationWarning>
+    <html lang={locale} data-theme={theme === "system" ? undefined : theme} data-text={textSize === "normal" ? undefined : textSize} className={sans.variable} suppressHydrationWarning>
       <body>
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
         <ServiceWorker />

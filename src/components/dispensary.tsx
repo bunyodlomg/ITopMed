@@ -31,13 +31,13 @@ export async function DispensaryCard({ plans, slug, patientId, encounterId, doct
     <Card>
       <CardHeader title={t("title")} description={t("hint")} />
       <CardBody className="space-y-4">
-        {plans.length === 0 ? <p className="text-[14px] text-text-2">{t("none")}</p> : null}
+        {plans.length === 0 ? <p className="text-[0.875rem] text-text-2">{t("none")}</p> : null}
         <ul className="space-y-3">
           {plans.map((p) => {
             const due = p.nextDueDate.toISOString().slice(0, 10);
             const mine = canWrite && p.doctorProfileId === doctorProfileId;
             return (
-              <li key={p.id} className="space-y-2 rounded-[12px] border border-border p-3 text-[14px]">
+              <li key={p.id} className="space-y-2 rounded-[12px] border border-border p-3 text-[0.875rem]">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">{t(`groups.${p.group}`)}</span>
                   <Badge tone={due < today ? "danger" : due === today ? "warning" : "neutral"}>{t("nextDue", { date: dmy(p.nextDueDate) })}</Badge>
@@ -50,7 +50,7 @@ export async function DispensaryCard({ plans, slug, patientId, encounterId, doct
                   </p>
                 ) : null}
                 {p.note ? <p className="text-text-2">{p.note}</p> : null}
-                <p className="text-[12.5px] text-text-3">{t("doctor", { name: p.doctor.membership.user.fullName })}</p>
+                <p className="text-[0.78125rem] text-text-3">{t("doctor", { name: p.doctor.membership.user.fullName })}</p>
                 {mine ? (
                   <div className="flex flex-wrap gap-2">
                     <Form action={followUpDoneAction} className="space-y-0">

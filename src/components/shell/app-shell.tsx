@@ -18,6 +18,12 @@ export async function currentTheme(): Promise<"light" | "dark" | "system"> {
   return v === "light" || v === "dark" ? v : "system";
 }
 
+export type TextSize = "normal" | "large" | "xl";
+export async function currentTextSize(): Promise<TextSize> {
+  const v = (await cookies()).get("itm_text")?.value;
+  return v === "large" || v === "xl" ? v : "normal";
+}
+
 const Mark = BrandMark;
 
 /** The clinic's own logo in a round white badge (header and phone menu). */
@@ -38,13 +44,13 @@ function Brand({ context, logo }: { context: string; logo?: string | null }) {
       <div className="min-w-0 leading-tight">
         {logo ? (
           <>
-            <p className="truncate text-[16px] font-bold tracking-[-0.02em]">{context}</p>
-            <p className="text-[12px] text-text-3">ITop Med</p>
+            <p className="truncate text-[1rem] font-bold tracking-[-0.02em]">{context}</p>
+            <p className="text-[0.75rem] text-text-3">ITop Med</p>
           </>
         ) : (
           <>
-            <p className="text-[16px] font-bold tracking-[-0.02em]">ITop Med</p>
-            <p className="truncate text-[12px] text-text-3">{context}</p>
+            <p className="text-[1rem] font-bold tracking-[-0.02em]">ITop Med</p>
+            <p className="truncate text-[0.75rem] text-text-3">{context}</p>
           </>
         )}
       </div>
@@ -96,7 +102,7 @@ export async function AppShell({
   palette?: PaletteProps;
 }) {
   const t = await getTranslations();
-  const theme = await currentTheme();
+  const [theme, textSize] = await Promise.all([currentTheme(), currentTextSize()]);
   // Sections mode: every group has a rail icon → the rail lists sections and the
   // top bar the pages of the current one. Otherwise: first screens on top, rest in the rail.
   const sections = !!navGroups?.length && navGroups.every((g) => g.icon);
@@ -119,50 +125,52 @@ export async function AppShell({
             <span className="hidden min-w-0 leading-tight xl:block">
               {logo ? (
                 <>
-                  <span className="block truncate text-[16px] font-bold tracking-[-0.02em]">{context}</span>
-                  <span className="block text-[12px] text-text-3">ITop Med</span>
+                  <span className="block truncate text-[1rem] font-bold tracking-[-0.02em]">{context}</span>
+                  <span className="block text-[0.75rem] text-text-3">ITop Med</span>
                 </>
               ) : (
                 <>
-                  <span className="block text-[16px] font-bold tracking-[-0.02em]">ITop Med</span>
-                  <span className="block truncate text-[12px] text-text-3">{context}</span>
+                  <span className="block text-[1rem] font-bold tracking-[-0.02em]">ITop Med</span>
+                  <span className="block truncate text-[0.75rem] text-text-3">{context}</span>
                 </>
               )}
             </span>
             <span className="sr-only xl:hidden">{context} · ITop Med</span>
           </Link>
-          <div className="flex min-w-0 flex-1">
+          <div className="flex min-w-[10rem] flex-1">
             {sections ? <SectionTopNav items={nav} groups={navGroups!} label={t("a11y.mainNav")} /> : <TopNav items={top} label={t("a11y.mainNav")} />}
           </div>
           {palette ? <PaletteTrigger /> : null}
           {modeSwitch}
-          <AccountMenu name={user.name} detail={user.detail} signOut={signOut} securityHref={securityHref} theme={theme} />
+          <AccountMenu name={user.name} detail={user.detail} signOut={signOut} securityHref={securityHref} theme={theme} textSize={textSize} />
         </header>
 
         {/* Phone / tablet header */}
-        <details data-chrome className="group sticky top-0 z-30 bg-frame lg:hidden">
-          <summary className="flex h-16 cursor-pointer list-none items-center justify-between gap-3 px-4 [&::-webkit-details-marker]:hidden">
+        {/* Only the menu button opens the menu: the brand and the search are separate controls
+            (a screen reader hears three things, not one long button with a button inside). */}
+        <div data-chrome className="sticky top-0 z-30 bg-frame lg:hidden">
+          <div className="relative flex h-16 items-center gap-3 px-4">
             <Brand context={context} logo={logo} />
             {palette ? (
               <span className="ml-auto">
                 <PaletteTrigger compact />
               </span>
             ) : null}
-            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface text-text-2 shadow-control group-open:bg-accent-solid group-open:text-on-accent">
-              <Menu aria-hidden className="size-5" />
-              <span className="sr-only">{t("a11y.openMenu")}</span>
-            </span>
-          </summary>
-          <div className="animate-drop max-h-[calc(100dvh-4rem)] space-y-4 overflow-y-auto border-t border-border px-4 pb-5 pt-4">
+            <details className={palette ? "group" : "group ml-auto"}>
+              <summary className="grid size-11 shrink-0 cursor-pointer list-none place-items-center rounded-full bg-surface text-text-2 shadow-control group-open:bg-accent-solid group-open:text-on-accent [&::-webkit-details-marker]:hidden">
+                <Menu aria-hidden className="size-5" />
+                <span className="sr-only">{t("a11y.openMenu")}</span>
+              </summary>
+              <div className="animate-drop absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] space-y-4 overflow-y-auto border-t border-border bg-frame px-4 pb-5 pt-4 shadow-pop">
             {modeSwitch}
             <NavLinks items={nav} groups={navGroups} label={t("a11y.mainNav")} />
             <div className="space-y-2.5 rounded-[24px] bg-surface p-3">
               <InstallApp />
-              <Preferences theme={theme} />
+              <Preferences theme={theme} textSize={textSize} />
               <div className="flex items-center gap-2 px-1 pt-1">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-semibold">{user.name}</p>
-                  <p className="truncate text-[12px] text-text-3">{user.detail}</p>
+                  <p className="truncate text-[0.875rem] font-semibold">{user.name}</p>
+                  <p className="truncate text-[0.75rem] text-text-3">{user.detail}</p>
                 </div>
                 {securityHref ? (
                   <Link href={securityHref} aria-label={t("common.accountSecurity")} className="grid size-11 shrink-0 place-items-center rounded-full bg-tile text-text-2 hover:text-text">
@@ -177,7 +185,9 @@ export async function AppShell({
               </div>
             </div>
           </div>
-        </details>
+            </details>
+          </div>
+        </div>
 
         <div className="lg:mt-6 lg:flex lg:min-h-0 lg:flex-1 lg:gap-6 xl:gap-8">
           {/* Desktop rail */}

@@ -20,11 +20,11 @@ export default async function LabTestsPage({ params }: { params: Promise<{ slug:
         <Card key={test.id}>
           <CardHeader title={test.name} description={test.code} />
           {test.labAnalytes.length === 0 ? (
-            <CardBody><p className="text-[14px] text-text-2">{t("clinic.labTests.noAnalytes")}</p></CardBody>
+            <CardBody><p className="text-[0.875rem] text-text-2">{t("clinic.labTests.noAnalytes")}</p></CardBody>
           ) : (
             <ul className="divide-y divide-border">
               {test.labAnalytes.map((a) => (
-                <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 text-[14px]">
+                <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 text-[0.875rem]">
                   <span>
                     <span className="font-medium">{a.name}</span>
                     <span className="text-text-2">

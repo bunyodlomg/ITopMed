@@ -31,20 +31,20 @@ export async function PatientVisitCard({ a, timeZone, slug, cancelAction, hero, 
   const phone = ahead ? a.branch.phone?.replace(/[^\d+]/g, "") || null : null;
   const address = ahead ? a.branch.address?.trim() || null : null;
   const pill = cx(
-    "inline-flex min-h-12 flex-1 basis-36 items-center justify-center gap-2 rounded-[16px] px-4 text-[16px] font-semibold active:scale-[0.98]",
+    "inline-flex min-h-12 flex-1 basis-36 items-center justify-center gap-2 rounded-[16px] px-4 text-[1rem] font-semibold active:scale-[0.98]",
     hero ? "ring-1 ring-current" : "bg-pa-brand-soft text-pa-brand",
   );
   return (
     <div className={cx("space-y-4 rounded-[24px] p-5", hero ? "bg-pa-brand-solid text-pa-on-brand" : "bg-pa-card shadow-[0_1px_2px_rgb(0_0_0/0.04)]")}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          {label ? <p className={cx("text-[15px] font-semibold", hero ? "opacity-90" : "text-pa-brand")}>{label}</p> : null}
-          <p className="text-[18px] font-semibold first-letter:uppercase">{day}</p>
-          <p className="text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{time}</p>
+          {label ? <p className={cx("text-[0.9375rem] font-semibold", hero ? "opacity-90" : "text-pa-brand")}>{label}</p> : null}
+          <p className="text-[1.125rem] font-semibold first-letter:uppercase">{day}</p>
+          <p className="text-[2.75rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{time}</p>
         </div>
         {!hero && a.status !== "BOOKED" ? <PChip tone={STATUS[a.status] ?? "neutral"}>{t(`status.${a.status}` as never)}</PChip> : null}
       </div>
-      <div className={cx("space-y-2 text-[16px]", hero ? "" : "text-pa-ink-2")}>
+      <div className={cx("space-y-2 text-[1rem]", hero ? "" : "text-pa-ink-2")}>
         {a.doctor ? (
           <p className="flex items-start gap-2">
             <Stethoscope aria-hidden className="mt-0.5 size-5 shrink-0" />

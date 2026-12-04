@@ -39,9 +39,9 @@ export default async function LabReportPrintPage({ params }: { params: Promise<{
       <div className="flex justify-end print:hidden">
         <PrintButton label={t("clinic.rx.printNow")} />
       </div>
-      <article className="paper space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[15px] leading-relaxed print:border-0 print:p-0 print:text-[14px]">
+      <article className="paper space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed print:border-0 print:p-0 print:text-[0.875rem]">
         <Letterhead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
-        <h1 className="text-center text-[19px] font-bold uppercase tracking-[0.04em]">{t("clinic.lab.reportTitle")}</h1>
+        <h1 className="text-center text-[1.1875rem] font-bold uppercase tracking-[0.04em]">{t("clinic.lab.reportTitle")}</h1>
         <p>
           <span className="font-semibold">{t("diagnostics.patient")}:</span> {patientName(o.patient)}, {await formatBirthDate(o.patient.birthDate)} · {o.patient.mrn}
           <br />
@@ -55,13 +55,13 @@ export default async function LabReportPrintPage({ params }: { params: Promise<{
           const rows = [...item.results].sort((a, b) => a.analyte.sortOrder - b.analyte.sortOrder || a.analyte.name.localeCompare(b.analyte.name));
           return (
             <section key={item.id} className="space-y-1.5">
-              <h2 className="text-[16px] font-semibold">{item.name}</h2>
+              <h2 className="text-[1rem] font-semibold">{item.name}</h2>
               {rows.length === 0 ? (
                 <p className="text-text-2">—</p>
               ) : (
-                <table className="w-full border-collapse text-[14px]">
+                <table className="w-full border-collapse text-[0.875rem]">
                   <thead>
-                    <tr className="border-b border-border text-left text-[12.5px] text-text-2">
+                    <tr className="border-b border-border text-left text-[0.78125rem] text-text-2">
                       <th scope="col" className="py-1 pr-3 font-medium">{t("clinic.labTests.name")}</th>
                       <th scope="col" className="py-1 pr-3 font-medium">{t("clinic.lab.value")}</th>
                       <th scope="col" className="py-1 pr-3 font-medium">{t("clinic.lab.unit")}</th>

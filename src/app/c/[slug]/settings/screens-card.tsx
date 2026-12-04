@@ -21,7 +21,7 @@ export async function ScreensCard({ ctx }: { ctx: ClinicContext }) {
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <span className="min-w-0">
                   <span className="block font-medium">{s.name}</span>
-                  <span className="block text-[13px] text-text-2">{s.branch.name} · {t(s.voice ? "clinic.screens.voiceOn" : "clinic.screens.voiceOff")}</span>
+                  <span className="block text-[0.8125rem] text-text-2">{s.branch.name} · {t(s.voice ? "clinic.screens.voiceOn" : "clinic.screens.voiceOff")}</span>
                 </span>
                 <Form action={revokeScreenAction}>
                   {hidden}
@@ -42,7 +42,7 @@ export async function ScreensCard({ ctx }: { ctx: ClinicContext }) {
           ) : branches[0] ? (
             <input type="hidden" name="branchId" value={branches[0].id} />
           ) : null}
-          <label className="flex items-center gap-2 text-[14px] sm:col-span-2">
+          <label className="flex items-center gap-2 text-[0.875rem] sm:col-span-2">
             <input type="checkbox" name="voice" defaultChecked className="size-4 accent-[var(--accent)]" />
             <span>{t("clinic.screens.voice")}</span>
           </label>

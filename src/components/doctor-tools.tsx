@@ -20,10 +20,10 @@ export function QuickPhrases({ groups }: { groups: { field: string; label: strin
     <div className="space-y-3">
       {groups.map((g) => (
         <div key={g.label}>
-          <p className="mb-1.5 text-[13px] font-medium text-text-2">{g.label}</p>
+          <p className="mb-1.5 text-[0.8125rem] font-medium text-text-2">{g.label}</p>
           <div className="flex flex-wrap gap-1.5">
             {g.phrases.map((p) => (
-              <button key={p} type="button" onClick={() => appendTo(g.field, p)} className="rounded-full border border-border bg-surface-2 px-3 py-1.5 text-[13px] hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]">
+              <button key={p} type="button" onClick={() => appendTo(g.field, p)} className="rounded-full border border-border bg-surface-2 px-3 py-1.5 text-[0.8125rem] hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]">
                 + {p}
               </button>
             ))}
@@ -53,14 +53,14 @@ export function DiagnosisChips({ title, items }: { title: string; items: { code:
   };
   return (
     <div>
-      <p className="mb-1.5 text-[13px] font-medium text-text-2">{title}</p>
+      <p className="mb-1.5 text-[0.8125rem] font-medium text-text-2">{title}</p>
       <ul className="flex flex-wrap gap-1.5">
         {items.map((d) => (
           <li key={`${d.code}|${d.text}`}>
-            <button type="button" onClick={() => fill(d.code, d.text)} title={d.hint} className="rounded-full border border-border bg-surface-2 px-3 py-1.5 text-left text-[13px] hover:border-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]">
+            <button type="button" onClick={() => fill(d.code, d.text)} title={d.hint} className="rounded-full border border-border bg-surface-2 px-3 py-1.5 text-left text-[0.8125rem] hover:border-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]">
               {d.code ? <span className="mr-1 font-mono font-semibold">{d.code}</span> : null}
               {d.text}
-              {d.hint ? <span className="block text-[11.5px] text-text-3">{d.hint}</span> : null}
+              {d.hint ? <span className="block text-[0.71875rem] text-text-3">{d.hint}</span> : null}
             </button>
           </li>
         ))}
@@ -93,18 +93,18 @@ const num = (v: string) => {
 function NumField({ label, value, onChange, unit }: { label: string; value: string; onChange: (v: string) => void; unit?: string }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1 block text-[12.5px] font-medium text-text-2">
+      <span className="mb-1 block text-[0.78125rem] font-medium text-text-2">
         {label}
         {unit ? <span className="font-normal text-text-3"> ({unit})</span> : null}
       </span>
-      <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} className="h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[14px] tabular-nums focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
+      <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} className="h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.875rem] tabular-nums focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
     </label>
   );
 }
 
 function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex items-start gap-2 text-[13.5px]">
+    <label className="flex items-start gap-2 text-[0.84375rem]">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
       <span>{label}</span>
     </label>
@@ -113,7 +113,7 @@ function Check({ label, checked, onChange }: { label: string; checked: boolean; 
 
 function InsertButton({ show, label, line }: { show: boolean; label: string; line: string | null }) {
   return show && line ? (
-    <button type="button" onClick={() => appendTo("assessment", line)} className="text-[12.5px] font-medium text-accent hover:underline">
+    <button type="button" onClick={() => appendTo("assessment", line)} className="text-[0.78125rem] font-medium text-accent hover:underline">
       {label}
     </button>
   ) : null;
@@ -121,11 +121,11 @@ function InsertButton({ show, label, line }: { show: boolean; label: string; lin
 
 function Result<T>({ r, render, missingLabel }: { r: Calc<T>; render: (v: T) => string; missingLabel: (m: string[]) => string }) {
   return r.ok ? (
-    <p className="rounded-[10px] bg-accent-soft px-3 py-2 text-[14px] font-semibold text-accent" role="status">
+    <p className="rounded-[10px] bg-accent-soft px-3 py-2 text-[0.875rem] font-semibold text-accent" role="status">
       {render(r.value)}
     </p>
   ) : (
-    <p className="rounded-[10px] bg-sunken px-3 py-2 text-[13px] text-text-2">{missingLabel(r.missing)}</p>
+    <p className="rounded-[10px] bg-sunken px-3 py-2 text-[0.8125rem] text-text-2">{missingLabel(r.missing)}</p>
   );
 }
 
@@ -180,12 +180,12 @@ export function Calculators({ defaults, canInsert }: { defaults: CalculatorDefau
 
   return (
     <div className="space-y-5">
-      <p className="text-[12.5px] text-text-3">{t("disclaimer")}</p>
+      <p className="text-[0.78125rem] text-text-3">{t("disclaimer")}</p>
       <div className="grid gap-3 sm:grid-cols-4">
         <NumField label={t("field.age")} value={age} onChange={setAge} unit={t("unit.years")} />
         <label className="block">
-          <span className="mb-1 block text-[12.5px] font-medium text-text-2">{t("field.sex")}</span>
-          <select value={sex} onChange={(e) => setSex(e.target.value as Sex | "")} className="h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[14px]">
+          <span className="mb-1 block text-[0.78125rem] font-medium text-text-2">{t("field.sex")}</span>
+          <select value={sex} onChange={(e) => setSex(e.target.value as Sex | "")} className="h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.875rem]">
             <option value="">—</option>
             <option value="MALE">{t("male")}</option>
             <option value="FEMALE">{t("female")}</option>
@@ -196,10 +196,10 @@ export function Calculators({ defaults, canInsert }: { defaults: CalculatorDefau
       </div>
 
       <section className="space-y-2">
-        <div className="flex items-center justify-between gap-2"><h3 className="text-[14px] font-semibold">{t("bmiTitle")}</h3><InsertButton {...ins} line={lines.bmi} /></div>
+        <div className="flex items-center justify-between gap-2"><h3 className="text-[0.875rem] font-semibold">{t("bmiTitle")}</h3><InsertButton {...ins} line={lines.bmi} /></div>
         <Result r={r.bmi} render={() => lines.bmi!} missingLabel={missing} />
         {r.map.ok || r.arms.ok ? (
-          <p className="text-[13px] text-text-2">
+          <p className="text-[0.8125rem] text-text-2">
             {r.map.ok ? t("mapLine", { map: r.map.value.map }) : null}
             {r.map.ok && r.arms.ok ? " · " : null}
             {r.arms.ok ? t("armsLine", { diff: r.arms.value.difference }) : null}
@@ -208,14 +208,14 @@ export function Calculators({ defaults, canInsert }: { defaults: CalculatorDefau
       </section>
 
       <section className="space-y-2 border-t border-border pt-4">
-        <div className="flex items-center justify-between gap-2"><h3 className="text-[14px] font-semibold">{t("kidneyTitle")}</h3><InsertButton {...ins} line={lines.egfr} /></div>
+        <div className="flex items-center justify-between gap-2"><h3 className="text-[0.875rem] font-semibold">{t("kidneyTitle")}</h3><InsertButton {...ins} line={lines.egfr} /></div>
         <div className="max-w-xs"><NumField label={t("field.creatinineUmol")} value={creat} onChange={setCreat} unit={t("unit.umol")} /></div>
         <Result r={r.egfr} render={() => lines.egfr!} missingLabel={missing} />
         <Result r={r.cg} render={() => lines.cg!} missingLabel={missing} />
       </section>
 
       <section className="space-y-2 border-t border-border pt-4">
-        <div className="flex items-center justify-between gap-2"><h3 className="text-[14px] font-semibold">{t("chaTitle")}</h3><InsertButton {...ins} line={lines.cha} /></div>
+        <div className="flex items-center justify-between gap-2"><h3 className="text-[0.875rem] font-semibold">{t("chaTitle")}</h3><InsertButton {...ins} line={lines.cha} /></div>
         <div className="grid gap-1.5 sm:grid-cols-2">
           {(Object.keys(cv) as (keyof typeof cv)[]).map((k) => (
             <Check key={k} label={t(`cha.${k}`)} checked={cv[k]} onChange={(v) => setCv({ ...cv, [k]: v })} />
@@ -225,7 +225,7 @@ export function Calculators({ defaults, canInsert }: { defaults: CalculatorDefau
       </section>
 
       <section className="space-y-2 border-t border-border pt-4">
-        <div className="flex items-center justify-between gap-2"><h3 className="text-[14px] font-semibold">{t("hasbledTitle")}</h3><InsertButton {...ins} line={lines.hasbled} /></div>
+        <div className="flex items-center justify-between gap-2"><h3 className="text-[0.875rem] font-semibold">{t("hasbledTitle")}</h3><InsertButton {...ins} line={lines.hasbled} /></div>
         <div className="grid gap-1.5 sm:grid-cols-2">
           {(Object.keys(hb) as (keyof typeof hb)[]).map((k) => (
             <Check key={k} label={t(`hasbled.${k}`)} checked={hb[k]} onChange={(v) => setHb({ ...hb, [k]: v })} />
@@ -235,12 +235,12 @@ export function Calculators({ defaults, canInsert }: { defaults: CalculatorDefau
       </section>
 
       <section className="space-y-2 border-t border-border pt-4">
-        <div className="flex items-center justify-between gap-2"><h3 className="text-[14px] font-semibold">{t("hfTitle")}</h3><InsertButton {...ins} line={[lines.ef, lines.nyha].filter(Boolean).join("; ") || null} /></div>
+        <div className="flex items-center justify-between gap-2"><h3 className="text-[0.875rem] font-semibold">{t("hfTitle")}</h3><InsertButton {...ins} line={[lines.ef, lines.nyha].filter(Boolean).join("; ") || null} /></div>
         <div className="grid gap-3 sm:grid-cols-2">
           <NumField label={t("field.lvef")} value={lvef} onChange={setLvef} unit="%" />
           <label className="block">
-            <span className="mb-1 block text-[12.5px] font-medium text-text-2">{t("field.nyha")}</span>
-            <select value={nyha} onChange={(e) => setNyha(e.target.value)} className="h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[14px]">
+            <span className="mb-1 block text-[0.78125rem] font-medium text-text-2">{t("field.nyha")}</span>
+            <select value={nyha} onChange={(e) => setNyha(e.target.value)} className="h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.875rem]">
               <option value="">—</option>
               {NYHA_CLASSES.map((c) => (
                 <option key={c} value={c}>{`${c} — ${t(`nyha.${c}`)}`}</option>
@@ -252,14 +252,14 @@ export function Calculators({ defaults, canInsert }: { defaults: CalculatorDefau
       </section>
 
       <section className="space-y-2 border-t border-border pt-4">
-        <div className="flex items-center justify-between gap-2"><h3 className="text-[14px] font-semibold">{t("qtcTitle")}</h3><InsertButton {...ins} line={lines.qtc} /></div>
+        <div className="flex items-center justify-between gap-2"><h3 className="text-[0.875rem] font-semibold">{t("qtcTitle")}</h3><InsertButton {...ins} line={lines.qtc} /></div>
         <div className="grid gap-3 sm:grid-cols-2">
           <NumField label={t("field.qtMs")} value={qt} onChange={setQt} unit={t("unit.ms")} />
           <NumField label={t("field.heartRate")} value={hr} onChange={setHr} unit={t("unit.perMin")} />
         </div>
         <Result r={r.qtc} render={() => lines.qtc!} missingLabel={missing} />
       </section>
-      <p className="text-[12px] text-text-3">{t("sources")}</p>
+      <p className="text-[0.75rem] text-text-3">{t("sources")}</p>
     </div>
   );
 }

@@ -85,10 +85,10 @@ export function TreatmentAssist({
       <input type="hidden" name="encounterId" value={encounterId} />
       <input ref={linesRef} type="hidden" name="lines" defaultValue="[]" />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="flex items-center gap-2 text-[15px] font-semibold">
+        <p className="flex items-center gap-2 text-[0.9375rem] font-semibold">
           <Zap aria-hidden className="size-4 text-accent" /> {t("quickTitle")}
         </p>
-        <p className="text-[12.5px] text-text-2">{t("quickHint")}</p>
+        <p className="text-[0.78125rem] text-text-2">{t("quickHint")}</p>
       </div>
 
       {/* The patient's previous treatment */}
@@ -122,7 +122,7 @@ export function TreatmentAssist({
           />
         ) : null
       ) : kb.length && !prevLines.length ? (
-        <p className="rounded-[12px] border border-dashed border-border-strong px-4 py-3 text-[13.5px] text-text-2">{t("byDxEmpty")}</p>
+        <p className="rounded-[12px] border border-dashed border-border-strong px-4 py-3 text-[0.84375rem] text-text-2">{t("byDxEmpty")}</p>
       ) : null}
 
       {/* One click: the doctor's most prescribed medicines, the clinic's schemes */}
@@ -130,12 +130,12 @@ export function TreatmentAssist({
         <div className="space-y-2">
           {favs.length ? (
             <>
-              <p className="flex items-center gap-2 text-[13.5px] font-semibold text-text-2">
+              <p className="flex items-center gap-2 text-[0.84375rem] font-semibold text-text-2">
                 <Star aria-hidden className="size-4" /> {t("favorites")}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {favs.map((l) => (
-                  <button key={l.drug} type="submit" onClick={() => send([l])} title={rxHowText({ ...l, durationDays: Number(l.durationDays) || null }, words)} className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-border-strong bg-surface-2 px-3 text-[13.5px] font-medium text-text hover:border-accent hover:text-accent">
+                  <button key={l.drug} type="submit" onClick={() => send([l])} title={rxHowText({ ...l, durationDays: Number(l.durationDays) || null }, words)} className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-border-strong bg-surface-2 px-3 text-[0.84375rem] font-medium text-text hover:border-accent hover:text-accent">
                     <Plus aria-hidden className="size-3.5 shrink-0" />
                     <span className="truncate">{rxDrugLabel(l)}</span>
                     <span className="shrink-0 text-text-3">· {l.dose}</span>
@@ -146,7 +146,7 @@ export function TreatmentAssist({
           ) : null}
           {schemes.length ? (
             <>
-              <p className="pt-1 text-[13.5px] font-semibold text-text-2">{t("schemesQuick")}</p>
+              <p className="pt-1 text-[0.84375rem] font-semibold text-text-2">{t("schemesQuick")}</p>
               <div className="flex flex-wrap gap-1.5">
                 {schemes.map((s) => (
                   <button key={s.id} type="submit" onClick={() => send(s.lines)} className={buttonClass("secondary", "sm")}>
@@ -160,7 +160,7 @@ export function TreatmentAssist({
       ) : null}
 
       {allergies.length ? (
-        <div className="space-y-2 rounded-[var(--radius-control)] border border-danger/40 bg-danger-soft p-3 text-[14px]">
+        <div className="space-y-2 rounded-[var(--radius-control)] border border-danger/40 bg-danger-soft p-3 text-[0.875rem]">
           <p className="font-medium text-danger">{t("allergyCheck", { list: allergies.join(", ") })}</p>
           <label className="flex items-start gap-2">
             <input type="checkbox" name="allergyOverride" className="mt-0.5 size-4 accent-[var(--accent)]" />
@@ -206,10 +206,10 @@ function Pick({
   const dayOptions = (cur: string) => [...new Set(["", "3", "5", "7", "10", "14", "21", "30", "60", "90", ...(cur ? [cur] : [])])].sort((a, b) => Number(a || 0) - Number(b || 0));
   return (
     <div className={cx("rounded-[14px] border", primary ? "border-accent/50 bg-accent-soft/40" : "border-border-strong")}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-11 w-full items-center gap-2 px-4 py-2 text-left text-[14px] font-semibold">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-11 w-full items-center gap-2 px-4 py-2 text-left text-[0.875rem] font-semibold">
         {icon}
         <span className="min-w-0 flex-1">{title}</span>
-        <span className="text-[12.5px] font-normal text-text-3">{lines.length}</span>
+        <span className="text-[0.78125rem] font-normal text-text-3">{lines.length}</span>
       </button>
       {open ? (
         <div className="space-y-2 border-t border-border px-4 pb-4 pt-3">
@@ -219,20 +219,20 @@ function Pick({
                 <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5 rounded-[10px] px-1 py-1 hover:bg-surface-2">
                   <input type="checkbox" checked={on[i] ?? false} onChange={(e) => setOn((o) => o.map((x, j) => (j === i ? e.target.checked : x)))} className="mt-1 size-4 shrink-0 accent-[var(--accent)]" />
                   <span className="min-w-0">
-                    <span className="block text-[14.5px] font-semibold">{rxDrugLabel(l)}</span>
-                    <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-text-2">
+                    <span className="block text-[0.90625rem] font-semibold">{rxDrugLabel(l)}</span>
+                    <span className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-text-2">
                       <TabletFractionPicture dose={l.dose} />
                       {rxHowText({ ...l, durationDays: Number(l.durationDays) || null }, words)}
                       {note ? <span className="text-text-3">· {note(l)}</span> : null}
                     </span>
                   </span>
                 </label>
-                <label className="flex shrink-0 items-center gap-1.5 pl-7 text-[12.5px] text-text-2 sm:pl-0">
+                <label className="flex shrink-0 items-center gap-1.5 pl-7 text-[0.78125rem] text-text-2 sm:pl-0">
                   {t("daysLabel")}
                   <select
                     value={days[i] ?? ""}
                     onChange={(e) => setDays((d) => d.map((x, j) => (j === i ? e.target.value : x)))}
-                    className="h-9 rounded-[8px] border border-border-strong bg-surface-2 px-2 text-[13.5px] text-text focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+                    className="h-9 rounded-[8px] border border-border-strong bg-surface-2 px-2 text-[0.84375rem] text-text focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
                   >
                     {dayOptions(lines[i]!.durationDays).map((d) => (
                       <option key={d} value={d}>

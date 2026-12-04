@@ -48,8 +48,8 @@ export default function ClinicError({ reset }: { error: Error & { digest?: strin
           {offline ? <CloudOff className="size-6" /> : <TriangleAlert className="size-6" />}
         </div>
       </div>
-      <h1 className="text-balance text-[20px] font-bold tracking-[-0.01em]">{offline ? t("offline") : t("errorTitle")}</h1>
-      <p className="mt-2 text-pretty text-[14.5px] leading-relaxed text-text-2">{offline ? t("errorOffline") : t("errorGeneric")}</p>
+      <h1 className="text-balance text-[1.25rem] font-bold tracking-[-0.01em]">{offline ? t("offline") : t("errorTitle")}</h1>
+      <p className="mt-2 text-pretty text-[0.90625rem] leading-relaxed text-text-2">{offline ? t("errorOffline") : t("errorGeneric")}</p>
       <button type="button" onClick={retry} className={buttonClass("primary", "md", "mt-6")}>
         <RotateCw aria-hidden className="size-4" />
         {t("tryAgain")}

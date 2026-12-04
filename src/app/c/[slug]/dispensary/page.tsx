@@ -30,7 +30,7 @@ export default async function DispensaryPage({ params }: { params: Promise<{ slu
           <EmptyState icon={<HeartPulse className="size-6" />} title={td("listEmpty")} description={td("listEmptyHint")} />
         ) : (
           <>
-            {overdue > 0 ? <p className="px-5 pt-4 text-[14px] font-medium text-danger sm:px-6">{td("overdueCount", { count: overdue })}</p> : null}
+            {overdue > 0 ? <p className="px-5 pt-4 text-[0.875rem] font-medium text-danger sm:px-6">{td("overdueCount", { count: overdue })}</p> : null}
             <Table caption={td("listTitle")}>
               <thead>
                 <tr>
@@ -50,7 +50,7 @@ export default async function DispensaryPage({ params }: { params: Promise<{ slu
                         <Link href={`/c/${ctx.tenant.slug}/patients/${p.patient.id}`} className="font-medium hover:text-accent">
                           {patientName(p.patient)}
                         </Link>
-                        <p className="text-[12.5px] text-text-3">
+                        <p className="text-[0.78125rem] text-text-3">
                           {p.patient.mrn}
                           {p.patient.phone ? ` · ${p.patient.phone}` : ""}
                         </p>
@@ -58,7 +58,7 @@ export default async function DispensaryPage({ params }: { params: Promise<{ slu
                       <Td label={td("group")}>{td(`groups.${p.group}`)}</Td>
                       <Td label={td("colDue")} className="tabular-nums">
                         <Badge tone={due < list.today ? "danger" : due === list.today ? "warning" : "neutral"}>{dmy(p.nextDueDate)}</Badge>
-                        <p className="text-[12.5px] text-text-3">{td("every", { days: p.intervalDays })}</p>
+                        <p className="text-[0.78125rem] text-text-3">{td("every", { days: p.intervalDays })}</p>
                       </Td>
                       <Td label={td("labs")} className="text-text-2">{p.labs ?? "—"}</Td>
                       <Td label={td("colDoctor")} className="text-text-2">{p.doctor.membership.user.fullName}</Td>
@@ -74,7 +74,7 @@ export default async function DispensaryPage({ params }: { params: Promise<{ slu
       <Card className="mt-6 overflow-hidden">
         <CardHeader title={tc("checkInsTitle")} description={tc("checkInsHint")} />
         {checkIns.length === 0 ? (
-          <p className="px-5 py-5 text-[14px] text-text-2 sm:px-6">{tc("checkInsEmpty")}</p>
+          <p className="px-5 py-5 text-[0.875rem] text-text-2 sm:px-6">{tc("checkInsEmpty")}</p>
         ) : (
           <Table caption={tc("checkInsTitle")}>
             <thead>
@@ -91,7 +91,7 @@ export default async function DispensaryPage({ params }: { params: Promise<{ slu
                     <Link href={`/c/${ctx.tenant.slug}/encounters/${c.encounterId}`} className="font-medium hover:text-accent">
                       {patientName(c.patient)}
                     </Link>
-                    <p className="text-[12.5px] text-text-3">
+                    <p className="text-[0.78125rem] text-text-3">
                       {c.patient.mrn}
                       {c.patient.phone ? ` · ${c.patient.phone}` : ""}
                     </p>

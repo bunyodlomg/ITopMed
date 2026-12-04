@@ -48,9 +48,9 @@ export default async function AuditPage() {
               {events.map((e) => (
                 <tr key={e.id}>
                   <Td className="whitespace-nowrap text-text-2 tabular-nums">{format.dateTime(e.createdAt, { dateStyle: "short", timeStyle: "medium" })}</Td>
-                  <Td className="font-mono text-[13px]">{e.action}</Td>
+                  <Td className="font-mono text-[0.8125rem]">{e.action}</Td>
                   <Td className="text-text-2">
-                    {e.actorType === "PLATFORM_USER" && e.actorId ? (actorName.get(e.actorId) ?? e.actorType) : <span className="font-mono text-[12px]">{e.actorType}{e.actorId ? ` · ${e.actorId.slice(-8)}` : ""}</span>}
+                    {e.actorType === "PLATFORM_USER" && e.actorId ? (actorName.get(e.actorId) ?? e.actorType) : <span className="font-mono text-[0.75rem]">{e.actorType}{e.actorId ? ` · ${e.actorId.slice(-8)}` : ""}</span>}
                   </Td>
                   <Td className="text-text-2">{e.tenantId ? (tenantName.get(e.tenantId) ?? "—") : t("admin.audit.platform")}</Td>
                   <Td>

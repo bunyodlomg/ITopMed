@@ -48,13 +48,13 @@ export async function LabResultsList({
   release?: { slug: string; action: (s: FormState, fd: FormData) => Promise<FormState> };
 }) {
   const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
-  if (orders.length === 0) return <p className="text-[14px] text-text-2">{t("clinic.labOrder.none")}</p>;
+  if (orders.length === 0) return <p className="text-[0.875rem] text-text-2">{t("clinic.labOrder.none")}</p>;
   return (
     <ul className="space-y-3">
       {orders.map((o) => (
         <li key={o.id} className="rounded-[12px] border border-border p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[14px]">
+            <p className="text-[0.875rem]">
               <span className="font-mono font-semibold">{o.number}</span>
               <span className="text-text-2"> · {format.dateTime(o.orderedAt, { dateStyle: "medium", timeStyle: "short", timeZone })}</span>
               {o.priority === "URGENT" ? <span className="ml-2"><Badge tone="danger">{t("priority.URGENT")}</Badge></span> : null}
@@ -75,11 +75,11 @@ export async function LabResultsList({
           ) : null}
           {o.items.map((item) => (
             <div key={item.id} className="mt-2">
-              <p className="text-[13px] font-semibold">{item.name}</p>
+              <p className="text-[0.8125rem] font-semibold">{item.name}</p>
               {o.status !== "VERIFIED" ? (
-                <p className="text-[13px] text-text-3">{t("clinic.lab.pending")}</p>
+                <p className="text-[0.8125rem] text-text-3">{t("clinic.lab.pending")}</p>
               ) : (
-                <table className="mt-1 w-full text-[13.5px]">
+                <table className="mt-1 w-full text-[0.84375rem]">
                   <tbody>
                     {item.results
                       .slice()
@@ -88,9 +88,9 @@ export async function LabResultsList({
                         <tr key={r.id} className="border-b border-border last:border-0">
                           <td className="py-1 pr-2">{r.analyte.name}</td>
                           <td className={`py-1 pr-2 text-right font-semibold tabular-nums ${r.flag !== "NORMAL" ? "text-danger" : ""}`}>
-                            {r.value.toString()} <span className="text-[12px] font-normal text-text-3">{r.unit}</span>
+                            {r.value.toString()} <span className="text-[0.75rem] font-normal text-text-3">{r.unit}</span>
                           </td>
-                          <td className="py-1 pr-2 text-right text-[12px] text-text-3 tabular-nums">{referenceRange(r.refLow, r.refHigh)}</td>
+                          <td className="py-1 pr-2 text-right text-[0.75rem] text-text-3 tabular-nums">{referenceRange(r.refLow, r.refHigh)}</td>
                           <td className="py-1 text-right">{r.flag !== "NORMAL" ? <Badge tone="danger">{t(`labFlag.${r.flag}` as never)}</Badge> : null}</td>
                         </tr>
                       ))}

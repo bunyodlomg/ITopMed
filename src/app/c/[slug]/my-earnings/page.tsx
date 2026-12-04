@@ -48,7 +48,7 @@ export default async function MyEarningsPage({ params, searchParams }: { params:
       <Card className="overflow-hidden">
         <CardHeader title={te("byDay")} />
         {data.days.length === 0 ? (
-          <p className="px-5 pb-5 text-[14px] text-text-2 sm:px-6">{te("none")}</p>
+          <p className="px-5 pb-5 text-[0.875rem] text-text-2 sm:px-6">{te("none")}</p>
         ) : (
           <Table caption={te("byDay")}>
             <thead>

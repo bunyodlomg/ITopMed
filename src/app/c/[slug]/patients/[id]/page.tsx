@@ -68,7 +68,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
       {sp.booked ? <Alert tone="success">{t("clinic.booking.booked")}</Alert> : null}
       {owes > 0n && money ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-danger bg-danger-soft px-5 py-3" role="status">
-          <p className="text-[14px] font-semibold text-danger">{t("clinic.desk.hasDebt", { amount: money(owes, ctx.tenant.currency) })}</p>
+          <p className="text-[0.875rem] font-semibold text-danger">{t("clinic.desk.hasDebt", { amount: money(owes, ctx.tenant.currency) })}</p>
           {ctx.permissions.has("billing.payment") && ctx.permissions.has("billing.read") ? (
             <ButtonLink href={`${base}/checkout?patient=${p.id}`} size="sm">{t("clinic.checkout.openCheckout")}</ButtonLink>
           ) : null}
@@ -112,14 +112,14 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
         <Card>
           <CardHeader title={t("clinic.patients.appointments")} />
           {p.appointments.length === 0 ? (
-            <CardBody><p className="text-[14px] text-text-2">{t("clinic.patients.noAppointments")}</p></CardBody>
+            <CardBody><p className="text-[0.875rem] text-text-2">{t("clinic.patients.noAppointments")}</p></CardBody>
           ) : (
             <ul className="divide-y divide-border">
               {p.appointments.map((a) => (
                 <li key={a.id} className="flex items-center justify-between gap-3 px-6 py-3">
                   <div className="min-w-0">
-                    <p className="text-[14px] font-medium tabular-nums">{format.dateTime(a.startsAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}</p>
-                    <p className="truncate text-[13px] text-text-2">
+                    <p className="text-[0.875rem] font-medium tabular-nums">{format.dateTime(a.startsAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}</p>
+                    <p className="truncate text-[0.8125rem] text-text-2">
                       {a.doctor.membership.user.fullName}
                       {a.service ? ` · ${a.service.name}` : ""} · {a.branch.name}
                     </p>
@@ -134,14 +134,14 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
         <Card>
           <CardHeader title={t("clinic.patients.consents")} description={t("clinic.patients.consentsHint")} />
           {activeConsents.length === 0 ? (
-            <CardBody><p className="text-[14px] text-text-2">{t("clinic.patients.noConsents")}</p></CardBody>
+            <CardBody><p className="text-[0.875rem] text-text-2">{t("clinic.patients.noConsents")}</p></CardBody>
           ) : (
             <ul className="divide-y divide-border">
               {activeConsents.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-3 px-6 py-2.5">
                   <div className="min-w-0">
-                    <p className="text-[14px] font-medium">{t(`consentPurpose.${c.purpose}`)}</p>
-                    <p className="text-[12.5px] text-text-3">
+                    <p className="text-[0.875rem] font-medium">{t(`consentPurpose.${c.purpose}`)}</p>
+                    <p className="text-[0.78125rem] text-text-3">
                       {t(`consentMethod.${c.method}`)} · {t("clinic.patients.since", { date: format.dateTime(c.grantedAt, { dateStyle: "medium", timeZone: tz }) })}
                     </p>
                   </div>

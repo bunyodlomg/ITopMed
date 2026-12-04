@@ -70,13 +70,19 @@ async function expectValue(loc: Locator, value: string) {
   throw new Error(`expected "${value}", got "${await loc.inputValue()}"`);
 }
 
+/**
+ * The action button in the row of this patient: the innermost element that holds both the
+ * name and a visit form (document order puts it last), never a neighbouring row's button.
+ */
 function rowButton(page: Page, text: string) {
   return page
     .locator("main")
     .locator("li, article, section > div, div.flex")
     .filter({ hasText: text })
+    .filter({ has: page.locator('form:has(input[name="appointmentId"])') })
+    .last()
     .locator('form:has(input[name="appointmentId"]) button')
-    .last();
+    .first();
 }
 
 async function main() {
@@ -176,6 +182,9 @@ async function main() {
 
   await ok(page, "prescription on the visit sheet: ½ tablet, morning + evening, 14 days", async () => {
     await page.goto(encounterUrl.replace("?view=full", ""));
+    // With quick treatment on offer, the search form waits behind "Another medicine": open it.
+    const manual = page.locator('details:has(input[name="drug"])');
+    if ((await manual.count()) && !(await manual.first().evaluate((d) => (d as HTMLDetailsElement).open))) await manual.first().locator("summary").first().click();
     const rx = page.locator('form:has(input[name="drug"])');
     await rx.locator('input[name="drug"]').fill("Amlodipine 5 mg");
     await rx.locator('input[name="drug"]').press("Escape");

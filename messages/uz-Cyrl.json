@@ -33,7 +33,11 @@
     "filters": "Филтрлар",
     "nothingFound": "Ҳеч нарса топилмади",
     "nothingFoundHint": "Қидирув ёки филтрни ўзгартириб кўринг.",
-    "morePages": "Яна {count}"
+    "morePages": "Яна {count}",
+    "textSize": "Матн ўлчами",
+    "textNormal": "Матн: оддий",
+    "textLarge": "Матн: катта",
+    "textXl": "Матн: жуда катта"
   },
   "a11y": {
     "skipToContent": "Асосий мазмунга ўтиш",

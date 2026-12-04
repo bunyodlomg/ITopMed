@@ -97,12 +97,12 @@ export default async function LabOrderPage({ params }: { params: Promise<{ slug:
               const byAnalyte = new Map(item.results.map((r) => [r.analyteId, r]));
               return (
                 <fieldset key={item.id} disabled={!editable} className="space-y-2">
-                  <legend className="text-[14px] font-semibold">{item.name}</legend>
-                  {item.service.labAnalytes.length === 0 ? <p className="text-[13px] text-text-3">{t("clinic.lab.noAnalytes")}</p> : null}
+                  <legend className="text-[0.875rem] font-semibold">{item.name}</legend>
+                  {item.service.labAnalytes.length === 0 ? <p className="text-[0.8125rem] text-text-3">{t("clinic.lab.noAnalytes")}</p> : null}
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[480px] text-[14px]">
+                    <table className="w-full min-w-[480px] text-[0.875rem]">
                       <thead>
-                        <tr className="text-left text-[12px] uppercase tracking-[0.04em] text-text-3">
+                        <tr className="text-left text-[0.75rem] uppercase tracking-[0.04em] text-text-3">
                           <th className="py-1 font-medium">{t("clinic.labTests.name")}</th>
                           <th className="py-1 font-medium">{t("clinic.lab.value")}</th>
                           <th className="py-1 font-medium">{t("clinic.lab.unit")}</th>

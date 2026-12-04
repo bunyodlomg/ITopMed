@@ -27,13 +27,13 @@ export default async function SupportAccessPage({ params }: { params: Promise<{ 
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-medium">{t(`supportScope.${g.scope}`)}</p>
-                      <p className="text-[13px] text-text-2">
+                      <p className="text-[0.8125rem] text-text-2">
                         {t("clinic.supportAccess.requester")}: {g.requesterName}
                       </p>
                     </div>
                     <Badge tone={STATUS_TONE[status] ?? (status === "APPROVED" ? "success" : "accent")}>{t(`status.${status}`)}</Badge>
                   </div>
-                  <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-[13px] sm:grid-cols-3">
+                  <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-[0.8125rem] sm:grid-cols-3">
                     <div className="sm:col-span-3">
                       <dt className="text-text-3">{t("clinic.supportAccess.reason")}</dt>
                       <dd className="whitespace-pre-wrap break-words">{g.reason}</dd>
@@ -54,7 +54,7 @@ export default async function SupportAccessPage({ params }: { params: Promise<{ 
                     ) : null}
                   </dl>
                   {status === "APPROVED" && g.expiresAt ? (
-                    <p className="text-[13px] text-success">{t("clinic.supportAccess.activeUntil", { date: format.dateTime(g.expiresAt, { timeStyle: "short", dateStyle: "short", timeZone: tz }) })}</p>
+                    <p className="text-[0.8125rem] text-success">{t("clinic.supportAccess.activeUntil", { date: format.dateTime(g.expiresAt, { timeStyle: "short", dateStyle: "short", timeZone: tz }) })}</p>
                   ) : null}
                   {status === "REQUESTED" || status === "APPROVED" ? (
                     <Form action={supportDecisionAction} className="space-y-3">

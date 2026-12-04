@@ -12,8 +12,8 @@ import { TabletFractionPicture } from "@/components/tablet-fraction";
 const SLOT_ICON = { morning: Sunrise, noon: Sun, evening: Sunset, bedtime: Moon } as const;
 
 const inputClass =
-  "block h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-4 text-[15px] text-text placeholder:text-text-3 transition-[background-color,border-color,box-shadow] duration-150 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)] aria-[invalid=true]:border-danger";
-const chipClass = "inline-flex min-h-8 items-center rounded-full border border-border-strong bg-surface-2 px-3 text-[12.5px] font-medium text-text hover:border-accent hover:text-accent";
+  "block h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-4 text-[0.9375rem] text-text placeholder:text-text-3 transition-[background-color,border-color,box-shadow] duration-150 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)] aria-[invalid=true]:border-danger";
+const chipClass = "inline-flex min-h-8 items-center rounded-full border border-border-strong bg-surface-2 px-3 text-[0.78125rem] font-medium text-text hover:border-accent hover:text-accent";
 
 type Fields = { drug: string; inn: string; dose: string; frequency: string; route: string; durationDays: string; times: string; instructions: string };
 const EMPTY: Fields = { drug: "", inn: "", dose: "", frequency: "", route: "", durationDays: "", times: "", instructions: "" };
@@ -139,7 +139,7 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
 
   const field = (k: keyof Fields, label: string, opts: { hint?: string; placeholder?: string; optional?: boolean; inputMode?: "numeric"; required?: boolean; className?: string; onEdit?: () => void } = {}) => (
     <div className={`min-w-0 space-y-1.5 ${opts.className ?? ""}`}>
-      <label htmlFor={`${id}-${k}`} className="block text-[13px] font-medium">
+      <label htmlFor={`${id}-${k}`} className="block text-[0.8125rem] font-medium">
         {label}
         {opts.optional ? <span className="ml-1 font-normal text-text-3">({tm("optional")})</span> : null}
       </label>
@@ -160,18 +160,18 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
         className={inputClass}
       />
       {err(k) ? (
-        <p id={`${id}-${k}-msg`} className="text-[13px] text-danger">
+        <p id={`${id}-${k}-msg`} className="text-[0.8125rem] text-danger">
           {tErr(err(k) as never)}
         </p>
       ) : opts.hint ? (
-        <p id={`${id}-${k}-msg`} className="text-[12.5px] text-text-3">
+        <p id={`${id}-${k}-msg`} className="text-[0.78125rem] text-text-3">
           {opts.hint}
         </p>
       ) : null}
     </div>
   );
 
-  const groupLabel = "mb-2 block text-[13.5px] font-semibold text-text";
+  const groupLabel = "mb-2 block text-[0.84375rem] font-semibold text-text";
 
   return (
     <div className="space-y-5">
@@ -225,15 +225,15 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
                 choose(items[active]!);
               } else if (e.key === "Escape") setOpen(false);
             }}
-            className={`${inputClass} h-12 pl-12 text-[16px] font-medium`}
+            className={`${inputClass} h-12 pl-12 text-[1rem] font-medium`}
           />
         </div>
         {err("drug") ? (
-          <p id={`${id}-drug-msg`} className="mt-1.5 text-[13px] text-danger">
+          <p id={`${id}-drug-msg`} className="mt-1.5 text-[0.8125rem] text-danger">
             {tErr(err("drug") as never)}
           </p>
         ) : (
-          <p id={`${id}-drug-msg`} className="mt-1.5 text-[12.5px] text-text-3">
+          <p id={`${id}-drug-msg`} className="mt-1.5 text-[0.78125rem] text-text-3">
             {picked ? tm("pickedHint") : tm("searchHint")}
           </p>
         )}
@@ -261,11 +261,11 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
                   </span>
                 )}
                 <span className="min-w-0">
-                  <span className="block truncate text-[14px] font-semibold">
+                  <span className="block truncate text-[0.875rem] font-semibold">
                     {medicineLabel(m)}
                     {m.inn ? <span className="font-normal text-text-2"> ({m.inn})</span> : null}
                   </span>
-                  <span className="block truncate text-[12.5px] text-text-3">{[tm(`form.${m.form}` as never), m.drugGroup, m.defaultDose, m.defaultFrequency].filter(Boolean).join(" · ")}</span>
+                  <span className="block truncate text-[0.78125rem] text-text-3">{[tm(`form.${m.form}` as never), m.drugGroup, m.defaultDose, m.defaultFrequency].filter(Boolean).join(" · ")}</span>
                 </span>
               </li>
             ))}
@@ -273,7 +273,7 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
         ) : null}
       </div>
       {!medicineId && canManage && f.drug.trim().length >= 2 ? (
-        <label className="flex items-start gap-2 text-[13.5px]">
+        <label className="flex items-start gap-2 text-[0.84375rem]">
           <input type="checkbox" name="saveToCatalog" checked={save} onChange={(e) => setSave(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
           <span>{tm("saveToCatalog")}</span>
         </label>
@@ -289,7 +289,7 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
             return (
               <button key={d} type="button" aria-pressed={on} onClick={() => set("dose", v)} className={pick(on, "min-h-11 gap-2 px-3")}>
                 <TabletFractionPicture dose={d} wholeToo />
-                <span className="text-[15px] font-bold tabular-nums">{d.replace("1/2", "½").replace("1/4", "¼").replace("3/4", "¾").replace("1/8", "⅛")}</span>
+                <span className="text-[0.9375rem] font-bold tabular-nums">{d.replace("1/2", "½").replace("1/4", "¼").replace("3/4", "¾").replace("1/8", "⅛")}</span>
               </button>
             );
           })}
@@ -305,7 +305,7 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
             className={`${inputClass} h-11 w-auto min-w-[12rem] flex-1`}
           />
         </div>
-        {err("dose") ? <p className="mt-1.5 text-[13px] text-danger">{tErr(err("dose") as never)}</p> : null}
+        {err("dose") ? <p className="mt-1.5 text-[0.8125rem] text-danger">{tErr(err("dose") as never)}</p> : null}
       </fieldset>
 
       {/* When: morning / noon / evening / bedtime */}
@@ -317,19 +317,19 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
             const Icon = SLOT_ICON[s];
             return (
               <button key={s} type="button" aria-pressed={Boolean(c)} onClick={() => toggleSlot(s)} className={pick(Boolean(c), "min-h-14 flex-col justify-center gap-0.5 px-2 py-2")}>
-                <span className="flex items-center gap-1.5 text-[14px] font-semibold">
+                <span className="flex items-center gap-1.5 text-[0.875rem] font-semibold">
                   <Icon aria-hidden className="size-4" />
                   {t(`slot.${s}`)}
                 </span>
-                <span className="text-[12.5px] tabular-nums opacity-80">{c?.time ?? SLOT_TIME[s]}</span>
+                <span className="text-[0.78125rem] tabular-nums opacity-80">{c?.time ?? SLOT_TIME[s]}</span>
               </button>
             );
           })}
         </div>
-        <p className="mt-1.5 text-[12.5px] text-text-3">{chosen.length ? <strong className="font-semibold text-text">{f.frequency || t("perDay", { count: chosen.length })}</strong> : t("whenHint")}</p>
+        <p className="mt-1.5 text-[0.78125rem] text-text-3">{chosen.length ? <strong className="font-semibold text-text">{f.frequency || t("perDay", { count: chosen.length })}</strong> : t("whenHint")}</p>
         <input type="hidden" name="frequency" value={f.frequency || (chosen.length ? t("perDay", { count: chosen.length }) : "")} />
         <input type="hidden" name="times" value={f.times} />
-        {err("frequency") ? <p className="mt-1.5 text-[13px] text-danger">{tErr(err("frequency") as never)}</p> : null}
+        {err("frequency") ? <p className="mt-1.5 text-[0.8125rem] text-danger">{tErr(err("frequency") as never)}</p> : null}
       </fieldset>
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -338,11 +338,11 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
           <legend className={groupLabel}>{t("foodLabel")}</legend>
           <div className="flex flex-wrap gap-2">
             {food.map((x) => (
-              <button key={x} type="button" aria-pressed={foodNow === x} onClick={() => setFood(foodNow === x ? null : x)} className={pick(foodNow === x, "min-h-10 px-3 text-[13.5px] font-medium")}>
+              <button key={x} type="button" aria-pressed={foodNow === x} onClick={() => setFood(foodNow === x ? null : x)} className={pick(foodNow === x, "min-h-10 px-3 text-[0.84375rem] font-medium")}>
                 {x}
               </button>
             ))}
-            <button type="button" aria-pressed={!foodNow} onClick={() => setFood(null)} className={pick(!foodNow, "min-h-10 px-3 text-[13.5px] font-medium")}>
+            <button type="button" aria-pressed={!foodNow} onClick={() => setFood(null)} className={pick(!foodNow, "min-h-10 px-3 text-[0.84375rem] font-medium")}>
               {t("foodAny")}
             </button>
           </div>
@@ -356,14 +356,14 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
           </legend>
           <div className="flex flex-wrap items-center gap-2">
             {dayChoices.map((n) => (
-              <button key={n} type="button" aria-pressed={f.durationDays === String(n)} onClick={() => setDays(f.durationDays === String(n) ? "" : String(n))} className={pick(f.durationDays === String(n), "min-h-10 min-w-11 justify-center px-2.5 text-[14px] font-semibold tabular-nums")}>
+              <button key={n} type="button" aria-pressed={f.durationDays === String(n)} onClick={() => setDays(f.durationDays === String(n) ? "" : String(n))} className={pick(f.durationDays === String(n), "min-h-10 min-w-11 justify-center px-2.5 text-[0.875rem] font-semibold tabular-nums")}>
                 {n}
               </button>
             ))}
-            <button type="button" aria-pressed={longTerm} onClick={() => toggleLongTerm()} className={pick(longTerm, "min-h-10 px-3 text-[13.5px] font-medium")}>
+            <button type="button" aria-pressed={longTerm} onClick={() => toggleLongTerm()} className={pick(longTerm, "min-h-10 px-3 text-[0.84375rem] font-medium")}>
               {t("daysLongTerm")}
             </button>
-            <button type="button" aria-pressed={!f.durationDays && !longTerm} onClick={() => setDays("")} className={pick(!f.durationDays && !longTerm, "min-h-10 px-3 text-[13.5px] font-medium")}>
+            <button type="button" aria-pressed={!f.durationDays && !longTerm} onClick={() => setDays("")} className={pick(!f.durationDays && !longTerm, "min-h-10 px-3 text-[0.84375rem] font-medium")}>
               {t("daysNone")}
             </button>
             <input
@@ -376,7 +376,7 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
               className={`${inputClass} h-10 w-24`}
             />
           </div>
-          {err("durationDays") ? <p className="mt-1.5 text-[13px] text-danger">{tErr(err("durationDays") as never)}</p> : <p className="mt-1.5 text-[12.5px] text-text-3">{t("daysHint")}</p>}
+          {err("durationDays") ? <p className="mt-1.5 text-[0.8125rem] text-danger">{tErr(err("durationDays") as never)}</p> : <p className="mt-1.5 text-[0.78125rem] text-text-3">{t("daysHint")}</p>}
         </fieldset>
       </div>
 
@@ -396,19 +396,19 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
       </div>
 
       <details className="group rounded-[var(--radius-control)] border border-border">
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-[13.5px] font-medium text-text-2">{t("more")}</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-[0.84375rem] font-medium text-text-2">{t("more")}</summary>
         <div className="grid gap-3 border-t border-border p-4 sm:grid-cols-2">
           {field("inn", t("inn"), { hint: t("innHint"), optional: true, className: "sm:col-span-2" })}
           {field("route", t("route"), { placeholder: t("routePlaceholder"), optional: true })}
           <div className="min-w-0 space-y-1.5">
-            <label htmlFor={`${id}-times-edit`} className="block text-[13px] font-medium">
+            <label htmlFor={`${id}-times-edit`} className="block text-[0.8125rem] font-medium">
               {t("timesLabel")}
             </label>
             <input id={`${id}-times-edit`} value={f.times} onChange={(e) => set("times", e.target.value)} placeholder="08:00, 20:00" className={inputClass} />
-            <p className="text-[12.5px] text-text-3">{t("timesHint")}</p>
+            <p className="text-[0.78125rem] text-text-3">{t("timesHint")}</p>
           </div>
           <div className="min-w-0 space-y-1.5 sm:col-span-2">
-            <label htmlFor={`${id}-freq-edit`} className="block text-[13px] font-medium">
+            <label htmlFor={`${id}-freq-edit`} className="block text-[0.8125rem] font-medium">
               {t("frequency")}
             </label>
             <input
@@ -428,8 +428,8 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
       {/* What the patient will read */}
       {preview ? (
         <div className="rounded-[var(--radius-control)] border border-accent/40 bg-accent-soft px-4 py-3" aria-live="polite">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.04em] text-accent">{t("preview")}</p>
-          <p className="mt-1 text-[15px] font-medium text-text">{preview}</p>
+          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-accent">{t("preview")}</p>
+          <p className="mt-1 text-[0.9375rem] font-medium text-text">{preview}</p>
         </div>
       ) : null}
     </div>

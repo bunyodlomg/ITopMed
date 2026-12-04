@@ -28,8 +28,8 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
         <TextField name="username" label={t("username")} autoComplete="username" required autoFocus />
         <TextField name="password" type="password" label={t("password")} autoComplete="current-password" required />
         <SubmitButton full>{t("submit")}</SubmitButton>
-        <p className="text-center text-[13px] text-text-2">{t("consoleWho")}</p>
-        <p className="text-center text-[13px]">
+        <p className="text-center text-[0.8125rem] text-text-2">{t("consoleWho")}</p>
+        <p className="text-center text-[0.8125rem]">
           <Link href="/login" className="text-accent hover:underline">
             {t("toClinic")}
           </Link>

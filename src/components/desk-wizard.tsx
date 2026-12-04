@@ -160,15 +160,15 @@ export function DeskWizard({
                   }`}
                 >
                   <span
-                    className={`grid size-8 shrink-0 place-items-center rounded-full text-[14px] font-bold tabular-nums ${
+                    className={`grid size-8 shrink-0 place-items-center rounded-full text-[0.875rem] font-bold tabular-nums ${
                       state === "active" ? "bg-accent-solid text-on-accent" : state === "done" ? "bg-success-soft text-success" : "bg-sunken text-text-2"
                     }`}
                   >
                     {state === "done" ? <Check aria-hidden className="size-4" /> : i + 1}
                   </span>
                   <span className="hidden min-w-0 sm:block">
-                    <span className={`block truncate text-[13.5px] font-semibold ${state === "todo" ? "text-text-2" : "text-text"}`}>{s.label}</span>
-                    <span className="block truncate text-[12px] text-text-3">{summary[s.key] ?? (state === "todo" ? t("pending") : "")}</span>
+                    <span className={`block truncate text-[0.84375rem] font-semibold ${state === "todo" ? "text-text-2" : "text-text"}`}>{s.label}</span>
+                    <span className="block truncate text-[0.75rem] text-text-3">{summary[s.key] ?? (state === "todo" ? t("pending") : "")}</span>
                   </span>
                   <span className="sr-only sm:hidden">{s.label}</span>
                 </button>
@@ -176,7 +176,7 @@ export function DeskWizard({
             );
           })}
         </ol>
-        <p className="mt-2 text-[13px] font-semibold sm:hidden">
+        <p className="mt-2 text-[0.8125rem] font-semibold sm:hidden">
           {t("stepOf", { n: active + 1, total: steps.length })} · {steps[active]!.label}
         </p>
       </nav>
@@ -186,8 +186,8 @@ export function DeskWizard({
         <section aria-label={t("check")} className="grid gap-2 rounded-[var(--radius-card)] bg-surface p-3 shadow-card sm:grid-cols-3">
           {steps.slice(0, last).map((s, i) => (
             <button key={s.key} type="button" onClick={() => go(i)} className="min-w-0 rounded-[14px] bg-surface-2 px-3 py-2 text-left hover:bg-sunken">
-              <span className="block text-[12px] text-text-3">{s.label}</span>
-              <span className="block truncate text-[14px] font-semibold">{summary[s.key] ?? t("empty")}</span>
+              <span className="block text-[0.75rem] text-text-3">{s.label}</span>
+              <span className="block truncate text-[0.875rem] font-semibold">{summary[s.key] ?? t("empty")}</span>
             </button>
           ))}
         </section>
@@ -198,15 +198,15 @@ export function DeskWizard({
       {/* Always in reach: the way forward stays at the bottom of the screen however long the step is. */}
       <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 flex lg:bottom-3 flex-wrap items-center justify-between gap-3 rounded-full bg-surface/95 p-2 shadow-card backdrop-blur">
         {active > 0 ? (
-          <button type="button" onClick={() => go(active - 1)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-strong bg-surface px-5 text-[14px] font-semibold hover:bg-surface-2">
+          <button type="button" onClick={() => go(active - 1)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-strong bg-surface px-5 text-[0.875rem] font-semibold hover:bg-surface-2">
             <ArrowLeft aria-hidden className="size-4" /> {t("back")}
           </button>
         ) : (
           <span />
         )}
-        {summary.services && active > 0 && active < last ? <span className="min-w-0 truncate px-2 text-[14px] font-semibold tabular-nums">{summary.services}</span> : null}
+        {summary.services && active > 0 && active < last ? <span className="min-w-0 truncate px-2 text-[0.875rem] font-semibold tabular-nums">{summary.services}</span> : null}
         {active < last ? (
-          <button type="button" onClick={() => go(active + 1)} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-accent-solid px-6 text-[15px] font-semibold text-on-accent hover:opacity-90">
+          <button type="button" onClick={() => go(active + 1)} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-accent-solid px-6 text-[0.9375rem] font-semibold text-on-accent hover:opacity-90">
             {t("next", { step: steps[active + 1]!.label })} <ArrowRight aria-hidden className="size-4" />
           </button>
         ) : null}

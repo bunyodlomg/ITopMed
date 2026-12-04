@@ -49,7 +49,7 @@ export function LiveSearchInput({ name, defaultValue, placeholder, label, classN
           if (timer.current) clearTimeout(timer.current);
           timer.current = setTimeout(run, 320);
         }}
-        className={cx("h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface pl-10 pr-3.5 text-[15px] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]", className)}
+        className={cx("h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface pl-10 pr-3.5 text-[0.9375rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]", className)}
       />
     </label>
   );

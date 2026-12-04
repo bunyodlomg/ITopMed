@@ -32,14 +32,14 @@ export default async function FacilitiesPage({ params }: { params: Promise<{ slu
           <Card>
             <CardHeader title={t("clinic.facilities.departments")} />
             {departments.length === 0 ? (
-              <CardBody><p className="text-[14px] text-text-2">{t("clinic.facilities.emptyDepartments")}</p></CardBody>
+              <CardBody><p className="text-[0.875rem] text-text-2">{t("clinic.facilities.emptyDepartments")}</p></CardBody>
             ) : (
               <ul className="divide-y divide-border">
                 {departments.map((d) => (
                   <li key={d.id} className="flex items-center justify-between gap-3 px-6 py-2.5">
                     <div className="min-w-0">
-                      <p className="truncate text-[14px] font-medium">{d.name}</p>
-                      <p className="text-[12.5px] text-text-3">{d.branch?.name ?? t("clinic.facilities.anyBranch")}</p>
+                      <p className="truncate text-[0.875rem] font-medium">{d.name}</p>
+                      <p className="text-[0.78125rem] text-text-3">{d.branch?.name ?? t("clinic.facilities.anyBranch")}</p>
                     </div>
                     {archiveButton("department", d.id)}
                   </li>
@@ -66,14 +66,14 @@ export default async function FacilitiesPage({ params }: { params: Promise<{ slu
           <Card>
             <CardHeader title={t("clinic.facilities.rooms")} />
             {rooms.length === 0 ? (
-              <CardBody><p className="text-[14px] text-text-2">{t("clinic.facilities.emptyRooms")}</p></CardBody>
+              <CardBody><p className="text-[0.875rem] text-text-2">{t("clinic.facilities.emptyRooms")}</p></CardBody>
             ) : (
               <ul className="divide-y divide-border">
                 {rooms.map((r) => (
                   <li key={r.id} className="flex items-center justify-between gap-3 px-6 py-2.5">
                     <div className="min-w-0">
-                      <p className="truncate text-[14px] font-medium">{r.name}</p>
-                      <p className="text-[12.5px] text-text-3">
+                      <p className="truncate text-[0.875rem] font-medium">{r.name}</p>
+                      <p className="text-[0.78125rem] text-text-3">
                         {t(`roomKind.${r.kind}`)} · {r.branch.name}
                       </p>
                     </div>

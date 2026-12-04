@@ -43,10 +43,10 @@ export async function Anamnesis({
 
   return (
     <div className="space-y-4">
-      {h ? <DescriptionList items={items} /> : <p className="text-[14px] text-text-2">{t("notFilled")}</p>}
+      {h ? <DescriptionList items={items} /> : <p className="text-[0.875rem] text-text-2">{t("notFilled")}</p>}
       {canEdit ? (
         <details className={h ? "border-t border-border pt-4" : undefined} open={!h}>
-          <summary className="cursor-pointer text-[14px] font-medium text-accent">{t("save")}</summary>
+          <summary className="cursor-pointer text-[0.875rem] font-medium text-accent">{t("save")}</summary>
           <Form action={action} className="mt-3">
             <input type="hidden" name="$slug" value={slug} />
             <input type="hidden" name="$back" value={back} />

@@ -87,7 +87,7 @@ export default async function MedicinesPage({ params, searchParams }: { params: 
                       )}
                       <span className="min-w-0">
                         <span className="block break-words font-semibold">{medicineLabel(m)}</span>
-                        {m.inn ? <span className="block break-words text-[12.5px] text-text-2">{m.inn}</span> : null}
+                        {m.inn ? <span className="block break-words text-[0.78125rem] text-text-2">{m.inn}</span> : null}
                       </span>
                     </Link>
                   </Td>

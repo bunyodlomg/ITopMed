@@ -114,16 +114,16 @@ export function WaitingRoomBoard({ token, initial, labels }: { token: string; in
         <div className="flex min-w-0 items-center gap-4">
           <BrandMark className="size-16" />
           <div className="min-w-0">
-            <h1 className="text-balance text-[30px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">{labels.title}</h1>
-            <p className="text-[18px] text-text-2 md:text-[20px]">
+            <h1 className="text-balance text-[1.875rem] font-extrabold leading-tight tracking-[-0.02em] md:text-[2.5rem]">{labels.title}</h1>
+            <p className="text-[1.125rem] text-text-2 md:text-[1.25rem]">
               {board.clinic} · {board.branch}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-3">
-          {!online ? <span className="rounded-full bg-danger-solid px-5 py-2.5 text-[18px] font-bold text-white">{labels.offline}</span> : null}
+          {!online ? <span className="rounded-full bg-danger-solid px-5 py-2.5 text-[1.125rem] font-bold text-white">{labels.offline}</span> : null}
           {board.voice && !sound ? (
-            <button type="button" onClick={enableSound} className="inline-flex min-h-14 items-center gap-3 rounded-full bg-accent-solid px-6 text-[20px] font-bold text-on-accent" title={labels.soundHint}>
+            <button type="button" onClick={enableSound} className="inline-flex min-h-14 items-center gap-3 rounded-full bg-accent-solid px-6 text-[1.25rem] font-bold text-on-accent" title={labels.soundHint}>
               <Volume2 aria-hidden className="size-6" />
               {labels.soundOn}
             </button>
@@ -133,21 +133,21 @@ export function WaitingRoomBoard({ token, initial, labels }: { token: string; in
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section aria-live="polite" aria-label={labels.now} className="flex flex-col rounded-[32px] bg-accent-solid p-7 text-on-accent md:p-10">
-          <p className="text-[22px] font-semibold opacity-80 md:text-[26px]">{labels.now}</p>
+          <p className="text-[1.375rem] font-semibold opacity-80 md:text-[1.625rem]">{labels.now}</p>
           {latest ? (
             <>
               <div className="mt-4 flex flex-wrap items-baseline gap-x-8 gap-y-2">
-                <span className="text-[120px] font-extrabold leading-[0.95] tracking-[-0.05em] tabular-nums md:text-[180px]">{latest.number ?? "—"}</span>
-                <span className="min-w-0 break-words text-[40px] font-bold md:text-[52px]">{latest.name}</span>
+                <span className="text-[7.5rem] font-extrabold leading-[0.95] tracking-[-0.05em] tabular-nums md:text-[11.25rem]">{latest.number ?? "—"}</span>
+                <span className="min-w-0 break-words text-[2.5rem] font-bold md:text-[3.25rem]">{latest.name}</span>
               </div>
               <div className="mt-auto flex flex-wrap items-center gap-4 pt-6">
                 <ArrowRight aria-hidden className="size-12 shrink-0" />
-                <span className="text-[40px] font-extrabold leading-tight md:text-[56px]">{latest.cabinet ? `${labels.cabinet}: ${latest.cabinet}` : latest.doctor}</span>
-                {latest.state === "inVisit" ? <span className="rounded-full border-2 border-current px-4 py-1 text-[22px] font-semibold">{labels.inVisit}</span> : null}
+                <span className="text-[2.5rem] font-extrabold leading-tight md:text-[3.5rem]">{latest.cabinet ? `${labels.cabinet}: ${latest.cabinet}` : latest.doctor}</span>
+                {latest.state === "inVisit" ? <span className="rounded-full border-2 border-current px-4 py-1 text-[1.375rem] font-semibold">{labels.inVisit}</span> : null}
               </div>
             </>
           ) : (
-            <p className="mt-4 text-[30px] opacity-80">{labels.empty}</p>
+            <p className="mt-4 text-[1.875rem] opacity-80">{labels.empty}</p>
           )}
         </section>
 
@@ -157,27 +157,27 @@ export function WaitingRoomBoard({ token, initial, labels }: { token: string; in
               <ul className="space-y-3">
                 {earlier.map((c) => (
                   <li key={c.id} className="flex items-center gap-4 rounded-[22px] bg-surface px-5 py-4">
-                    <span className="text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{c.number ?? "—"}</span>
-                    <span className="min-w-0 flex-1 break-words text-[22px] text-text-2">{c.name}</span>
-                    <span className="text-[24px] font-bold">{c.state === "inVisit" ? labels.inVisit : (c.cabinet ?? "")}</span>
+                    <span className="text-[2.75rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{c.number ?? "—"}</span>
+                    <span className="min-w-0 flex-1 break-words text-[1.375rem] text-text-2">{c.name}</span>
+                    <span className="text-[1.5rem] font-bold">{c.state === "inVisit" ? labels.inVisit : (c.cabinet ?? "")}</span>
                   </li>
                 ))}
               </ul>
             </section>
           ) : null}
           <section aria-label={labels.waiting} className="flex-1 rounded-[32px] bg-surface-2 p-5 md:p-6">
-            <p className="mb-4 px-1 text-[22px] font-bold text-text-2">{labels.waiting}</p>
+            <p className="mb-4 px-1 text-[1.375rem] font-bold text-text-2">{labels.waiting}</p>
             {board.waiting.length ? (
               <ul className="grid grid-cols-3 gap-3">
                 {board.waiting.map((w, i) => (
                   <li key={`${w.number}-${i}`} className="rounded-[20px] bg-surface py-4 text-center tabular-nums">
-                    <span className="block text-[40px] font-extrabold leading-none tracking-[-0.03em]">{w.number ?? "—"}</span>
-                    {w.eta ? <span className="mt-1 block text-[18px] font-semibold text-text-2">≈ {w.eta}</span> : null}
+                    <span className="block text-[2.5rem] font-extrabold leading-none tracking-[-0.03em]">{w.number ?? "—"}</span>
+                    {w.eta ? <span className="mt-1 block text-[1.125rem] font-semibold text-text-2">≈ {w.eta}</span> : null}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="px-1 text-[24px] text-text-2">—</p>
+              <p className="px-1 text-[1.5rem] text-text-2">—</p>
             )}
           </section>
         </div>

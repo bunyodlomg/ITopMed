@@ -38,9 +38,9 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
         ))}
         <PrintButton label={t("clinic.billing.printReceipt")} />
       </div>
-      <article className={`paper rounded-[16px] border border-border bg-surface text-[14px] print:border-0 print:p-0 ${width === "a4" ? "p-6" : "p-3 text-[13px]"}`}>
+      <article className={`paper rounded-[16px] border border-border bg-surface text-[0.875rem] print:border-0 print:p-0 ${width === "a4" ? "p-6" : "p-3 text-[0.8125rem]"}`}>
         <Letterhead data={head} compact />
-        {head.taxId ? <p className="pt-1 text-center text-[12px] text-text-2">STIR / ИНН {head.taxId}</p> : null}
+        {head.taxId ? <p className="pt-1 text-center text-[0.75rem] text-text-2">STIR / ИНН {head.taxId}</p> : null}
         <div className="space-y-1 border-b border-dashed border-border py-3">
           <p className="text-center font-semibold">{t("clinic.billing.receiptTitle")}</p>
           <p className="flex justify-between"><span className="text-text-2">{t("clinic.billing.colNumber")}</span><span className="font-mono">{inv.number}</span></p>
@@ -55,7 +55,7 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
                 <span className="tabular-nums">{money(l.unitPriceMinor * BigInt(l.quantity), inv.currency)}</span>
               </p>
               {l.discountMinor > 0n ? (
-                <p className="flex justify-between gap-3 text-[13px] text-text-2">
+                <p className="flex justify-between gap-3 text-[0.8125rem] text-text-2">
                   <span className="pl-3">{t("clinic.billing.discount")}</span>
                   <span className="tabular-nums">−{money(l.discountMinor, inv.currency)}</span>
                 </p>
@@ -79,7 +79,7 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
           ))}
           <p className="flex justify-between"><span>{t("clinic.billing.outstanding")}</span><span className="tabular-nums">{money(inv.totalMinor - inv.paidMinor, inv.currency)}</span></p>
         </div>
-        <p className="pt-3 text-center text-[12px] text-text-3">{t("clinic.billing.receiptNotFiscal")}</p>
+        <p className="pt-3 text-center text-[0.75rem] text-text-3">{t("clinic.billing.receiptNotFiscal")}</p>
       </article>
     </div>
   );

@@ -40,13 +40,13 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
         description={t("clinic.reports.subtitle")}
         action={
           <form method="get" className="flex flex-wrap items-end gap-2">
-            <label className="text-[12px] text-text-3">
+            <label className="text-[0.75rem] text-text-3">
               {t("clinic.reports.from")}
-              <input type="date" name="from" defaultValue={from} className="mt-1 block h-10 rounded-[var(--radius-control)] border border-border-strong bg-surface px-2 text-[14px] text-text" />
+              <input type="date" name="from" defaultValue={from} className="mt-1 block h-10 rounded-[var(--radius-control)] border border-border-strong bg-surface px-2 text-[0.875rem] text-text" />
             </label>
-            <label className="text-[12px] text-text-3">
+            <label className="text-[0.75rem] text-text-3">
               {t("clinic.reports.to")}
-              <input type="date" name="to" defaultValue={to} className="mt-1 block h-10 rounded-[var(--radius-control)] border border-border-strong bg-surface px-2 text-[14px] text-text" />
+              <input type="date" name="to" defaultValue={to} className="mt-1 block h-10 rounded-[var(--radius-control)] border border-border-strong bg-surface px-2 text-[0.875rem] text-text" />
             </label>
             <button className={buttonClass("secondary")}>{t("clinic.reports.show")}</button>
           </form>
@@ -62,8 +62,8 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
 
       {fin ? (
         <section className="space-y-4" aria-labelledby="fin-h">
-          <h2 id="fin-h" className="text-[18px] font-semibold">{t("clinic.reports.finance")}</h2>
-          {fin.totals.length === 0 ? <p className="text-[14px] text-text-2">{t("clinic.reports.empty")}</p> : null}
+          <h2 id="fin-h" className="text-[1.125rem] font-semibold">{t("clinic.reports.finance")}</h2>
+          {fin.totals.length === 0 ? <p className="text-[0.875rem] text-text-2">{t("clinic.reports.empty")}</p> : null}
           {fin.totals.map((c) => {
             const net = c.received - c.refunded;
             return (
@@ -90,19 +90,19 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
                       const net = d.received - d.refunded;
                       const pct = net > 0n ? Math.max(2, Number((net * 1000n) / max) / 10) : 0;
                       return (
-                        <div key={d.day} title={`${dayLabel(d.day)}: ${money(net, c.currency)}`} className="group flex h-full min-w-[6px] flex-1 items-end">
+                        <div key={d.day} title={`${dayLabel(d.day)}: ${money(net, c.currency)}`} className="group flex h-full min-w-[6px] max-w-12 flex-1 items-end">
                           <div className="w-full rounded-t-[4px] bg-accent transition-opacity group-hover:opacity-80" style={{ height: `${pct}%` }} />
                         </div>
                       );
                     })}
                   </div>
-                  <div className="mt-1 flex justify-between text-[11px] text-text-3">
+                  <div className="mt-1 flex justify-between text-[0.6875rem] text-text-3">
                     <span>{dayLabel(days[0]!.day)}</span>
                     <span>{dayLabel(days.at(-1)!.day)}</span>
                   </div>
                   <details className="mt-3">
-                    <summary className="cursor-pointer text-[13px] text-accent">{t("clinic.reports.dayTableCaption")}</summary>
-                    <table className="mt-2 w-full text-[13px]">
+                    <summary className="cursor-pointer text-[0.8125rem] text-accent">{t("clinic.reports.dayTableCaption")}</summary>
+                    <table className="mt-2 w-full text-[0.8125rem]">
                       <caption className="sr-only">{t("clinic.reports.dayTableCaption")}</caption>
                       <tbody>
                         {days.map((d) => (
@@ -150,13 +150,13 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
           <Card>
             <CardHeader title={t("clinic.reports.debtors")} />
             {fin.debtors.length === 0 ? (
-              <CardBody><p className="text-[14px] text-text-2">{t("clinic.reports.noDebtors")}</p></CardBody>
+              <CardBody><p className="text-[0.875rem] text-text-2">{t("clinic.reports.noDebtors")}</p></CardBody>
             ) : (
               <ul className="divide-y divide-border">
                 {fin.debtors.map((d) => (
-                  <li key={d.invoiceId} className="flex items-center justify-between gap-3 px-6 py-2.5 text-[14px]">
+                  <li key={d.invoiceId} className="flex items-center justify-between gap-3 px-6 py-2.5 text-[0.875rem]">
                     <Link href={`/c/${ctx.tenant.slug}/billing/${d.invoiceId}`} className="min-w-0 hover:text-accent">
-                      <span className="font-medium">{d.patient}</span> <span className="text-[12px] text-text-3">{d.mrn} · {d.number}</span>
+                      <span className="font-medium">{d.patient}</span> <span className="text-[0.75rem] text-text-3">{d.mrn} · {d.number}</span>
                     </Link>
                     <span className="font-semibold tabular-nums">{money(d.outstanding, d.currency)}</span>
                   </li>
@@ -168,7 +168,7 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
       ) : null}
 
       <section className="space-y-4" aria-labelledby="ops-h">
-        <h2 id="ops-h" className="text-[18px] font-semibold">{t("clinic.reports.operations")}</h2>
+        <h2 id="ops-h" className="text-[1.125rem] font-semibold">{t("clinic.reports.operations")}</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label={t("clinic.reports.appointments")} value={format.number(ops.appointmentsByStatus.reduce((s, x) => s + x.count, 0))} />
           <Stat label={t("clinic.reports.completed")} value={format.number(ops.appointmentsByStatus.find((s) => s.status === "COMPLETED")?.count ?? 0)} />
@@ -190,14 +190,14 @@ function RankedList({ title, rows, empty }: { title: string; rows: { key: string
     <Card>
       <CardHeader title={title} />
       {rows.length === 0 ? (
-        <CardBody><p className="text-[14px] text-text-2">{empty}</p></CardBody>
+        <CardBody><p className="text-[0.875rem] text-text-2">{empty}</p></CardBody>
       ) : (
         <ul className="divide-y divide-border">
           {rows.map((r) => (
-            <li key={r.key} className="flex items-center justify-between gap-3 px-6 py-2.5 text-[14px]">
+            <li key={r.key} className="flex items-center justify-between gap-3 px-6 py-2.5 text-[0.875rem]">
               <span className="min-w-0">
                 <span className="block truncate">{r.label}</span>
-                {r.sub ? <span className="block text-[12px] text-text-3">{r.sub}</span> : null}
+                {r.sub ? <span className="block text-[0.75rem] text-text-3">{r.sub}</span> : null}
               </span>
               <span className="font-semibold tabular-nums">{r.value}</span>
             </li>
