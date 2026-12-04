@@ -127,10 +127,18 @@ export default async function PatientsPage({ params, searchParams }: { params: P
                     <Td className="text-right">
                       <div className="flex flex-wrap justify-end gap-1.5">
                         {toDesk ? (
-                          <Link href={`/c/${ctx.tenant.slug}/desk?patient=${p.id}`} className={buttonClass("secondary", "sm")}>
-                            <ConciergeBell aria-hidden className="size-4" />
-                            {t("clinic.patients.toQueue")}
-                          </Link>
+                          visits.get(p.id)?.today ? (
+                            // Already in today's queue: a second service is still possible, but say so instead of "To the queue" again.
+                            <Link href={`/c/${ctx.tenant.slug}/desk?patient=${p.id}`} className={buttonClass("ghost", "sm")}>
+                              <ConciergeBell aria-hidden className="size-4" />
+                              {t("clinic.patients.addService")}
+                            </Link>
+                          ) : (
+                            <Link href={`/c/${ctx.tenant.slug}/desk?patient=${p.id}`} className={buttonClass("secondary", "sm")}>
+                              <ConciergeBell aria-hidden className="size-4" />
+                              {t("clinic.patients.toQueue")}
+                            </Link>
+                          )
                         ) : null}
                         {toRecord && toDesk ? (
                           <Link href={`${base}/${p.id}/record`} className={buttonClass("ghost", "sm")}>

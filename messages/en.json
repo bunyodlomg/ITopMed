@@ -768,7 +768,8 @@
       "registeredOn": "Registered",
       "returning": "Returning: {count} visits, last {date} · {doctor}",
       "firstVisit": "First visit",
-      "alreadyToday": "Note: this patient is already in today's queue — do not add them twice."
+      "alreadyToday": "Note: this patient is already in today's queue — do not add them twice.",
+      "addService": "Add a service"
     },
     "booking": {
       "title": "Book an appointment",
@@ -834,7 +835,8 @@
       "ticketEta": "About when you go in",
       "ticketAhead": "{count, plural, =0 {You are next} one {# person before you} other {# people before you}}",
       "nextBadge": "Next",
-      "numberLabel": "Queue number {number}"
+      "numberLabel": "Queue number {number}",
+      "cancelConfirm": "Cancel the visit"
     },
     "visit": {
       "myQueue": "My patients today",
@@ -4060,7 +4062,8 @@
     "examHeight": "height {value} cm",
     "examBmi": "BMI {value}",
     "examSpo2": "SpO₂ {value}%",
-    "examTemp": "temperature {value} °C"
+    "examTemp": "temperature {value} °C",
+    "patientRecord": "Patient record"
   },
   "reportEditor": {
     "freeTextLabel": "Report text (as it will print)",
@@ -4188,8 +4191,18 @@
       "results": "Test results",
       "medicines": "My medicines",
       "medicinesCount": "{count, plural, one {# medicine} other {# medicines}}",
-      "nextDose": "Next dose at {time} · {name}"
+      "nextDose": "Next dose at {time} · {name}",
+      "nextDoseTomorrow": "Tomorrow at {time} · {name}"
     },
-    "nextDose": "next"
+    "nextDose": "next",
+    "dayPlan": "Daily plan",
+    "tomorrow": "tomorrow — next",
+    "display": {
+      "title": "Display",
+      "hint": "Make the text bigger and pick a language."
+    },
+    "callToBook": "Call to book a visit",
+    "free": "Free",
+    "todayVisit": "Your visit today"
   }
 }

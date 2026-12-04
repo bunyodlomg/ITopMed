@@ -16,6 +16,19 @@ export interface PatientVisitSummary {
   lastEarlier: { at: Date; doctor: string; service: string | null } | null;
   today: boolean;
   next: { at: Date; doctor: string } | null;
+  /** Today's counted visits, newest first (for historyBefore). */
+  todays: { at: Date; doctor: string; service: string | null }[];
+}
+
+/**
+ * The visits before one particular appointment: the ones before today plus the
+ * ones earlier today, so a patient seen this morning and back this afternoon is
+ * "returning", not "first visit".
+ */
+export function historyBefore(s: PatientVisitSummary | undefined, startsAt: Date): { earlier: number; lastEarlier: PatientVisitSummary["lastEarlier"] } {
+  if (!s) return { earlier: 0, lastEarlier: null };
+  const sameDay = s.todays.filter((v) => v.at < startsAt);
+  return { earlier: s.earlier + sameDay.length, lastEarlier: sameDay[0] ?? s.lastEarlier };
 }
 
 const COUNTED = ["CHECKED_IN", "IN_PROGRESS", "COMPLETED"] as const;
@@ -36,7 +49,7 @@ export async function patientVisitSummaries(ctx: ClinicContext, patientIds: stri
       orderBy: { startsAt: "desc" },
     }),
   );
-  for (const id of ids) out.set(id, { visits: 0, last: null, earlier: 0, lastEarlier: null, today: false, next: null });
+  for (const id of ids) out.set(id, { visits: 0, last: null, earlier: 0, lastEarlier: null, today: false, next: null, todays: [] });
   const now = new Date();
   for (const a of rows) {
     const s = out.get(a.patientId)!;
@@ -45,6 +58,7 @@ export async function patientVisitSummaries(ctx: ClinicContext, patientIds: stri
     if ((COUNTED as readonly string[]).includes(a.status)) {
       s.visits++;
       if (!s.last) s.last = { at: a.startsAt, doctor, service: a.service?.name ?? null };
+      if (a.startsAt >= from && a.startsAt < to) s.todays.push({ at: a.startsAt, doctor, service: a.service?.name ?? null });
       if (a.startsAt < from) {
         s.earlier++;
         if (!s.lastEarlier) s.lastEarlier = { at: a.startsAt, doctor, service: a.service?.name ?? null };

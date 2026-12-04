@@ -21,11 +21,23 @@ export async function listMyMedicines(p: PatientPrincipal) {
       take: 200,
     }),
   );
-  return rows
+  const current = rows
     .map((r) => {
       const first = instantToLocalDate(r.createdAt, p.tenant.timezone);
       return { ...r, until: addDays(first, (r.durationDays ?? OPEN_ENDED_DAYS) - 1), open: r.durationDays === null };
     })
-    .filter((r) => r.until >= today)
-    .slice(0, 50);
+    .filter((r) => r.until >= today);
+  // The same medicine written again at a later visit is one medicine to the patient:
+  // the newest prescription stays, with the latest end date of them all.
+  const byKey = new Map<string, (typeof current)[number]>();
+  for (const r of current) {
+    const key = [r.drug, r.dose, r.frequency, r.times].map((x) => (x ?? "").trim().toLowerCase().replace(/\s+/g, " ")).join("|");
+    const seen = byKey.get(key);
+    if (!seen) byKey.set(key, r);
+    else {
+      if (r.until > seen.until) seen.until = r.until;
+      seen.open ||= r.open;
+    }
+  }
+  return [...byKey.values()].slice(0, 50);
 }

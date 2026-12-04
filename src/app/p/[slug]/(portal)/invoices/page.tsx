@@ -29,6 +29,8 @@ export default async function PortalInvoicesPage({ params }: { params: Promise<{
                   </div>
                   {inv.status === "VOID" ? (
                     <PChip tone="neutral">{t("status.VOID")}</PChip>
+                  ) : inv.totalMinor === 0n ? (
+                    <PChip tone="success">{t("patientApp.free")}</PChip>
                   ) : due > 0n ? (
                     <PChip tone="danger">{t("patientApp.left", { amount: money(due, inv.currency) })}</PChip>
                   ) : (

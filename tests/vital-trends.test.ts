@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextDose } from "@/lib/rx-schedule";
+import { daySchedule, nextDose } from "@/lib/rx-schedule";
 import { flag, vitalSeries } from "@/lib/vital-trends";
 
 const at = (s: string) => new Date(`2026-11-0${s}Z`);
@@ -38,10 +38,19 @@ describe("nextDose", () => {
     { id: "c", times: null },
   ];
   it("finds the first intake after now across medicines", () => {
-    expect(nextDose(meds, "08:10")).toEqual({ time: "08:30", med: meds[1] });
-    expect(nextDose(meds, "13:00")).toEqual({ time: "20:00", med: meds[0] });
+    expect(nextDose(meds, "08:10")).toEqual({ time: "08:30", med: meds[1], tomorrow: false });
+    expect(nextDose(meds, "13:00")).toEqual({ time: "20:00", med: meds[0], tomorrow: false });
   });
-  it("is null when the day's doses are done", () => {
-    expect(nextDose(meds, "21:00")).toBeNull();
+  it("moves to tomorrow's first dose when the day's doses are done", () => {
+    expect(nextDose(meds, "21:00")).toEqual({ time: "08:00", med: meds[0], tomorrow: true });
+    expect(nextDose([{ times: null }], "09:00")).toBeNull();
+  });
+  it("lists the day's plan by clock time", () => {
+    expect(daySchedule(meds).map((s) => [s.time, s.meds.map((m) => (m as { id: string }).id)])).toEqual([
+      ["08:00", ["a"]],
+      ["08:30", ["b"]],
+      ["13:00", ["b"]],
+      ["20:00", ["a"]],
+    ]);
   });
 });

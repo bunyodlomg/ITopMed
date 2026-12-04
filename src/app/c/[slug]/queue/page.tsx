@@ -150,17 +150,21 @@ export default async function QueuePage({ params, searchParams }: { params: Prom
                     </details>
                   ) : null}
                   {canManage && (a.status === "BOOKED" || a.status === "CHECKED_IN") ? (
-                    <Form action={queueAction} className="space-y-0">
-                      {hidden(a.id)}
-                      <div className="flex gap-2">
-                        <select name="reason" aria-label={t("clinic.queue.cancelReason")} className="h-8 rounded-[8px] border border-border bg-surface px-2 text-[0.8125rem]">
-                          {CANCELLATION_REASONS.map((r) => (
-                            <option key={r} value={r}>{t(`cancelReason.${r}`)}</option>
-                          ))}
-                        </select>
-                        <button name="op" value="cancel" className={buttonClass("ghost", "sm")}>{t("clinic.queue.cancel")}</button>
-                      </div>
-                    </Form>
+                    <details className="w-full sm:w-auto">
+                      <summary className={buttonClass("ghost", "sm", "cursor-pointer list-none text-danger")}>{t("clinic.queue.cancel")}</summary>
+                      <Form action={queueAction} className="mt-2 space-y-2 rounded-[12px] border border-border bg-surface-2 p-3">
+                        {hidden(a.id)}
+                        <label className="block text-[0.75rem] text-text-3">
+                          {t("clinic.queue.cancelReason")}
+                          <select name="reason" className="mt-1 block h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-2 text-[0.875rem] text-text">
+                            {CANCELLATION_REASONS.map((r) => (
+                              <option key={r} value={r}>{t(`cancelReason.${r}`)}</option>
+                            ))}
+                          </select>
+                        </label>
+                        <button name="op" value="cancel" className={buttonClass("danger", "sm")}>{t("clinic.queue.cancelConfirm")}</button>
+                      </Form>
+                    </details>
                   ) : null}
                 </div>
               </li>

@@ -1,4 +1,8 @@
-import { ChevronRight, KeyRound, LogOut, Send, ShieldCheck } from "lucide-react";
+import { ALargeSmall, ChevronRight, KeyRound, LogOut, Send, ShieldCheck } from "lucide-react";
+import { getLocale } from "next-intl/server";
+import { setLocaleAction, setTextSizeAction } from "@/app/actions/preferences";
+import { currentTextSize } from "@/components/shell/app-shell";
+import { LOCALES, LOCALE_NATIVE_NAMES } from "@/i18n/config";
 import type { ReactNode } from "react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Form, SelectField, TextField } from "@/components/ui/form";
@@ -55,9 +59,37 @@ export default async function PortalAccountPage({ params }: { params: Promise<{ 
   const missing = SELF_SERVICE_PURPOSES.filter((pp) => !active.some((c) => c.purpose === pp));
   const tz = p.tenant.timezone;
   const date = (d: Date) => format.dateTime(d, { day: "numeric", month: "long", year: "numeric", timeZone: tz });
+  const [locale, textSize] = await Promise.all([getLocale(), currentTextSize()]);
+  // Big two-state buttons (one tap, no dropdown): the current choice is filled.
+  const choice = (on: boolean) =>
+    `flex min-h-14 items-center justify-center rounded-[16px] px-3 text-center text-[1.0625rem] font-semibold transition-colors ${on ? "bg-pa-brand-solid text-white" : "bg-pa-brand-soft text-pa-brand hover:bg-pa-brand-soft/70"}`;
   return (
     <>
       <PTitle back={{ href: `/p/${p.tenant.slug}`, label: t("patientApp.back") }} title={t("portal.account.title")} subtitle={[p.patient.lastName, p.patient.firstName].join(" ")} />
+
+      <Section icon={<ALargeSmall aria-hidden />} title={t("patientApp.display.title")} hint={t("patientApp.display.hint")}>
+        <form action={setTextSizeAction} className="space-y-2">
+          <p className="text-[1rem] font-semibold">{t("common.textSize")}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {(["normal", "large", "xl"] as const).map((s) => (
+              <button key={s} name="text" value={s} aria-pressed={textSize === s} className={choice(textSize === s)}>
+                <span className={s === "normal" ? "text-[1rem]" : s === "large" ? "text-[1.1875rem]" : "text-[1.375rem]"}>Aa</span>
+                <span className="sr-only"> {t(`common.text${s === "normal" ? "Normal" : s === "large" ? "Large" : "Xl"}`)}</span>
+              </button>
+            ))}
+          </div>
+        </form>
+        <form action={setLocaleAction} className="space-y-2">
+          <p className="text-[1rem] font-semibold">{t("common.language")}</p>
+          <div className="grid grid-cols-2 gap-2">
+            {LOCALES.map((l) => (
+              <button key={l} name="locale" value={l} lang={l} aria-pressed={locale === l} className={choice(locale === l)}>
+                {LOCALE_NATIVE_NAMES[l]}
+              </button>
+            ))}
+          </div>
+        </form>
+      </Section>
 
       {telegram.bot ? (
         <Section icon={<Send aria-hidden />} title={t("portal.telegram.title")} hint={t("portal.telegram.hint", { bot: telegram.bot })}>

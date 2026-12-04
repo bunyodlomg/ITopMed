@@ -1,4 +1,4 @@
-import { Check, FileText, ListChecks, Plus, Printer, Stethoscope } from "lucide-react";
+import { Check, FileText, FolderHeart, ListChecks, Plus, Printer, Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AllergyBanner } from "@/components/clinical";
@@ -22,7 +22,7 @@ import type { getEncounter } from "@/server/emr/record";
 import { previousVisitSheet } from "@/server/emr/visit-sheet";
 import { doctorQueueTasks } from "@/server/emr/visit-tasks";
 import type { RequestMeta } from "@/server/auth/platform-auth";
-import { patientVisitSummaries } from "@/server/patients/overview";
+import { historyBefore, patientVisitSummaries } from "@/server/patients/overview";
 import { addDays, instantToLocalDate } from "@/server/scheduling/time";
 import { cancelPrescriptionAction, openTaskAction, prescriptionAction, quickRxAction, visitSheetAction } from "../../../../care-actions";
 import { TreatmentAssist } from "@/components/treatment-assist";
@@ -53,7 +53,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   const db = { tenantId: ctx.tenant.id, userId: ctx.principal.user.id };
 
   // What the patient came (and paid) for today, as the queue shows it.
-  const appt = e.appointmentId ? await withAppContext(db, (tx) => tx.appointment.findUnique({ where: { id: e.appointmentId! }, select: { id: true, serviceId: true, status: true } })) : null;
+  const appt = e.appointmentId ? await withAppContext(db, (tx) => tx.appointment.findUnique({ where: { id: e.appointmentId! }, select: { id: true, serviceId: true, status: true, startsAt: true } })) : null;
   const tasks = appt ? ((await doctorQueueTasks(ctx, [{ appointmentId: appt.id, patientId: e.patient.id, sex: e.patient.sex, serviceId: appt.serviceId, status: appt.status }])).get(appt.id) ?? []).filter((x) => x.target !== "visit") : [];
   const [studies, visits, previous, frequent, deskOnly, knowledge, prevRx] = await Promise.all([
     ctx.permissions.has("emr.write") ? todayStudies(ctx, e.patient.id, meta) : Promise.resolve(null),
@@ -104,7 +104,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   ].filter(Boolean);
   const year = Number(instantToLocalDate(new Date(), tz).slice(0, 4));
   const age = year - e.patient.birthDate.getUTCFullYear();
-  const visit = visits.get(e.patient.id);
+  const visit = historyBefore(visits.get(e.patient.id), appt?.startsAt ?? e.startedAt ?? new Date());
 
   const note = e.notes.find((n) => n.status === "DRAFT" && n.authorId === ctx.principal.user.id) ?? null;
   const signed = e.notes.filter((n) => n.status === "SIGNED");
@@ -169,7 +169,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             {e.patient.address ? ` · ${e.patient.address}` : ""}
           </p>
           <p className="mt-1.5 text-[0.875rem]">
-            {visit?.lastEarlier ? (
+            {visit.lastEarlier ? (
               <span className="text-text-2">{t("clinic.patients.returning", { count: visit.earlier, date: format.dateTime(visit.lastEarlier.at, { dateStyle: "medium", timeZone: tz }), doctor: visit.lastEarlier.doctor })}</span>
             ) : (
               <span className="inline-flex rounded-full bg-accent-soft px-2.5 py-0.5 font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>
@@ -193,6 +193,10 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
               {tv("historyWizard")}
             </ButtonLink>
           ) : null}
+          <ButtonLink href={`/c/${s}/patients/${e.patient.id}/record`} variant="secondary" size="sm">
+            <FolderHeart aria-hidden className="size-4" />
+            {tv("patientRecord")}
+          </ButtonLink>
           <ButtonLink href={`/c/${s}/my-queue`} variant="secondary" size="sm">
             {tv("backToQueue")}
           </ButtonLink>

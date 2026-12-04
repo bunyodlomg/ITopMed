@@ -6,6 +6,7 @@ import { PatientVisitCard } from "@/components/patient/visit-card";
 import { portalOverview } from "@/server/portal/data";
 import { requirePatient } from "@/server/portal/guards";
 import { listMyMedicines } from "@/server/portal/medicines";
+import { bookableDoctors } from "@/server/portal/booking";
 import { rxDrugLabel } from "@/lib/rx";
 import { nextDose, nowHmIn } from "@/lib/rx-schedule";
 
@@ -25,12 +26,14 @@ export default async function PortalHomePage({ params }: { params: Promise<{ slu
   const abnormal = last ? last.items.reduce((n, i) => n + i.results.filter((x) => x.flag !== "NORMAL").length, 0) : 0;
   const dose = nextDose(meds, nowHmIn(tz));
   const phone = o.phone ? o.phone.replace(/[^\d+]/g, "") : null;
+  // Online booking off (no doctor takes it): offer the clinic's phone instead of a dead end.
+  const canBook = (await bookableDoctors(p)).length > 0;
   return (
     <>
       <h1 className="pt-1 text-balance text-[1.5rem] font-bold leading-tight tracking-[-0.01em]">{t("patientApp.hello", { name: p.patient.firstName })}</h1>
 
       {next ? (
-        <PatientVisitCard a={next} timeZone={tz} slug={p.tenant.slug} label={t("patientApp.nextVisit")} />
+        <PatientVisitCard a={next} timeZone={tz} slug={p.tenant.slug} label={next.status === "IN_PROGRESS" || next.status === "CHECKED_IN" ? t("patientApp.todayVisit") : t("patientApp.nextVisit")} />
       ) : (
         <PCard className="space-y-4">
           <div className="flex items-center gap-3">
@@ -39,16 +42,23 @@ export default async function PortalHomePage({ params }: { params: Promise<{ slu
             </span>
             <p className="min-w-0 text-pretty text-[1.0625rem] text-pa-ink-2">{t("patientApp.noVisit")}</p>
           </div>
-          <PButtonLink href={`${base}/book`}>
-            <CalendarPlus aria-hidden className="size-5" />
-            {t("patientApp.quick.book")}
-          </PButtonLink>
+          {canBook ? (
+            <PButtonLink href={`${base}/book`}>
+              <CalendarPlus aria-hidden className="size-5" />
+              {t("patientApp.quick.book")}
+            </PButtonLink>
+          ) : phone ? (
+            <PButtonLink href={`tel:${phone}`}>
+              <Phone aria-hidden className="size-5" />
+              {t("patientApp.callToBook")}
+            </PButtonLink>
+          ) : null}
         </PCard>
       )}
 
       <nav aria-label={t("patientApp.menu.label")}>
         <PCard className="divide-y divide-pa-line overflow-hidden p-0">
-          {next ? <PMenuRow href={`${base}/book`} icon={<CalendarPlus aria-hidden />} label={t("patientApp.quick.book")} /> : null}
+          {next && canBook ? <PMenuRow href={`${base}/book`} icon={<CalendarPlus aria-hidden />} label={t("patientApp.quick.book")} /> : null}
           <PMenuRow
             href={`${base}/results`}
             icon={<FlaskConical aria-hidden />}
@@ -62,7 +72,7 @@ export default async function PortalHomePage({ params }: { params: Promise<{ slu
                 : undefined
             }
           />
-          <PMenuRow href={`${base}/medicines`} icon={<Pill aria-hidden />} label={t("patientApp.menu.medicines")} sub={dose ? t("patientApp.menu.nextDose", { time: dose.time, name: rxDrugLabel(dose.med) }) : meds.length ? t("patientApp.menu.medicinesCount", { count: meds.length }) : undefined} />
+          <PMenuRow href={`${base}/medicines`} icon={<Pill aria-hidden />} label={t("patientApp.menu.medicines")} sub={dose ? t(dose.tomorrow ? "patientApp.menu.nextDoseTomorrow" : "patientApp.menu.nextDose", { time: dose.time, name: rxDrugLabel(dose.med) }) : meds.length ? t("patientApp.menu.medicinesCount", { count: meds.length }) : undefined} />
           <PMenuRow
             href={`${base}/invoices`}
             icon={<Wallet aria-hidden />}

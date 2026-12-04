@@ -4,7 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { patientName } from "@/components/patients";
 import { todayMoney, todayVitals } from "@/server/reception/desk";
-import { patientVisitSummaries } from "@/server/patients/overview";
+import { historyBefore, patientVisitSummaries } from "@/server/patients/overview";
 import { Form, SubmitButton, TextField } from "@/components/ui/form";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { cabinetAction, callNextAction } from "../../../queue-actions";
@@ -67,9 +67,12 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                         {a.room ? ` · ${a.room.name}` : ""}
                       </p>
                       <p className="text-[0.8125rem] text-text-2">
-                        {history.get(a.patientId)?.lastEarlier
-                          ? t("clinic.patients.returning", { count: history.get(a.patientId)!.earlier, date: format.dateTime(history.get(a.patientId)!.lastEarlier!.at, { dateStyle: "medium", timeZone: ctx.tenant.timezone }), doctor: history.get(a.patientId)!.lastEarlier!.doctor })
-                          : <span className="font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>}
+                        {(() => {
+                          const h = historyBefore(history.get(a.patientId), a.startsAt);
+                          return h.lastEarlier
+                            ? t("clinic.patients.returning", { count: h.earlier, date: format.dateTime(h.lastEarlier.at, { dateStyle: "medium", timeZone: ctx.tenant.timezone }), doctor: h.lastEarlier.doctor })
+                            : <span className="font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>;
+                        })()}
                       </p>
                       {(tasks.get(a.id) ?? []).length && a.status !== "CANCELLED" && a.status !== "NO_SHOW" ? (
                         <div className="mt-2 flex flex-wrap gap-1.5" aria-label={t("clinic.visit.tasksLabel")}>

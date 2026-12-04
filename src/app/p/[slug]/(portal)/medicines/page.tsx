@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { PCard, PChip, PEmpty, PTitle } from "@/components/patient/ui";
 import { TabletFractionPicture } from "@/components/tablet-fraction";
 import { rxDrugLabel } from "@/lib/rx";
-import { nextDose, nowHmIn, parseTimes } from "@/lib/rx-schedule";
+import { daySchedule, nextDose, nowHmIn, parseTimes } from "@/lib/rx-schedule";
 import { listMyMedicines } from "@/server/portal/medicines";
 import { requirePatient } from "@/server/portal/guards";
 
@@ -14,7 +14,9 @@ export default async function PortalMedicinesPage({ params }: { params: Promise<
   const { slug } = await params;
   const p = await requirePatient(slug);
   const [t, tp, list] = await Promise.all([getTranslations("portal.medicines"), getTranslations("patientApp"), listMyMedicines(p)]);
-  const next = nextDose(list, nowHmIn(p.tenant.timezone));
+  const now = nowHmIn(p.tenant.timezone);
+  const next = nextDose(list, now);
+  const plan = daySchedule(list);
   return (
     <>
       <PTitle title={t("title")} subtitle={t("subtitle")} />
@@ -22,6 +24,26 @@ export default async function PortalMedicinesPage({ params }: { params: Promise<
         <PEmpty icon={<Pill aria-hidden />} text={t("none")} />
       ) : (
         <div className="space-y-3">
+          {plan.length > 1 ? (
+            <PCard className="space-y-3">
+              <h2 className="text-[1.125rem] font-bold">{tp("dayPlan")}</h2>
+              <ol className="space-y-2">
+                {plan.map((s) => {
+                  const isNext = next?.time === s.time;
+                  const past = !next?.tomorrow && s.time < now;
+                  return (
+                    <li key={s.time} aria-current={isNext ? "time" : undefined} className={`flex items-start gap-3 rounded-[16px] px-3 py-2.5 ${isNext ? "bg-pa-brand-soft" : ""}`}>
+                      <span className={`w-16 shrink-0 text-[1.25rem] font-bold tabular-nums ${past ? "text-pa-ink-3" : "text-pa-brand"}`}>{s.time}</span>
+                      <span className={`min-w-0 pt-0.5 text-[1.0625rem] ${past ? "text-pa-ink-3" : ""}`}>
+                        {s.meds.map((m) => rxDrugLabel(m)).join(", ")}
+                        {isNext ? <span className="block text-[0.875rem] font-semibold text-pa-brand">{next!.tomorrow ? tp("tomorrow") : tp("nextDose")}</span> : null}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </PCard>
+          ) : null}
           {list.map((m) => {
             const times = parseTimes(m.times);
             return (

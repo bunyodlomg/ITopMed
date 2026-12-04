@@ -4,6 +4,7 @@ import { PButtonLink, PCard, PChip, PEmpty, PNote, PSection, PTitle, type PTone 
 import { PatientVisitCard } from "@/components/patient/visit-card";
 import { Alert } from "@/components/ui/primitives";
 import { listMyAppointments } from "@/server/portal/data";
+import { bookableDoctors } from "@/server/portal/booking";
 import { requirePatient } from "@/server/portal/guards";
 import { portalCancelAction } from "../../../../portal-actions";
 
@@ -17,6 +18,7 @@ export default async function PortalAppointmentsPage({ params, searchParams }: {
   const [t, format, list] = await Promise.all([getTranslations(), getFormatter(), listMyAppointments(p)]);
   const tz = p.tenant.timezone;
   const base = `/p/${p.tenant.slug}`;
+  const canBook = (await bookableDoctors(p)).length > 0;
   return (
     <>
       <PTitle title={t("portal.appointments.title")} />
@@ -25,10 +27,12 @@ export default async function PortalAppointmentsPage({ params, searchParams }: {
           <Alert tone="success">{t("portal.book.booked")}</Alert>
         </div>
       ) : null}
-      <PButtonLink href={`${base}/book`}>
-        <CalendarPlus aria-hidden className="size-5" />
-        {t("patientApp.quick.book")}
-      </PButtonLink>
+      {canBook ? (
+        <PButtonLink href={`${base}/book`}>
+          <CalendarPlus aria-hidden className="size-5" />
+          {t("patientApp.quick.book")}
+        </PButtonLink>
+      ) : null}
 
       <PSection title={t("patientApp.upcoming")}>
         {list.upcoming.length === 0 ? (

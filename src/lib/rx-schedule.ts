@@ -83,11 +83,24 @@ export function courseTotal(dose: string, perDay: number, days: number | null | 
 /** "HH:MM" (zero-padded) for sorting and comparing intake times. */
 const hm = (x: string) => x.padStart(5, "0");
 
-/** The first intake time after `nowHm` today across the medicines, or null when the day's doses are done. */
-export function nextDose<T extends { times: string | null }>(meds: T[], nowHm: string): { time: string; med: T } | null {
+/** The first intake time after `nowHm` across the medicines: today's, else tomorrow's first (null without any times). */
+export function nextDose<T extends { times: string | null }>(meds: T[], nowHm: string): { time: string; med: T; tomorrow: boolean } | null {
   let best: { time: string; med: T } | null = null;
-  for (const m of meds) for (const time of parseTimes(m.times)) if (hm(time) > hm(nowHm) && (!best || hm(time) < hm(best.time))) best = { time: hm(time), med: m };
-  return best;
+  let first: { time: string; med: T } | null = null;
+  for (const m of meds)
+    for (const time of parseTimes(m.times)) {
+      if (hm(time) > hm(nowHm) && (!best || hm(time) < hm(best.time))) best = { time: hm(time), med: m };
+      if (!first || hm(time) < hm(first.time)) first = { time: hm(time), med: m };
+    }
+  if (best) return { ...best, tomorrow: false };
+  return first ? { ...first, tomorrow: true } : null;
+}
+
+/** One day's intake plan: each clock time with the medicines taken then, in time order. */
+export function daySchedule<T extends { times: string | null }>(meds: T[]): { time: string; meds: T[] }[] {
+  const by = new Map<string, T[]>();
+  for (const m of meds) for (const time of parseTimes(m.times)) by.set(hm(time), [...(by.get(hm(time)) ?? []), m]);
+  return [...by.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([time, list]) => ({ time, meds: list }));
 }
 
 /** The current local time as "HH:MM" in a time zone. */
