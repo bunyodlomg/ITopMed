@@ -49,10 +49,17 @@ export async function api<T>(token: string, method: string, body: Record<string,
   return json.result as T;
 }
 
+/**
+ * Outbox file names sort in sending order and never collide: two messages sent
+ * in the same millisecond (the reply and its keyboard) would otherwise overwrite each other.
+ */
+let outboxSeq = 0;
+const outboxStamp = () => `${new Date().toISOString().replace(/[:.]/g, "-")}-${String(outboxSeq++ % 1_000_000).padStart(6, "0")}`;
+
 async function writeOutbox(name: string, text: string) {
   const dir = path.join(mailboxRoot(), "telegram");
   await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(path.join(dir, `${new Date().toISOString().replace(/[:.]/g, "-")}_${name}.txt`), `SIMULATED TELEGRAM (dev-outbox transport)\n\n${text}\n`, "utf8");
+  await fs.writeFile(path.join(dir, `${outboxStamp()}_${name}.txt`), `SIMULATED TELEGRAM (dev-outbox transport)\n\n${text}\n`, "utf8");
 }
 
 /**
@@ -281,7 +288,7 @@ export async function sendTelegramDocument(token: string | null, chatId: bigint,
     try {
       const dir = path.join(mailboxRoot(), "telegram");
       await fs.mkdir(dir, { recursive: true });
-      const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+      const stamp = outboxStamp();
       await fs.writeFile(path.join(dir, `${stamp}_chat-${chatId}_${file.name}`), file.bytes);
       await writeOutbox(`chat-${chatId}`, `${caption}
 
