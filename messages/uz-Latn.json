@@ -4110,6 +4110,12 @@
     "signOut": "Chiqish",
     "moreSettings": "Qoʻshimcha sozlamalar",
     "visitCall": "Qoʻngʻiroq qilish",
-    "visitRoute": "Yoʻlni koʻrish"
+    "visitRoute": "Yoʻlni koʻrish",
+    "menu": {
+      "label": "Boʻlimlar",
+      "results": "Tahlil natijalari",
+      "medicines": "Dorilarim",
+      "medicinesCount": "{count, plural, other {# ta dori}}"
+    }
   }
 }

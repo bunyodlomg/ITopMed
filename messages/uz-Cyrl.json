@@ -4110,6 +4110,12 @@
     "signOut": "Чиқиш",
     "moreSettings": "Қўшимча созламалар",
     "visitCall": "Қўнғироқ қилиш",
-    "visitRoute": "Йўлни кўриш"
+    "visitRoute": "Йўлни кўриш",
+    "menu": {
+      "label": "Бўлимлар",
+      "results": "Таҳлил натижалари",
+      "medicines": "Дориларим",
+      "medicinesCount": "{count, plural, other {# та дори}}"
+    }
   }
 }

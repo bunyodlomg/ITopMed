@@ -1,18 +1,16 @@
-import { CalendarPlus, CalendarDays, FlaskConical, Phone, Wallet } from "lucide-react";
-import Link from "next/link";
+import { CalendarDays, CalendarPlus, FlaskConical, Phone, Pill, Wallet } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
-import { PButtonLink, PCard, PChip, PEmpty, PLinkCard, PSection, PTile } from "@/components/patient/ui";
+import { PButtonLink, PCard, PMenuRow } from "@/components/patient/ui";
 import { PatientVisitCard } from "@/components/patient/visit-card";
-import { rxDrugLabel } from "@/lib/rx";
-import { parseTimes } from "@/lib/rx-schedule";
 import { portalOverview } from "@/server/portal/data";
 import { requirePatient } from "@/server/portal/guards";
 import { listMyMedicines } from "@/server/portal/medicines";
 
 /**
- * The patient's home: hello, the next visit in large type, four big actions,
- * today's medicines, the latest result and anything left to pay. Nothing else.
+ * The patient's home, white and blue: hello, the next visit (or how to book one),
+ * then everything else as one plain list — each row says what is new there
+ * (the last result, how many medicines, what is left to pay).
  */
 export default async function PortalHomePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -23,70 +21,56 @@ export default async function PortalHomePage({ params }: { params: Promise<{ slu
   const next = o.next[0];
   const last = o.results[0];
   const abnormal = last ? last.items.reduce((n, i) => n + i.results.filter((x) => x.flag !== "NORMAL").length, 0) : 0;
+  const phone = o.phone ? o.phone.replace(/[^\d+]/g, "") : null;
   return (
     <>
-      <h1 className="pt-2 text-balance text-[28px] font-bold leading-tight tracking-[-0.02em]">{t("patientApp.hello", { name: p.patient.firstName })}</h1>
+      <h1 className="pt-1 text-balance text-[24px] font-bold leading-tight tracking-[-0.01em]">{t("patientApp.hello", { name: p.patient.firstName })}</h1>
 
       {next ? (
-        <PatientVisitCard a={next} timeZone={tz} slug={p.tenant.slug} hero label={t("patientApp.nextVisit")} />
+        <PatientVisitCard a={next} timeZone={tz} slug={p.tenant.slug} label={t("patientApp.nextVisit")} />
       ) : (
-        <PEmpty icon={<CalendarDays aria-hidden />} text={t("patientApp.noVisit")} action={<PButtonLink href={`${base}/book`}>{t("patientApp.quick.book")}</PButtonLink>} />
+        <PCard className="space-y-4">
+          <div className="flex items-center gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-pa-brand-soft text-pa-brand">
+              <CalendarDays aria-hidden className="size-5" />
+            </span>
+            <p className="min-w-0 text-pretty text-[17px] text-pa-ink-2">{t("patientApp.noVisit")}</p>
+          </div>
+          <PButtonLink href={`${base}/book`}>
+            <CalendarPlus aria-hidden className="size-5" />
+            {t("patientApp.quick.book")}
+          </PButtonLink>
+        </PCard>
       )}
 
-      <div className="grid grid-cols-2 gap-3 [&>*:last-child:nth-child(odd)]:col-span-2">
-        {/* With no visit planned, the card above already offers booking. */}
-        {next ? <PTile href={`${base}/book`} icon={<CalendarPlus aria-hidden />} label={t("patientApp.quick.book")} tone="brand" /> : null}
-        {o.phone ? <PTile href={`tel:${o.phone.replace(/[^\d+]/g, "")}`} external icon={<Phone aria-hidden />} label={t("patientApp.quick.call")} tone="accent" /> : null}
-        <PTile href={`${base}/invoices`} icon={<Wallet aria-hidden />} label={t("patientApp.quick.payments")} tone="warning" />
-      </div>
-
-      {o.balanceDueMinor > 0n ? (
-        <PLinkCard href={`${base}/invoices`} className="bg-warning-soft">
-          <p className="text-[18px] font-bold text-warning">{t("patientApp.due", { amount: money(o.balanceDueMinor, p.tenant.currency) })}</p>
-          <p className="text-[15px] text-pa-ink-2">{t("patientApp.dueHint")}</p>
-        </PLinkCard>
-      ) : null}
-
-      {meds.length ? (
-        <PSection title={t("patientApp.myMedicines")} action={meds.length > 3 ? { href: `${base}/medicines`, label: t("patientApp.seeAll") } : undefined}>
-          <PCard className="divide-y divide-pa-line p-0">
-            {meds.slice(0, 3).map((m) => (
-              <Link key={m.id} href={`${base}/medicines`} className="block space-y-2 px-5 py-4">
-                <p className="break-words text-[17px] font-semibold">{rxDrugLabel(m)}</p>
-                <p className="text-[15px] text-pa-ink-2">
-                  {m.dose} · {m.frequency}
-                </p>
-                {parseTimes(m.times).length ? (
-                  <div className="flex flex-wrap gap-2">
-                    {parseTimes(m.times).map((time) => (
-                      <PChip key={time} tone="brand">
-                        <span className="tabular-nums">{time}</span>
-                      </PChip>
-                    ))}
-                  </div>
-                ) : null}
-              </Link>
-            ))}
-          </PCard>
-        </PSection>
-      ) : null}
-
-      {last ? (
-        <PSection title={t("patientApp.lastResult")} action={{ href: `${base}/results`, label: t("patientApp.seeAll") }}>
-          <PLinkCard href={`${base}/results/${last.id}`}>
-            <div className="flex items-start gap-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-pa-brand-soft text-pa-brand">
-                <FlaskConical aria-hidden className="size-5" />
-              </span>
-              <div className="min-w-0 space-y-1.5">
-                <p className="break-words text-[17px] font-semibold">{last.items.map((i) => i.name).join(", ")}</p>
-                <p className="text-[15px] text-pa-ink-2">{format.dateTime(last.releasedAt ?? last.orderedAt, { day: "numeric", month: "long", timeZone: tz })}</p>
-                <PChip tone={abnormal ? "warning" : "success"}>{abnormal ? t("portal.results.outOfRangeCount", { count: abnormal }) : t("portal.results.allNormal")}</PChip>
-              </div>
-            </div>
-          </PLinkCard>
-        </PSection>
-      ) : null}
+      <nav aria-label={t("patientApp.menu.label")}>
+        <PCard className="divide-y divide-pa-line overflow-hidden p-0">
+          {next ? <PMenuRow href={`${base}/book`} icon={<CalendarPlus aria-hidden />} label={t("patientApp.quick.book")} /> : null}
+          <PMenuRow
+            href={`${base}/results`}
+            icon={<FlaskConical aria-hidden />}
+            label={t("patientApp.menu.results")}
+            sub={
+              last
+                ? [
+                    format.dateTime(last.releasedAt ?? last.orderedAt, { day: "numeric", month: "long", timeZone: tz }),
+                    abnormal ? t("portal.results.outOfRangeCount", { count: abnormal }) : t("portal.results.allNormal"),
+                  ].join(" · ")
+                : undefined
+            }
+          />
+          <PMenuRow href={`${base}/medicines`} icon={<Pill aria-hidden />} label={t("patientApp.menu.medicines")} sub={meds.length ? t("patientApp.menu.medicinesCount", { count: meds.length }) : undefined} />
+          <PMenuRow
+            href={`${base}/invoices`}
+            icon={<Wallet aria-hidden />}
+            label={t("patientApp.quick.payments")}
+            tone={o.balanceDueMinor > 0n ? "warning" : "brand"}
+            sub={o.balanceDueMinor > 0n ? t("patientApp.due", { amount: money(o.balanceDueMinor, p.tenant.currency) }) : undefined}
+            subTone={o.balanceDueMinor > 0n ? "warning" : undefined}
+          />
+          {phone ? <PMenuRow href={`tel:${phone}`} external icon={<Phone aria-hidden />} label={t("patientApp.quick.call")} sub={o.phone} /> : null}
+        </PCard>
+      </nav>
     </>
   );
 }

@@ -41,15 +41,15 @@
   --chart-card: #3d6fe6;
   --chart-other: #9a6ae6;
   /* Patient app (portal and Telegram Mini App): its own calm palette, not the staff look. */
-  --pa-bg: #eef5f2;
+  --pa-bg: #f3f6fb;
   --pa-card: #ffffff;
-  --pa-ink: #10201b;
-  --pa-ink-2: #43554d;
-  --pa-ink-3: #5f6f68;
-  --pa-line: #dbe6e1;
-  --pa-brand: #0a7457;
-  --pa-brand-soft: #dbf0e8;
-  --pa-brand-solid: #0a7457;
+  --pa-ink: #0f1b2d;
+  --pa-ink-2: #45536a;
+  --pa-ink-3: #5b687c;
+  --pa-line: #e2e8f1;
+  --pa-brand: #1c5bd0;
+  --pa-brand-soft: #e7effc;
+  --pa-brand-solid: #1c5bd0;
   --pa-on-brand: #ffffff;
   --danger-solid: #c4243a;
   --success: #12683a;
@@ -107,16 +107,6 @@
     --chart-cash: #3cc48d;
     --chart-card: #6f95ff;
     --chart-other: #b592ff;
-    --pa-bg: #0b1411;
-    --pa-card: #15211d;
-    --pa-ink: #ecf4f0;
-    --pa-ink-2: #b4c4bd;
-    --pa-ink-3: #93a69e;
-    --pa-line: #25352f;
-    --pa-brand: #5fd8b2;
-    --pa-brand-soft: rgb(95 216 178 / 0.14);
-    --pa-brand-solid: #5fd8b2;
-    --pa-on-brand: #04231a;
     --danger-solid: #d92d45;
     --success: #34c472;
     --success-soft: rgb(52 196 114 / 0.14);
@@ -164,16 +154,6 @@
   --chart-cash: #3cc48d;
   --chart-card: #6f95ff;
   --chart-other: #b592ff;
-  --pa-bg: #0b1411;
-  --pa-card: #15211d;
-  --pa-ink: #ecf4f0;
-  --pa-ink-2: #b4c4bd;
-  --pa-ink-3: #93a69e;
-  --pa-line: #25352f;
-  --pa-brand: #5fd8b2;
-  --pa-brand-soft: rgb(95 216 178 / 0.14);
-  --pa-brand-solid: #5fd8b2;
-  --pa-on-brand: #04231a;
   --danger-solid: #d92d45;
   --success: #34c472;
   --success-soft: rgb(52 196 114 / 0.14);
@@ -274,6 +254,56 @@ html[data-telegram] body::before {
 html[data-telegram] [data-chrome] {
   top: var(--tg-top, 0px);
 }
+
+/* The patient app (portal and Telegram Mini App) is always light — white and blue —
+   whatever the phone's or Telegram's theme: patients asked for it. `html:root:has()`
+   outranks the dark-theme selectors above. Keep these in step with the light :root block. */
+html:root:has(.patient-app) {
+  color-scheme: light;
+  --bg: #e6e6e8;
+  --frame: #f3f3f4;
+  --surface: #ffffff;
+  --surface-2: #f3f3f4;
+  --surface-sunken: #e9e9eb;
+  --tile: #f3f3f4;
+  --chip: rgb(17 18 20 / 0.06);
+  --chip-hover: rgb(17 18 20 / 0.1);
+  --text: #111214;
+  --text-2: #4f525a;
+  --text-3: #62656d;
+  --border: rgb(17 18 20 / 0.09);
+  --border-strong: rgb(17 18 20 / 0.2);
+  --accent: #2456d8;
+  --accent-hover: #1c46b8;
+  --accent-soft: rgb(36 86 216 / 0.1);
+  --on-accent: #ffffff;
+  --accent-solid: #111214;
+  --accent-solid-hover: #000000;
+  --hero-from: #3064ee;
+  --hero-to: #1c45c6;
+  --on-hero: #ffffff;
+  --chart-a: #2f63ee;
+  --chart-b: #111214;
+  --chart-cash: #1f9d6b;
+  --chart-card: #3d6fe6;
+  --chart-other: #9a6ae6;
+  --danger-solid: #c4243a;
+  --success: #12683a;
+  --success-soft: rgb(22 150 80 / 0.12);
+  --warning: #8a4700;
+  --warning-soft: rgb(196 112 0 / 0.12);
+  --danger: #ad1f36;
+  --danger-soft: rgb(196 36 58 / 0.1);
+  --focus: rgb(36 86 216 / 0.45);
+  --shadow-card: 0 0 0 1px rgb(17 18 20 / 0.025), 0 1px 2px rgb(17 18 20 / 0.04), 0 4px 12px -2px rgb(17 18 20 / 0.045), 0 18px 36px -14px rgb(17 18 20 / 0.08);
+  --shadow-raise: 0 0 0 1px rgb(17 18 20 / 0.03), 0 2px 4px rgb(17 18 20 / 0.05), 0 12px 24px -8px rgb(17 18 20 / 0.1), 0 30px 52px -18px rgb(17 18 20 / 0.14);
+  --shadow-control: 0 0 0 1px rgb(17 18 20 / 0.02), 0 1px 2px rgb(17 18 20 / 0.04), 0 3px 10px -3px rgb(17 18 20 / 0.06);
+  --shadow-ink: 0 1px 2px rgb(17 18 20 / 0.18), 0 6px 14px -4px rgb(17 18 20 / 0.28);
+  --shadow-hero: 0 2px 4px rgb(28 69 198 / 0.18), 0 14px 30px -10px rgb(28 69 198 / 0.45);
+  --shadow-pop: 0 0 0 1px rgb(17 18 20 / 0.04), 0 8px 20px -4px rgb(17 18 20 / 0.12), 0 28px 60px -12px rgb(17 18 20 / 0.2);
+  --sidebar: #f3f3f4;
+}
+
 
 /* The patient app paints the whole page (and Telegram's top strip) in its own background. */
 html:has(.patient-app) body,

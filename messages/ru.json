@@ -4110,6 +4110,12 @@
     "signOut": "Выйти",
     "moreSettings": "Другие настройки",
     "visitCall": "Позвонить",
-    "visitRoute": "Как добраться"
+    "visitRoute": "Как добраться",
+    "menu": {
+      "label": "Разделы",
+      "results": "Результаты анализов",
+      "medicines": "Мои лекарства",
+      "medicinesCount": "{count, plural, one {# лекарство} few {# лекарства} other {# лекарств}}"
+    }
   }
 }

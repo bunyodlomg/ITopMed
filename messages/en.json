@@ -4110,6 +4110,12 @@
     "signOut": "Sign out",
     "moreSettings": "More settings",
     "visitCall": "Call",
-    "visitRoute": "Directions"
+    "visitRoute": "Directions",
+    "menu": {
+      "label": "Sections",
+      "results": "Test results",
+      "medicines": "My medicines",
+      "medicinesCount": "{count, plural, one {# medicine} other {# medicines}}"
+    }
   }
 }

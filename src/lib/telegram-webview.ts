@@ -2,8 +2,10 @@
  * Talking to the Telegram app around a Mini App without loading Telegram's
  * script (https://core.telegram.org/api/web-events): events go out through the
  * mobile/desktop proxy or, in Telegram Web, a postMessage to the parent frame;
- * answers come back through window.Telegram.WebView.receiveEvent (apps) or a
- * "message" event (Telegram Web). Browser-only.
+ * answers come back through window.Telegram.WebView.receiveEvent or, in some
+ * apps (iOS), window.TelegramGameProxy.receiveEvent / TelegramGameProxy_receiveEvent
+ * (the same three hooks Telegram's own script installs), or a "message" event
+ * (Telegram Web). Browser-only.
  */
 
 /** Signed launch data of this Mini App session (kept for page reloads inside Telegram). */
@@ -13,7 +15,13 @@ export const TG_PLATFORM_KEY = "itm_tg_platform";
 
 type Proxy = { postEvent: (type: string, data: string) => void };
 type WebView = { receiveEvent?: (type: string, data: unknown) => void };
-type TgWindow = Window & { TelegramWebviewProxy?: Proxy; Telegram?: { WebView?: WebView } };
+type Receive = (type: string, data: unknown) => void;
+type TgWindow = Window & {
+  TelegramWebviewProxy?: Proxy;
+  Telegram?: { WebView?: WebView };
+  TelegramGameProxy?: { receiveEvent?: Receive };
+  TelegramGameProxy_receiveEvent?: Receive;
+};
 
 export function postEvent(eventType: string, eventData: Record<string, unknown> = {}) {
   const w = window as TgWindow;
@@ -55,13 +63,27 @@ export function onTelegramEvent(handler: (type: string, data: unknown) => void):
   const w = window as TgWindow;
   w.Telegram ??= {};
   w.Telegram.WebView ??= {};
+  w.TelegramGameProxy ??= {};
   const view = w.Telegram.WebView;
-  const previous = view.receiveEvent;
-  const receive = (type: string, data: unknown) => {
-    handler(type, data);
-    previous?.(type, data);
+  const game = w.TelegramGameProxy;
+  const previous = { view: view.receiveEvent, game: game.receiveEvent, global: w.TelegramGameProxy_receiveEvent };
+  // Telegram's data may come as an object or as a JSON string, depending on the app.
+  const parse = (data: unknown) => {
+    if (typeof data !== "string") return data;
+    try {
+      return JSON.parse(data) as unknown;
+    } catch {
+      return data;
+    }
   };
-  view.receiveEvent = receive;
+  const chain = (prev?: Receive): Receive => (type, data) => {
+    handler(type, parse(data));
+    prev?.(type, data);
+  };
+  const receive = { view: chain(previous.view), game: chain(previous.game), global: chain(previous.global) };
+  view.receiveEvent = receive.view;
+  game.receiveEvent = receive.game;
+  w.TelegramGameProxy_receiveEvent = receive.global;
   const fromWeb = (e: MessageEvent) => {
     if (e.origin !== "https://web.telegram.org" || typeof e.data !== "string") return;
     try {
@@ -73,7 +95,9 @@ export function onTelegramEvent(handler: (type: string, data: unknown) => void):
   };
   window.addEventListener("message", fromWeb);
   return () => {
-    if (view.receiveEvent === receive) view.receiveEvent = previous;
+    if (view.receiveEvent === receive.view) view.receiveEvent = previous.view;
+    if (game.receiveEvent === receive.game) game.receiveEvent = previous.game;
+    if (w.TelegramGameProxy_receiveEvent === receive.global) w.TelegramGameProxy_receiveEvent = previous.global;
     window.removeEventListener("message", fromWeb);
   };
 }

@@ -6,22 +6,29 @@ import { requirePatient } from "@/server/portal/guards";
 
 /**
  * The patient app (portal in a browser, Mini App inside Telegram): its own
- * calm look, not the staff workspace. A slim header (clinic, profile), one
- * narrow column of large cards, four tabs at the bottom.
+ * light white-and-blue look, not the staff workspace. A header with the clinic's
+ * initial and name and the profile button, one narrow column of large cards,
+ * four tabs at the bottom.
  */
 export default async function PortalLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const p = await requirePatient(slug);
   const t = await getTranslations();
   const base = `/p/${p.tenant.slug}`;
+  const initial = Array.from(p.tenant.name.trim())[0]?.toUpperCase() ?? "";
   return (
     <div className="patient-app min-h-dvh bg-pa-bg text-[17px] text-pa-ink">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-pa-card focus:px-4 focus:py-2">
         {t("a11y.skipToContent")}
       </a>
-      <header className="mx-auto flex print:hidden max-w-xl items-center justify-between gap-3 px-4 pt-3">
-        <p className="min-w-0 truncate text-[15px] font-semibold text-pa-ink-2">{p.tenant.name}</p>
-        <Link href={`${base}/account`} aria-label={t("portal.nav.account")} className="grid size-11 shrink-0 place-items-center rounded-full bg-pa-card text-pa-ink-2 shadow-[0_1px_2px_rgb(0_0_0/0.05)]">
+      <header className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 pb-2 pt-3 print:hidden">
+        <Link href={base} className="flex min-h-11 min-w-0 items-center gap-2.5">
+          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-pa-brand-solid text-[16px] font-bold text-pa-on-brand">
+            {initial}
+          </span>
+          <span className="min-w-0 truncate text-[17px] font-bold text-pa-ink">{p.tenant.name}</span>
+        </Link>
+        <Link href={`${base}/account`} aria-label={t("portal.nav.account")} className="grid size-11 shrink-0 place-items-center rounded-full bg-pa-card text-pa-ink-2 ring-1 ring-pa-line">
           <UserRound aria-hidden className="size-5" />
         </Link>
       </header>

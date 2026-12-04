@@ -38,7 +38,7 @@ export async function PatientVisitCard({ a, timeZone, slug, cancelAction, hero, 
     <div className={cx("space-y-4 rounded-[24px] p-5", hero ? "bg-pa-brand-solid text-pa-on-brand" : "bg-pa-card shadow-[0_1px_2px_rgb(0_0_0/0.04)]")}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          {label ? <p className={cx("text-[15px] font-semibold", hero ? "opacity-90" : "text-pa-ink-2")}>{label}</p> : null}
+          {label ? <p className={cx("text-[15px] font-semibold", hero ? "opacity-90" : "text-pa-brand")}>{label}</p> : null}
           <p className="text-[18px] font-semibold first-letter:uppercase">{day}</p>
           <p className="text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{time}</p>
         </div>

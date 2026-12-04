@@ -97,6 +97,33 @@ export const pButtonClass = (variant: PButtonVariant = "primary", className?: st
     className,
   );
 
+/**
+ * One row of a menu card: a coloured icon, the label, an optional second line
+ * (a date, a count, an amount due), a chevron. The whole row is the target (≥ 64 px).
+ */
+export function PMenuRow({ href, icon, label, sub, tone = "brand", subTone, external }: { href: string; icon: ReactNode; label: string; sub?: ReactNode; tone?: PTone; subTone?: "warning"; external?: boolean }) {
+  const inner = (
+    <>
+      <span className={cx("grid size-11 shrink-0 place-items-center rounded-full [&>svg]:size-5", P_TONE[tone])}>{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-[17px] font-semibold leading-snug">{label}</span>
+        {sub ? <span className={cx("block break-words text-[15px] leading-snug", subTone === "warning" ? "font-semibold text-warning" : "text-pa-ink-2")}>{sub}</span> : null}
+      </span>
+      <ChevronRight aria-hidden className="size-5 shrink-0 text-pa-ink-3" />
+    </>
+  );
+  const cls = "flex min-h-16 items-center gap-3 px-4 py-3 active:bg-pa-bg";
+  return external ? (
+    <a href={href} className={cls}>
+      {inner}
+    </a>
+  ) : (
+    <Link href={href} className={cls}>
+      {inner}
+    </Link>
+  );
+}
+
 /** A square quick-action tile: coloured icon circle and one or two words. */
 export function PTile({ href, icon, label, tone, external }: { href: string; icon: ReactNode; label: string; tone: PTone; external?: boolean }) {
   const inner = (
