@@ -1,13 +1,52 @@
+import { ChevronRight, KeyRound, LogOut, Send, ShieldCheck } from "lucide-react";
+import type { ReactNode } from "react";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Form, SelectField, SubmitButton, TextField } from "@/components/ui/form";
-import { PNote, PTitle, pButtonClass } from "@/components/patient/ui";
-import { Card, CardBody, CardHeader, buttonClass } from "@/components/ui/primitives";
+import { Form, SelectField, TextField } from "@/components/ui/form";
+import { PCard, PChip, PNote, PTitle, pButtonClass } from "@/components/patient/ui";
+import { PSubmit } from "@/components/patient/submit";
 import { SELF_SERVICE_PURPOSES, listMyConsents } from "@/server/portal/data";
 import { requirePatient } from "@/server/portal/guards";
 import { portalConsentAction, portalLogoutAction, portalPasswordAction, portalTelegramDisconnectAction, portalTelegramLinkAction } from "../../../../portal-actions";
 import { TelegramConnect } from "@/components/telegram-connect";
 import { myTelegram } from "@/server/notifications/telegram";
 
+/** Patient form fields: the shared fields, sized for the patient app (56 px, 17 px type). */
+const BIG_FIELDS = "space-y-4 [&_input]:h-14 [&_input]:text-[17px] [&_label]:text-[16px] [&_select]:h-14 [&_select]:text-[17px]";
+
+/** A card with an icon and a title; `fold` = closed until tapped (things rarely needed). */
+function Section({ icon, title, hint, fold, children }: { icon: ReactNode; title: string; hint?: string; fold?: boolean; children: ReactNode }) {
+  const head = (
+    <span className="flex min-w-0 flex-1 items-center gap-3">
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-pa-brand-soft text-pa-brand [&>svg]:size-5">{icon}</span>
+      <span className="min-w-0 text-[18px] font-bold">{title}</span>
+    </span>
+  );
+  const body = (
+    <div className="space-y-4">
+      {hint ? <p className="text-pretty text-[16px] leading-snug text-pa-ink-2">{hint}</p> : null}
+      {children}
+    </div>
+  );
+  if (!fold) {
+    return (
+      <PCard className="space-y-4">
+        <h2 className="flex">{head}</h2>
+        {body}
+      </PCard>
+    );
+  }
+  return (
+    <details className="group rounded-[24px] bg-pa-card shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+      <summary className="flex min-h-[72px] cursor-pointer list-none items-center gap-3 px-5 [&::-webkit-details-marker]:hidden">
+        {head}
+        <ChevronRight aria-hidden className="size-5 shrink-0 text-pa-ink-3 transition-transform group-open:rotate-90" />
+      </summary>
+      <div className="px-5 pb-5">{body}</div>
+    </details>
+  );
+}
+
+/** The patient's account: Telegram first (what most come here for), then password and consents folded away. */
 export default async function PortalAccountPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const p = await requirePatient(slug);
@@ -15,84 +54,72 @@ export default async function PortalAccountPage({ params }: { params: Promise<{ 
   const active = consents.filter((c) => !c.withdrawnAt);
   const missing = SELF_SERVICE_PURPOSES.filter((pp) => !active.some((c) => c.purpose === pp));
   const tz = p.tenant.timezone;
+  const date = (d: Date) => format.dateTime(d, { day: "numeric", month: "long", year: "numeric", timeZone: tz });
   return (
     <>
       <PTitle back={{ href: `/p/${p.tenant.slug}`, label: t("patientApp.back") }} title={t("portal.account.title")} subtitle={[p.patient.lastName, p.patient.firstName].join(" ")} />
+
       {telegram.bot ? (
-        <Card className="rounded-[24px]">
-          <CardHeader title={t("portal.telegram.title")} description={t("portal.telegram.hint", { bot: telegram.bot })} />
-          <CardBody className="space-y-3 text-[14px]">
-            {telegram.linked ? (
-              <>
-                <p className="font-medium text-success">{t("portal.telegram.linked", { date: format.dateTime(telegram.linked.linkedAt, { dateStyle: "medium", timeZone: tz }) })}</p>
-                <Form action={portalTelegramDisconnectAction} className="space-y-0">
-                  <input type="hidden" name="$slug" value={p.tenant.slug} />
-                  <button className={buttonClass("ghost", "md")}>{t("portal.telegram.disconnect")}</button>
-                </Form>
-              </>
-            ) : (
-              <TelegramConnect action={portalTelegramLinkAction} slug={p.tenant.slug} />
-            )}
-          </CardBody>
-        </Card>
+        <Section icon={<Send aria-hidden />} title={t("portal.telegram.title")} hint={t("portal.telegram.hint", { bot: telegram.bot })}>
+          {telegram.linked ? (
+            <>
+              <PChip tone="success">{t("portal.telegram.linked", { date: date(telegram.linked.linkedAt) })}</PChip>
+              <Form action={portalTelegramDisconnectAction} className="space-y-3">
+                <input type="hidden" name="$slug" value={p.tenant.slug} />
+                <PSubmit variant="quiet">{t("portal.telegram.disconnect")}</PSubmit>
+              </Form>
+            </>
+          ) : (
+            <TelegramConnect action={portalTelegramLinkAction} slug={p.tenant.slug} />
+          )}
+        </Section>
       ) : null}
 
-      <details className="group space-y-4">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between rounded-[18px] bg-pa-card px-5 text-[17px] font-semibold [&::-webkit-details-marker]:hidden">
-          {t("patientApp.moreSettings")}
-          <span aria-hidden className="text-pa-ink-3 transition-transform group-open:rotate-90">›</span>
-        </summary>
-      <Card className="rounded-[24px]">
-        <CardHeader title={t("portal.account.consents")} description={t("portal.account.consentsHint")} />
-        <ul className="divide-y divide-border">
+      <Section fold icon={<KeyRound aria-hidden />} title={t("portal.account.changePassword")} hint={t("portal.account.passwordHint")}>
+        <Form action={portalPasswordAction} className={BIG_FIELDS}>
+          <input type="hidden" name="$slug" value={p.tenant.slug} />
+          <TextField name="currentPassword" type="password" label={t("portal.account.currentPassword")} autoComplete="current-password" required />
+          <TextField name="password" type="password" label={t("invite.password")} hint={t("invite.passwordHint")} autoComplete="new-password" required />
+          <TextField name="confirmPassword" type="password" label={t("invite.confirmPassword")} autoComplete="new-password" required />
+          <PSubmit>{t("portal.account.changePassword")}</PSubmit>
+        </Form>
+      </Section>
+
+      <Section fold icon={<ShieldCheck aria-hidden />} title={t("portal.account.consents")} hint={t("portal.account.consentsHint")}>
+        <ul className="divide-y divide-pa-line">
           {consents.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-6">
-              <div>
-                <p className="text-[14px] font-medium">{t(`consentPurpose.${c.purpose}`)}</p>
-                <p className="text-[12.5px] text-text-3">
-                  {t(`consentMethod.${c.method}`)} · {format.dateTime(c.grantedAt, { dateStyle: "medium", timeZone: tz })}
-                  {c.withdrawnAt ? ` · ${t("portal.account.withdrawnOn", { date: format.dateTime(c.withdrawnAt, { dateStyle: "medium", timeZone: tz }) })}` : ""}
-                </p>
-              </div>
+            <li key={c.id} className="space-y-2 py-3 first:pt-0">
+              <p className="break-words text-[17px] font-semibold">{t(`consentPurpose.${c.purpose}`)}</p>
+              <p className="text-[15px] text-pa-ink-2">
+                {t(`consentMethod.${c.method}`)} · {date(c.grantedAt)}
+                {c.withdrawnAt ? ` · ${t("portal.account.withdrawnOn", { date: date(c.withdrawnAt) })}` : ""}
+              </p>
               {!c.withdrawnAt && c.purpose !== "PATIENT_PORTAL" ? (
-                <Form action={portalConsentAction} className="space-y-0">
+                <Form action={portalConsentAction} className="space-y-2">
                   <input type="hidden" name="$slug" value={p.tenant.slug} />
                   <input type="hidden" name="consentId" value={c.id} />
-                  <button name="op" value="withdraw" className={buttonClass("ghost", "sm")}>
-                    {t("portal.account.withdraw")}
-                  </button>
+                  <input type="hidden" name="op" value="withdraw" />
+                  <PSubmit variant="quiet">{t("portal.account.withdraw")}</PSubmit>
                 </Form>
               ) : null}
             </li>
           ))}
         </ul>
         {missing.length > 0 ? (
-          <CardBody className="border-t border-border">
-            <Form action={portalConsentAction}>
-              <input type="hidden" name="$slug" value={p.tenant.slug} />
-              <SelectField name="purpose" label={t("portal.account.grant")} options={missing.map((pp) => ({ value: pp, label: t(`consentPurpose.${pp}`) }))} />
-              <SubmitButton variant="secondary">{t("portal.account.grantSubmit")}</SubmitButton>
-            </Form>
-          </CardBody>
-        ) : null}
-      </Card>
-
-      <Card className="rounded-[24px]">
-        <CardHeader title={t("portal.account.password")} description={t("portal.account.passwordHint")} />
-        <CardBody>
-          <Form action={portalPasswordAction}>
+          <Form action={portalConsentAction} className={BIG_FIELDS}>
             <input type="hidden" name="$slug" value={p.tenant.slug} />
-            <TextField name="currentPassword" type="password" label={t("portal.account.currentPassword")} autoComplete="current-password" required />
-            <TextField name="password" type="password" label={t("invite.password")} hint={t("invite.passwordHint")} autoComplete="new-password" required />
-            <TextField name="confirmPassword" type="password" label={t("invite.confirmPassword")} autoComplete="new-password" required />
-            <SubmitButton>{t("portal.account.changePassword")}</SubmitButton>
+            <SelectField name="purpose" label={t("portal.account.grant")} options={missing.map((pp) => ({ value: pp, label: t(`consentPurpose.${pp}`) }))} />
+            <PSubmit variant="soft">{t("portal.account.grantSubmit")}</PSubmit>
           </Form>
-        </CardBody>
-      </Card>
-      </details>
+        ) : null}
+      </Section>
+
       <PNote>{t("portal.account.contactClinic")}</PNote>
       <form action={portalLogoutAction.bind(null, p.tenant.slug)}>
-        <button className={pButtonClass("quiet")}>{t("patientApp.signOut")}</button>
+        <button className={pButtonClass("quiet")}>
+          <LogOut aria-hidden className="size-5" />
+          {t("patientApp.signOut")}
+        </button>
       </form>
     </>
   );

@@ -82,10 +82,18 @@ export function PButtonLink({ href, children, variant = "primary", className }: 
   );
 }
 
-export const pButtonClass = (variant: "primary" | "soft" | "quiet" = "primary", className?: string) =>
+export type PButtonVariant = "primary" | "soft" | "quiet" | "danger";
+
+export const pButtonClass = (variant: PButtonVariant = "primary", className?: string) =>
   cx(
     "inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[18px] px-5 text-[17px] font-bold active:scale-[0.99] disabled:opacity-60",
-    variant === "primary" ? "bg-pa-brand-solid text-pa-on-brand" : variant === "soft" ? "bg-pa-brand-soft text-pa-brand" : "bg-pa-bg text-pa-ink-2",
+    variant === "primary"
+      ? "bg-pa-brand-solid text-pa-on-brand"
+      : variant === "soft"
+        ? "bg-pa-brand-soft text-pa-brand"
+        : variant === "danger"
+          ? "bg-danger-solid text-white"
+          : "bg-pa-bg text-pa-ink-2",
     className,
   );
 

@@ -206,13 +206,9 @@ Qo'shimcha:
 
 ## Telegram orqali bemor bilan aloqa (22.11.2026)
 Hammasi klinikaning o'z boti orqali ishlaydi. Bemor portalda Telegramni ulagan bo'lishi kerak. Xabarlarda dori nomi, tashxis yoki bosim qiymati yozilmaydi.
-- ✅ **Bemor bosim va pulsni yuboradi.**
-  - Botga shunday yoziladi: `135/85 72`. «AD 150/95, puls 80» yoki «давление 120/80 пульс 64» ham tushuniladi.
-  - Noaniq yozuv saqlanmaydi: bot to'g'ri yozish namunasini ko'rsatadi.
-  - Portalda ham kiritsa bo'ladi: «Bosim va puls» sahifasi.
-  - Shifokor qiymatlarni qabul sahifasida, «Bemor yuborgan bosim va puls» kartasida ko'radi. Buning uchun bemor bilan davolash aloqasi bo'lishi kerak.
-  - Ranglar faqat ko'rsatkich (ESH 2023): uyda o'lchangan bosim ≥135/85 bo'lsa — yuqori, ≥180/110 bo'lsa — juda yuqori. Bemorga avtomatik maslahat berilmaydi. Bot faqat «ahvolingiz keskin yomonlashsa — 103» deb yozadi.
-  - Bitta bemordan kuniga ko'pi bilan 30 ta o'lchov qabul qilinadi.
+- ⛔ **Bemor bosim va puls yubormaydi** (2026-12 da olib tashlandi: portal sahifasi, bot tugmasi va botga yozilgan «135/85 72»).
+  - Avval yuborilgan qiymatlarni shifokor qabul sahifasida, «Bemor yuborgan bosim va puls» kartasida ko'radi (davolash aloqasi kerak). Yangi qiymat bo'lmasa, karta faqat qabuldan keyingi so'rov javobini ko'rsatadi.
+  - Telefonlarda qolib ketgan eski «❤️ Bosimni yuborish» tugmasi bosilsa, bot yangi tugmalarni beradi.
 - ✅ **Qabulga kelmagan bemorga qayta yozilish taklifi.**
   - Registratura «Kelmadi» deb belgilasa, bemorga xabar ketadi. Xabarda klinika telefoni bo'ladi, portal yoqilgan bo'lsa onlayn yozilish havolasi ham.
   - Bemor bu orada qayta yozilib bo'lgan bo'lsa, xabar yuborilmaydi.
@@ -246,7 +242,7 @@ Navbat bilan:
 
    Dori-dori o'zaro ta'siri va QT ogohlantirishlari faqat tekshirilgan manba bo'lsa qilinadi (litsenziyalangan baza yoki rasmiy qo'llanma). Taxminiy ogohlantirish yozilmaydi.
 3. ~~Dispanser kuzatuvi~~ — tayyor (yuqoriga qarang).
-4. ~~Telegram~~ — tayyor (yuqoriga qarang). Keyinroq: bemor yuborgan bosim grafigi va «Yomonroq» javobi kelganda shifokorga darhol xabar berish.
+4. ~~Telegram~~ — tayyor (yuqoriga qarang). Keyinroq: «Yomonroq» javobi kelganda shifokorga darhol xabar berish.
 5. **Moliya va statistika** (shifokor va xizmat bo'yicha daromad, shifokor ulushi allaqachon bor):
    - yuborgan tashqi shifokorga komissiya (yuboruvchilar ro'yxati kerak);
    - tashxis va dori guruhlari bo'yicha hisobot;

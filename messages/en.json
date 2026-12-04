@@ -2522,8 +2522,7 @@
       "invoices": "Payments",
       "account": "Account",
       "book": "Book a visit",
-      "medicines": "My medicines",
-      "readings": "Blood pressure"
+      "medicines": "My medicines"
     },
     "login": {
       "title": "Patient portal",
@@ -2564,7 +2563,10 @@
       "cancelled": "The appointment has been cancelled.",
       "noneUpcoming": "No upcoming appointments.",
       "nonePast": "No past visits yet.",
-      "bookingNote": "To move a visit to another time, please contact the reception desk."
+      "bookingNote": "To move a visit to another time, please contact the reception desk.",
+      "cancelConfirm": "Cancel your visit on {when}?",
+      "cancelYes": "Yes, cancel it",
+      "cancelNo": "No, keep it"
     },
     "results": {
       "title": "Test results",
@@ -2647,20 +2649,6 @@
       "noDuration": "No duration given — ask your doctor",
       "until": "until {date}",
       "note": "Do not stop or switch a medicine on your own — talk to your doctor first."
-    },
-    "readings": {
-      "title": "Blood pressure and pulse",
-      "subtitle": "Blood pressure and pulse you measured at home. Your doctor will see them at your visit.",
-      "add": "New measurement",
-      "telegramHint": "You can also send it to the Telegram bot like this: 135/85 72",
-      "systolic": "Upper (systolic)",
-      "diastolic": "Lower (diastolic)",
-      "pulse": "Pulse",
-      "save": "Save",
-      "history": "My measurements",
-      "none": "No measurements yet.",
-      "note": "Values sent here do not replace emergency care. If you suddenly feel much worse, call 103.",
-      "saved": "Measurement saved."
     }
   },
   "inventoryCategory": {
@@ -3597,9 +3585,6 @@
   "telegramBot": {
     "linked": "Telegram is connected. The clinic's messages will come here.",
     "linkExpired": "The link has expired. Tap \"Connect Telegram\" in the portal again.",
-    "readingHelp": "To send your blood pressure, tap \"❤️ Send blood pressure\" below.\nOr write it on one line: 135/85 72",
-    "readingSaved": "Thank you! Your blood pressure is saved. Your doctor will see it.\n\nIf you suddenly feel much worse, call 103 right away.",
-    "readingLimited": "Too many measurements today. Please continue tomorrow.",
     "checkInThanks": "Thank you, your answer will reach your doctor. If you suddenly feel much worse, call 103.",
     "checkInAlready": "Your answer was already received.",
     "remindersStopped": "Medicine reminders are stopped.",
@@ -3613,8 +3598,6 @@
     "phoneLinked": "{count, plural, one {Your card was found.} other {# patient cards were found.}} Messages from {clinic} will now come here. Open your account with the button below.",
     "menuPortal": "🩺 My account (everything)",
     "menuMedicines": "💊 My medicines",
-    "menuReadings": "❤️ Send blood pressure",
-    "readingFamily": "Several patient cards use this number. Send blood pressure and pulse with «❤️ Blood pressure & pulse», choosing the right patient.",
     "chooseSection": "Tap the button you need:",
     "menuBook": "📅 Book a visit",
     "menuAppointments": "🗓 My visits",
@@ -3623,31 +3606,22 @@
     "menuContacts": "📞 Clinic phone",
     "kbMenu": "📋 Menu",
     "kbContacts": "📞 Clinic phone",
-    "inputHint": "Pressure: 130/80 72",
     "contactsTitle": "{clinic} — address and phone",
     "contactsNone": "The clinic's address and phone have not been added yet. Please ask at reception.",
     "notUnderstood": "This bot cannot answer questions.\nIf you have a question, call the clinic: tap \"📞 Clinic phone\".",
-    "help": "What the bot does:\n• reminds you of visits and tells you when test results are ready;\n• reminds you when to take your medicines;\n• opens booking, your visits, results, medicines and payments in your account;\n• accepts blood pressure and pulse measured at home: 135/85 72.\n\n/menu — menu\n/contact — address and phone\n/start — start over",
+    "help": "What the bot does:\n• reminds you of visits and tells you when test results are ready;\n• reminds you when to take your medicines;\n• opens booking, your visits, results, medicines and payments in your account.\n\n/menu — menu\n/contact — address and phone\n/start — start over",
     "cmdStart": "Start",
     "cmdMenu": "Menu",
     "cmdContact": "Address and phone",
     "cmdHelp": "What the bot does",
     "legacyButtons": {
-      "contacts": "📍 Address and phone"
-    },
-    "kbPressure": "❤️ Send blood pressure",
-    "bpAskUpper": "Write the upper (systolic) pressure.\nFor example: 130",
-    "bpAskLower": "Now write the lower (diastolic) pressure.\nFor example: 80",
-    "bpAskPulse": "Now write your pulse.\nFor example: 72\n\nIf you did not measure it, tap the button below.",
-    "bpSkipPulse": "I don't know my pulse",
-    "bpNumberOnly": "Write only a number. For example: {example}",
-    "bpLowerHigher": "The lower pressure must be smaller than the upper one. Let's start again.",
-    "bpCancelled": "Sending blood pressure was cancelled."
+      "contacts": "📍 Address and phone",
+      "pressure": "❤️ Send blood pressure"
+    }
   },
   "homeReadings": {
     "title": "Blood pressure and pulse from the patient",
     "hint": "Values the patient measured at home and sent through the Telegram bot or the portal (patient-entered). Colours are only a cue: home BP ≥135/85 is elevated, ≥180/110 very high (ESH 2023).",
-    "none": "The patient has not sent any measurements yet.",
     "when": "When",
     "bp": "Blood pressure",
     "pulse": "Pulse",
@@ -4116,7 +4090,6 @@
     "noVisit": "You have no visits planned yet.",
     "quick": {
       "book": "Book a visit",
-      "pressure": "Log blood pressure",
       "call": "Call the clinic",
       "payments": "Payments"
     },
@@ -4131,12 +4104,12 @@
     "normalRange": "Normal: {range}",
     "back": "Back",
     "times": "When to take",
-    "lastReadings": "Latest measurements",
-    "pulse": "Pulse {pulse}",
     "paid": "Paid",
     "left": "Left to pay: {amount}",
     "details": "What for",
     "signOut": "Sign out",
-    "moreSettings": "More settings"
+    "moreSettings": "More settings",
+    "visitCall": "Call",
+    "visitRoute": "Directions"
   }
 }

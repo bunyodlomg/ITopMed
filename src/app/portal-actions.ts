@@ -9,6 +9,7 @@ import { toFormState } from "@/server/actions-util";
 import { requireClinic } from "@/server/auth/guards";
 import { clearPatientCookie, readPatientToken, setPatientSessionCookie } from "@/server/auth/cookies";
 import { env } from "@/server/env";
+import { DomainError } from "@/server/errors";
 import { requestMeta } from "@/server/http";
 import { releaseLabOrder } from "@/server/lab/lab";
 import { activatePortalAccount, changePatientPassword, loginPatient, logoutPatient } from "@/server/portal/auth";
@@ -17,7 +18,6 @@ import { getPortalTenant, requirePatient } from "@/server/portal/guards";
 import { bookOnline } from "@/server/portal/booking";
 import { createTelegramLink, disconnectMyTelegram } from "@/server/notifications/telegram";
 import { disablePortalAccount, issuePortalCode } from "@/server/portal/staff";
-import { addMyReading } from "@/server/emr/readings";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "");
 const ok = (message: string, messageValues?: Record<string, string | number>): FormState => ({ ok: true, message, messageValues, nonce: Date.now() });
@@ -72,6 +72,8 @@ export async function portalLogoutAction(slug: string) {
 
 export async function portalCancelAction(_: FormState, fd: FormData): Promise<FormState> {
   const p = await requirePatient(str(fd, "$slug"));
+  // Only through the "cancel the visit on … ?" question (two taps), never a stray one.
+  if (str(fd, "confirm") !== "yes") return toFormState(new DomainError("errors.invalidInput"));
   try {
     await cancelMyAppointment(p, str(fd, "appointmentId"), await requestMeta());
   } catch (e) {
@@ -169,15 +171,4 @@ export async function portalTelegramDisconnectAction(_: FormState, fd: FormData)
   }
   revalidatePath(`/p/${p.tenant.slug}/account`);
   return ok("portal.telegram.disconnected");
-}
-
-export async function portalReadingAction(_: FormState, fd: FormData): Promise<FormState> {
-  const p = await requirePatient(str(fd, "$slug"));
-  try {
-    await addMyReading(p, { systolic: str(fd, "systolic"), diastolic: str(fd, "diastolic"), pulse: str(fd, "pulse") }, await requestMeta());
-  } catch (e) {
-    return toFormState(e, fd);
-  }
-  revalidatePath(`/p/${p.tenant.slug}/readings`);
-  return ok("portal.readings.saved");
 }

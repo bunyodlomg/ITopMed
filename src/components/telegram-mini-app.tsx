@@ -33,7 +33,7 @@ function readInitData(): string | null {
 }
 
 /** Portal pages a bot button may open directly after sign-in (anything else: the portal home). */
-const NEXT_PAGES = new Set(["book", "appointments", "results", "medicines", "readings", "invoices"]);
+const NEXT_PAGES = new Set(["book", "appointments", "results", "medicines", "invoices"]);
 
 export function TelegramMiniApp({ slug, next }: { slug?: string; next?: string }) {
   const t = useTranslations("telegramApp");

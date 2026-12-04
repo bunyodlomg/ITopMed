@@ -2522,8 +2522,7 @@
       "invoices": "Toʻlovlar",
       "account": "Profil",
       "book": "Qabulga yozilish",
-      "medicines": "Dorilarim",
-      "readings": "Bosim va puls"
+      "medicines": "Dorilarim"
     },
     "login": {
       "title": "Bemor portali",
@@ -2564,7 +2563,10 @@
       "cancelled": "Qabul bekor qilindi.",
       "noneUpcoming": "Kelgusi qabullar yoʻq.",
       "nonePast": "Hali oʻtgan tashriflar yoʻq.",
-      "bookingNote": "Qabulni boshqa vaqtga ko'chirish uchun registraturaga murojaat qiling."
+      "bookingNote": "Qabulni boshqa vaqtga ko'chirish uchun registraturaga murojaat qiling.",
+      "cancelConfirm": "{when} dagi qabulni bekor qilasizmi?",
+      "cancelYes": "Ha, bekor qilish",
+      "cancelNo": "Yoʻq, qoldirish"
     },
     "results": {
       "title": "Tahlil natijalari",
@@ -2647,20 +2649,6 @@
       "noDuration": "Muddati koʻrsatilmagan — shifokoringiz bilan maslahatlashing",
       "until": "{date} gacha",
       "note": "Dorini oʻzingiz toʻxtatmang yoki almashtirmang — avval shifokoringiz bilan maslahatlashing."
-    },
-    "readings": {
-      "title": "Bosim va puls",
-      "subtitle": "Uyda oʻlchagan bosim va pulsingiz. Shifokoringiz ularni qabulda koʻradi.",
-      "add": "Yangi oʻlchov",
-      "telegramHint": "Telegram botga ham shunday yozib yuborishingiz mumkin: 135/85 72",
-      "systolic": "Yuqori bosim",
-      "diastolic": "Pastki bosim",
-      "pulse": "Puls",
-      "save": "Saqlash",
-      "history": "Oʻlchovlarim",
-      "none": "Hali oʻlchov yoʻq.",
-      "note": "Bu yerda yuborilgan qiymatlar shoshilinch yordam oʻrnini bosmaydi. Ahvolingiz keskin yomonlashsa, 103 ga qoʻngʻiroq qiling.",
-      "saved": "Oʻlchov saqlandi."
     }
   },
   "inventoryCategory": {
@@ -3597,9 +3585,6 @@
   "telegramBot": {
     "linked": "Telegram ulandi. Klinika xabarlari shu yerga keladi.",
     "linkExpired": "Havola eskirgan. Portalda «Telegramni ulash» tugmasini qayta bosing.",
-    "readingHelp": "Bosimni yuborish uchun pastdagi «❤️ Bosimni yuborish» tugmasini bosing.\nYoki bir qatorda yozing: 135/85 72",
-    "readingSaved": "Rahmat! Bosimingiz yozib olindi. Shifokoringiz koʻradi.\n\nAhvolingiz keskin yomonlashsa, darhol 103 ga qoʻngʻiroq qiling.",
-    "readingLimited": "Bugun juda koʻp oʻlchov yuborildi. Ertaga davom eting.",
     "checkInThanks": "Rahmat, javobingiz shifokoringizga yetkaziladi. Ahvolingiz keskin yomonlashsa, 103 ga qoʻngʻiroq qiling.",
     "checkInAlready": "Javobingiz avval qabul qilingan.",
     "remindersStopped": "Dori eslatmalari toʻxtatildi.",
@@ -3613,8 +3598,6 @@
     "phoneLinked": "{count, plural, one {Kartangiz topildi.} other {# ta bemor kartasi topildi.}} {clinic} xabarlari endi shu yerga keladi. Kabinetni pastdagi tugma bilan oching.",
     "menuPortal": "🩺 Bemor kabineti (hammasi)",
     "menuMedicines": "💊 Dorilarim",
-    "menuReadings": "❤️ Bosimni yuborish",
-    "readingFamily": "Bu raqamga bir nechta bemor kartasi ulangan. Bosim va pulsni «❤️ Bosim va puls» tugmasi orqali, kerakli bemorni tanlab yuboring.",
     "chooseSection": "Kerakli tugmani bosing:",
     "menuBook": "📅 Qabulga yozilish",
     "menuAppointments": "🗓 Qabullarim",
@@ -3623,31 +3606,22 @@
     "menuContacts": "📞 Klinika telefoni",
     "kbMenu": "📋 Menyu",
     "kbContacts": "📞 Klinika telefoni",
-    "inputHint": "Bosim: 130/80 72",
     "contactsTitle": "{clinic} — manzil va telefon",
     "contactsNone": "Klinika manzili va telefoni hali kiritilmagan. Registraturadan soʻrang.",
     "notUnderstood": "Bu bot savollarga javob bera olmaydi.\nSavolingiz boʻlsa, klinikaga qoʻngʻiroq qiling: «📞 Klinika telefoni» tugmasini bosing.",
-    "help": "Bot nimalar qiladi:\n• qabul vaqti va tahlil natijalari tayyorligini eslatadi;\n• dori ichish vaqtini eslatadi;\n• qabulga yozilish, qabullar, natijalar, dorilar va toʻlovlarni kabinetda ochadi;\n• uyda oʻlchangan bosim va pulsni qabul qiladi: 135/85 72.\n\n/menu — menyu\n/contact — manzil va telefon\n/start — boshidan boshlash",
+    "help": "Bot nimalar qiladi:\n• qabul vaqti va tahlil natijalari tayyorligini eslatadi;\n• dori ichish vaqtini eslatadi;\n• qabulga yozilish, qabullar, natijalar, dorilar va toʻlovlarni kabinetda ochadi.\n\n/menu — menyu\n/contact — manzil va telefon\n/start — boshidan boshlash",
     "cmdStart": "Boshlash",
     "cmdMenu": "Menyu",
     "cmdContact": "Manzil va telefon",
     "cmdHelp": "Bot nimalar qiladi",
     "legacyButtons": {
-      "contacts": "📍 Manzil va telefon"
-    },
-    "kbPressure": "❤️ Bosimni yuborish",
-    "bpAskUpper": "Yuqori bosimni yozing.\nMasalan: 130",
-    "bpAskLower": "Endi pastki bosimni yozing.\nMasalan: 80",
-    "bpAskPulse": "Endi pulsni yozing.\nMasalan: 72\n\nPulsni oʻlchamagan boʻlsangiz, pastdagi tugmani bosing.",
-    "bpSkipPulse": "Pulsni bilmayman",
-    "bpNumberOnly": "Faqat raqam yozing. Masalan: {example}",
-    "bpLowerHigher": "Pastki bosim yuqori bosimdan kichik boʻlishi kerak. Qaytadan boshlaymiz.",
-    "bpCancelled": "Bosim yuborish bekor qilindi."
+      "contacts": "📍 Manzil va telefon",
+      "pressure": "❤️ Bosimni yuborish"
+    }
   },
   "homeReadings": {
     "title": "Bemor yuborgan bosim va puls",
     "hint": "Bemor uyda oʻlchab, Telegram bot yoki portal orqali yuborgan qiymatlar. Ularni bemorning oʻzi kiritgan. Ranglar faqat koʻrsatkich: uydagi bosim ≥135/85 — yuqori, ≥180/110 — juda yuqori (ESH 2023).",
-    "none": "Bemor hali oʻlchov yubormagan.",
     "when": "Vaqti",
     "bp": "Bosim",
     "pulse": "Puls",
@@ -4116,7 +4090,6 @@
     "noVisit": "Hozircha rejalashtirilgan qabulingiz yoʻq.",
     "quick": {
       "book": "Qabulga yozilish",
-      "pressure": "Bosimni yozish",
       "call": "Klinikaga qoʻngʻiroq",
       "payments": "Toʻlovlar"
     },
@@ -4131,12 +4104,12 @@
     "normalRange": "Meʼyor: {range}",
     "back": "Orqaga",
     "times": "Ichish vaqti",
-    "lastReadings": "Oxirgi oʻlchovlar",
-    "pulse": "Puls {pulse}",
     "paid": "Toʻlangan",
     "left": "Qoldi: {amount}",
     "details": "Nimalar uchun",
     "signOut": "Chiqish",
-    "moreSettings": "Qoʻshimcha sozlamalar"
+    "moreSettings": "Qoʻshimcha sozlamalar",
+    "visitCall": "Qoʻngʻiroq qilish",
+    "visitRoute": "Yoʻlni koʻrish"
   }
 }

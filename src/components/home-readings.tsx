@@ -45,7 +45,10 @@ export async function HomeReadingsTable({ readings, timeZone, caption }: { readi
   );
 }
 
-/** The visit's card: home readings sent by the patient, and their answer to the check-in after the visit. */
+/**
+ * The visit's card: the patient's answer to the check-in after the visit, and the
+ * home readings they sent earlier (patients no longer send new ones). Nothing to show = no card.
+ */
 export async function HomeReadingsCard({
   readings,
   timeZone,
@@ -57,9 +60,10 @@ export async function HomeReadingsCard({
 }) {
   const [t, format] = await Promise.all([getTranslations("homeReadings"), getFormatter()]);
   const day = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeZone });
+  if (!readings.length && !checkIn) return null;
   return (
     <Card>
-      <CardHeader title={t("title")} description={t("hint")} />
+      <CardHeader title={readings.length ? t("title") : t("checkIn")} description={readings.length ? t("hint") : undefined} />
       {checkIn ? (
         <p className="px-5 pt-3 text-[14px] sm:px-6">
           <span className="font-medium">{t("checkIn")}:</span>{" "}
@@ -73,7 +77,7 @@ export async function HomeReadingsCard({
           )}
         </p>
       ) : null}
-      {readings.length === 0 ? <p className="px-5 py-5 text-[14px] text-text-2 sm:px-6">{t("none")}</p> : <HomeReadingsTable readings={readings} timeZone={timeZone} caption={t("title")} />}
+      {readings.length ? <HomeReadingsTable readings={readings} timeZone={timeZone} caption={t("title")} /> : <div className="pb-5" />}
     </Card>
   );
 }

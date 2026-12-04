@@ -2,14 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import pg from "pg";
 import { describe, expect, it } from "vitest";
-import { parseReadingText, readingBand } from "@/lib/bp";
+import { readingBand } from "@/lib/bp";
 import { bookAppointment, markNoShow, registerWalkIn } from "@/server/appointments/appointments";
 import { addStaffMember, listBranches, listStaff } from "@/server/clinic/admin";
 import { addScheduleBlock, saveDoctorProfile } from "@/server/clinic/doctors";
 import { withAppContext } from "@/server/db";
 import { recentCheckIns, visitCheckIn } from "@/server/emr/checkins";
 import { addPrescription, cancelPrescription } from "@/server/emr/prescriptions";
-import { addMyReading, listMyReadings, patientReadings } from "@/server/emr/readings";
+import { patientReadings } from "@/server/emr/readings";
 import { finishEncounter, getEncounter, signNote, startVisit } from "@/server/emr/record";
 import { listNotifications, medicationSlots, processDueNotifications, scheduleMedicationReminders } from "@/server/notifications/notifications";
 import { clinicBotState, createTelegramLink, handleTelegramStart } from "@/server/notifications/telegram";
@@ -20,7 +20,7 @@ import { issuePortalCode } from "@/server/portal/staff";
 import { localToInstant, todayIn, addDays, instantToLocalDate } from "@/server/scheduling/time";
 import { startedSlot } from "./helpers/slots";
 import { connectClinicBot } from "@/server/telegram/clinic-bot";
-import { BP_SKIP_PULSE_CALLBACK, BP_START_CALLBACK, CONTACTS_CALLBACK, handleBotUpdate, type TgUpdate } from "@/server/telegram/updates";
+import { CONTACTS_CALLBACK, handleBotUpdate, type TgUpdate } from "@/server/telegram/updates";
 import { META, PASSWORD, clinicContext, clinicWithOwner, platformActor, uniq } from "./helpers/fixtures";
 
 const TZ = "Asia/Tashkent";
@@ -95,18 +95,8 @@ async function visit(s: Awaited<ReturnType<typeof setup>>) {
   return enc;
 }
 
-describe("home blood pressure text", () => {
-  it("parses the usual ways patients write it and rejects anything ambiguous", () => {
-    expect(parseReadingText("135/85 72")).toEqual({ systolic: 135, diastolic: 85, pulse: 72 });
-    expect(parseReadingText("135/85")).toEqual({ systolic: 135, diastolic: 85, pulse: null });
-    expect(parseReadingText("135 85 72")).toEqual({ systolic: 135, diastolic: 85, pulse: 72 });
-    expect(parseReadingText("AD 150/95, puls 80")).toEqual({ systolic: 150, diastolic: 95, pulse: 80 });
-    expect(parseReadingText("давление 120/80 пульс 64")).toEqual({ systolic: 120, diastolic: 80, pulse: 64 });
-    expect(parseReadingText("85/135")).toBeNull(); // lower above upper
-    expect(parseReadingText("1358572")).toBeNull();
-    expect(parseReadingText("salom")).toBeNull();
-    expect(parseReadingText("400/90")).toBeNull();
-    expect(parseReadingText("135/85 5")).toBeNull();
+describe("home blood pressure the doctor still sees", () => {
+  it("colours readings sent earlier by the home thresholds", () => {
     expect(readingBand({ systolic: 185, diastolic: 100 })).toBe("veryHigh");
     expect(readingBand({ systolic: 138, diastolic: 80 })).toBe("high");
     expect(readingBand({ systolic: 118, diastolic: 76 })).toBe("normal");
@@ -115,26 +105,23 @@ describe("home blood pressure text", () => {
 });
 
 describe("Telegram care", () => {
-  it("a linked chat sends blood pressure; the reply repeats no values; the treating doctor sees it; the portal adds its own", async () => {
+  it("patients no longer send blood pressure: numbers in the bot and the old button store nothing; the portal role cannot write readings", async () => {
     const s = await setup();
     await handleBotUpdate(s.a.tenantId, textUpdate(s.chatId, "142/91 76"), s.state);
-    await handleBotUpdate(s.a.tenantId, textUpdate(s.chatId, "14291"), s.state); // a mistyped reading: how to send it
-    // An unknown chat cannot send readings for anyone.
-    await handleBotUpdate(s.a.tenantId, textUpdate(123456789n, "120/80 60"), s.state);
     const replies = chatMessages(s.chatId).join("\n");
-    expect(replies).toMatch(/135\/85 72/); // the format hint
-    expect(replies).not.toMatch(/142|91\b/);
+    expect(replies).toMatch(/savollarga javob bera olmaydi/);
+    expect(replies).not.toMatch(/142|91\b|yozib olindi/);
 
-    await addMyReading(s.p, { systolic: "128", diastolic: "82", pulse: "" }, META);
-    await expect(addMyReading(s.p, { systolic: "80", diastolic: "120", pulse: "" }, META)).rejects.toThrow();
-    expect((await listMyReadings(s.p)).map((r) => [r.systolic, r.diastolic, r.pulse, r.source]).sort()).toEqual([
-      [128, 82, null, "PORTAL"],
-      [142, 91, 76, "TELEGRAM"],
-    ]);
+    // The old "send blood pressure" button still on patients' phones brings the current keyboard, without it.
+    await handleBotUpdate(s.a.tenantId, textUpdate(s.chatId, "❤️ Bosimni yuborish"), s.state);
+    await handleBotUpdate(s.a.tenantId, textUpdate(s.chatId, "❤️ Отправить давление"), s.state);
+    const after = chatMessages(s.chatId).slice(-4).join("\n");
+    expect(after).toContain("[📋 Menyu]");
+    expect(after).not.toMatch(/Bosimni yuborish\]|Yuqori bosimni/);
+    await handleBotUpdate(s.a.tenantId, textUpdate(s.chatId, "130"), s.state);
 
-    // The doctor needs a care relationship (a visit) to see them; another doctor without one cannot.
     await visit(s);
-    expect((await patientReadings(s.doctorCtx, s.patientId, META)).length).toBe(2);
+    expect(await patientReadings(s.doctorCtx, s.patientId, META)).toEqual([]);
     await expect(patientReadings(s.otherCtx, s.patientId, META)).rejects.toThrow("errors.noCareRelationship");
 
     // The portal role sees nothing without a patient session and cannot write for others.
@@ -153,8 +140,7 @@ describe("Telegram care", () => {
     let out = chatMessages(s.chatId).join("\n");
     for (const page of ["book", "appointments", "results", "medicines"]) expect(out).toContain(`?next=${page}`);
     expect(out).toContain("[📋 Menyu]"); // the always-visible keyboard
-    expect(out).toContain("[❤️ Bosimni yuborish]");
-    expect(out).toContain(`callback:${BP_START_CALLBACK}`);
+    expect(out).not.toMatch(/Bosim/); // blood pressure is no longer sent through the bot
     expect(out).toContain(`callback:${CONTACTS_CALLBACK}`);
 
     // No address yet: the bot says so; then the branch's address and phone, from the button, the command and the menu.
@@ -184,47 +170,6 @@ describe("Telegram care", () => {
     expect(chatMessages(BigInt(stranger)).at(-1)).toMatch(/Отправить номер|номер/);
     await handleBotUpdate(t, { update_id: 11, message: { chat: { id: stranger, type: "private" }, from: { id: stranger, language_code: "ru" }, text: "/contact" } }, s.state);
     expect(chatMessages(BigInt(stranger)).at(-1)).toMatch(/адрес и телефон[\s\S]*\+998711234567/);
-  });
-
-  it("blood pressure step by step: one number per message, mistakes explained, pulse can be skipped", async () => {
-    const s = await setup();
-    const t = s.a.tenantId;
-    const send = (text: string) => handleBotUpdate(t, textUpdate(s.chatId, text), s.state);
-    const last = () => chatMessages(s.chatId).at(-1) ?? "";
-
-    await send("❤️ Bosimni yuborish");
-    expect(last()).toMatch(/Yuqori bosimni yozing/);
-    await send("bir yuz o'ttiz"); // words, not a number
-    expect(last()).toMatch(/Faqat raqam yozing\. Masalan: 130/);
-    await send("145");
-    expect(last()).toMatch(/pastki bosimni/);
-    await send("150"); // lower above upper: start again
-    expect(last()).toMatch(/Qaytadan boshlaymiz[\s\S]*Yuqori bosimni/);
-    await send("145");
-    await send("92");
-    expect(last()).toMatch(/pulsni yozing/);
-    expect(last()).toContain(`callback:${BP_SKIP_PULSE_CALLBACK}`);
-    await send("78 ta");
-    expect(last()).toMatch(/Bosimingiz yozib olindi/);
-
-    // From the menu, without the pulse.
-    const press = (data: string, id: number) => handleBotUpdate(t, { update_id: id, callback_query: { id: `q${id}`, data, from: { id: 1 }, message: { message_id: id, chat: { id: Number(s.chatId), type: "private" } } } }, s.state);
-    await press(BP_START_CALLBACK, 21);
-    await send("128");
-    await send("84");
-    await press(BP_SKIP_PULSE_CALLBACK, 22);
-    expect(last()).toMatch(/Bosimingiz yozib olindi/);
-
-    // A button in the middle cancels; the next number is then just a hint, not a reading.
-    await send("❤️ Bosimni yuborish");
-    await send("📋 Menyu");
-    await send("120");
-    expect((await listMyReadings(s.p)).map((r) => [r.systolic, r.diastolic, r.pulse]).sort()).toEqual([
-      [128, 84, null],
-      [145, 92, 78],
-    ]);
-    // Values are never repeated back.
-    expect(chatMessages(s.chatId).join("\n")).not.toMatch(/145|92\b|128/);
   });
 
   it("a missed visit gets an offer to book again, unless the patient already booked", async () => {
