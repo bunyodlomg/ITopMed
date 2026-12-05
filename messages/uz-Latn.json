@@ -4619,7 +4619,10 @@
     "clear": "Hammasini olib tashlash",
     "nothingFound": "Hech narsa topilmadi",
     "remove": "{name} — olib tashlash",
-    "variantOf": "{name}: {variant}"
+    "variantOf": "{name}: {variant}",
+    "tab": "Yoʻllanmalar (bugun)",
+    "todayEmpty": "Bugun tahlilga yoʻllanma yoʻq",
+    "testsCount": "{count} ta tahlil"
   },
   "help": {
     "nav": {

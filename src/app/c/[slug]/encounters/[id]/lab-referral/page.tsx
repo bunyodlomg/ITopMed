@@ -27,7 +27,7 @@ const LANG_LABEL: Record<Locale, string> = { "uz-Latn": "Oʻzbekcha", "uz-Cyrl":
 export default async function LabReferralPage({ params, searchParams }: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ lang?: string; view?: string }> }) {
   const { slug, id } = await params;
   const ctx = await requireClinic(slug);
-  if (!ctx.permissions.has("emr.read") && !ctx.permissions.has("documents.print")) notFound();
+  if (!ctx.permissions.has("emr.read") && !ctx.permissions.has("documents.print") && !["lab.read", "lab.collect", "lab.process", "lab.verify"].some((p) => ctx.permissions.has(p as never))) notFound();
   const sp = await searchParams;
   const ui = await getLocale();
   const lang: Locale = isLocale(sp.lang) ? sp.lang : isLocale(ui) ? ui : "uz-Latn";
@@ -80,7 +80,7 @@ export default async function LabReferralPage({ params, searchParams }: { params
           ))}
         </div>
         <div className="flex gap-2">
-          <Link href={`/c/${slug}/encounters/${id}`} className="inline-flex min-h-10 items-center rounded-full px-3 text-[0.875rem] font-medium text-text-2 hover:bg-surface-2">
+          <Link href={ctx.permissions.has("emr.read") ? `/c/${slug}/encounters/${id}` : `/c/${slug}/lab?stage=referrals`} className="inline-flex min-h-10 items-center rounded-full px-3 text-[0.875rem] font-medium text-text-2 hover:bg-surface-2">
             {t("visitSheet.backToSheet")}
           </Link>
           <PrintButton label={t("clinic.rx.printNow")} editable />

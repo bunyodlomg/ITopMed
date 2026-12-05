@@ -4619,7 +4619,10 @@
     "clear": "Remove all",
     "nothingFound": "Nothing found",
     "remove": "Remove {name}",
-    "variantOf": "{name}: {variant}"
+    "variantOf": "{name}: {variant}",
+    "tab": "Referrals (today)",
+    "todayEmpty": "No referrals today",
+    "testsCount": "{count} tests"
   },
   "help": {
     "nav": {

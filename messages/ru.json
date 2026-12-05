@@ -4619,7 +4619,10 @@
     "clear": "Убрать все",
     "nothingFound": "Ничего не найдено",
     "remove": "{name} — убрать",
-    "variantOf": "{name}: {variant}"
+    "variantOf": "{name}: {variant}",
+    "tab": "Направления (сегодня)",
+    "todayEmpty": "Сегодня направлений нет",
+    "testsCount": "Анализов: {count}"
   },
   "help": {
     "nav": {

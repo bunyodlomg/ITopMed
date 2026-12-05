@@ -6,6 +6,7 @@ import { Badge, ButtonLink, Card, EmptyState, PageHeader, STATUS_TONE, buttonCla
 import type { LabOrderStatus } from "@/generated/prisma/client";
 import { requireClinic } from "@/server/auth/guards";
 import { labWorklist } from "@/server/lab/lab";
+import { labReferralsToday } from "@/server/emr/lab-referral";
 
 const STAGES: Record<string, { statuses: LabOrderStatus[]; label: string }> = {
   collect: { statuses: ["ORDERED"], label: "toCollect" },
@@ -20,8 +21,10 @@ export default async function LabPage({ params, searchParams }: { params: Promis
   const t = await getTranslations();
   if (!["lab.read", "lab.collect", "lab.process", "lab.verify"].some((p) => ctx.permissions.has(p as never))) return <p className="text-text-2">{t("errors.forbidden")}</p>;
   const stageKey = (await searchParams).stage ?? "collect";
+  // "referrals": today's referrals from the clinic's lab blank (who comes for which tests).
+  const referrals = stageKey === "referrals" ? await labReferralsToday(ctx) : null;
   const stage = STAGES[stageKey] ?? STAGES.collect!;
-  const [format, orders] = await Promise.all([getFormatter(), labWorklist(ctx, stage.statuses)]);
+  const [format, orders] = await Promise.all([getFormatter(), referrals ? Promise.resolve([]) : labWorklist(ctx, stage.statuses)]);
   const tz = ctx.tenant.timezone;
   const base = `/c/${ctx.tenant.slug}/lab`;
 
@@ -38,7 +41,33 @@ export default async function LabPage({ params, searchParams }: { params: Promis
             {t(`clinic.lab.${v.label}` as never)}
           </Link>
         ))}
+        <Link href={`${base}?stage=referrals`} aria-current={stageKey === "referrals" ? "page" : undefined} className={buttonClass(stageKey === "referrals" ? "primary" : "secondary", "sm")}>
+          {t("labRef.tab")}
+        </Link>
       </nav>
+      {referrals ? (
+        <Card className="overflow-hidden">
+          {referrals.length === 0 ? (
+            <EmptyState icon={<FlaskConical className="size-6" />} title={t("labRef.todayEmpty")} />
+          ) : (
+            <ul className="divide-y divide-border">
+              {referrals.map((r) => (
+                <li key={r.encounterId}>
+                  <Link href={`/c/${ctx.tenant.slug}/encounters/${r.encounterId}/lab-referral`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-surface-2 sm:px-6">
+                    <span className="min-w-0">
+                      <span className="block font-medium">{patientName(r.patient)}</span>
+                      <span className="block text-[0.8125rem] text-text-2">
+                        {r.patient.mrn} · {format.dateTime(r.updatedAt, { timeStyle: "short", timeZone: tz })}
+                      </span>
+                    </span>
+                    <Badge tone="accent">{t("labRef.testsCount", { count: r.items.length })}</Badge>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      ) : (
       <Card className="overflow-hidden">
         {orders.length === 0 ? (
           <EmptyState icon={<FlaskConical className="size-6" />} title={t("clinic.lab.empty")} />
@@ -65,6 +94,7 @@ export default async function LabPage({ params, searchParams }: { params: Promis
           </ul>
         )}
       </Card>
+      )}
     </div>
   );
 }

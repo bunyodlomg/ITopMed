@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { registerWalkIn } from "@/server/appointments/appointments";
 import { addStaffMember, listBranches, listStaff } from "@/server/clinic/admin";
 import { saveDoctorProfile } from "@/server/clinic/doctors";
-import { getLabReferral, labReferralForPrint, saveLabReferral } from "@/server/emr/lab-referral";
+import { getLabReferral, labReferralForPrint, labReferralsToday, saveLabReferral } from "@/server/emr/lab-referral";
 import { finishEncounter, signNote, startVisit } from "@/server/emr/record";
 import { withAppContext } from "@/server/db";
 import { registerPatient } from "@/server/patients/patients";
@@ -69,6 +69,13 @@ describe("lab blank and referral", () => {
     const print = await labReferralForPrint(doctor.ctx, enc, META);
     expect(print.patient.phone).toBe("+998901112233");
     expect(print.referral.items).toEqual(["cbc", "tsh", "alt"]);
+
+    // The laboratory sees today's referral and prints it (patient and tests only).
+    const lab = await staff(a, ["lab_staff"]);
+    const today = await labReferralsToday(lab.ctx);
+    expect(today.map((r) => r.encounterId)).toContain(enc);
+    expect((await labReferralForPrint(lab.ctx, enc, META)).referral.items).toEqual(["cbc", "tsh", "alt"]);
+    await expect(labReferralsToday(reception.ctx)).rejects.toThrow();
 
     // Finished: read-only.
     const noteId = await withAppContext({ tenantId: a.ctx.tenant.id }, (tx) => tx.clinicalNote.findFirstOrThrow({ where: { encounterId: enc }, select: { id: true } }));

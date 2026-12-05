@@ -3,7 +3,8 @@ import { z } from "zod";
 import { labCatalogKeys } from "@/lib/lab-catalog";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
-import { auditClinic, inClinic } from "../clinic/context";
+import { assertBranch, auditClinic, inClinic } from "../clinic/context";
+import { addDays, instantToLocalDate, localToInstant } from "../scheduling/time";
 import { DomainError } from "../errors";
 import { uuidv7 } from "../security/crypto";
 import { paidGate, printsAtDesk } from "./print-rules";
@@ -44,8 +45,42 @@ export async function saveLabReferral(ctx: ClinicContext, encounterId: string, r
   return input.items.length;
 }
 
-/** Everything the printed referral shows; the same rules as the other visit papers (doctor: record rules; desk: finished and paid). */
+const LAB_WORK = ["lab.read", "lab.collect", "lab.process", "lab.verify"] as const;
+const worksInLab = (ctx: ClinicContext) => LAB_WORK.some((p) => ctx.permissions.has(p));
+
+/** Today's referrals for the laboratory's screen (who comes for which tests), in the user's branches. */
+export async function labReferralsToday(ctx: ClinicContext) {
+  if (!worksInLab(ctx)) throw new DomainError("errors.forbidden");
+  const tz = ctx.tenant.timezone;
+  const day = instantToLocalDate(new Date(), tz);
+  return inClinic(ctx, (tx) =>
+    tx.labReferral.findMany({
+      where: {
+        updatedAt: { gte: localToInstant(day, 0, tz), lt: localToInstant(addDays(day, 1), 0, tz) },
+        NOT: { items: { isEmpty: true }, note: "" },
+        ...(ctx.branchIds ? { encounter: { branchId: { in: ctx.branchIds } } } : {}),
+      },
+      select: { encounterId: true, items: true, note: true, updatedAt: true, patient: { select: { lastName: true, firstName: true, middleName: true, mrn: true } } },
+      orderBy: { updatedAt: "desc" },
+      take: 200,
+    }),
+  );
+}
+
+/**
+ * Everything the printed referral shows; the same rules as the other visit papers
+ * (doctor: record rules; desk: finished and paid). Lab staff print it too: the
+ * referral is their work order (patient and tests only), audited apart.
+ */
 export async function labReferralForPrint(ctx: ClinicContext, encounterId: string, meta: RequestMeta) {
+  if (!ctx.permissions.has("emr.read") && worksInLab(ctx)) {
+    const e = await inClinic(ctx, async (tx) => {
+      const enc = await loadEncounter(tx, encounterId);
+      assertBranch(ctx, enc.branchId);
+      return enc;
+    });
+    return printData(ctx, encounterId, e, "lab.referral_printed_in_lab", meta);
+  }
   if (!ctx.permissions.has("emr.read") && !ctx.permissions.has("documents.print")) throw new DomainError("errors.forbidden");
   const desk = await printsAtDesk(ctx, ctx.permissions.has("emr.read"));
   let patientId: string;
@@ -65,12 +100,17 @@ export async function labReferralForPrint(ctx: ClinicContext, encounterId: strin
     const { encounter } = await getEncounter(ctx, encounterId, meta);
     ({ patientId, doctorProfileId, startedAt } = encounter);
   }
+  return printData(ctx, encounterId, { patientId, doctorProfileId, startedAt }, desk ? "lab.referral_printed_at_desk" : "lab.referral_printed", meta);
+}
+
+async function printData(ctx: ClinicContext, encounterId: string, e: { patientId: string; doctorProfileId: string | null; startedAt: Date }, action: string, meta: RequestMeta) {
+  const { patientId, doctorProfileId, startedAt } = e;
   return inClinic(ctx, async (tx) => {
     const referral = await tx.labReferral.findUnique({ where: { encounterId }, select: { items: true, note: true, updatedAt: true } });
     if (!referral) throw new DomainError("errors.notFound");
     const patient = await tx.patient.findUniqueOrThrow({ where: { id: patientId }, select: { lastName: true, firstName: true, middleName: true, birthDate: true, birthYearOnly: true, phone: true, mrn: true } });
     const doctor = doctorProfileId ? await tx.doctorProfile.findUnique({ where: { id: doctorProfileId }, select: { membership: { select: { user: { select: { fullName: true } } } } } }) : null;
-    await auditClinic(tx, ctx, meta, { action: desk ? "lab.referral_printed_at_desk" : "lab.referral_printed", entityType: "Encounter", entityId: encounterId });
+    await auditClinic(tx, ctx, meta, { action, entityType: "Encounter", entityId: encounterId });
     return { referral, patient, doctorName: doctor?.membership.user.fullName ?? "", visitDate: startedAt };
   });
 }

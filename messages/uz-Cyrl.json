@@ -4619,7 +4619,10 @@
     "clear": "Ҳаммасини олиб ташлаш",
     "nothingFound": "Ҳеч нарса топилмади",
     "remove": "{name} — олиб ташлаш",
-    "variantOf": "{name}: {variant}"
+    "variantOf": "{name}: {variant}",
+    "tab": "Йўлланмалар (бугун)",
+    "todayEmpty": "Бугун таҳлилга йўлланма йўқ",
+    "testsCount": "{count} та таҳлил"
   },
   "help": {
     "nav": {
