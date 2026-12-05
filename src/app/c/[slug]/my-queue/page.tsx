@@ -129,14 +129,16 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
       {profileId ? (
         <div className="relative z-20 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Form action={callNextAction}>
+            {/* "contents": the forms' buttons sit in this one row; a result message ("No. 2 called")
+                takes a full line above them instead of pushing a button onto the next line. */}
+            <Form action={callNextAction} className="contents" alertClassName="order-first basis-full">
               <input type="hidden" name="$slug" value={ctx.tenant.slug} />
               <SubmitButton variant={focusId && mine.find((a) => a.id === focusId)?.status === "IN_PROGRESS" ? "secondary" : "primary"} disabled={!nextId} title={!nextId ? t("clinic.call.nobody") : undefined}>
                 <Megaphone aria-hidden className="size-4" />
                 {t("clinic.call.next")}
               </SubmitButton>
             </Form>
-            <Form action={callNextAction}>
+            <Form action={callNextAction} className="contents" alertClassName="order-first basis-full">
               <input type="hidden" name="$slug" value={ctx.tenant.slug} />
               <input type="hidden" name="recall" value="1" />
               <SubmitButton variant="secondary" disabled={!mine.some((a) => a.status === "CHECKED_IN" || a.status === "IN_PROGRESS")}>{t("clinic.call.recall")}</SubmitButton>

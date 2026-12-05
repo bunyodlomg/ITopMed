@@ -36,10 +36,13 @@ export function QueueNumber({ n, group, size = "md", label }: { n: number | null
 /** "Qabulda 1 · Kutmoqda 3 · Yakunlangan 5" as three coloured tiles with big numbers. */
 export function QueueSummary({ items, className }: { items: { group: QueueGroup; label: string; count: number }[]; className?: string }) {
   return (
-    <dl className={cx("grid grid-cols-3 gap-2", className)}>
+    // Flex, not three fixed thirds: in the desk's narrow side column a third is ~60px, which split
+    // "Kutmoqda" and "Yakunlangan" mid-word. Each tile is at least as wide as its longest word
+    // (min-width: auto, capped at the row by max-w-full); when they do not fit, a tile wraps.
+    <dl className={cx("flex flex-wrap gap-1.5", className)}>
       {items.map((it) => (
-        <div key={it.group} className={cx("min-w-0 rounded-[18px] px-3 py-2.5", QUEUE_TONE[it.group].tile)}>
-          <dt className="text-[0.78125rem] font-semibold leading-tight [overflow-wrap:anywhere] hyphens-auto">{it.label}</dt>
+        <div key={it.group} className={cx("max-w-full flex-1 rounded-[18px] px-2.5 py-2.5", QUEUE_TONE[it.group].tile)}>
+          <dt className="break-words text-[0.78125rem] font-semibold leading-tight">{it.label}</dt>
           <dd className="text-[1.75rem] font-extrabold leading-tight tracking-[-0.03em] tabular-nums">{it.count}</dd>
         </div>
       ))}

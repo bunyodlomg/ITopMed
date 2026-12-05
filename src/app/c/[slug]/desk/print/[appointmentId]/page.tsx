@@ -87,7 +87,7 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
                   <span className="min-w-0 break-words">{i.label}</span>
                 </span>
                 {ok ? (
-                  <Link href={i.href} target="_blank" className={buttonClass("secondary", "sm")}>
+                  <Link prefetch={false} href={i.href} target="_blank" className={buttonClass("secondary", "sm")}>
                     {t("clinic.deskPrint.print")}
                   </Link>
                 ) : (

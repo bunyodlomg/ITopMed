@@ -8,9 +8,9 @@ import { addDays, instantToLocalDate, localToInstant } from "../scheduling/time"
 import { DomainError } from "../tenancy/provisioning";
 
 /** How long after the last visit a doctor keeps routine access to a patient's record. */
-const CARE_LOOKBACK_DAYS = 365;
+export const CARE_LOOKBACK_DAYS = 365;
 /** Booked visits in the near future also establish a care relationship (preparation). */
-const CARE_LOOKAHEAD_DAYS = 30;
+export const CARE_LOOKAHEAD_DAYS = 30;
 
 export type AccessMode = "care" | "oversight" | "break_glass";
 

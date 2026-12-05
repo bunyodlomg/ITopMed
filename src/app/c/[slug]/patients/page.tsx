@@ -1,5 +1,5 @@
 import { ConciergeBell, FileHeart, UserPlus, Users } from "lucide-react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { formatBirthDate, patientName } from "@/components/patients";
@@ -95,9 +95,9 @@ export default async function PatientsPage({ params, searchParams }: { params: P
                 return (
                   <tr key={p.id}>
                     <Td>
-                      <Link href={nameHref(p.id)} className="font-medium hover:text-accent">
+                      <IntentLink href={nameHref(p.id)} className="font-medium hover:text-accent">
                         {patientName(p)}
-                      </Link>
+                      </IntentLink>
                       <p className="font-mono text-[0.75rem] text-text-3">{p.mrn}</p>
                       <div className="mt-1 flex flex-wrap gap-1.5">
                         {v?.today ? <Badge tone="accent">{t("clinic.patients.todayBadge")}</Badge> : null}
@@ -129,22 +129,22 @@ export default async function PatientsPage({ params, searchParams }: { params: P
                         {toDesk ? (
                           visits.get(p.id)?.today ? (
                             // Already in today's queue: a second service is still possible, but say so instead of "To the queue" again.
-                            <Link href={`/c/${ctx.tenant.slug}/desk?patient=${p.id}`} className={buttonClass("ghost", "sm")}>
+                            <IntentLink href={`/c/${ctx.tenant.slug}/desk?patient=${p.id}`} className={buttonClass("ghost", "sm")}>
                               <ConciergeBell aria-hidden className="size-4" />
                               {t("clinic.patients.addService")}
-                            </Link>
+                            </IntentLink>
                           ) : (
-                            <Link href={`/c/${ctx.tenant.slug}/desk?patient=${p.id}`} className={buttonClass("secondary", "sm")}>
+                            <IntentLink href={`/c/${ctx.tenant.slug}/desk?patient=${p.id}`} className={buttonClass("secondary", "sm")}>
                               <ConciergeBell aria-hidden className="size-4" />
                               {t("clinic.patients.toQueue")}
-                            </Link>
+                            </IntentLink>
                           )
                         ) : null}
                         {toRecord && toDesk ? (
-                          <Link href={`${base}/${p.id}/record`} className={buttonClass("ghost", "sm")}>
+                          <IntentLink href={`${base}/${p.id}/record`} className={buttonClass("ghost", "sm")}>
                             <FileHeart aria-hidden className="size-4" />
                             {t("clinic.patients.recordShort")}
-                          </Link>
+                          </IntentLink>
                         ) : null}
                       </div>
                     </Td>

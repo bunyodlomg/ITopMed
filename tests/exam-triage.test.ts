@@ -3,7 +3,7 @@ import { suggestDiagnoses } from "@/lib/dx-suggest";
 import { addStaffMember, listBranches, listStaff } from "@/server/clinic/admin";
 import { saveDoctorProfile } from "@/server/clinic/doctors";
 import { copyPreviousNote, frequentDiagnoses } from "@/server/emr/assist";
-import { addNursingRecord, getPatientHistory, listNursingRecords, savePatientHistory } from "@/server/emr/history";
+import { addNursingRecord, getPatientHistory, listNursingRecords, listNursingRecordsFor, savePatientHistory } from "@/server/emr/history";
 import { addDiagnosis, finishEncounter, getEncounter, recordVitals, saveDraft, signNote, startVisit } from "@/server/emr/record";
 import { registerWalkIn } from "@/server/appointments/appointments";
 import { checkIn } from "@/server/appointments/appointments";
@@ -57,6 +57,26 @@ describe("anamnesis, triage and the doctor's helpers", () => {
     expect(log.map((r) => r.kind)).toEqual(["FIRST_AID", "MEDICATION"]);
     expect(log[1]).toMatchObject({ drug: "Kaptopril", dose: "25 mg" });
     await expect(addNursingRecord(desk.ctx, patientId, { kind: "NOTE", text: "x" }, META)).rejects.toThrow("errors.forbidden");
+  });
+
+  it("nurse station: every waiting patient's log in one read, same access rules as one patient's log", async () => {
+    const { o, doctor, nurse, desk, patientId, visit } = await setup();
+    await visit();
+    for (let i = 0; i < 4; i++) await addNursingRecord(nurse.ctx, patientId, { kind: "NOTE", text: `Synthetic ${i}` }, META);
+    const one = await listNursingRecords(nurse.ctx, patientId, META, 3);
+    const all = await listNursingRecordsFor(nurse.ctx, [patientId, patientId, "not-a-uuid"], 3);
+    expect([...all.keys()]).toEqual([patientId]);
+    expect(all.get(patientId)!.map((r) => r.id)).toEqual(one.map((r) => r.id));
+    expect(all.get(patientId)![0]!.recordedByName).toBe(one[0]!.recordedByName);
+    // The doctor who sees the patient today: in care.
+    expect((await listNursingRecordsFor(doctor.ctx, [patientId], 10)).get(patientId)).toHaveLength(4);
+    // Another doctor without a care relationship, and the front desk (no emr.read): nothing.
+    const other = await staff(o, ["doctor"]);
+    await saveDoctorProfile(o.ctx, other.membershipId, { specialty: "neurology", defaultSlotMinutes: 20, acceptsOnlineBooking: false }, META);
+    const otherCtx = await clinicContext(other.ctx.principal.user.username, o.slug);
+    expect((await listNursingRecordsFor(otherCtx, [patientId], 10)).size).toBe(0);
+    expect((await listNursingRecordsFor(desk.ctx, [patientId], 10)).size).toBe(0);
+    expect((await listNursingRecordsFor(nurse.ctx, [], 10)).size).toBe(0);
   });
 
   it("copy previous note fills only empty sections; diagnosis stage; frequent diagnoses", async () => {

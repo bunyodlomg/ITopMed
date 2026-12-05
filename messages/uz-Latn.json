@@ -37,7 +37,8 @@
     "textSize": "Matn o'lchami",
     "textNormal": "Matn: oddiy",
     "textLarge": "Matn: katta",
-    "textXl": "Matn: juda katta"
+    "textXl": "Matn: juda katta",
+    "showAllCount": "Hammasini koʻrsatish ({count})"
   },
   "a11y": {
     "skipToContent": "Asosiy mazmunga oʻtish",

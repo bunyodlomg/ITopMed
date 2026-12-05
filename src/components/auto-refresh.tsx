@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 /** Even with no change seen, the screen reloads its data this often (times and "≈ 11:05" estimates move on). */
 const FULL_EVERY_MS = 60_000;
@@ -16,8 +16,28 @@ const FULL_EVERY_MS = 60_000;
 export function AutoRefresh({ seconds = 20 }: { seconds?: number }) {
   const router = useRouter();
   const slug = useParams<{ slug?: string }>()?.slug;
+  // The fingerprint the data on screen belongs to.
+  const last = useRef<string | null>(null);
+  const mounted = useRef(false);
+
+  // Rendered again = fresh data from the server (after a form on this page was sent, or a
+  // refresh): take the fingerprint as of now, so the next tick does not reload it all again.
   useEffect(() => {
-    let last: string | null = null;
+    if (!mounted.current || !slug) return;
+    let alive = true;
+    fetch(`/c/${slug}/changes`, { cache: "no-store", credentials: "same-origin" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ v?: string }>) : null))
+      .then((j) => {
+        if (alive && j?.v) last.current = j.v;
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  });
+
+  useEffect(() => {
+    mounted.current = true;
     let fullAt = Date.now();
     let busy = false;
     const idle = () => {
@@ -39,8 +59,8 @@ export function AutoRefresh({ seconds = 20 }: { seconds?: number }) {
       try {
         const res = await fetch(`/c/${slug}/changes`, { cache: "no-store", credentials: "same-origin" });
         const v = res.ok ? ((await res.json()) as { v?: string }).v ?? null : null;
-        if (v && last !== null && v !== last) reload();
-        if (v) last = v;
+        if (v && last.current !== null && v !== last.current) reload();
+        if (v) last.current = v;
       } catch {
         // Network hiccup: the next tick asks again.
       } finally {
@@ -49,12 +69,15 @@ export function AutoRefresh({ seconds = 20 }: { seconds?: number }) {
     };
     void check(); // first fingerprint
     const id = window.setInterval(() => void check(), seconds * 1000);
+    // Back to the tab (or to the window, e.g. after printing a ticket): reload only if something
+    // changed meanwhile - the fingerprint says so - not unconditionally.
     const back = () => {
-      if (!document.hidden) void check(true);
+      if (!document.hidden) void check();
     };
     window.addEventListener("focus", back);
     document.addEventListener("visibilitychange", back);
     return () => {
+      mounted.current = false;
       window.clearInterval(id);
       window.removeEventListener("focus", back);
       document.removeEventListener("visibilitychange", back);

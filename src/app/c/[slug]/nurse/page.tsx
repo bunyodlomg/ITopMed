@@ -10,8 +10,7 @@ import { requireClinic } from "@/server/auth/guards";
 import { labWorklist } from "@/server/lab/lab";
 import { todayIn } from "@/server/scheduling/time";
 import { nursingAction, vitalsAction } from "../../../care-actions";
-import { listNursingRecords } from "@/server/emr/history";
-import { requestMeta } from "@/server/http";
+import { listNursingRecordsFor } from "@/server/emr/history";
 import { labStepAction } from "../../../lab-actions";
 
 /** Nurse station: today's patients in the nurse's branches — vital signs and specimen collection. */
@@ -25,9 +24,8 @@ export default async function NurseStationPage({ params }: { params: Promise<{ s
   const s = ctx.tenant.slug;
   const canNurse = ctx.permissions.has("nursing.write");
   const tn = await getTranslations("nursingLog");
-  const meta = await requestMeta();
-  const logs = new Map<string, Awaited<ReturnType<typeof listNursingRecords>>>();
-  for (const a of waiting) if (!logs.has(a.patient.id)) logs.set(a.patient.id, await listNursingRecords(ctx, a.patient.id, meta, 10).catch(() => []));
+  // One query for every waiting patient's log (not one transaction per patient).
+  const logs = await listNursingRecordsFor(ctx, canNurse ? waiting.map((a) => a.patient.id) : [], 10);
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">

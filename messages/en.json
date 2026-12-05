@@ -37,7 +37,8 @@
     "textSize": "Text size",
     "textNormal": "Text: normal",
     "textLarge": "Text: large",
-    "textXl": "Text: extra large"
+    "textXl": "Text: extra large",
+    "showAllCount": "Show all ({count})"
   },
   "a11y": {
     "skipToContent": "Skip to main content",

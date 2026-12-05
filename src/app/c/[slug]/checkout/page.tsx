@@ -1,5 +1,6 @@
 import { CheckCircle2, Printer, Wallet } from "lucide-react";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { FinanceNav } from "@/components/finance-nav";
@@ -92,8 +93,8 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                 const on = d.patient.id === patientId;
                 return (
                   <li key={d.patient.id}>
-                    <Link
-                      href={`${base}?patient=${d.patient.id}${keepQ}`}
+                    <IntentLink
+                      href={`${base}?patient=${d.patient.id}${keepQ}#account`}
                       aria-current={on ? "true" : undefined}
                       className={`flex items-center justify-between gap-3 px-5 py-3 ${on ? "bg-accent-soft" : "hover:bg-surface-2"}`}
                     >
@@ -108,7 +109,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                         <span className="text-[0.9375rem] font-bold tabular-nums text-danger">{money(d.owedMinor, d.currency)}</span>
                         {d.approved ? <Badge tone="warning">{t("clinic.checkout.approvedShort")}</Badge> : null}
                       </span>
-                    </Link>
+                    </IntentLink>
                   </li>
                 );
               })}
@@ -124,7 +125,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                 {t("clinic.checkout.paidDone", { paid: paidMsg })}
               </p>
               {account ? (
-                <Link href={`${base}/${account.patient.id}/receipt?w=80&print=1`} target="_blank" className={buttonClass("secondary", "md")}>
+                <Link prefetch={false} href={`${base}/${account.patient.id}/receipt?w=80&print=1`} target="_blank" className={buttonClass("secondary", "md")}>
                   <Printer aria-hidden className="size-4" /> {t("clinic.checkout.printReceipt")}
                 </Link>
               ) : null}
@@ -137,13 +138,14 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
             </Card>
           ) : (
             <>
-              <Card>
+              {/* The debtor link jumps here (#account): on a laptop the list pushes this below the fold. */}
+              <Card id="account" className="scroll-mt-24">
                 <CardHeader
                   title={patientName(account.patient)}
                   description={`${account.patient.mrn}${account.patient.phone ? ` · ${account.patient.phone}` : ""}`}
                   action={
                     account.paidToday.length ? (
-                      <Link href={`${base}/${account.patient.id}/receipt?w=80&print=1`} target="_blank" className={buttonClass("ghost", "sm")}>
+                      <Link prefetch={false} href={`${base}/${account.patient.id}/receipt?w=80&print=1`} target="_blank" className={buttonClass("ghost", "sm")}>
                         <Printer aria-hidden className="size-4" /> {t("clinic.checkout.todayReceipt")}
                       </Link>
                     ) : undefined

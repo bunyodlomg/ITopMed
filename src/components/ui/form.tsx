@@ -15,7 +15,7 @@ const Ctx = createContext<FormState>({});
 
 /** Whether a Form className sets its own child layout. */
 function ownLayout(className?: string) {
-  return !!className && /(^|\s)(space-y-|flex|grid|inline-block|inline-flex)/.test(className);
+  return !!className && /(^|\s)(space-y-|flex|grid|inline-block|inline-flex|contents)/.test(className);
 }
 
 /**
@@ -30,6 +30,7 @@ export function Form({
   className,
   successMessage,
   id,
+  alertClassName,
 }: {
   action: Action;
   children: ReactNode;
@@ -37,6 +38,8 @@ export function Form({
   successMessage?: string;
   /** For controls that drive the form from outside (e.g. the desk's steps). */
   id?: string;
+  /** Extra classes for the result message, e.g. to give it a full row of a button bar. */
+  alertClassName?: string;
 }) {
   const owner = useOfflineOwner();
   const run = useMemo<Action>(() => {
@@ -54,18 +57,18 @@ export function Form({
           two space-y utilities in one list fight over CSS order (an inline Save button would drop 20px). */}
       <form id={id} action={formAction} className={ownLayout(className) ? className : cx("space-y-5", className)} noValidate>
         {state.queued ? (
-          <Alert tone="accent" key={state.nonce}>
+          <Alert tone="accent" key={state.nonce} className={alertClassName}>
             <span className="flex items-start gap-2">
               <CloudOff aria-hidden className="mt-0.5 size-4 shrink-0" />
               <span>{t("offline.savedOnDevice")}</span>
             </span>
           </Alert>
         ) : state.message ? (
-          <Alert tone={state.ok ? "success" : "danger"} key={state.nonce}>
+          <Alert tone={state.ok ? "success" : "danger"} key={state.nonce} className={alertClassName}>
             {t(state.message as never, state.messageValues as never)}
           </Alert>
         ) : state.ok && successMessage ? (
-          <Alert tone="success" key={state.nonce}>
+          <Alert tone="success" key={state.nonce} className={alertClassName}>
             {t(successMessage as never)}
           </Alert>
         ) : null}

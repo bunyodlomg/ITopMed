@@ -38,7 +38,7 @@ import { VITALS } from "@/server/emr/record";
  * height/weight/blood pressure, choose the doctor -> queue number and print.
  * Today's queue with who paid what is on the right.
  */
-export default async function DeskPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; patient?: string; done?: string; doctor?: string; paid?: string; vitals?: string }> }) {
+export default async function DeskPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; patient?: string; done?: string; doctor?: string; paid?: string; vitals?: string; all?: string }> }) {
   const { slug } = await params;
   const ctx = await requireClinic(slug, "queue.manage");
   const sp = await searchParams;
@@ -84,14 +84,29 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
     ? await withAppContext(db, (tx) => tx.patient.findFirst({ where: { id: sp.patient, status: "ACTIVE" }, select: { id: true, mrn: true, lastName: true, firstName: true, middleName: true, birthDate: true, birthYearOnly: true, sex: true, phone: true, address: true } })).catch(() => null)
     : null;
   const results = !chosen && sp.q ? await searchPatients(ctx, sp.q) : null;
-  const visitInfo = await patientVisitSummaries(ctx, [...(results ?? []).map((r) => r.id), ...(chosen ? [chosen.id] : [])]);
-  const chosenVisits = chosen ? visitInfo.get(chosen.id) : undefined;
 
   const queue = day.filter((a) => a.queueNumber !== null || a.status !== "CANCELLED").sort((a, b) => (a.queueNumber ?? 999) - (b.queueNumber ?? 999) || +a.startsAt - +b.startsAt);
-  const { today: paidToday, debt } = await todayMoney(ctx, [...new Set([...queue.map((a) => a.patientId), ...(chosen ? [chosen.id] : [])])]);
   const done = sp.done ? queue.find((a) => a.id === sp.done) : undefined;
   const finished = queue.filter((a) => a.status === "COMPLETED").map((a) => a.id);
-  const encounters = canPrint && finished.length ? new Map((await withAppContext(db, (tx) => tx.encounter.findMany({ where: { appointmentId: { in: finished } }, select: { id: true, appointmentId: true } }))).map((e) => [e.appointmentId!, e.id])) : new Map<string, string>();
+  // Independent reads, each in its own transaction: run side by side instead of one after another.
+  const [visitInfo, { today: paidToday, debt }, encounters, suggestions, lastVitals, followUp, doneInvoice] = await Promise.all([
+    patientVisitSummaries(ctx, [...(results ?? []).map((r) => r.id), ...(chosen ? [chosen.id] : [])]),
+    todayMoney(ctx, [...new Set([...queue.map((a) => a.patientId), ...(chosen ? [chosen.id] : [])])]),
+    canPrint && finished.length
+      ? withAppContext(db, (tx) => tx.encounter.findMany({ where: { appointmentId: { in: finished } }, select: { id: true, appointmentId: true } })).then((rows) => new Map(rows.map((e) => [e.appointmentId!, e.id])))
+      : Promise.resolve(new Map<string, string>()),
+    // Offered before typing: last time's services and doctor, the usual services, who provides what.
+    deskSuggestions(ctx, chosen?.id ?? null),
+    // A returning patient's last measurements: height is kept (adults), the rest shown as a hint.
+    chosen && canMeasure
+      ? withAppContext(db, (tx) => tx.vitalSign.findMany({ where: { patientId: chosen.id, kind: { in: ["HEIGHT", "WEIGHT", "SYSTOLIC_BP", "DIASTOLIC_BP", "HEART_RATE"] } }, orderBy: { measuredAt: "desc" }, take: 30, select: { kind: true, value: true } })).then(
+          (rows) => new Map(rows.reverse().map((v) => [v.kind as string, v.value.toString().replace(/.0+$/, "")])),
+        )
+      : Promise.resolve(new Map<string, string>()),
+    chosen && canInvoice ? followUpStatus(ctx, chosen.id) : Promise.resolve(null),
+    done ? withAppContext(db, (tx) => tx.invoice.findUnique({ where: { appointmentId: done.id }, select: { id: true, totalMinor: true, paidMinor: true, currency: true } })).catch(() => null) : Promise.resolve(null),
+  ]);
+  const chosenVisits = chosen ? visitInfo.get(chosen.id) : undefined;
   // Header figures: today's queue, who is still waiting (checked in, not yet called), money.
   const waiting = queue.filter((a) => a.status === "CHECKED_IN" && !a.calledAt);
   const eta = queueEta(queue, new Date());
@@ -100,20 +115,8 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
   for (const m of paidToday.values()) if (m.currency === ctx.tenant.currency) paidSum += m.paidMinor;
   let debtSum = 0n;
   for (const a of new Set(queue.map((q) => q.patientId))) debtSum += debt.get(a) ?? 0n;
-  // Offered before typing: last time's services and doctor, the usual services, who provides what.
-  const suggestions = await deskSuggestions(ctx, chosen?.id ?? null);
-  // A returning patient's last measurements: height is kept (adults), the rest shown as a hint.
-  const lastVitals = chosen && canMeasure
-    ? new Map(
-        (await withAppContext(db, (tx) => tx.vitalSign.findMany({ where: { patientId: chosen.id, kind: { in: ["HEIGHT", "WEIGHT", "SYSTOLIC_BP", "DIASTOLIC_BP", "HEART_RATE"] } }, orderBy: { measuredAt: "desc" }, take: 30, select: { kind: true, value: true } })))
-          .reverse()
-          .map((v) => [v.kind as string, v.value.toString().replace(/.0+$/, "")]),
-      )
-    : new Map<string, string>();
   const was = (k: string, fallback: string) => (lastVitals.get(k) ? t("clinic.desk.suggest.was", { value: lastVitals.get(k)! }) : fallback);
   const lastDoctor = suggestions.lastDoctorId && doctorOptions.some((o) => o.value === suggestions.lastDoctorId) ? suggestions.lastDoctorId : null;
-  const followUp = chosen && canInvoice ? await followUpStatus(ctx, chosen.id) : null;
-  const doneInvoice = done ? await withAppContext(db, (tx) => tx.invoice.findUnique({ where: { appointmentId: done.id }, select: { id: true, totalMinor: true, paidMinor: true, currency: true } })).catch(() => null) : null;
 
   const wizardSteps: DeskWizardStep[] = [
     { key: "patient", label: t("clinic.desk.wizard.patient") },
@@ -128,6 +131,11 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
   const groupOf = (a: Row) =>
     a.status === "IN_PROGRESS" || (a.status === "CHECKED_IN" && a.calledAt) ? "inRoom" : a.status === "CHECKED_IN" ? "waiting" : a.status === "BOOKED" ? "booked" : a.status === "COMPLETED" ? "done" : "other";
   const groups = (["waiting", "inRoom", "booked", "done", "other"] as const).map((key) => ({ key, rows: queue.filter((a) => groupOf(a) === key) }));
+  // The finished list grows all day and is re-sent on every live refresh: the latest ones only,
+  // the rest one tap away (?all=1).
+  const DONE_SHOWN = 30;
+  const showAll = sp.all === "1";
+  const shownRows = (key: string, rows: Row[]) => (key === "done" && !showAll && rows.length > DONE_SHOWN ? rows.slice(-DONE_SHOWN) : rows);
   const queueRow = (a: Row, group: string) => {
     const m = paidToday.get(a.patientId);
     const owes = debt.get(a.patientId) ?? 0n;
@@ -181,16 +189,16 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
         </div>
         <div className="flex shrink-0 flex-col gap-1">
           {deskPrints && a.status !== "CANCELLED" ? (
-            <Link href={`${base}/desk/print/${a.id}`} className={buttonClass("ghost", "sm")} aria-label={t("clinic.deskPrint.listFor", { number: a.queueNumber ?? "—" })} title={t("clinic.deskPrint.listTitle")}>
+            <Link prefetch={false} href={`${base}/desk/print/${a.id}`} className={buttonClass("ghost", "sm")} aria-label={t("clinic.deskPrint.listFor", { number: a.queueNumber ?? "—" })} title={t("clinic.deskPrint.listTitle")}>
               <FileText aria-hidden className="size-4" />
             </Link>
           ) : encounters.get(a.id) && docTemplates[0] ? (
-            <Link href={`${base}/encounters/${encounters.get(a.id)}/document/${docTemplates[0].id}?print=1`} target="_blank" className={buttonClass("ghost", "sm")} aria-label={t("clinic.desk.printDocument", { name: docTemplates[0].name })} title={docTemplates[0].name}>
+            <Link prefetch={false} href={`${base}/encounters/${encounters.get(a.id)}/document/${docTemplates[0].id}?print=1`} target="_blank" className={buttonClass("ghost", "sm")} aria-label={t("clinic.desk.printDocument", { name: docTemplates[0].name })} title={docTemplates[0].name}>
               <FileText aria-hidden className="size-4" />
             </Link>
           ) : null}
           {group !== "other" ? (
-            <Link href={`${base}/desk/ticket/${a.id}?print=1`} target="_blank" className={buttonClass("ghost", "sm")} aria-label={t("clinic.desk.printTicket")} title={t("clinic.desk.printTicket")}>
+            <Link prefetch={false} href={`${base}/desk/ticket/${a.id}?print=1`} target="_blank" className={buttonClass("ghost", "sm")} aria-label={t("clinic.desk.printTicket")} title={t("clinic.desk.printTicket")}>
               <Printer aria-hidden className="size-4" />
             </Link>
           ) : null}
@@ -251,11 +259,11 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link href={`${base}/desk/ticket/${done.id}?print=1`} target="_blank" className={buttonClass("secondary", "md")}>
+              <Link prefetch={false} href={`${base}/desk/ticket/${done.id}?print=1`} target="_blank" className={buttonClass("secondary", "md")}>
                 <Printer aria-hidden className="size-4" /> {t("clinic.desk.printTicket")}
               </Link>
               {doneInvoice && ctx.permissions.has("billing.read") ? (
-                <Link href={`${base}/billing/${doneInvoice.id}/receipt?w=80&print=1`} target="_blank" className={buttonClass("secondary", "md")}>
+                <Link prefetch={false} href={`${base}/billing/${doneInvoice.id}/receipt?w=80&print=1`} target="_blank" className={buttonClass("secondary", "md")}>
                   <Receipt aria-hidden className="size-4" /> {t("clinic.desk.printReceipt")}
                 </Link>
               ) : null}
@@ -440,7 +448,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                 </p>
                 {waiting.length > 1 ? <p className="text-[0.8125rem] opacity-80">{t("clinic.queue.waitingMore", { count: waiting.length - 1 })}</p> : null}
               </div>
-              <Link href={`${base}/desk/ticket/${next.id}?print=1`} target="_blank" className="grid size-11 shrink-0 place-items-center rounded-full border border-current" aria-label={t("clinic.desk.printTicket")} title={t("clinic.desk.printTicket")}>
+              <Link prefetch={false} href={`${base}/desk/ticket/${next.id}?print=1`} target="_blank" className="grid size-11 shrink-0 place-items-center rounded-full border border-current" aria-label={t("clinic.desk.printTicket")} title={t("clinic.desk.printTicket")}>
                 <Printer aria-hidden className="size-4" />
               </Link>
             </div>
@@ -469,7 +477,12 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                 ) : (
                   <section key={g.key} className="border-t border-border first-of-type:border-t-0">
                     <QueueGroupHeading group={g.key} count={g.rows.length}>{t(`clinic.desk.group.${g.key}`)}</QueueGroupHeading>
-                    <ul className="divide-y divide-border border-t border-border">{g.rows.map((a) => queueRow(a, g.key))}</ul>
+                    <ul className="divide-y divide-border border-t border-border">{shownRows(g.key, g.rows).map((a) => queueRow(a, g.key))}</ul>
+                    {shownRows(g.key, g.rows).length < g.rows.length ? (
+                      <Link href={`${base}/desk?all=1`} prefetch={false} scroll={false} className="block border-t border-border px-4 py-3 text-center text-[0.8125rem] font-semibold text-accent hover:underline">
+                        {t("common.showAllCount", { count: g.rows.length })}
+                      </Link>
+                    ) : null}
                   </section>
                 ),
               )}

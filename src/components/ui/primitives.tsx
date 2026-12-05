@@ -34,8 +34,9 @@ export function Button({ variant = "primary", size = "md", className, ...rest }:
   return <button className={buttonClass(variant, size, className)} {...rest} />;
 }
 
-export function ButtonLink({ variant = "primary", size = "md", className, ...rest }: ComponentProps<typeof Link> & { variant?: Variant; size?: Size }) {
-  return <Link className={buttonClass(variant, size, className)} {...rest} />;
+export function ButtonLink({ variant = "primary", size = "md", className, prefetch, ...rest }: ComponentProps<typeof Link> & { variant?: Variant; size?: Size }) {
+  // A page that opens in a new tab (print, receipt) is never navigated to here: prefetching it is waste.
+  return <Link className={buttonClass(variant, size, className)} prefetch={rest.target === "_blank" ? false : prefetch} {...rest} />;
 }
 
 export function Card({ className, children, ...rest }: ComponentProps<"section">) {
@@ -153,9 +154,9 @@ export const STATUS_TONE: Record<string, Tone> = {
   FAILURE: "danger",
 };
 
-export function Alert({ tone = "accent", title, children }: { tone?: Tone; title?: ReactNode; children?: ReactNode }) {
+export function Alert({ tone = "accent", title, children, className }: { tone?: Tone; title?: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={cx("rounded-[16px] px-4 py-3 text-[0.875rem] leading-relaxed", tones[tone])}>
+    <div role={tone === "danger" ? "alert" : "status"} className={cx("rounded-[16px] px-4 py-3 text-[0.875rem] leading-relaxed", tones[tone], className)}>
       {title ? <p className="font-semibold">{title}</p> : null}
       {children ? <div className={title ? "mt-0.5" : undefined}>{children}</div> : null}
     </div>

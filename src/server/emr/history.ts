@@ -2,10 +2,11 @@ import "server-only";
 import { z } from "zod";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
-import { auditClinic, requirePermission } from "../clinic/context";
+import { auditClinic, canUseBranch, inClinic, requirePermission } from "../clinic/context";
 import { DomainError } from "../errors";
 import { uuidv7 } from "../security/crypto";
-import { withRecordAccess } from "./access";
+import { addDays, instantToLocalDate, localToInstant } from "../scheduling/time";
+import { CARE_LOOKAHEAD_DAYS, CARE_LOOKBACK_DAYS, withRecordAccess } from "./access";
 
 /**
  * Structured anamnesis (one row per patient) and the triage / nurse's-room
@@ -82,6 +83,62 @@ export async function addNursingRecord(ctx: ClinicContext, patientId: string, ra
     await auditClinic(tx, ctx, meta, { action: "nursing.recorded", entityType: "Patient", entityId: patientId, metadata: { kind: input.kind } });
   });
   return id;
+}
+
+type NursingRow = Awaited<ReturnType<typeof listNursingRecords>>[number];
+
+/**
+ * The nurse station's logs for all of today's waiting patients in ONE transaction
+ * (it used to open one per patient: a few hundred ms with a full waiting room).
+ * Same rules as `withRecordAccess`: emr.read; head doctors (emr.read_all) see all;
+ * a doctor only patients in their care (visit or encounter in the care window);
+ * other clinical staff only patients with an active visit today in their branches.
+ * Patients outside those rules are left out (empty log), like the old per-patient
+ * read whose refusal the page ignored. Latest `take` entries per patient.
+ */
+export async function listNursingRecordsFor(ctx: ClinicContext, patientIds: string[], take = 10): Promise<Map<string, NursingRow[]>> {
+  const out = new Map<string, NursingRow[]>();
+  const ids = [...new Set(patientIds)].filter((id) => z.uuid().safeParse(id).success);
+  if (!ids.length || !ctx.permissions.has("emr.read")) return out;
+  return inClinic(ctx, async (tx) => {
+    let allowed = ids;
+    if (!ctx.permissions.has("emr.read_all")) {
+      const own = await tx.doctorProfile.findUnique({ where: { membershipId: ctx.membershipId }, select: { id: true } });
+      if (own) {
+        const now = Date.now();
+        const since = new Date(now - CARE_LOOKBACK_DAYS * 86_400_000);
+        const visits = await tx.appointment.findMany({ where: { patientId: { in: ids }, doctorProfileId: own.id, status: { not: "CANCELLED" }, startsAt: { gte: since, lte: new Date(now + CARE_LOOKAHEAD_DAYS * 86_400_000) } }, select: { patientId: true }, distinct: ["patientId"] });
+        const encounters = await tx.encounter.findMany({ where: { patientId: { in: ids }, doctorProfileId: own.id, startedAt: { gte: since } }, select: { patientId: true }, distinct: ["patientId"] });
+        const ok = new Set([...visits, ...encounters].map((r) => r.patientId));
+        allowed = ids.filter((id) => ok.has(id));
+      } else {
+        const tz = ctx.tenant.timezone;
+        const today = instantToLocalDate(new Date(), tz);
+        const visits = await tx.appointment.findMany({
+          where: { patientId: { in: ids }, status: { in: ["BOOKED", "CHECKED_IN", "IN_PROGRESS"] }, startsAt: { gte: localToInstant(today, 0, tz), lt: localToInstant(addDays(today, 1), 0, tz) } },
+          select: { patientId: true, branchId: true },
+        });
+        const ok = new Set(visits.filter((v) => canUseBranch(ctx, v.branchId)).map((v) => v.patientId));
+        allowed = ids.filter((id) => ok.has(id));
+      }
+    }
+    if (!allowed.length) return out;
+    // The latest `take` per patient (served by the tenantId+patientId+recordedAt index).
+    const latest = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM (
+        SELECT id, row_number() OVER (PARTITION BY "patientId" ORDER BY "recordedAt" DESC) AS n
+        FROM "NursingRecord" WHERE "tenantId" = ${ctx.tenant.id}::uuid AND "patientId" = ANY(${allowed}::uuid[])
+      ) r WHERE n <= ${take}`;
+    if (!latest.length) return out;
+    const rows = await tx.nursingRecord.findMany({ where: { id: { in: latest.map((r) => r.id) } }, orderBy: { recordedAt: "desc" } });
+    const names = new Map((await tx.user.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.recordedById))] } }, select: { id: true, fullName: true } })).map((u) => [u.id, u.fullName]));
+    for (const r of rows) {
+      const list = out.get(r.patientId) ?? [];
+      list.push({ ...r, recordedByName: names.get(r.recordedById) ?? "—" });
+      out.set(r.patientId, list);
+    }
+    return out;
+  });
 }
 
 export async function listNursingRecords(ctx: ClinicContext, patientId: string, meta: RequestMeta, take = 30) {

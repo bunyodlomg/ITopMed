@@ -37,7 +37,8 @@
     "textSize": "Матн ўлчами",
     "textNormal": "Матн: оддий",
     "textLarge": "Матн: катта",
-    "textXl": "Матн: жуда катта"
+    "textXl": "Матн: жуда катта",
+    "showAllCount": "Ҳаммасини кўрсатиш ({count})"
   },
   "a11y": {
     "skipToContent": "Асосий мазмунга ўтиш",
