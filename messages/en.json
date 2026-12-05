@@ -4075,7 +4075,8 @@
     "examSpo2": "SpO₂ {value}%",
     "examTemp": "temperature {value} °C",
     "patientRecord": "Patient record",
-    "paperSaves": "Saves the sheet and opens the paper for printing"
+    "paperSaves": "Saves the sheet and opens the paper for printing",
+    "finishedPrintHere": "Visit finished. You can print the papers below."
   },
   "reportEditor": {
     "freeTextLabel": "Report text (as it will print)",

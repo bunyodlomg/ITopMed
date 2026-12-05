@@ -256,7 +256,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
       <AllergyBanner allergies={allergies} />
 
       {/* Today's studies: one button each */}
-      {tasks.length || doneStudies.length ? (
+      {(open && canWrite && tasks.length) || doneStudies.length ? (
         <Card>
           <CardBody className="space-y-3 py-4 sm:py-4">
             <p className="text-[0.875rem] font-semibold">{tv("todayWork")}</p>
@@ -314,7 +314,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
         />
       ) : (
         <>
-          {!open ? <Alert tone="success">{tv("finishedNote")}</Alert> : canWrite ? null : <Alert tone="neutral">{tv("readOnly")}</Alert>}
+          {!open ? <Alert tone="success">{tv(canPrintHere ? "finishedPrintHere" : "finishedNote")}</Alert> : canWrite ? null : <Alert tone="neutral">{tv("readOnly")}</Alert>}
           {signed.length || e.diagnoses.length ? (
             <Card>
               <CardBody className="space-y-4">

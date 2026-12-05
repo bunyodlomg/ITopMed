@@ -4075,7 +4075,8 @@
     "examSpo2": "SpO₂ {value}%",
     "examTemp": "harorat {value} °C",
     "patientRecord": "Bemor kartasi",
-    "paperSaves": "Varaq saqlanadi va qogʻoz chop etishga ochiladi"
+    "paperSaves": "Varaq saqlanadi va qogʻoz chop etishga ochiladi",
+    "finishedPrintHere": "Qabul yakunlangan. Qogʻozlarni pastdan chop etishingiz mumkin."
   },
   "reportEditor": {
     "freeTextLabel": "Xulosa matni (chop etilganidek)",
