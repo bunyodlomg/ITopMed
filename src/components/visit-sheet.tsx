@@ -54,6 +54,8 @@ const FIELDS: SheetField[] = ["complaints", "history", "examination", "dxPrimary
  *  - frequent diagnoses are one click (added as a new line).
  */
 export function VisitSheet(props: {
+  /** Buttons outside the sheet (the papers) submit it through this id. */
+  formId?: string;
   action: (s: FormState, fd: FormData) => Promise<FormState>;
   slug: string;
   encounterId: string;
@@ -67,7 +69,7 @@ export function VisitSheet(props: {
   assist?: SheetAssist;
 }) {
   return (
-    <Form action={props.action} className="space-y-0">
+    <Form id={props.formId} action={props.action} className="space-y-0">
       <SheetBody {...props} />
     </Form>
   );
@@ -216,12 +218,16 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
       return;
     }
     setValues(next);
-    try {
-      localStorage.setItem(storeKey, JSON.stringify(next));
-    } catch {
-      /* ignore */
+    // On opening, the fill is the blank itself (made again next time), not the doctor's unsaved work:
+    // no "unsaved changes" warning before the doctor has typed anything.
+    if (!silent) {
+      try {
+        localStorage.setItem(storeKey, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      setDirty(true);
     }
-    setDirty(true);
     setAuto({ parts, before: from });
   };
   const undoAuto = () => {
@@ -305,7 +311,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
       {templates.length > 1 || previous || restored || assist ? (
         <div className="flex flex-wrap items-center gap-2">
           {assist ? (
-            <button type="button" onClick={() => runAutoFill(values, false)} title={t("autoFillHint")} className={buttonClass("primary", "sm")}>
+            <button type="button" onClick={() => runAutoFill(values, false)} title={t("autoFillHint")} className={buttonClass("ghost", "sm")}>
               <Sparkles aria-hidden className="size-4" /> {t("autoFill")}
             </button>
           ) : null}
@@ -329,7 +335,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
       ) : null}
 
       {auto ? (
-        <div role="status" className={cx("flex flex-wrap items-center justify-between gap-2 rounded-[14px] border px-4 py-2.5 text-[0.875rem]", auto.parts.length ? "border-accent/50 bg-accent-soft text-text" : "border-border-strong bg-surface-2 text-text-2")}>
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-border bg-surface-2 px-4 py-1.5 text-[0.84375rem] text-text-2">
           <span className="flex min-w-0 items-center gap-2">
             <Sparkles aria-hidden className="size-4 shrink-0 text-accent" />
             {auto.parts.length ? t("autoFilled", { list: auto.parts.join(", ") }) : t("autoNothing")}

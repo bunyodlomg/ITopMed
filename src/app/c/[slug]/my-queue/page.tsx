@@ -131,7 +131,19 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
       <PageHeader title={t("clinic.visit.myQueue")} count={mine.length} description={t("clinic.visit.myQueueSubtitle")} />
-      {sp.finished ? <Alert tone="success">{t("clinic.visit.finished")}</Alert> : null}
+      {sp.finished ? (
+        <Alert tone="success">
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <span>{t("clinic.visit.finished")}</span>
+            {/^[0-9a-f-]{36}$/.test(sp.finished) ? (
+              // The papers of the visit just finished, one click away (printing comes after finishing too).
+              <Link href={`/c/${ctx.tenant.slug}/encounters/${sp.finished}`} className="font-semibold underline underline-offset-2">
+                {t("clinic.visit.finishedPapers")}
+              </Link>
+            ) : null}
+          </span>
+        </Alert>
+      ) : null}
       {sp.ready ? <Alert tone="success">{t("clinic.visit.studyReady")}</Alert> : null}
       {!profileId ? <Alert tone="neutral">{t("clinic.mySchedule.noProfile")}</Alert> : null}
       {profileId ? (

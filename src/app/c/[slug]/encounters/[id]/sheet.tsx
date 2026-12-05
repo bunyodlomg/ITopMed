@@ -1,23 +1,24 @@
-import { Check, FileText, FolderHeart, History, ListChecks, Plus, Printer, Stethoscope } from "lucide-react";
+import { ArrowLeft, Check, FileText, FolderHeart, History, LayoutGrid, ListChecks, Plus, Printer, Stethoscope } from "lucide-react";
+import { MoreMenu } from "@/components/ui/more-menu";
 import { HistoryButton, HistoryDock } from "@/components/history-dock";
 import { PatientHistory } from "@/components/patient-history";
 import { patientTimeline } from "@/server/emr/timeline";
 import Link from "next/link";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { AllergyBanner } from "@/components/clinical";
 import { patientName } from "@/components/patients";
 import { Form, SubmitButton } from "@/components/ui/form";
 import { MedicinePicker } from "@/components/medicine-picker";
 import { TabletFractionPicture } from "@/components/tablet-fraction";
 import { DOSE_SUGGESTIONS } from "@/lib/tablet-fraction";
-import { Alert, ButtonLink, Card, CardBody, buttonClass } from "@/components/ui/primitives";
+import { Alert, ButtonLink, Card, CardBody, buttonClass, moreItemClass } from "@/components/ui/primitives";
 import { VisitSheet, type SheetTemplate, type SheetValues } from "@/components/visit-sheet";
 import { bmi as bmiCalc } from "@/lib/calculators";
 import { rxDrugLabel, rxHowText } from "@/lib/rx";
 import { rxWords } from "@/server/papers/visit-values";
 import type { ClinicContext } from "@/server/auth/clinic-auth";
 import { printOnlyAtDesk } from "@/server/clinic/policy";
-import { listTemplates, templatesForVisit } from "@/server/clinic/templates";
+import { listTemplates, templatesForVisit, untouchedStarterIds } from "@/server/clinic/templates";
 import { withAppContext } from "@/server/db";
 import { frequentDiagnoses } from "@/server/emr/assist";
 import { todayStudies } from "@/server/emr/diagnostics";
@@ -34,6 +35,9 @@ import { suggestDiagnoses } from "@/lib/dx-suggest";
 import { parseSchemeContent } from "@/lib/rx-scheme";
 
 type EncounterData = Awaited<ReturnType<typeof getEncounter>>;
+
+/** The sheet's form: the paper buttons below it submit it (save, then open the paper). */
+const SHEET_FORM_ID = "visit-sheet";
 
 /**
  * The visit as the doctor works it: who the patient is (one line), what they
@@ -71,6 +75,13 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   ]);
   const serviceIds = appt?.serviceId ? [appt.serviceId] : [];
   const templates = e.doctorProfileId ? await templatesForVisit(ctx, { doctorProfileId: e.doctorProfileId, serviceIds }) : await listTemplates(ctx);
+  // A clinic that brought its own blanks (its Word forms) works from those alone: the untouched
+  // ready-made ones would only add look-alike buttons ("Kardiolog ko'ruvi" beside "Кардиолог кўруви").
+  const starters = await untouchedStarterIds(templates);
+  const ownFirst = <T extends { id: string }>(list: T[]) => {
+    const own = list.filter((x) => !starters.has(x.id));
+    return own.length ? own : list;
+  };
   // Today's measurements, newest first (the desk takes them).
   const latest = new Map<string, number>();
   for (const v of [...e.vitals].sort((a, b) => +b.measuredAt - +a.measuredAt)) if (!latest.has(v.kind)) latest.set(v.kind, Number(v.value));
@@ -79,8 +90,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   const dia = latest.get("DIASTOLIC_BP");
   const withBp = (text: string) => (sys !== undefined && dia !== undefined ? text.replace(/_{2,}\s*\/\s*_{2,}/, `${sys}/${dia}`) : text);
   // Newest first: the clinic's own blank (added after the starter set) opens the sheet.
-  const noteTemplates: SheetTemplate[] = templates
-    .filter((x) => x.kind === "NOTE")
+  const noteTemplates: SheetTemplate[] = ownFirst(templates.filter((x) => x.kind === "NOTE"))
     .sort((a, b) => +b.createdAt - +a.createdAt)
     .map((x) => {
       let c: Record<string, string> = {};
@@ -92,10 +102,11 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
       return { id: x.id, name: x.name, values: { complaints: c.complaints ?? "", history: c.history ?? "", examination: withBp(c.examination ?? ""), plan: c.plan ?? "", dxPrimary: c.assessment ?? "" } };
     });
   // The clinic's own papers (added after the starter set) first.
-  const docTemplates = templates.filter((x) => x.kind === "DOCUMENT").sort((a, b) => +b.createdAt - +a.createdAt);
-  // The built-in visit summary only when no paper of the clinic already has that name.
+  const allDocs = templates.filter((x) => x.kind === "DOCUMENT");
+  const docTemplates = ownFirst(allDocs).sort((a, b) => +b.createdAt - +a.createdAt);
+  // The built-in visit summary only when the clinic has no papers of its own (nor one with that name).
   const summaryTitle = t("clinic.summary.title");
-  const showSummary = !docTemplates.some((d) => d.name.trim().toLowerCase() === summaryTitle.trim().toLowerCase());
+  const showSummary = allDocs.every((d) => starters.has(d.id)) && !allDocs.some((d) => d.name.trim().toLowerCase() === summaryTitle.trim().toLowerCase());
   const canPrintHere = !deskOnly || ctx.permissions.has("documents.print");
 
   // Today's measurements in one line.
@@ -125,22 +136,30 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     nextVisitDate: e.nextVisitDate ? e.nextVisitDate.toISOString().slice(0, 10) : "",
   };
   const today = instantToLocalDate(new Date(), tz);
+  // What the sheet writes by itself (measurements line, diagnosis suggestion, quick phrases) follows
+  // the blank's script: a Cyrillic Word blank gets "пульс 84 марта/дақ", not a Latin line inside it.
+  const locale = await getLocale();
+  const blankText = Object.values(noteTemplates[0]?.values ?? {}).join(" ");
+  const cyr = (blankText.match(/\p{Script=Cyrillic}/gu) ?? []).length;
+  const lat = (blankText.match(/\p{Script=Latin}/gu) ?? []).length;
+  const paperLocale = locale === "uz-Latn" && cyr > lat ? "uz-Cyrl" : locale === "uz-Cyrl" && lat > cyr ? "uz-Latn" : locale;
+  const tp = await getTranslations({ locale: paperLocale, namespace: "visitSheet" });
   // Auto-fill: today's measurements as an examination line, and a diagnosis to start from
   // (the patient's previous one; for a first visit, a conservative rule on today's pressure / BMI).
   const spo2 = latest.get("SPO2");
   const temp = latest.get("TEMPERATURE");
   const vitalsLine = [
-    sys !== undefined && dia !== undefined ? tv("examBp", { value: `${sys}/${dia}` }) : null,
-    latest.has("HEART_RATE") ? tv("examPulse", { value: latest.get("HEART_RATE")! }) : null,
-    spo2 !== undefined ? tv("examSpo2", { value: spo2 }) : null,
-    temp !== undefined ? tv("examTemp", { value: temp }) : null,
-    latest.has("WEIGHT") ? tv("examWeight", { value: latest.get("WEIGHT")! }) : null,
-    latest.has("HEIGHT") ? tv("examHeight", { value: latest.get("HEIGHT")! }) : null,
-    bmiNow.ok ? tv("examBmi", { value: bmiNow.value.bmi }) : null,
+    sys !== undefined && dia !== undefined ? tp("examBp", { value: `${sys}/${dia}` }) : null,
+    latest.has("HEART_RATE") ? tp("examPulse", { value: latest.get("HEART_RATE")! }) : null,
+    spo2 !== undefined ? tp("examSpo2", { value: spo2 }) : null,
+    temp !== undefined ? tp("examTemp", { value: temp }) : null,
+    latest.has("WEIGHT") ? tp("examWeight", { value: latest.get("WEIGHT")! }) : null,
+    latest.has("HEIGHT") ? tp("examHeight", { value: latest.get("HEIGHT")! }) : null,
+    bmiNow.ok ? tp("examBmi", { value: bmiNow.value.bmi }) : null,
   ]
     .filter(Boolean)
     .join(", ");
-  const tdx = await getTranslations("dxSuggest");
+  const tdx = await getTranslations({ locale: paperLocale, namespace: "dxSuggest" });
   const ruleDx = suggestDiagnoses({ systolic: sys, diastolic: dia, systolicLeft: latest.get("SYSTOLIC_BP_LEFT"), diastolicLeft: latest.get("DIASTOLIC_BP_LEFT"), weightKg: latest.get("WEIGHT"), heightCm: latest.get("HEIGHT"), existing: e.diagnoses.filter((d) => d.status === "ACTIVE").map((d) => d.icd10Code) })
     .map((x) => tdx(x.code.replace(".", "_") as never))
     .join("\n");
@@ -160,7 +179,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     }))
     .filter((x) => x.lines.length > 0);
   const hasQuick = knowledge.kb.length > 0 || knowledge.favorites.length > 0 || Boolean(prevRx?.lines.length) || schemes.length > 0;
-  const tvAll = await getTranslations("clinic.visit");
+  const tvAll = await getTranslations({ locale: paperLocale, namespace: "clinic.visit" });
   const doneStudies = (studies?.results ?? []).filter((r) => !r.enteredInErrorAt);
 
   const th = await getTranslations("history");
@@ -168,6 +187,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   const mainDx = past.activeDx.filter((d) => d.current && d.kind === "PRIMARY").slice(0, 2);
   // A first visit has no past to show: the sheet keeps the page to itself.
   const hasPast = past.visitCount > 0 || past.studies.length > 0;
+  const sheetOpen = Boolean(canWrite && note);
 
   return (
     // Wide screen: the sheet and, beside it, the patient's past (always in view). Narrower: the
@@ -213,22 +233,24 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
               <History aria-hidden className="size-4" /> {th("openCount", { count: past.visitCount })}
             </HistoryButton>
           ) : null}
-          {canWrite && note ? (
-            <ButtonLink href={`/c/${s}/encounters/${e.id}/history`} variant="secondary" size="sm">
-              <ListChecks aria-hidden className="size-4" />
-              {tv("historyWizard")}
-            </ButtonLink>
-          ) : null}
           <ButtonLink href={`/c/${s}/patients/${e.patient.id}/record`} variant="secondary" size="sm">
             <FolderHeart aria-hidden className="size-4" />
             {tv("patientRecord")}
           </ButtonLink>
-          <ButtonLink href={`/c/${s}/my-queue`} variant="secondary" size="sm">
-            {tv("backToQueue")}
-          </ButtonLink>
-          <ButtonLink href={`/c/${s}/encounters/${e.id}?view=full`} variant="ghost" size="sm">
-            {tv("fullRecord")}
-          </ButtonLink>
+          {/* Rarely needed: one small menu instead of three more buttons */}
+          <MoreMenu label={t("common.more")}>
+            <Link href={`/c/${s}/my-queue`} className={moreItemClass}>
+              <ArrowLeft aria-hidden className="size-4 text-text-2" /> {tv("backToQueue")}
+            </Link>
+            {canWrite && note ? (
+              <Link href={`/c/${s}/encounters/${e.id}/history`} className={moreItemClass}>
+                <ListChecks aria-hidden className="size-4 text-text-2" /> {tv("historyWizard")}
+              </Link>
+            ) : null}
+            <Link href={`/c/${s}/encounters/${e.id}?view=full`} className={moreItemClass}>
+              <LayoutGrid aria-hidden className="size-4 text-text-2" /> {tv("fullRecord")}
+            </Link>
+          </MoreMenu>
         </div>
       </header>
       <AllergyBanner allergies={allergies} />
@@ -275,8 +297,9 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
         </Card>
       ) : null}
 
-      {canWrite && note ? (
+      {sheetOpen ? (
         <VisitSheet
+          formId={SHEET_FORM_ID}
           action={visitSheetAction}
           slug={s}
           encounterId={e.id}
@@ -421,16 +444,18 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
       {canPrintHere && (docTemplates.length || signed.length) ? (
         <div className="flex flex-wrap items-center gap-2 rounded-[18px] border border-border bg-surface px-4 py-3 sm:px-6">
           <span className="mr-1 text-[0.875rem] font-semibold text-text">{tv("papers")}</span>
-          {docTemplates.map((d) => (
-            <ButtonLink key={d.id} href={`/c/${s}/encounters/${e.id}/document/${d.id}`} variant="secondary" size="sm">
-              <FileText aria-hidden className="size-4" /> {d.name}
-            </ButtonLink>
-          ))}
-          {showSummary ? (
-            <ButtonLink href={`/c/${s}/encounters/${e.id}/summary`} variant="ghost" size="sm">
-              {summaryTitle}
-            </ButtonLink>
-          ) : null}
+          {[...docTemplates.map((d) => ({ key: d.id, path: `document/${d.id}`, name: d.name })), ...(showSummary ? [{ key: "summary", path: "summary", name: summaryTitle }] : [])].map((p) =>
+            sheetOpen ? (
+              // The sheet is saved first, so the paper prints what is on the screen now.
+              <button key={p.key} form={SHEET_FORM_ID} name="op" value={`paper:${p.path}`} title={tv("paperSaves")} className={buttonClass("secondary", "sm")}>
+                <Printer aria-hidden className="size-4" /> {p.name}
+              </button>
+            ) : (
+              <ButtonLink key={p.key} href={`/c/${s}/encounters/${e.id}/${p.path}`} variant="secondary" size="sm">
+                <FileText aria-hidden className="size-4" /> {p.name}
+              </ButtonLink>
+            ),
+          )}
         </div>
       ) : deskOnly && !canPrintHere ? (
         <p className="text-[0.8125rem] text-text-3">{t("clinic.deskPrint.doctorHint")}</p>

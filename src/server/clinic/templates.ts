@@ -2,7 +2,7 @@ import "server-only";
 import { createTranslator } from "use-intl/core";
 import { z } from "zod";
 import type { TemplateKind } from "@/generated/prisma/client";
-import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
+import { DEFAULT_LOCALE, LOCALES, isLocale, type Locale } from "@/i18n/config";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { DomainError } from "../errors";
@@ -264,6 +264,64 @@ export async function addStandardTemplates(ctx: ClinicContext, meta: RequestMeta
     }
     return fresh.length;
   });
+}
+
+/** The ready-made set's texts in every language, per template name: what "untouched" looks like. */
+let standardTexts: Promise<Map<string, { kind: TemplateKind; sections: Record<string, Set<string>> }[]>> | null = null;
+function loadStandardTexts() {
+  standardTexts ??= (async () => {
+    const lineSet = (s: string) => new Set(s.replace(/\[\[([a-zA-Z.]+)\]\]/g, "{{$1}}").split(/\r?\n/).map((l) => l.trim()).filter(Boolean));
+    const byName = new Map<string, { kind: TemplateKind; sections: Record<string, Set<string>> }[]>();
+    const add = (name: string, kind: TemplateKind, sections: Record<string, string>) => {
+      const list = byName.get(name) ?? [];
+      list.push({ kind, sections: Object.fromEntries(Object.entries(sections).map(([k, v]) => [k, lineSet(v)])) });
+      byName.set(name, list);
+    };
+    for (const locale of LOCALES) {
+      const std = ((await import(`../../../messages/${locale}.json`)).default as { templates: { std: Record<string, string> } }).templates.std;
+      add(std.summaryName!, "DOCUMENT", { body: std.summaryBody! });
+      add(std.referralName!, "DOCUMENT", { body: std.referralBody! });
+      add(std.certificateName!, "DOCUMENT", { body: std.certificateBody! });
+      add(std.cardioDocName!, "DOCUMENT", { body: std.cardioDocBody! });
+      add(std.noteGeneralName!, "NOTE", { history: std.noteGeneralHistory!, examination: std.noteGeneralExam! });
+      add(std.noteCardioName!, "NOTE", { complaints: std.noteCardioComplaints!, history: std.noteCardioHistory!, examination: std.noteCardioExam!, plan: std.noteCardioPlan! });
+    }
+    return byName;
+  })();
+  return standardTexts;
+}
+
+/**
+ * Templates of the ready-made set the clinic never changed (the same name and
+ * every line taken from that set, in any language, an older shorter version
+ * included). A clinic that brought its own blanks (e.g. from its Word files)
+ * works from those; the untouched starters only add look-alike buttons.
+ */
+export async function untouchedStarterIds(rows: { id: string; kind: TemplateKind; name: string; content: string }[]): Promise<Set<string>> {
+  const std = await loadStandardTexts();
+  const out = new Set<string>();
+  for (const r of rows) {
+    const candidates = (std.get(r.name.trim()) ?? []).filter((c) => c.kind === r.kind);
+    if (!candidates.length) continue;
+    let sections: Record<string, string>;
+    if (r.kind === "NOTE") {
+      try {
+        sections = JSON.parse(r.content) as Record<string, string>;
+      } catch {
+        continue;
+      }
+    } else sections = { body: r.content };
+    const subset = (c: (typeof candidates)[number]) =>
+      Object.entries(sections).every(([k, v]) =>
+        String(v ?? "")
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .every((l) => c.sections[k]?.has(l)),
+      );
+    if (candidates.some(subset)) out.add(r.id);
+  }
+  return out;
 }
 
 // ───────────── Template files (export / import) ─────────────

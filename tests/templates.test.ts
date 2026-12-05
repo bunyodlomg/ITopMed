@@ -4,7 +4,7 @@ import { addStaffMember, listBranches, listStaff } from "@/server/clinic/admin";
 import { saveDoctorProfile } from "@/server/clinic/doctors";
 import { createService } from "@/server/clinic/resources";
 import { cancelLabOrder, createLabOrder } from "@/server/lab/lab";
-import { addStandardTemplates, archiveTemplate, listTemplates, parseNoteContent, renderDocument, saveTemplate } from "@/server/clinic/templates";
+import { addStandardTemplates, archiveTemplate, listTemplates, parseNoteContent, renderDocument, saveTemplate, untouchedStarterIds } from "@/server/clinic/templates";
 import { platformDb } from "@/server/db";
 import { applyNoteTemplate, documentForVisit } from "@/server/emr/documents";
 import { addDiagnosis, getEncounter, saveDraft, startVisit } from "@/server/emr/record";
@@ -40,6 +40,22 @@ describe("clinic templates", () => {
     await archiveTemplate(a.ctx, id, META);
     expect((await listTemplates(a.ctx)).some((x) => x.id === id)).toBe(false);
     await expect(platformDb().$queryRawUnsafe(`SELECT count(*) FROM "ClinicTemplate"`)).rejects.toThrow(/permission denied/);
+  });
+
+  it("untouched ready-made templates are told apart from the clinic's own (same name in Cyrillic included)", async () => {
+    const a = await clinicWithOwner(await platformActor());
+    await addStandardTemplates(a.ctx, META);
+    // The clinic's own blank, named like the Cyrillic starter but with its own wording (as from its Word file).
+    await saveTemplate(a.ctx, null, { kind: "DOCUMENT", name: "Маълумотнома", body: "Бемор {{patient.fullName}} {{care.since}} йилдан даволанмоқда." }, META);
+    const all = await listTemplates(a.ctx);
+    const starters = await untouchedStarterIds(all);
+    const named = (n: string) => all.find((x) => x.name === n)!.id;
+    for (const n of ["Qabul xulosasi", "Yo'llanma", "Ma'lumotnoma", "Kardiolog ko'ruvi", "Umumiy ko'rik", "Kardiolog konsultatsiyasi"]) expect(starters.has(named(n))).toBe(true);
+    expect(starters.has(named("Маълумотнома"))).toBe(false);
+    // An older, shorter version of a starter (every line from the set) still counts as untouched.
+    expect(await untouchedStarterIds([{ id: "x", kind: "DOCUMENT", name: "Qabul xulosasi", content: "Qabul sanasi: {{visit.date}}\n\nShikoyatlar:\n{{note.complaints}}" }])).toEqual(new Set(["x"]));
+    // A starter the clinic edited is its own.
+    expect(await untouchedStarterIds([{ id: "y", kind: "DOCUMENT", name: "Yo'llanma", content: "Mening matnim {{patient.fullName}}" }])).toEqual(new Set());
   });
 
   it("placeholders are filled; unknown ones stay visible", () => {

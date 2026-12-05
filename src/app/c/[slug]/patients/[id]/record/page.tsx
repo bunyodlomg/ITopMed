@@ -10,7 +10,8 @@ import { VitalTrends } from "@/components/vital-trends";
 import { ageOn } from "@/server/patients/overview";
 import { todayIn } from "@/server/scheduling/time";
 import { formatBirthDate, patientName } from "@/components/patients";
-import { Alert, Badge, Card, CardBody, CardHeader, PageHeader, STATUS_TONE, Table, Td, Th, buttonClass } from "@/components/ui/primitives";
+import { Alert, Badge, Card, CardBody, CardHeader, PageHeader, STATUS_TONE, Table, Td, Th, buttonClass, moreItemClass } from "@/components/ui/primitives";
+import { MoreMenu } from "@/components/ui/more-menu";
 import { requireClinic } from "@/server/auth/guards";
 import { BREAK_GLASS_REASONS, type BreakGlassReason } from "@/server/emr/access";
 import { getMedicalRecord } from "@/server/emr/record";
@@ -159,18 +160,19 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
               </Link>
             ) : null}
             {canExtract ? (
-              <form method="post" action={`/c/${s}/patients/${patient.id}/record/xlsx`}>
-                <button type="submit" className={buttonClass("ghost", "sm")} title={t("clinic.record.excelHint")}>
-                  {t("clinic.record.excelExport")}
-                </button>
-              </form>
-            ) : null}
-            {canExtract ? (
-              <form method="post" action={`/c/${s}/patients/${patient.id}/record/fhir`}>
-                <button type="submit" className={buttonClass("ghost", "sm")} title={t("clinic.record.fhirHint")}>
-                  {t("clinic.record.fhirExport")}
-                </button>
-              </form>
+              // Files for other systems: rarely needed at the doctor's desk, so out of the way.
+              <MoreMenu label={t("common.export")}>
+                <form method="post" action={`/c/${s}/patients/${patient.id}/record/xlsx`}>
+                  <button type="submit" className={moreItemClass} title={t("clinic.record.excelHint")}>
+                    {t("clinic.record.excelExport")}
+                  </button>
+                </form>
+                <form method="post" action={`/c/${s}/patients/${patient.id}/record/fhir`}>
+                  <button type="submit" className={moreItemClass} title={t("clinic.record.fhirHint")}>
+                    {t("clinic.record.fhirExport")}
+                  </button>
+                </form>
+              </MoreMenu>
             ) : null}
           </div>
         }

@@ -38,7 +38,9 @@
     "textNormal": "Matn: oddiy",
     "textLarge": "Matn: katta",
     "textXl": "Matn: juda katta",
-    "showAllCount": "Hammasini koʻrsatish ({count})"
+    "showAllCount": "Hammasini koʻrsatish ({count})",
+    "more": "Yana",
+    "export": "Eksport"
   },
   "a11y": {
     "skipToContent": "Asosiy mazmunga oʻtish",
@@ -961,7 +963,8 @@
       "historyWizard": "Kasallik tarixi yaratish",
       "taskVisit": "Koʻrik",
       "tasksLabel": "Bemor toʻlagan xizmatlar",
-      "studyReady": "Tayyor: natija saqlandi va qabulxonada chop etishga tayyor."
+      "studyReady": "Tayyor: natija saqlandi va qabulxonada chop etishga tayyor.",
+      "finishedPapers": "Qogʻozlarni chop etish"
     },
     "record": {
       "title": "Tibbiy karta",
@@ -4057,7 +4060,7 @@
     "historyWizard": "Savollar bilan toʻldirish",
     "autoFill": "Avto-toʻldirish",
     "autoFillHint": "Boʻsh joylarga yoziladi: bugungi oʻlchovlar, tashxis taklifi, shu tashxisga odatda yozadigan tavsiyalaringiz va keyingi koʻrik sanasi. Tekshirib saqlang.",
-    "autoFilled": "Avto-toʻldirildi: {list}. Tekshiring, kerak boʻlsa tahrirlang va saqlang.",
+    "autoFilled": "Oʻzi yozildi: {list}. Tekshirib qoʻying.",
     "autoNothing": "Toʻldiradigan yangi narsa topilmadi: boʻsh maydon yoʻq yoki maʼlumot hali yetarli emas.",
     "autoUndo": "Bekor qilish",
     "autoPartExam": "oʻlchovlar",
@@ -4071,7 +4074,8 @@
     "examBmi": "TMI {value}",
     "examSpo2": "SpO₂ {value}%",
     "examTemp": "harorat {value} °C",
-    "patientRecord": "Bemor kartasi"
+    "patientRecord": "Bemor kartasi",
+    "paperSaves": "Varaq saqlanadi va qogʻoz chop etishga ochiladi"
   },
   "reportEditor": {
     "freeTextLabel": "Xulosa matni (chop etilganidek)",

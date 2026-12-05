@@ -111,6 +111,9 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
   );
 }
 
+/** The look of one item in a MoreMenu (a link or a button). */
+export const moreItemClass = "flex min-h-11 w-full items-center gap-2.5 rounded-[10px] px-3 text-left text-[0.875rem] font-medium text-text hover:bg-surface-2";
+
 export const STATUS_TONE: Record<string, Tone> = {
   ACTIVE: "success",
   ACCEPTED: "success",

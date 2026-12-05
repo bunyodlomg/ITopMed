@@ -291,13 +291,17 @@ export async function visitSheetAction(_: FormState, fd: FormData): Promise<Form
   const encounterId = str(fd, "encounterId");
   const keys = ["complaints", "history", "examination", "plan", "dxPrimary", "dxSecondary", "dxComplication", "nextVisitDate"] as const;
   const values = Object.fromEntries(keys.map((k) => [k, str(fd, k)]));
-  const finish = fd.get("op") === "finish";
+  const op = String(fd.get("op") ?? "");
+  const finish = op === "finish";
+  // "paper:<path>": save, then open that paper of this visit (it prints what was just written).
+  const paper = /^paper:(document\/[0-9a-f-]{36}|summary)$/.exec(op)?.[1] ?? null;
   try {
     await saveVisitSheet(ctx, encounterId, values, finish, await requestMeta());
   } catch (e) {
     return { ...toFormState(e), values };
   }
-  if (finish) redirect(`/c/${slug}/my-queue?finished=1`);
+  if (finish) redirect(`/c/${slug}/my-queue?finished=${/^[0-9a-f-]{36}$/.test(encounterId) ? encounterId : "1"}`);
+  if (paper) redirect(`/c/${slug}/encounters/${encounterId}/${paper}`);
   revalidatePath(`/c/${slug}/encounters/${encounterId}`);
   return { ...ok("clinic.visit.draftSaved"), values };
 }

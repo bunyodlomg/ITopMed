@@ -38,7 +38,9 @@
     "textNormal": "Text: normal",
     "textLarge": "Text: large",
     "textXl": "Text: extra large",
-    "showAllCount": "Show all ({count})"
+    "showAllCount": "Show all ({count})",
+    "more": "More",
+    "export": "Export"
   },
   "a11y": {
     "skipToContent": "Skip to main content",
@@ -961,7 +963,8 @@
       "historyWizard": "Create the history",
       "taskVisit": "Visit",
       "tasksLabel": "Services the patient paid for",
-      "studyReady": "Done: the result is saved and ready to print at the desk."
+      "studyReady": "Done: the result is saved and ready to print at the desk.",
+      "finishedPapers": "Print the papers"
     },
     "record": {
       "title": "Medical record",
@@ -4057,7 +4060,7 @@
     "historyWizard": "Fill in by questions",
     "autoFill": "Auto-fill",
     "autoFillHint": "Fills the empty fields: today's measurements, a suggested diagnosis, your usual recommendations for that diagnosis and the next visit date. Check and save.",
-    "autoFilled": "Auto-filled: {list}. Check it, edit if needed and save.",
+    "autoFilled": "Filled in for you: {list}. Please check.",
     "autoNothing": "Nothing new to fill: no empty fields, or not enough data yet.",
     "autoUndo": "Undo",
     "autoPartExam": "measurements",
@@ -4071,7 +4074,8 @@
     "examBmi": "BMI {value}",
     "examSpo2": "SpO₂ {value}%",
     "examTemp": "temperature {value} °C",
-    "patientRecord": "Patient record"
+    "patientRecord": "Patient record",
+    "paperSaves": "Saves the sheet and opens the paper for printing"
   },
   "reportEditor": {
     "freeTextLabel": "Report text (as it will print)",
