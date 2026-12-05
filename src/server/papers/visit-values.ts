@@ -31,6 +31,8 @@ interface VisitDoc {
   tenant: { name: string; legalName: string | null; address: string | null; contactPhone: string | null };
   doctor: { specialty: string; contactPhone: string | null; contactTelegram: string | null; membership: { user: { fullName: string } } } | null;
   labsToTake: string[];
+  /** The patient's first visit to the clinic ("treated from … to …" on a certificate). */
+  careSince?: Date | null;
 }
 
 export const fullName = (p: { lastName: string; firstName: string; middleName?: string | null }) => [p.lastName, p.firstName, p.middleName].filter(Boolean).join(" ");
@@ -107,5 +109,6 @@ export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: s
     "doctor.phone": d.doctor?.contactPhone ?? "",
     "doctor.telegram": d.doctor?.contactTelegram ?? "",
     today: dmy(new Date(), tz),
+    "care.since": dmy(d.careSince ?? e.startedAt, tz),
   };
 }

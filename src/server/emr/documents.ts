@@ -48,8 +48,10 @@ export async function documentForVisit(ctx: ClinicContext, encounterId: string, 
       : null;
     // Lab tests ordered in this visit and not yet taken: printed highlighted so the patient does not skip them.
     const labsToTake = await labsToTakeIn(tx, e.id);
+    // The patient's first visit here: a certificate says "treated from … to …".
+    const careSince = (await tx.encounter.findFirst({ where: { patientId: e.patientId }, orderBy: { startedAt: "asc" }, select: { startedAt: true } }))?.startedAt ?? null;
     await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "document.sent_telegram" : desk ? "document.printed_at_desk" : "document.printed", entityType: "Encounter", entityId: e.id, metadata: { templateId } });
-    return { tenant, doctor, labsToTake };
+    return { tenant, doctor, labsToTake, careSince };
   });
   const note = [...e.notes].reverse().find((n) => n.status === "SIGNED") ?? e.notes[e.notes.length - 1] ?? null;
   return { template, encounter: e, note, ...extra };

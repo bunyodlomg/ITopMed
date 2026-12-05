@@ -3202,7 +3202,8 @@
       "visit_nextVisit": "Next visit date",
       "doctor_phone": "Doctor's phone",
       "doctor_telegram": "Doctor's Telegram",
-      "labs": "lab tests still to take (printed highlighted)"
+      "labs": "lab tests still to take (printed highlighted)",
+      "care_since": "the patient's first visit to the clinic (e.g. \"treated from … to …\" on a certificate)"
     },
     "qrAlt": "Patient portal QR code",
     "qrHint": "Scan the QR code to see your results on your phone (patient portal).",

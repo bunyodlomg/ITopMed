@@ -83,6 +83,8 @@ describe("clinic templates", () => {
     expect(d.labsToTake).toEqual(["Synthetic blood count"]);
     expect(d.encounter.diagnoses[0]!.icd10Code).toBe("I10");
     expect(d.note?.examination).toBe("Exam from template");
+    // "Treated from … to …": the patient's first visit here (this one, for a new patient).
+    expect(d.careSince?.getTime()).toBe(d.encounter.startedAt.getTime());
 
     const other = await staff(a, ["doctor"]);
     await saveDoctorProfile(a.ctx, other.membershipId, { specialty: "therapy", defaultSlotMinutes: 20, acceptsOnlineBooking: false }, META);

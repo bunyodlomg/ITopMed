@@ -3202,7 +3202,8 @@
       "visit_nextVisit": "Keyingi tashrif sanasi",
       "doctor_phone": "Shifokor telefoni",
       "doctor_telegram": "Shifokor Telegrami",
-      "labs": "topshirilishi kerak bo'lgan tahlillar (rangli ajratib chiqadi)"
+      "labs": "topshirilishi kerak bo'lgan tahlillar (rangli ajratib chiqadi)",
+      "care_since": "bemor klinikaga birinchi kelgan sana (masalan, maʼlumotnomada «… dan … gacha davolandi»)"
     },
     "qrAlt": "Bemor portali QR kodi",
     "qrHint": "Natijalaringizni telefonda koʻrish uchun QR kodni skanerlang (bemor portali).",

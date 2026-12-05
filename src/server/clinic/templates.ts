@@ -55,6 +55,7 @@ export const PLACEHOLDERS = [
   "doctor.phone",
   "doctor.telegram",
   "today",
+  "care.since",
 ] as const;
 export type Placeholder = (typeof PLACEHOLDERS)[number];
 
