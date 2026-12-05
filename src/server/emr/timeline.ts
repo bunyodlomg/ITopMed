@@ -77,7 +77,7 @@ const num = (v: unknown): number | null => {
 };
 
 /** The values of one study, labelled, with the clinic's normal range applied. */
-function studyValues(kind: DiagnosticKindKey, data: Record<string, unknown>, snapshot: { fields?: TemplateField[] } | null): Omit<StudyValue, "previous">[] {
+export function studyValues(kind: DiagnosticKindKey, data: Record<string, unknown>, snapshot: { fields?: TemplateField[] } | null): Omit<StudyValue, "previous">[] {
   const fields = snapshot?.fields;
   if (fields?.length) {
     return fields.flatMap((f) => {

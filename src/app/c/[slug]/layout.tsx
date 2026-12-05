@@ -50,6 +50,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
     ...(can("prescriptions.write") || can("medicines.manage") ? [{ href: `${base}/medicines`, label: t("nav.medicines"), icon: "inventory" as const, group: "care" as const }] : []),
     ...(can("lab.read") || can("lab.process") ? [{ href: `${base}/lab`, label: t("nav.lab"), icon: "lab" as const, group: "care" as const }] : []),
     ...((isDoctor && can("emr.read")) || can("emr.read_all") ? [{ href: `${base}/dispensary`, label: t("nav.dispensary"), icon: "activity" as const, group: "care" as const }] : []),
+    ...((isDoctor && can("emr.read")) || can("emr.read_all") ? [{ href: `${base}/analysis`, label: t("nav.analysis"), icon: "reports" as const, group: "care" as const }] : []),
     ...(isDoctor ? [{ href: `${base}/my-schedule`, label: t("nav.mySchedule"), icon: "calendar" as const, group: "care" as const }] : []),
     ...(isDoctor ? [{ href: `${base}/my-earnings`, label: t("nav.myEarnings"), icon: "cash" as const, group: "finance" as const }] : []),
     ...(can("billing.read") ? [{ href: `${base}/billing`, label: t("nav.billing"), icon: "billing" as const, group: "finance" as const }] : []),
@@ -133,7 +134,7 @@ function offlineOwnerOf(ctx: { tenant: { id: string }; principal: { user: { id: 
 
 /** Screens of each work mode, by the path under /c/<slug> ("" is the dashboard). */
 const MODE_PAGES: Record<Exclude<WorkMode, "general" | "admin">, readonly string[]> = {
-  doctor: ["my-queue", "patients", "my-schedule"],
+  doctor: ["my-queue", "patients", "analysis", "my-schedule"],
   desk: ["desk", "queue", "patients", "appointments", "checkout"],
   cashier: ["checkout", "cash", "billing", "reports"],
 };
