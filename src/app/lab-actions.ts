@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { saveLabReferral } from "@/server/emr/lab-referral";
 import type { FormState } from "@/lib/form-state";
 import { toFormState } from "@/server/actions-util";
 import { requireClinic } from "@/server/auth/guards";
@@ -74,4 +76,18 @@ export async function analyteAction(_: FormState, fd: FormData): Promise<FormSta
   }
   revalidatePath(`/c/${slug}/lab/tests`);
   return ok(fd.get("op") === "archive" ? "clinic.labTests.archived" : "clinic.labTests.added");
+}
+
+/** The doctor's lab referral (ticked tests of the clinic's lab blank); "print" saves, then opens the paper. */
+export async function labReferralAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { slug, ctx } = await clinicFrom(fd);
+  const encounterId = str(fd, "encounterId");
+  try {
+    await saveLabReferral(ctx, encounterId, { items: fd.getAll("items").map(String), note: str(fd, "note") }, await requestMeta());
+  } catch (e) {
+    return toFormState(e, fd);
+  }
+  if (str(fd, "op") === "print" && /^[0-9a-f-]{36}$/.test(encounterId)) redirect(`/c/${slug}/encounters/${encounterId}/lab-referral`);
+  revalidatePath(`/c/${slug}/encounters/${encounterId}`);
+  return ok("labRef.saved");
 }

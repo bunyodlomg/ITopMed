@@ -9,6 +9,7 @@ import { deletePatient, purgeTestPatients } from "@/server/clinic/purge";
 import { createService, listServices } from "@/server/clinic/resources";
 import { withAppContext } from "@/server/db";
 import { addDiagnosticResult } from "@/server/emr/diagnostics";
+import { saveLabReferral } from "@/server/emr/lab-referral";
 import { addPrescription } from "@/server/emr/prescriptions";
 import { addAllergy, addDiagnosis, recordVitals, signNote, startVisit } from "@/server/emr/record";
 import { registerPatient } from "@/server/patients/patients";
@@ -34,6 +35,7 @@ async function fullVisit(o: Clinic) {
   if (!p.ok) throw new Error("patient");
   const appt = await registerWalkIn(reception.ctx, { patientId: p.id, doctorProfileId: profileId, branchId: branch!.id, serviceId: service }, META);
   const enc = await startVisit(doctor.ctx, appt, META);
+  await saveLabReferral(doctor.ctx, enc, { items: ["cbc", "toxo.igm"], note: "" }, META);
   const note = await withAppContext({ tenantId: o.ctx.tenant.id }, (tx) => tx.clinicalNote.findFirstOrThrow({ where: { encounterId: enc }, select: { id: true } }));
   await signNote(doctor.ctx, note.id, { complaints: "Synthetic", history: "", examination: "", assessment: "Synthetic", plan: "" }, META);
   await addDiagnosis(doctor.ctx, enc, { icd10Code: "I10", description: "Synthetic", kind: "PRIMARY" }, META);
@@ -61,6 +63,7 @@ const count = (tenantId: string) =>
     invoices: await tx.invoice.count({ where: { tenantId } }),
     payments: await tx.payment.count({ where: { tenantId } }),
     shifts: await tx.cashShift.count({ where: { tenantId } }),
+    labReferrals: await tx.labReferral.count({ where: { tenantId } }),
   }));
 
 describe("removing test patients before real work", () => {
@@ -71,7 +74,7 @@ describe("removing test patients before real work", () => {
     const sa = await fullVisit(a);
     await fullVisit(b);
     const before = await count(a.ctx.tenant.id);
-    expect(before).toMatchObject({ patients: 1, appointments: 1, encounters: 1, notes: 1, prescriptions: 1, diagnostics: 1, invoices: 1, payments: 1, shifts: 1 });
+    expect(before).toMatchObject({ patients: 1, appointments: 1, encounters: 1, notes: 1, prescriptions: 1, diagnostics: 1, invoices: 1, payments: 1, shifts: 1, labReferrals: 1 });
     const servicesBefore = (await listServices(a.ctx)).length;
 
     // Not the owner (even with every desk permission), or a wrong address: nothing happens.
@@ -132,7 +135,7 @@ describe("removing one patient", () => {
     const r = await deletePatient(a.ctx, one.patientId, { confirm: "on" }, META);
     expect(r).toEqual({ appointments: 1, encounters: 1, invoices: 1 });
     const after = await count(a.ctx.tenant.id);
-    expect(after).toEqual({ ...before, patients: before.patients - 1, appointments: before.appointments - 1, encounters: before.encounters - 1, notes: before.notes - 1, prescriptions: before.prescriptions - 1, diagnostics: before.diagnostics - 1, invoices: before.invoices - 1, payments: before.payments - 1 });
+    expect(after).toEqual({ ...before, patients: before.patients - 1, appointments: before.appointments - 1, encounters: before.encounters - 1, notes: before.notes - 1, prescriptions: before.prescriptions - 1, diagnostics: before.diagnostics - 1, invoices: before.invoices - 1, payments: before.payments - 1, labReferrals: before.labReferrals - 1 });
     // The other patient of this clinic and the other clinic are untouched.
     const still = await withAppContext({ tenantId: a.ctx.tenant.id }, (tx) => tx.patient.count({ where: { id: two.patientId } }));
     expect(still).toBe(1);

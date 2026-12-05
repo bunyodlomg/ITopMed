@@ -213,6 +213,7 @@ model Tenant {
   expenses             Expense[]
   labAnalytes          LabAnalyte[]
   labOrders            LabOrder[]
+  labReferrals      LabReferral[]
   labOrderItems        LabOrderItem[]
   labResults           LabResult[]
   patientAccounts      PatientAccount[]
@@ -918,6 +919,7 @@ model Patient {
   telegramLinkCodes TelegramLinkCode[]
   invoices          Invoice[]
   labOrders         LabOrder[]
+  labReferrals      LabReferral[]
   portalAccount     PatientAccount?
   dispenses         StockMovement[]
   notifications     Notification[]
@@ -1092,6 +1094,7 @@ model Encounter {
   vitals        VitalSign[]
   prescriptions Prescription[]
   labOrders     LabOrder[]
+  labReferral   LabReferral?
   dentalChart   DentalChartEntry[]
   checkIn       VisitCheckIn?
 
@@ -2503,4 +2506,24 @@ model VisitCheckIn {
   encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Restrict)
 
   @@index([tenantId, doctorProfileId, answeredAt])
+}
+
+/// Referral to the laboratory: the tests of the clinic's lab blank the doctor
+/// ticked for one visit (keys of src/lib/lab-catalog.ts), printed for the patient.
+model LabReferral {
+  id          String   @id @db.Uuid
+  tenantId    String   @db.Uuid
+  patientId   String   @db.Uuid
+  encounterId String   @unique @db.Uuid
+  items       String[] @default([])
+  note        String   @default("")
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now())
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  patient   Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, patientId])
 }

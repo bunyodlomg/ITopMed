@@ -120,7 +120,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                       <Form action={startVisitAction} className="space-y-0">
                         <input type="hidden" name="$slug" value={ctx.tenant.slug} />
                         <input type="hidden" name="appointmentId" value={a.id} />
-                        <button className={buttonClass(focus ? "primary" : "secondary", focus ? "md" : "sm")}>{t("clinic.visit.start")}</button>
+                        <button data-help={t("help.queue.start")} className={buttonClass(focus ? "primary" : "secondary", focus ? "md" : "sm")}>{t("clinic.visit.start")}</button>
                       </Form>
                     ) : null}
                   </div>
@@ -153,10 +153,12 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                 takes a full line above them instead of pushing a button onto the next line. */}
             <Form action={callNextAction} className="contents" alertClassName="order-first basis-full">
               <input type="hidden" name="$slug" value={ctx.tenant.slug} />
+              <span data-help={t("help.queue.next")} className="contents">
               <SubmitButton variant={focusId && mine.find((a) => a.id === focusId)?.status === "IN_PROGRESS" ? "secondary" : "primary"} disabled={!nextId} title={!nextId ? t("clinic.call.nobody") : undefined}>
                 <Megaphone aria-hidden className="size-4" />
                 {t("clinic.call.next")}
               </SubmitButton>
+              </span>
             </Form>
             <Form action={callNextAction} className="contents" alertClassName="order-first basis-full">
               <input type="hidden" name="$slug" value={ctx.tenant.slug} />

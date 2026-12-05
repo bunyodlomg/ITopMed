@@ -72,6 +72,14 @@ export default async function ClinicLayout({ children, params }: { children: Rea
     ...(can("support_access.decide") ? [{ href: `${base}/support-access`, label: t("nav.supportAccess"), icon: "support" as const, group: "admin" as const }] : []),
     ...(can("audit.read") ? [{ href: `${base}/audit`, label: t("nav.clinicAudit"), icon: "audit" as const, group: "admin" as const }] : []),
   ];
+  // Help mode: what each screen is for (shown when the user turns help on and points at it).
+  const HELP_KEY: Record<string, string> = { "": "dashboard", desk: "desk", checkout: "checkout", "my-queue": "myQueue", nurse: "nurse", patients: "patients", queue: "queue", appointments: "appointments", studies: "studies", medicines: "medicines", lab: "lab", dispensary: "dispensary", analysis: "analysis", "my-schedule": "mySchedule", "my-earnings": "myEarnings", billing: "billing", cash: "cash", expenses: "expenses", reports: "reports", doctors: "doctors", services: "services", inventory: "inventory", hr: "hr", staff: "team", control: "control", settings: "settings", templates: "templates", facilities: "facilities", branches: "branches", roles: "roles", integrations: "integrations", "support-access": "supportAccess", audit: "clinicAudit" };
+  const help = Object.fromEntries(
+    all.flatMap((i) => {
+      const key = HELP_KEY[i.href === base ? "" : i.href.slice(base.length + 1)];
+      return key ? [[i.href, t(`help.nav.${key}` as never)]] : [];
+    }),
+  );
   const groupLabel: Record<string, string> = { daily: t("nav.groupDaily"), care: t("nav.groupCare"), finance: t("nav.groupFinance"), clinic: t("nav.groupClinic"), admin: t("nav.groupAdmin") };
   // Each work mode shows only its own screens (a view choice; pages still check permissions).
   const nav = all.filter((i) => inMode(mode, i.href === base ? "" : i.href.slice(base.length + 1)));
@@ -95,6 +103,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
       signOut={clinicLogoutAction}
       securityHref={`/account/security?next=${encodeURIComponent(base)}`}
       primary={nav.slice(0, 4)}
+      help={help}
       palette={{
         // Every screen the user may open (not only this work mode's), so nothing is ever "lost".
         pages: all.map((i) => ({ href: i.href, label: i.label, icon: i.icon, group: groupLabel[i.group ?? "daily"] })),

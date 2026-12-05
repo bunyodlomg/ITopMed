@@ -588,6 +588,18 @@ dialog.drawer[open]::backdrop { animation: itm-fade-in var(--dur-panel) var(--ea
   display: none;
 }
 
+/* A paper the doctor is adjusting before printing (on screen only). */
+.paper-editing {
+  outline: 2px dashed var(--accent);
+  outline-offset: 6px;
+  cursor: text;
+}
+@media print {
+  .paper-editing {
+    outline: none;
+  }
+}
+
 /* Papers (prescription, visit sheet, study report, receipt, ticket) always look like paper:
    dark ink on white, on screen in dark mode too and when printed from dark mode. */
 .paper {

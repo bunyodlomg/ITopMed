@@ -62,7 +62,7 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
       <PaperStyle width="a4" />
       <AutoPrint />
       <div className="flex justify-end print:hidden">
-        <PrintButton label={t("clinic.rx.printNow")} />
+        <PrintButton label={t("clinic.rx.printNow")} editable />
       </div>
       <article className="paper space-y-5 rounded-[16px] border border-border p-7 text-[0.875rem] print:border-0 print:p-0">
         <Letterhead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />

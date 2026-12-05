@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { paperLocale } from "@/lib/uz-script";
 import { DocumentText } from "@/components/document-text";
 import { Letterhead, PaperFooter } from "@/components/letterhead";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
@@ -35,7 +36,10 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
   }
   const head = await getLetterhead(ctx);
   const e = d.encounter;
-  const text = renderDocument(d.template.content, visitDocumentValues(d, t as unknown as Tr, ctx.tenant.timezone, await formatBirthDate(e.patient.birthDate, e.patient.birthYearOnly)));
+  // The words the paper adds itself (sex, specialty, medicine doses) and the names follow the blank's script.
+  const pl = paperLocale(await getLocale(), d.template.content);
+  const tp = await getTranslations({ locale: pl });
+  const text = renderDocument(d.template.content, visitDocumentValues(d, tp as unknown as Tr, ctx.tenant.timezone, await formatBirthDate(e.patient.birthDate, e.patient.birthYearOnly), pl));
 
   // Patient portal: a QR code on the paper opens the clinic's portal (results after sign-in).
   const portalUrl = ctx.modules.has("patient_portal") ? `${env().APP_URL.replace(/\/$/, "")}/p/${ctx.tenant.slug}` : null;
@@ -46,7 +50,7 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
       <PaperStyle width="a4" />
       <AutoPrint />
       <div className="flex justify-end print:hidden">
-        <PrintButton label={t("clinic.rx.printNow")} />
+        <PrintButton label={t("clinic.rx.printNow")} editable />
       </div>
       <article className="paper space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed print:border-0 print:p-0 print:text-[0.875rem]">
         <Letterhead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />

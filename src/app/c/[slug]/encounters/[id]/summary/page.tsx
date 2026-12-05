@@ -97,7 +97,7 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
         <input type="hidden" name="all" value={SECTIONS.filter((s) => available[s]).join(",")} />
         <div className="flex flex-wrap justify-end gap-2">
           <button className="inline-flex min-h-10 items-center rounded-full border border-border px-4 text-[0.875rem] font-medium hover:border-accent">{t("clinic.summary.apply")}</button>
-          <PrintButton label={t("clinic.rx.printNow")} />
+          <PrintButton label={t("clinic.rx.printNow")} editable />
         </div>
       </form>
 

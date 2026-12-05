@@ -80,7 +80,7 @@ export async function sendPapersToTelegram(ctx: ClinicContext, raw: unknown, met
 
   if (!(await rateLimit(`tgdocs:${ctx.tenant.id}:${patientId}`, 30, 60 * 60_000))) throw new DomainError("errors.rateLimited");
 
-  const { t } = await paperTranslator(target.locale, target.fallback);
+  const { t, locale } = await paperTranslator(target.locale, target.fallback);
   const caption = t("papers.caption", { clinic: target.clinic });
   const format = input.format as PaperFormat;
   let sent = 0;
@@ -92,7 +92,7 @@ export async function sendPapersToTelegram(ctx: ClinicContext, raw: unknown, met
     return paperFileName(kind, instantToLocalDate(day, ctx.tenant.timezone), ext, n);
   };
   for (const ref of refs as PaperRef[]) {
-    const { paper, attachments, day } = await buildPaper(ctx, ref, t, meta);
+    const { paper, attachments, day } = await buildPaper(ctx, ref, t, meta, locale);
     const bytes = format === "pdf" ? await renderPdf(paper) : renderDocx(paper);
     if (await sendTelegramDocument(target.token, target.chatId, { name: nameFor(paper.kind, day, format), bytes, mime: PAPER_MIME[format] }, caption)) sent++;
     else failed++;

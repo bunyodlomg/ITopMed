@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { InstallApp } from "../install-app";
 import { AccountMenu } from "./account-menu";
+import { HelpTips, HelpToggle } from "./help-tips";
 import { CommandPalette, PaletteTrigger, type PaletteProps } from "./command-palette";
 import { RailForm, RailLink, RailNav, SectionRail, SectionTopNav, TopNav } from "./frame-nav";
 import { MobileTabBar } from "./mobile-tab-bar";
@@ -81,6 +82,7 @@ export async function AppShell({
   modeSwitch,
   palette,
   logo,
+  help,
 }: {
   context: string;
   /** The clinic's logo (its cached route): the clinic becomes the brand in the header. */
@@ -100,6 +102,8 @@ export async function AppShell({
   modeSwitch?: ReactNode;
   /** Quick search (Ctrl/⌘ + K): pages, actions and, when allowed, patients. */
   palette?: PaletteProps;
+  /** Help mode: what each screen of the menu is for, by its address (shown on pointing when help is on). */
+  help?: Record<string, string>;
 }) {
   const t = await getTranslations();
   const [theme, textSize] = await Promise.all([currentTheme(), currentTextSize()]);
@@ -141,8 +145,17 @@ export async function AppShell({
           <div className="flex min-w-[10rem] flex-1">
             {sections ? <SectionTopNav items={nav} groups={navGroups!} label={t("a11y.mainNav")} /> : <TopNav items={top} label={t("a11y.mainNav")} />}
           </div>
-          {palette ? <PaletteTrigger /> : null}
-          {modeSwitch}
+          {palette ? (
+            <span data-help={help ? t("help.search") : undefined} className="contents">
+              <PaletteTrigger />
+            </span>
+          ) : null}
+          {help ? <HelpToggle /> : null}
+          {modeSwitch ? (
+            <span data-help={help ? t("help.mode") : undefined} className="contents">
+              {modeSwitch}
+            </span>
+          ) : null}
           <AccountMenu name={user.name} detail={user.detail} signOut={signOut} securityHref={securityHref} theme={theme} textSize={textSize} />
         </header>
 
@@ -157,6 +170,7 @@ export async function AppShell({
                 <PaletteTrigger compact />
               </span>
             ) : null}
+            {help ? <HelpToggle compact /> : null}
             <details className={palette ? "group" : "group ml-auto"}>
               <summary className="grid size-11 shrink-0 cursor-pointer list-none place-items-center rounded-full bg-surface text-text-2 shadow-control group-open:bg-accent-solid group-open:text-on-accent [&::-webkit-details-marker]:hidden">
                 <Menu aria-hidden className="size-5" />
@@ -210,6 +224,7 @@ export async function AppShell({
         </div>
       </div>
       {palette ? <CommandPalette {...palette} /> : null}
+      {help ? <HelpTips byHref={help} /> : null}
       {primary ? <MobileTabBar items={primary.slice(0, 4)} label={t("a11y.mainNav")} /> : null}
     </div>
   );

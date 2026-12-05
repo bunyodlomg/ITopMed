@@ -1,6 +1,7 @@
 import { rxDrugLabel, rxHowText, type RxWords } from "@/lib/rx";
 import { SLOTS } from "@/lib/rx-schedule";
 import type { Placeholder } from "../clinic/templates";
+import { inScript } from "@/lib/uz-script";
 import { instantToLocalDate, zoneOffsetMs } from "../scheduling/time";
 
 /**
@@ -63,8 +64,13 @@ export function intakeSchedule(rx: { drug: string; inn: string | null; dose: str
     .join("\n");
 }
 
-export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: string): Partial<Record<Placeholder, string>> {
+/**
+ * `paperLocale`: the language the paper is printed in. Names and the address follow its Uzbek
+ * script (a Cyrillic blank gets "Синовов Учинчи" even when the card was typed in Latin).
+ */
+export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: string, paperLocale = ""): Partial<Record<Placeholder, string>> {
   const e = d.encounter;
+  const sc = (x: string) => inScript(paperLocale, x);
   const active = e.diagnoses.filter((x) => x.status === "ACTIVE" || x.status === undefined);
   const dx = (kind: string) =>
     active
@@ -77,14 +83,14 @@ export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: s
   const visitYear = Number(instantToLocalDate(e.startedAt, tz).slice(0, 4));
   const rx = e.prescriptions.filter((p) => p.status === "ACTIVE");
   return {
-    "patient.fullName": fullName(e.patient),
+    "patient.fullName": sc(fullName(e.patient)),
     "patient.birthDate": birthDate,
     "patient.mrn": e.patient.mrn,
     "patient.sex": t(`sex.${e.patient.sex}`),
     "patient.age": String(visitYear - e.patient.birthDate.getUTCFullYear()),
-    "patient.address": e.patient.address ?? "",
+    "patient.address": sc(e.patient.address ?? ""),
     "visit.date": dmy(e.startedAt, tz),
-    "doctor.fullName": d.doctor?.membership.user.fullName ?? "",
+    "doctor.fullName": sc(d.doctor?.membership.user.fullName ?? ""),
     "doctor.specialty": d.doctor ? t(`specialties.${d.doctor.specialty}`) : "",
     "clinic.name": d.tenant.legalName ?? d.tenant.name,
     "clinic.address": d.tenant.address ?? "",

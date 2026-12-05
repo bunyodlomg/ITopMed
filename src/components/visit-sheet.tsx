@@ -67,6 +67,8 @@ export function VisitSheet(props: {
   canFinish: boolean;
   minNextVisit: string;
   assist?: SheetAssist;
+  /** Help mode texts for the sheet's own buttons. */
+  help?: { autofill: string; phrases: string; save: string; finish: string };
 }) {
   return (
     <Form id={props.formId} action={props.action} className="space-y-0">
@@ -75,7 +77,7 @@ export function VisitSheet(props: {
   );
 }
 
-function SheetBody({ slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist }: Parameters<typeof VisitSheet>[0]) {
+function SheetBody({ slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, help }: Parameters<typeof VisitSheet>[0]) {
   const t = useTranslations("visitSheet");
   const locale = useLocale();
   const result = useFormResult();
@@ -311,7 +313,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
       {templates.length > 1 || previous || restored || assist ? (
         <div className="flex flex-wrap items-center gap-2">
           {assist ? (
-            <button type="button" onClick={() => runAutoFill(values, false)} title={t("autoFillHint")} className={buttonClass("ghost", "sm")}>
+            <button type="button" onClick={() => runAutoFill(values, false)} title={t("autoFillHint")} data-help={help?.autofill} className={buttonClass("ghost", "sm")}>
               <Sparkles aria-hidden className="size-4" /> {t("autoFill")}
             </button>
           ) : null}
@@ -351,7 +353,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
       {/* The sheet of paper, in the order the doctor works */}
       <div className="divide-y divide-border-strong overflow-hidden rounded-[18px] border border-border-strong bg-surface shadow-card">
         <Section n={1} title={t("sectionComplaints")} done={sections[0].done}>
-          <SheetArea name="complaints" label={t("complaints")} value={values.complaints} onChange={set} rows={2} chips={phrases.complaints} onChip={addPhrase} chipsLabel={t("phrases")} placeholder={t("phComplaints")} />
+          <SheetArea name="complaints" label={t("complaints")} value={values.complaints} onChange={set} rows={2} chips={phrases.complaints} onChip={addPhrase} chipsLabel={t("phrases")} chipsHelp={help?.phrases} placeholder={t("phComplaints")} />
           {err("complaints")}
           {showHistory ? (
             <SheetArea name="history" label={t("history")} value={values.history} onChange={set} rows={2} placeholder={t("phHistory")} />
@@ -364,7 +366,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
         </Section>
 
         <Section n={2} title={t("sectionExam")} done={sections[1].done}>
-          <SheetArea name="examination" label={t("examination")} hideLabel value={values.examination} onChange={set} rows={4} chips={phrases.examination} onChip={addPhrase} chipsLabel={t("phrases")} placeholder={t("phExam")} />
+          <SheetArea name="examination" label={t("examination")} hideLabel value={values.examination} onChange={set} rows={4} chips={phrases.examination} onChip={addPhrase} chipsLabel={t("phrases")} chipsHelp={help?.phrases} placeholder={t("phExam")} />
         </Section>
 
         <Section n={3} title={t("sectionDx")} done={sections[2].done} accent>
@@ -455,11 +457,11 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
-          <button name="op" value="draft" className={buttonClass("secondary", "lg")}>
+          <button name="op" value="draft" data-help={help?.save} className={buttonClass("secondary", "lg")}>
             <Save aria-hidden className="size-4" /> {t("save")}
           </button>
           {canFinish ? (
-            <button name="op" value="finish" className={buttonClass("primary", "lg")}>
+            <button name="op" value="finish" data-help={help?.finish} className={buttonClass("primary", "lg")}>
               <Check aria-hidden className="size-4" /> {t("finish")}
             </button>
           ) : null}
@@ -495,6 +497,7 @@ function SheetArea({
   chips,
   onChip,
   chipsLabel,
+  chipsHelp,
   placeholder,
   hideLabel,
 }: {
@@ -508,6 +511,7 @@ function SheetArea({
   chips?: string[];
   onChip?: (f: SheetField, p: string) => void;
   chipsLabel?: string;
+  chipsHelp?: string;
   placeholder?: string;
   /** The section heading already names the field (screen readers still get the label). */
   hideLabel?: boolean;
@@ -535,7 +539,7 @@ function SheetArea({
             {label}
           </label>
           {hasChips ? (
-            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="ml-auto min-h-10 rounded-full px-2 text-[0.8125rem] font-medium text-accent hover:bg-accent-soft hover:underline">
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-help={chipsHelp} className="ml-auto min-h-10 rounded-full px-2 text-[0.8125rem] font-medium text-accent hover:bg-accent-soft hover:underline">
               {chipsLabel}
             </button>
           ) : null}

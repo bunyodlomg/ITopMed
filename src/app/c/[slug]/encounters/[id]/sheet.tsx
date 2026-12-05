@@ -1,5 +1,9 @@
-import { ArrowLeft, Check, FileText, FolderHeart, History, LayoutGrid, ListChecks, Plus, Printer, Stethoscope } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, FileText, FlaskConical, FolderHeart, History, LayoutGrid, ListChecks, Plus, Printer, Stethoscope } from "lucide-react";
 import { MoreMenu } from "@/components/ui/more-menu";
+import { LabReferralPicker, type PickerGroup } from "@/components/lab-referral-picker";
+import { LAB_CATALOG, labCatalogKeys, labItemName } from "@/lib/lab-catalog";
+import { getLabReferral } from "@/server/emr/lab-referral";
+import { paperLocale } from "@/lib/uz-script";
 import { HistoryButton, HistoryDock } from "@/components/history-dock";
 import { PatientHistory } from "@/components/patient-history";
 import { patientTimeline } from "@/server/emr/timeline";
@@ -29,6 +33,7 @@ import type { RequestMeta } from "@/server/auth/platform-auth";
 import { historyBefore, patientVisitSummaries } from "@/server/patients/overview";
 import { addDays, instantToLocalDate } from "@/server/scheduling/time";
 import { cancelPrescriptionAction, openTaskAction, prescriptionAction, quickRxAction, visitSheetAction } from "../../../../care-actions";
+import { labReferralAction } from "../../../../lab-actions";
 import { TreatmentAssist } from "@/components/treatment-assist";
 import { doctorTreatmentKnowledge, previousTreatment } from "@/server/emr/treatment-assist";
 import { suggestDiagnoses } from "@/lib/dx-suggest";
@@ -62,7 +67,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   // What the patient came (and paid) for today, as the queue shows it.
   const appt = e.appointmentId ? await withAppContext(db, (tx) => tx.appointment.findUnique({ where: { id: e.appointmentId! }, select: { id: true, serviceId: true, status: true, startsAt: true } })) : null;
   const tasks = appt ? ((await doctorQueueTasks(ctx, [{ appointmentId: appt.id, patientId: e.patient.id, sex: e.patient.sex, serviceId: appt.serviceId, status: appt.status }])).get(appt.id) ?? []).filter((x) => x.target !== "visit") : [];
-  const [studies, visits, previous, frequent, deskOnly, knowledge, prevRx, past] = await Promise.all([
+  const [studies, visits, previous, frequent, deskOnly, knowledge, prevRx, past, referral] = await Promise.all([
     ctx.permissions.has("emr.write") ? todayStudies(ctx, e.patient.id, meta) : Promise.resolve(null),
     patientVisitSummaries(ctx, [e.patient.id]),
     canWrite ? previousVisitSheet(ctx, { id: e.id, patientId: e.patient.id, startedAt: e.startedAt }) : Promise.resolve(null),
@@ -72,6 +77,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     canPrescribe ? previousTreatment(ctx, { id: e.id, patientId: e.patient.id, startedAt: e.startedAt }) : Promise.resolve(null),
     // The patient's past beside the sheet (this visit left out).
     patientTimeline(ctx, e.patient.id, meta, { excludeEncounterId: e.id }),
+    getLabReferral(ctx, e.id),
   ]);
   const serviceIds = appt?.serviceId ? [appt.serviceId] : [];
   const templates = e.doctorProfileId ? await templatesForVisit(ctx, { doctorProfileId: e.doctorProfileId, serviceIds }) : await listTemplates(ctx);
@@ -139,11 +145,8 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   // What the sheet writes by itself (measurements line, diagnosis suggestion, quick phrases) follows
   // the blank's script: a Cyrillic Word blank gets "пульс 84 марта/дақ", not a Latin line inside it.
   const locale = await getLocale();
-  const blankText = Object.values(noteTemplates[0]?.values ?? {}).join(" ");
-  const cyr = (blankText.match(/\p{Script=Cyrillic}/gu) ?? []).length;
-  const lat = (blankText.match(/\p{Script=Latin}/gu) ?? []).length;
-  const paperLocale = locale === "uz-Latn" && cyr > lat ? "uz-Cyrl" : locale === "uz-Cyrl" && lat > cyr ? "uz-Latn" : locale;
-  const tp = await getTranslations({ locale: paperLocale, namespace: "visitSheet" });
+  const pLocale = paperLocale(locale, Object.values(noteTemplates[0]?.values ?? {}).join(" "));
+  const tp = await getTranslations({ locale: pLocale, namespace: "visitSheet" });
   // Auto-fill: today's measurements as an examination line, and a diagnosis to start from
   // (the patient's previous one; for a first visit, a conservative rule on today's pressure / BMI).
   const spo2 = latest.get("SPO2");
@@ -159,7 +162,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   ]
     .filter(Boolean)
     .join(", ");
-  const tdx = await getTranslations({ locale: paperLocale, namespace: "dxSuggest" });
+  const tdx = await getTranslations({ locale: pLocale, namespace: "dxSuggest" });
   const ruleDx = suggestDiagnoses({ systolic: sys, diastolic: dia, systolicLeft: latest.get("SYSTOLIC_BP_LEFT"), diastolicLeft: latest.get("DIASTOLIC_BP_LEFT"), weightKg: latest.get("WEIGHT"), heightCm: latest.get("HEIGHT"), existing: e.diagnoses.filter((d) => d.status === "ACTIVE").map((d) => d.icd10Code) })
     .map((x) => tdx(x.code.replace(".", "_") as never))
     .join("\n");
@@ -179,15 +182,25 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     }))
     .filter((x) => x.lines.length > 0);
   const hasQuick = knowledge.kb.length > 0 || knowledge.favorites.length > 0 || Boolean(prevRx?.lines.length) || schemes.length > 0;
-  const tvAll = await getTranslations({ locale: paperLocale, namespace: "clinic.visit" });
+  const tvAll = await getTranslations({ locale: pLocale, namespace: "clinic.visit" });
   const doneStudies = (studies?.results ?? []).filter((r) => !r.enteredInErrorAt);
 
   const th = await getTranslations("history");
+  const thp = await getTranslations("help");
   // The main diagnosis of the latest earlier visit (the doctor's latest picture of this patient).
   const mainDx = past.activeDx.filter((d) => d.current && d.kind === "PRIMARY").slice(0, 2);
   // A first visit has no past to show: the sheet keeps the page to itself.
   const hasPast = past.visitCount > 0 || past.studies.length > 0;
   const sheetOpen = Boolean(canWrite && note);
+  // The lab blank in the screen's language (the printed referral picks its own language).
+  const tl = await getTranslations("labRef");
+  const tAll = t as unknown as (k: string) => string;
+  const labGroups: PickerGroup[] = LAB_CATALOG.map((g) => ({
+    key: g.group,
+    label: tAll(`labCatalog.groups.${g.group}`),
+    tests: g.tests.map((x) => ({ code: x.code, label: tAll(`labCatalog.tests.${x.code}`), variants: (x.variants ?? []).map((v) => ({ key: v, label: tAll(`labCatalog.variants.${v}`) })) })),
+  }));
+  const labNames = Object.fromEntries(labCatalogKeys().map((k) => [k, labItemName(k, tAll)]));
 
   return (
     // Wide screen: the sheet and, beside it, the patient's past (always in view). Narrower: the
@@ -229,15 +242,20 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
         </div>
         <div className="flex flex-wrap gap-2">
           {hasPast ? (
+            <span data-help={thp("sheet.history")} className="contents">
             <HistoryButton className={buttonClass("primary", "sm", "xl:hidden")}>
               <History aria-hidden className="size-4" /> {th("openCount", { count: past.visitCount })}
             </HistoryButton>
+            </span>
           ) : null}
+          <span data-help={thp("sheet.patientRecord")} className="contents">
           <ButtonLink href={`/c/${s}/patients/${e.patient.id}/record`} variant="secondary" size="sm">
             <FolderHeart aria-hidden className="size-4" />
             {tv("patientRecord")}
           </ButtonLink>
+          </span>
           {/* Rarely needed: one small menu instead of three more buttons */}
+          <span data-help={thp("sheet.more")} className="contents">
           <MoreMenu label={t("common.more")}>
             <Link href={`/c/${s}/my-queue`} className={moreItemClass}>
               <ArrowLeft aria-hidden className="size-4 text-text-2" /> {tv("backToQueue")}
@@ -251,6 +269,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
               <LayoutGrid aria-hidden className="size-4 text-text-2" /> {tv("fullRecord")}
             </Link>
           </MoreMenu>
+          </span>
         </div>
       </header>
       <AllergyBanner allergies={allergies} />
@@ -260,7 +279,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
         <Card>
           <CardBody className="space-y-3 py-4 sm:py-4">
             <p className="text-[0.875rem] font-semibold">{tv("todayWork")}</p>
-            <div className="flex flex-wrap gap-2">
+            <div data-help={thp("sheet.todayWork")} className="flex flex-wrap gap-2">
               {open && canWrite
                 ? tasks.map((task) => (
                     <Form key={`${task.serviceId}-${task.target}`} action={openTaskAction} className="space-y-0">
@@ -311,6 +330,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
           canFinish={ctx.permissions.has("emr.sign")}
           minNextVisit={addDays(today, 1)}
           assist={assist}
+          help={{ autofill: thp("sheet.autofill"), phrases: thp("sheet.phrases"), save: thp("sheet.save"), finish: thp("sheet.finish") }}
         />
       ) : (
         <>
@@ -355,7 +375,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
       {canPrescribe || activeRx.length ? (
         <section aria-labelledby="sheet-rx" className="overflow-hidden rounded-[18px] border border-border-strong bg-surface shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-5 sm:px-7">
-            <h2 id="sheet-rx" className="flex items-center gap-2.5 text-[1.0625rem] font-semibold tracking-[-0.01em]">
+            <h2 id="sheet-rx" data-help={thp("sheet.rx")} className="flex items-center gap-2.5 text-[1.0625rem] font-semibold tracking-[-0.01em]">
               <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full text-[0.8125rem] font-bold ${activeRx.length ? "bg-success-soft text-success" : "bg-accent-soft text-accent"}`}>
                 {activeRx.length ? <Check className="size-4" /> : 5}
               </span>
@@ -440,10 +460,51 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
         </section>
       ) : null}
 
+      {/* ⑥ Tests: the clinic's lab blank (DIATEST form), ticked here and printed as a referral */}
+      {canWrite || referral?.items.length ? (
+        <section aria-labelledby="sheet-lab" className="overflow-hidden rounded-[18px] border border-border-strong bg-surface shadow-card">
+          <details className="group">
+            <summary data-help={thp("sheet.lab")} className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-7 [&::-webkit-details-marker]:hidden">
+              <h2 id="sheet-lab" className="flex items-center gap-2.5 text-[1.0625rem] font-semibold tracking-[-0.01em]">
+                <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full text-[0.8125rem] font-bold ${referral?.items.length ? "bg-success-soft text-success" : "bg-accent-soft text-accent"}`}>
+                  {referral?.items.length ? <Check className="size-4" /> : 6}
+                </span>
+                {tl("section")}
+              </h2>
+              <span className="flex items-center gap-2 text-[0.875rem] font-medium text-accent">
+                {referral?.items.length ? tl("chosen", { count: referral.items.length }) : canWrite ? tl("open") : null}
+                <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
+              </span>
+            </summary>
+            <div className="space-y-4 border-t border-border px-4 pb-6 pt-4 sm:px-7">
+              {canWrite ? (
+                <>
+                  <p className="text-[0.8125rem] text-text-2">{tl("hint")}</p>
+                  <LabReferralPicker action={labReferralAction} slug={s} encounterId={e.id} groups={labGroups} initial={referral?.items ?? []} initialNote={referral?.note ?? ""} names={labNames} />
+                </>
+              ) : (
+                <ul className="flex flex-wrap gap-1.5">
+                  {referral!.items.map((k) => (
+                    <li key={k} className="rounded-full border border-border-strong bg-surface-2 px-3 py-1 text-[0.8125rem]">
+                      {labNames[k] ?? k}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </details>
+        </section>
+      ) : null}
+
       {/* Papers for the patient (when this clinic lets the doctor print) */}
       {canPrintHere && (docTemplates.length || signed.length) ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-[18px] border border-border bg-surface px-4 py-3 sm:px-6">
+        <div data-help={thp("sheet.papers")} className="flex flex-wrap items-center gap-2 rounded-[18px] border border-border bg-surface px-4 py-3 sm:px-6">
           <span className="mr-1 text-[0.875rem] font-semibold text-text">{tv("papers")}</span>
+          {referral?.items.length || referral?.note ? (
+            <ButtonLink href={`/c/${s}/encounters/${e.id}/lab-referral`} variant="secondary" size="sm">
+              <FlaskConical aria-hidden className="size-4" /> {tl("title")}
+            </ButtonLink>
+          ) : null}
           {[...docTemplates.map((d) => ({ key: d.id, path: `document/${d.id}`, name: d.name })), ...(showSummary ? [{ key: "summary", path: "summary", name: summaryTitle }] : [])].map((p) =>
             sheetOpen ? (
               // The sheet is saved first, so the paper prints what is on the screen now.

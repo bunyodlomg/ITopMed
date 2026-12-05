@@ -3,6 +3,7 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Letterhead, PaperFooter } from "@/components/letterhead";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
 import { formatBirthDate, patientName } from "@/components/patients";
+import { toUzCyrillic } from "@/lib/uz-script";
 import { AutoPrint, PrintButton } from "@/components/print-button";
 import { DIAGNOSTIC_FIELDS, unitKey, type DiagnosticKindKey } from "@/lib/diagnostics";
 import { flagOf, renderReport, type TemplateField } from "@/lib/diagnostic-template";
@@ -44,14 +45,14 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
       <PaperStyle width="a4" />
       <AutoPrint />
       <div className="flex justify-end print:hidden">
-        <PrintButton label={tp("clinic.rx.printNow")} />
+        <PrintButton label={tp("clinic.rx.printNow")} editable />
       </div>
       <article className="paper space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed print:border-0 print:p-0 print:text-[0.875rem]">
         <Letterhead data={head} locationLabel={tp("clinic.settings.locationQrLabel")} />
         <h1 className="text-center text-[1.1875rem] font-bold uppercase tracking-[0.04em]">{r.title}</h1>
         {r.enteredInErrorAt ? <p className="text-center font-semibold text-danger">{tp("diagnostics.inError")}</p> : null}
         <p>
-          <span className="font-semibold">{tp("diagnostics.patient")}:</span> {patientName(d.patient)}, {await formatBirthDate(d.patient.birthDate, d.patient.birthYearOnly)} · {d.patient.mrn}
+          <span className="font-semibold">{tp("diagnostics.patient")}:</span> {tp !== t ? toUzCyrillic(patientName(d.patient)) : patientName(d.patient)}, {await formatBirthDate(d.patient.birthDate, d.patient.birthYearOnly)} · {d.patient.mrn}
           <br />
           <span className="font-semibold">{tp("diagnostics.date")}:</span> {fmt.dateTime(r.performedAt, { dateStyle: "medium", timeStyle: "short", timeZone: ctx.tenant.timezone })}
         </p>
@@ -100,7 +101,7 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
           </div>
         ) : null}
         <p className="pt-4">
-          {tp("diagnostics.performedBy")}: {d.authorName} ______________
+          {tp("diagnostics.performedBy")}: {tp !== t ? toUzCyrillic(d.authorName) : d.authorName} ______________
         </p>
         <PaperFooter data={head} />
       </article>

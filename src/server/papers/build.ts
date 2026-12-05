@@ -3,6 +3,7 @@ import { createTranslator } from "use-intl/core";
 import { DIAGNOSTIC_FIELDS, unitKey, type DiagnosticKindKey } from "@/lib/diagnostics";
 import { flagOf, renderReport, type TemplateField } from "@/lib/diagnostic-template";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
+import { paperLocale } from "@/lib/uz-script";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { getLetterhead } from "../clinic/branding";
@@ -48,7 +49,7 @@ async function head(ctx: ClinicContext): Promise<Paper["head"]> {
 
 const strip = (n: string) => n.replace(/\.0+$/, "");
 
-export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta: RequestMeta): Promise<{ paper: Paper; attachments: PaperAttachment[]; day: Date }> {
+export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta: RequestMeta, locale: string = DEFAULT_LOCALE): Promise<{ paper: Paper; attachments: PaperAttachment[]; day: Date }> {
   const tz = ctx.tenant.timezone;
   const via = { via: "telegram" as const };
   const letterhead = await head(ctx);
@@ -57,7 +58,10 @@ export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta:
   if (ref.kind === "document") {
     const d = await documentForVisit(ctx, ref.encounterId, ref.templateId, meta, via);
     const e = d.encounter;
-    const text = renderDocument(d.template.content, visitDocumentValues(d, t, tz, birthText(e.patient.birthDate, e.patient.birthYearOnly)));
+    // The blank's Uzbek script decides (a Cyrillic blank stays Cyrillic for a Latin-reading patient too).
+    const pl = paperLocale(locale, d.template.content);
+    const tp = pl === locale ? t : (await paperTranslator(pl, pl)).t;
+    const text = renderDocument(d.template.content, visitDocumentValues(d, tp, tz, birthText(e.patient.birthDate, e.patient.birthYearOnly), pl));
     // "!! name" lines (lab tests to take) stand out, as on the printed page.
     const blocks: PaperBlock[] = [];
     let buf: string[] = [];
