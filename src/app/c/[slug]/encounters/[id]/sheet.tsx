@@ -1,4 +1,7 @@
-import { Check, FileText, FolderHeart, ListChecks, Plus, Printer, Stethoscope } from "lucide-react";
+import { Check, FileText, FolderHeart, History, ListChecks, Plus, Printer, Stethoscope } from "lucide-react";
+import { HistoryButton, HistoryDock } from "@/components/history-dock";
+import { PatientHistory } from "@/components/patient-history";
+import { patientTimeline } from "@/server/emr/timeline";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AllergyBanner } from "@/components/clinical";
@@ -55,7 +58,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   // What the patient came (and paid) for today, as the queue shows it.
   const appt = e.appointmentId ? await withAppContext(db, (tx) => tx.appointment.findUnique({ where: { id: e.appointmentId! }, select: { id: true, serviceId: true, status: true, startsAt: true } })) : null;
   const tasks = appt ? ((await doctorQueueTasks(ctx, [{ appointmentId: appt.id, patientId: e.patient.id, sex: e.patient.sex, serviceId: appt.serviceId, status: appt.status }])).get(appt.id) ?? []).filter((x) => x.target !== "visit") : [];
-  const [studies, visits, previous, frequent, deskOnly, knowledge, prevRx] = await Promise.all([
+  const [studies, visits, previous, frequent, deskOnly, knowledge, prevRx, past] = await Promise.all([
     ctx.permissions.has("emr.write") ? todayStudies(ctx, e.patient.id, meta) : Promise.resolve(null),
     patientVisitSummaries(ctx, [e.patient.id]),
     canWrite ? previousVisitSheet(ctx, { id: e.id, patientId: e.patient.id, startedAt: e.startedAt }) : Promise.resolve(null),
@@ -63,6 +66,8 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     printOnlyAtDesk(ctx),
     canWrite || canPrescribe ? doctorTreatmentKnowledge(ctx) : Promise.resolve({ kb: [], favorites: [] }),
     canPrescribe ? previousTreatment(ctx, { id: e.id, patientId: e.patient.id, startedAt: e.startedAt }) : Promise.resolve(null),
+    // The patient's past beside the sheet (this visit left out).
+    patientTimeline(ctx, e.patient.id, meta, { excludeEncounterId: e.id }),
   ]);
   const serviceIds = appt?.serviceId ? [appt.serviceId] : [];
   const templates = e.doctorProfileId ? await templatesForVisit(ctx, { doctorProfileId: e.doctorProfileId, serviceIds }) : await listTemplates(ctx);
@@ -145,7 +150,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     .filter((x) => sys === undefined || dia === undefined || !x.includes(`${sys}/${dia}`))
     .join(", ");
   const sentence = (x: string) => (x ? `${x.charAt(0).toLocaleUpperCase()}${x.slice(1)}.` : "");
-  const assist = { vitalsLine: sentence(vitalsLine), vitalsRest: sentence(vitalsRest),vitalsMarker: sys !== undefined && dia !== undefined ? `${sys}/${dia}` : vitalsLine, dx: previous?.dxPrimary?.trim() || ruleDx, kb: knowledge.kb };
+  const assist = { vitalsLine: sentence(vitalsLine), vitalsRest: sentence(vitalsRest),vitalsMarker: sys !== undefined && dia !== undefined ? `${sys}/${dia}` : vitalsLine, dx: previous?.dxPrimary?.trim() || ruleDx, dxSecondary: previous?.dxSecondary ?? "", dxComplication: previous?.dxComplication ?? "", kb: knowledge.kb };
   const schemes = templates
     .filter((x) => x.kind === "PRESCRIPTION")
     .map((x) => ({
@@ -158,8 +163,17 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   const tvAll = await getTranslations("clinic.visit");
   const doneStudies = (studies?.results ?? []).filter((r) => !r.enteredInErrorAt);
 
+  const th = await getTranslations("history");
+  // The main diagnosis of the latest earlier visit (the doctor's latest picture of this patient).
+  const mainDx = past.activeDx.filter((d) => d.current && d.kind === "PRIMARY").slice(0, 2);
+  // A first visit has no past to show: the sheet keeps the page to itself.
+  const hasPast = past.visitCount > 0 || past.studies.length > 0;
+
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4">
+    // Wide screen: the sheet and, beside it, the patient's past (always in view). Narrower: the
+    // sheet alone at full width; the past opens from the "Patient history" button.
+    <div className={hasPast ? "mx-auto w-full max-w-4xl xl:grid xl:max-w-[88rem] xl:grid-cols-[minmax(0,1fr)_25rem] xl:items-start xl:gap-6" : "mx-auto w-full max-w-4xl"}>
+    <div className="min-w-0 space-y-4">
       {/* The patient in one block */}
       <header className="flex flex-wrap items-start justify-between gap-3 rounded-[18px] border border-border-strong bg-surface px-4 py-4 shadow-card sm:px-6">
         <div className="min-w-0">
@@ -175,6 +189,13 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
               <span className="inline-flex rounded-full bg-accent-soft px-2.5 py-0.5 font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>
             )}
           </p>
+          {/* A returning patient's standing diagnosis, readable without opening anything */}
+          {mainDx.length ? (
+            <p className="mt-1.5 text-[0.875rem]">
+              <span className="text-text-3">{th("mainDx")}: </span>
+              <span className="font-semibold">{mainDx.map((d) => d.text).join("; ")}</span>
+            </p>
+          ) : null}
           {/* Today's measurements from the desk, each one readable at a glance */}
           {vitals.length ? (
             <ul className="mt-2 flex flex-wrap gap-1.5">
@@ -187,6 +208,11 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
           ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
+          {hasPast ? (
+            <HistoryButton className={buttonClass("primary", "sm", "xl:hidden")}>
+              <History aria-hidden className="size-4" /> {th("openCount", { count: past.visitCount })}
+            </HistoryButton>
+          ) : null}
           {canWrite && note ? (
             <ButtonLink href={`/c/${s}/encounters/${e.id}/history`} variant="secondary" size="sm">
               <ListChecks aria-hidden className="size-4" />
@@ -409,6 +435,12 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
       ) : deskOnly && !canPrintHere ? (
         <p className="text-[0.8125rem] text-text-3">{t("clinic.deskPrint.doctorHint")}</p>
       ) : null}
+    </div>
+    {hasPast ? (
+      <HistoryDock label={th("title")} closeLabel={t("common.close")}>
+        <PatientHistory data={past} slug={s} patientId={e.patient.id} timeZone={tz} canPrint={canPrintHere} />
+      </HistoryDock>
+    ) : null}
     </div>
   );
 }

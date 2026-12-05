@@ -1,4 +1,8 @@
-import { CheckCircle2, FileText } from "lucide-react";
+import { Activity, CheckCircle2, FileText } from "lucide-react";
+import { HistoryButton, HistoryDock } from "@/components/history-dock";
+import { StudiesList } from "@/components/patient-history";
+import { printOnlyAtDesk } from "@/server/clinic/policy";
+import { patientTimeline } from "@/server/emr/timeline";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AllergyBanner } from "@/components/clinical";
@@ -6,7 +10,7 @@ import { DiagnosticFields } from "@/components/diagnostic-fields";
 import { patientName } from "@/components/patients";
 import { ReportEditor } from "@/components/report-editor";
 import { Form, SubmitButton } from "@/components/ui/form";
-import { Alert, ButtonLink, Card, CardBody, CardHeader } from "@/components/ui/primitives";
+import { Alert, ButtonLink, Card, CardBody, CardHeader, buttonClass } from "@/components/ui/primitives";
 import { parseTemplateContent } from "@/lib/diagnostic-template";
 import { DIAGNOSTIC_KINDS, type DiagnosticKindKey } from "@/lib/diagnostics";
 import { requireClinic } from "@/server/auth/guards";
@@ -45,9 +49,17 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
   const open = e.status === "OPEN";
   const year = new Date().getUTCFullYear();
   const back = `/c/${s}/encounters/${e.id}/study`;
+  // This patient's earlier results of the same study (same clinic blank, else the same kind), to
+  // compare while writing today's - the echo doctor sees last time's EF, chamber sizes and conclusion.
+  const [past, deskOnly, th] = await Promise.all([patientTimeline(ctx, e.patient.id, meta), printOnlyAtDesk(ctx), getTranslations("history")]);
+  const studyKind = template?.study ?? kind;
+  const sameBlank = template ? past.studies.filter((x) => x.group === `t:${template.name}`) : kind ? past.studies.filter((x) => x.group === `k:${kind}`) : [];
+  const related = sameBlank.length ? sameBlank : studyKind ? past.studies.filter((x) => x.kind === studyKind) : past.studies;
+  const canPrint = !deskOnly || ctx.permissions.has("documents.print");
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4">
+    <div className={related.length ? "mx-auto w-full max-w-4xl xl:grid xl:max-w-[88rem] xl:grid-cols-[minmax(0,1fr)_25rem] xl:items-start xl:gap-6" : "mx-auto w-full max-w-4xl"}>
+    <div className="min-w-0 space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-text-3">{tdg("studyEyebrow")}</p>
@@ -57,6 +69,11 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {related.length ? (
+            <HistoryButton className={buttonClass("primary", "sm", "xl:hidden")}>
+              <Activity aria-hidden className="size-4" /> {th("previousOfKind")} ({related.length})
+            </HistoryButton>
+          ) : null}
           <ButtonLink href={`/c/${s}/my-queue`} variant="secondary" size="sm">{tdg("backToQueue")}</ButtonLink>
           <ButtonLink href={`/c/${s}/encounters/${e.id}`} variant="ghost" size="sm">{tdg("openVisit")}</ButtonLink>
         </div>
@@ -131,6 +148,17 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
           </CardBody>
         </Card>
       )}
+    </div>
+    {related.length ? (
+      <HistoryDock label={th("previousOfKind")} closeLabel={t("common.close")}>
+        <section className="space-y-3 rounded-[18px] bg-surface px-4 py-3 shadow-card">
+          <h2 className="flex items-center gap-2 text-[0.8125rem] font-semibold uppercase tracking-[0.04em] text-text-2">
+            <Activity aria-hidden className="size-4 text-accent" /> {th("previousOfKind")}
+          </h2>
+          <StudiesList studies={related} slug={s} canPrint={canPrint} timeZone={ctx.tenant.timezone} />
+        </section>
+      </HistoryDock>
+    ) : null}
     </div>
   );
 }

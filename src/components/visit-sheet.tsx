@@ -19,6 +19,9 @@ export interface SheetAssist {
   vitalsRest: string;
   /** Diagnosis to offer when the sheet has none: the patient's previous one, else a rule on today's measurements. */
   dx: string;
+  /** The previous visit's accompanying diagnoses and complications (a returning patient keeps them). */
+  dxSecondary?: string;
+  dxComplication?: string;
   /** This doctor's own treatment knowledge, per diagnosis wording. */
   kb: DxKnowledge[];
 }
@@ -179,10 +182,21 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
       next.examination = next.examination.trim() ? `${line}\n${next.examination}` : line;
       parts.push(t("autoPartExam"));
     }
+    let dxFilled = false;
     if (!next.dxPrimary.trim() && assist.dx.trim()) {
       next.dxPrimary = assist.dx;
-      parts.push(t("autoPartDx"));
+      dxFilled = true;
     }
+    // A returning patient: the accompanying diagnoses and complications of last time too, not only the main one.
+    if (!next.dxSecondary.trim() && assist.dxSecondary?.trim()) {
+      next.dxSecondary = assist.dxSecondary;
+      dxFilled = true;
+    }
+    if (!next.dxComplication.trim() && assist.dxComplication?.trim()) {
+      next.dxComplication = assist.dxComplication;
+      dxFilled = true;
+    }
+    if (dxFilled) parts.push(t("autoPartDx"));
     const found = knowledgeFor([next.dxPrimary, next.dxSecondary].join("\n"), assist.kb);
     const planLines = found.flatMap((k) => k.planLines);
     if (planLines.length) {

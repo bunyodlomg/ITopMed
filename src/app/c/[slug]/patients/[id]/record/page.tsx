@@ -21,6 +21,9 @@ import { cookies } from "next/headers";
 import { LabResultsList } from "@/components/lab";
 import { DentalChart, DentalHistory } from "@/components/dental";
 import { labReleaseAction } from "../../../../../portal-actions";
+import { StudiesList } from "@/components/patient-history";
+import { printOnlyAtDesk } from "@/server/clinic/policy";
+import { patientTimeline } from "@/server/emr/timeline";
 
 /**
  * The patient's medical record. Access follows the care relationship; anyone
@@ -97,6 +100,10 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
   const date = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeZone: tz });
   const age = ageOn(patient.birthDate, todayIn(tz));
   const recordHref = `/c/${s}/patients/${patient.id}/record`;
+  // Studies tab: each kind's latest with its numbers against the previous one, and a comparison
+  // table (same record rules; a break-the-glass view keeps the plain list).
+  const studyTimeline = tab === "results" && access.mode !== "break_glass" && studies.length ? (await patientTimeline(ctx, patient.id, await requestMeta())).studies : null;
+  const canPrintStudies = studyTimeline ? !(await printOnlyAtDesk(ctx)) || ctx.permissions.has("documents.print") : false;
 
   const visitRow = (e: (typeof encounters)[number], full: boolean) => (
     <li key={e.id} className="space-y-3 px-6 py-4">
@@ -268,6 +275,10 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
             <CardHeader title={t("clinic.profile.studiesTitle")} />
             {studies.length === 0 ? (
               <CardBody><p className="text-[0.875rem] text-text-2">{t("diagnostics.none")}</p></CardBody>
+            ) : studyTimeline ? (
+              <CardBody className="text-[0.875rem]">
+                <StudiesList studies={studyTimeline} slug={s} canPrint={canPrintStudies} timeZone={tz} className="grid items-start gap-3 lg:grid-cols-2" />
+              </CardBody>
             ) : (
               <ul className="divide-y divide-border">
                 {studies.map((r) => (

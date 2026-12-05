@@ -1,6 +1,7 @@
 import { ChevronDown, Check, DoorOpen, FileText, Megaphone, Pencil, Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { lastMainDiagnoses } from "@/server/emr/timeline";
 import { moneyFormatter } from "@/components/money";
 import { patientName } from "@/components/patients";
 import { todayMoney, todayVitals } from "@/server/reception/desk";
@@ -28,7 +29,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
   const all = profileId ? await listDay(ctx, todayIn(tz), { doctorProfileId: profileId }) : [];
   const mine = all.filter((a) => a.doctorProfileId === profileId).sort((a, b) => ORDER[a.status]! - ORDER[b.status]! || (a.queueNumber ?? 999) - (b.queueNumber ?? 999) || +a.startsAt - +b.startsAt);
   const ids = [...new Set(mine.map((a) => a.patientId))];
-  const [{ today: paid, debt }, vitals, money, history] = await Promise.all([todayMoney(ctx, ids), todayVitals(ctx, ids), moneyFormatter(), patientVisitSummaries(ctx, ids)]);
+  const [{ today: paid, debt }, vitals, money, history, mainDx, th] = await Promise.all([todayMoney(ctx, ids), todayVitals(ctx, ids), moneyFormatter(), patientVisitSummaries(ctx, ids), lastMainDiagnoses(ctx, ids), getTranslations("history")]);
   const year = Number(todayIn(tz).slice(0, 4));
   // What each patient came for, one button each: a study opens its own form, the consultation the visit.
   const tasks = await doctorQueueTasks(ctx, mine.map((a) => ({ appointmentId: a.id, patientId: a.patientId, sex: a.patient.sex, serviceId: a.serviceId, status: a.status })));
@@ -74,6 +75,13 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                             : <span className="font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>;
                         })()}
                       </p>
+                      {/* A returning patient's main diagnosis: who is coming in, before opening anything */}
+                      {mainDx.get(a.patientId)?.length ? (
+                        <p className="text-[0.84375rem]">
+                          <span className="text-text-3">{th("mainDx")}: </span>
+                          <span className="font-semibold">{mainDx.get(a.patientId)!.join("; ")}</span>
+                        </p>
+                      ) : null}
                       {(tasks.get(a.id) ?? []).length && a.status !== "CANCELLED" && a.status !== "NO_SHOW" ? (
                         <div className="mt-2 flex flex-wrap gap-1.5" aria-label={t("clinic.visit.tasksLabel")}>
                           {tasks.get(a.id)!.map((task) => (
