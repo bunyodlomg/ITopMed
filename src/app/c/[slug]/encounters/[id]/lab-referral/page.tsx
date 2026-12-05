@@ -120,18 +120,18 @@ export default async function LabReferralPage({ params, searchParams }: { params
           </div>
         ) : (
           // The whole blank, the ticked boxes marked: three columns as on the lab's own paper.
-          <div className="grid grid-cols-1 gap-x-4 text-[0.75rem] leading-tight sm:grid-cols-3 print:grid-cols-3 print:text-[0.625rem]">
+          <div className="grid grid-cols-1 gap-x-4 text-[0.75rem] leading-tight sm:grid-cols-3 print:grid-cols-3 print:gap-x-3 print:text-[0.5625rem] print:leading-[1.15]">
             {([1, 2, 3] as const).map((col) => (
-              <div key={col} className="space-y-2">
+              <div key={col} className="space-y-2 print:space-y-1">
                 {LAB_CATALOG.filter((g) => g.column === col).map((g) => (
                   <section key={g.group}>
-                    <h2 className="bg-text px-1.5 py-0.5 text-center text-[0.6875rem] font-bold uppercase text-surface print:text-[0.5625rem]">{tr(`labCatalog.groups.${g.group}`)}</h2>
+                    <h2 className="bg-text px-1.5 py-0.5 text-center text-[0.6875rem] font-bold uppercase text-surface print:py-0 print:text-[0.5rem]">{tr(`labCatalog.groups.${g.group}`)}</h2>
                     <ul>
                       {g.tests.map((x) => {
                         const vs = x.variants ?? [];
                         const on = vs.length ? vs.some((v) => chosen.has(labItemKey(x.code, v))) : chosen.has(x.code);
                         return (
-                          <li key={x.code} className={cx("flex items-start gap-1 border-b border-border py-px", on && "font-bold")}>
+                          <li key={x.code} className={cx("flex items-start gap-1 border-b border-border py-px print:py-0", on && "font-bold")}>
                             <span aria-hidden>{on ? "☑" : "☐"}</span>
                             <span className="min-w-0 flex-1">
                               {name(x.code)}

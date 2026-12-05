@@ -62,29 +62,15 @@ export function LabReferralPicker({
         <input key={k} type="hidden" name="items" value={k} />
       ))}
 
-      {/* What is on the referral now */}
-      <div className="rounded-[14px] border border-border-strong bg-surface-2 p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[0.875rem] font-semibold" role="status">
-            {chosen.length ? t("chosen", { count: chosen.length }) : t("none")}
-          </p>
-          {chosen.length ? (
-            <button type="button" onClick={() => setChosen([])} className="min-h-9 px-2 text-[0.8125rem] font-medium text-text-2 hover:text-danger">
-              {t("clear")}
-            </button>
-          ) : null}
-        </div>
+      {/* One line that never changes height: ticking a test does not move the blank under the pointer */}
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 rounded-[12px] border border-border-strong bg-surface-2 px-3">
+        <p className="text-[0.875rem] font-semibold" role="status">
+          {chosen.length ? t("chosen", { count: chosen.length }) : t("none")}
+        </p>
         {chosen.length ? (
-          <ul className="mt-2 flex flex-wrap gap-1.5">
-            {chosen.map((k) => (
-              <li key={k}>
-                <button type="button" onClick={() => toggle(k)} aria-label={t("remove", { name: names[k] ?? k })} className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-accent/50 bg-accent-soft px-3 text-left text-[0.8125rem] font-medium text-text hover:border-danger">
-                  <span className="truncate">{names[k] ?? k}</span>
-                  <X aria-hidden className="size-3.5 shrink-0 text-text-2" />
-                </button>
-              </li>
-            ))}
-          </ul>
+          <button type="button" onClick={() => setChosen([])} className="min-h-9 px-2 text-[0.8125rem] font-medium text-text-2 hover:text-danger">
+            {t("clear")}
+          </button>
         ) : null}
       </div>
 
@@ -149,6 +135,20 @@ export function LabReferralPicker({
       ) : (
         <p className="text-[0.875rem] text-text-2">{t("nothingFound")}</p>
       )}
+
+      {/* The whole referral at a glance, next to the buttons that save and print it */}
+      {chosen.length ? (
+        <ul aria-label={t("chosen", { count: chosen.length })} className="flex flex-wrap gap-1.5 rounded-[14px] border border-accent/40 bg-accent-soft/40 p-3">
+          {chosen.map((k) => (
+            <li key={k}>
+              <button type="button" onClick={() => toggle(k)} aria-label={t("remove", { name: names[k] ?? k })} className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-accent/50 bg-surface px-3 text-left text-[0.8125rem] font-medium text-text hover:border-danger">
+                <span className="truncate">{names[k] ?? k}</span>
+                <X aria-hidden className="size-3.5 shrink-0 text-text-2" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       <label className="block">
         <span className="mb-1.5 block text-[0.875rem] font-semibold">{t("note")}</span>

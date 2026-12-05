@@ -25,7 +25,7 @@ export function PrintButton({ label, editable }: { label: string; editable?: boo
     <span className="flex flex-wrap items-center justify-end gap-2">
       {editable ? (
         <>
-          {editing ? <span className="text-[0.8125rem] text-text-2">{t("editHint")}</span> : null}
+          {editing ? <span className="order-last w-full text-right text-[0.8125rem] text-text-2">{t("editHint")}</span> : null}
           <button type="button" onClick={() => setEditing((e) => !e)} aria-pressed={editing} className={buttonClass(editing ? "primary" : "secondary")}>
             {editing ? <Check aria-hidden className="size-4" /> : <PencilLine aria-hidden className="size-4" />}
             {editing ? t("editDone") : t("edit")}

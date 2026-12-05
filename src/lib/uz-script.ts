@@ -96,7 +96,9 @@ export function toUzLatin(text: string): string {
 }
 
 /** Which script most letters of the text are in (null for no letters). */
-export function dominantScript(text: string): "cyrl" | "latn" | null {
+export function dominantScript(raw: string): "cyrl" | "latn" | null {
+  // Placeholders ({{patient.fullName}}) are code, not the blank's language.
+  const text = raw.replace(/\{\{[^}]*\}\}/g, " ");
   const cyr = (text.match(/\p{Script=Cyrillic}/gu) ?? []).length;
   const lat = (text.match(/\p{Script=Latin}/gu) ?? []).length;
   if (!cyr && !lat) return null;

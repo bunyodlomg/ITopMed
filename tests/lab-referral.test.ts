@@ -38,6 +38,8 @@ describe("lab blank and referral", () => {
     expect(paperLocale("uz-Latn", "Умумий аҳволи қониқарли")).toBe("uz-Cyrl");
     expect(paperLocale("uz-Cyrl", "Umumiy ahvoli qoniqarli")).toBe("uz-Latn");
     expect(paperLocale("ru", "Умумий аҳволи")).toBe("ru");
+    // Placeholder names do not count as Latin text of the blank.
+    expect(paperLocale("uz-Latn", "Бемор: {{patient.fullName}}, {{patient.birthDate}} Сана: {{visit.date}}\nТашхис: {{diagnoses.primary}}")).toBe("uz-Cyrl");
     expect(inScript("ru", "Sinovov")).toBe("Sinovov");
   });
 
