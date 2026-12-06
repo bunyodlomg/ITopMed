@@ -4,6 +4,7 @@ import { ArrowRight, CornerDownLeft, FileText, Search, UserRound } from "lucide-
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { matchesSearch } from "@/lib/search-text";
 import { cx } from "../ui/primitives";
 import { Icon, type IconName } from "./icon";
 
@@ -49,12 +50,8 @@ function rememberRecent(href: string) {
 }
 
 export function matches(label: string, query: string): boolean {
-  const norm = (s: string) => s.toLowerCase().replace(/[ʻʼ'‘’`]/g, "");
-  const hay = norm(label);
-  return norm(query)
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((w) => hay.includes(w));
+  // Either alphabet: "бемор" finds "Bemorlar", "bemor" finds "Беморлар".
+  return matchesSearch(label, query);
 }
 
 const noSubscribe = () => () => undefined;

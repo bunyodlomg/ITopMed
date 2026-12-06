@@ -1,5 +1,6 @@
 "use client";
 
+import { CatalogName } from "@/components/catalog-name";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { flagOf, type TemplateField } from "@/lib/diagnostic-template";
@@ -93,7 +94,7 @@ export function DiagnosticFields({ templates, initialTemplateId = "", initialKin
             <option value="">{t("noTemplate")}</option>
             {templates.map((x) => (
               <option key={x.id} value={x.id}>
-                {x.name}
+                <CatalogName name={x.name} />
               </option>
             ))}
           </select>

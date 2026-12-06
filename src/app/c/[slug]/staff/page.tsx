@@ -2,6 +2,7 @@ import { UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { roleLabel } from "@/lib/role-label";
+import { matchesSearch } from "@/lib/search-text";
 import { Drawer } from "@/components/ui/drawer";
 import { CheckboxGroup, Form, SubmitButton, TextField } from "@/components/ui/form";
 import { Badge, ButtonLink, Card, EmptyState, PageHeader, STATUS_TONE, Table, Td, Th } from "@/components/ui/primitives";
@@ -39,7 +40,7 @@ export default async function StaffPage({ params, searchParams }: { params: Prom
   const pool =
     filter === "removed" ? removed : filter === "suspended" ? current.filter((m) => m.status === "SUSPENDED") : filter.startsWith("role:") ? current.filter((m) => m.roles.some((r) => `role:${r.role.key}` === filter)) : current;
   const q = (sp.q ?? "").trim().toLowerCase();
-  const rows = q ? pool.filter((m) => m.user.fullName.toLowerCase().includes(q) || m.user.username.toLowerCase().includes(q)) : pool;
+  const rows = q ? pool.filter((m) => matchesSearch(`${m.user.fullName} ${m.user.username}`, q)) : pool;
 
   const chip = (f: string, label: string, count: number): Chip => ({ label, count, href: hrefWith(path, here, { f: f === "all" ? undefined : f }), active: filter === f });
   const suspended = current.filter((m) => m.status === "SUSPENDED").length;

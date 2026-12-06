@@ -1,3 +1,4 @@
+import { CatalogName } from "@/components/catalog-name";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { paperLocale } from "@/lib/uz-script";
@@ -54,7 +55,7 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
       </div>
       <article className="paper space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed print:border-0 print:p-0 print:text-[0.875rem]">
         <Letterhead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
-        <h1 className="text-center text-[1.1875rem] font-bold uppercase tracking-[0.04em]">{d.template.name}</h1>
+        <h1 className="text-center text-[1.1875rem] font-bold uppercase tracking-[0.04em]"><CatalogName name={d.template.name} /></h1>
         <DocumentText text={text} />
         {qr ? (
           <div className="flex items-center gap-3 border-t border-border pt-3">

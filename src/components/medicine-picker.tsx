@@ -98,6 +98,7 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
     slot: Object.fromEntries(SLOTS.map((s) => [s, t(`slot.${s}`)])) as RxWords["slot"],
     perDay: (count) => t("perDay", { count }),
     days: (count) => t("days", { count }),
+    months: (count) => t("months", { count }),
     total: (amount, unit) => t("totalShort", { amount, unit: unit || tabletWord }),
   };
 

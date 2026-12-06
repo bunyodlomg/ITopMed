@@ -1,3 +1,4 @@
+import { CatalogName } from "@/components/catalog-name";
 import { ChevronDown, Check, DoorOpen, FileText, Megaphone, Pencil, Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -96,7 +97,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                             </Form>
                           ))}
                         </div>
-                      ) : paid.get(a.patientId)?.services.length ? <p className="text-[0.8125rem] text-text-2">{paid.get(a.patientId)!.services.join(", ")}</p> : a.service ? <p className="text-[0.8125rem] text-text-2">{a.service.name}</p> : null}
+                      ) : paid.get(a.patientId)?.services.length ? <p className="text-[0.8125rem] text-text-2">{paid.get(a.patientId)!.services.join(", ")}</p> : a.service ? <p className="text-[0.8125rem] text-text-2"><CatalogName name={a.service.name} /></p> : null}
                       {vitals.get(a.patientId) ? (
                         <p className="mt-1 flex flex-wrap gap-x-3 text-[0.8125rem] font-medium">
                           {vitals.get(a.patientId)!.systolic ? <span>{t("clinic.desk.bp")}: {vitals.get(a.patientId)!.systolic}/{vitals.get(a.patientId)!.diastolic ?? "—"}</span> : null}

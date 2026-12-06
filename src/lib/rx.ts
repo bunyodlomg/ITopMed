@@ -19,6 +19,8 @@ export interface RxWords {
   slot: Record<Slot, string>;
   perDay: (count: number) => string;
   days: (count: number) => string;
+  /** "3 oy" for a course of whole months (90 days); days are used when missing. */
+  months?: (count: number) => string;
   total: (amount: string, unit: string) => string;
 }
 
@@ -33,7 +35,7 @@ export function rxHowText(p: { dose: string; frequency?: string | null; times?: 
   const perDay = slots.length || null;
   const total = perDay ? courseTotal(p.dose, perDay, p.durationDays) : null;
   const head = [p.dose.trim(), when].filter(Boolean).join(" — ");
-  return [head, p.route, p.instructions, p.durationDays ? w.days(p.durationDays) : null, total ? w.total(total.amount, total.unit) : null]
+  return [head, p.route, p.instructions, p.durationDays ? (w.months && p.durationDays >= 30 && p.durationDays % 30 === 0 ? w.months(p.durationDays / 30) : w.days(p.durationDays)) : null, total ? w.total(total.amount, total.unit) : null]
     .map((x) => x?.trim())
     .filter(Boolean)
     .join(" · ");

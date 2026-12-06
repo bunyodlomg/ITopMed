@@ -1,3 +1,4 @@
+import { CatalogName } from "@/components/catalog-name";
 import { MapPin, Navigation, Phone, Stethoscope } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { FormState } from "@/lib/form-state";
@@ -50,7 +51,7 @@ export async function PatientVisitCard({ a, timeZone, slug, cancelAction, hero, 
             <Stethoscope aria-hidden className="mt-0.5 size-5 shrink-0" />
             <span className="min-w-0">
               <span className={cx("block font-semibold", hero ? "" : "text-pa-ink")}>{a.doctor.fullName}</span>
-              <span className="block">{t(`specialties.${a.doctor.specialty}` as never)}{a.service ? ` · ${a.service.name}` : ""}</span>
+              <span className="block">{t(`specialties.${a.doctor.specialty}` as never)}{a.service ? ` · $<CatalogName name={a.service.name} />` : ""}</span>
             </span>
           </p>
         ) : null}

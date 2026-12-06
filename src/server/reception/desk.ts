@@ -1,4 +1,5 @@
 import "server-only";
+import { patientIdsByName } from "../patients/patients";
 import { z } from "zod";
 import type { InvoiceStatus } from "@/generated/prisma/client";
 import { minorToDecimalString, parseMoney } from "@/lib/money";
@@ -439,12 +440,13 @@ export async function listDebtors(ctx: ClinicContext, opts: { q?: string; take?:
   const from = localToInstant(todayIn(tz), 0, tz);
   const q = opts.q?.trim().slice(0, 100);
   const like = { contains: q, mode: "insensitive" as const };
-  const rows = await inClinic(ctx, (tx) =>
-    tx.invoice.findMany({
+  const rows = await inClinic(ctx, async (tx) => {
+    const byName = q ? await patientIdsByName(tx, q) : [];
+    return tx.invoice.findMany({
       where: {
         status: { in: ["ISSUED", "PARTIALLY_PAID"] },
         ...(ctx.branchIds ? { branchId: { in: ctx.branchIds } } : {}),
-        ...(q ? { patient: { OR: [{ lastName: like }, { firstName: like }, { mrn: like }, { phone: like }] } } : {}),
+        ...(q ? { OR: [{ patientId: { in: byName } }, { patient: { OR: [{ mrn: like }, { phone: like }] } }] } : {}),
       },
       select: {
         totalMinor: true,
@@ -458,8 +460,8 @@ export async function listDebtors(ctx: ClinicContext, opts: { q?: string; take?:
       },
       orderBy: { createdAt: "desc" },
       take: 2000,
-    }),
-  );
+    });
+  });
   const by = new Map<string, Debtor>();
   for (const r of rows) {
     const at = r.issuedAt ?? r.createdAt;

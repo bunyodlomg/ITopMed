@@ -498,7 +498,11 @@ export function RailLanguage() {
     if (l === locale) return;
     const fd = new FormData();
     fd.set("locale", l);
-    start(() => setLocaleAction(fd));
+    start(async () => {
+      await setLocaleAction(fd);
+      // A full reload: every screen, menu and cached page comes back in the new language.
+      window.location.reload();
+    });
   };
 
   return (

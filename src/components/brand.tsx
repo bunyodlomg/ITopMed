@@ -8,7 +8,7 @@ export function BrandMark({ className = "size-10" }: { className?: string }) {
   return (
     <span aria-hidden className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-white shadow-control ring-1 ring-border ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- static brand artwork */}
-      <img src="/brand/mark.png" alt="" className="size-[78%] object-contain" />
+      <img src="/brand/mark.png?v=2026-12" alt="" className="size-[78%] object-contain" />
     </span>
   );
 }
@@ -18,7 +18,7 @@ export function BrandLogo({ className = "h-11", alt }: { className?: string; alt
   return (
     <span className={`inline-flex shrink-0 items-center rounded-[14px] bg-white px-2.5 py-1 shadow-control ring-1 ring-border ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- static brand artwork */}
-      <img src="/brand/logo.png" alt={alt} className="h-full w-auto object-contain" />
+      <img src="/brand/logo.png?v=2026-12" alt={alt} className="h-full w-auto object-contain" />
     </span>
   );
 }

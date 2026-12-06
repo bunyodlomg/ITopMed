@@ -25,3 +25,15 @@ export function searchText(input: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/**
+ * Does `label` contain every word of `query`, in either alphabet?
+ * ("бемор" finds "Bemorlar", "konsult" finds "Консультация").
+ */
+export function matchesSearch(label: string, query: string): boolean {
+  const hay = searchText(label);
+  return searchText(query)
+    .split(" ")
+    .filter(Boolean)
+    .every((w) => hay.includes(w));
+}

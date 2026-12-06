@@ -1,3 +1,4 @@
+import { CatalogName } from "@/components/catalog-name";
 import { Download, Upload } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -36,7 +37,7 @@ export default async function TemplatesPage({ params, searchParams }: { params: 
           {items.map((x) => (
             <li key={x.id}>
               <Link href={`${base}/${x.id}`} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 hover:bg-sunken sm:px-6">
-                <span className="min-w-0 font-medium">{x.name}</span>
+                <span className="min-w-0 font-medium"><CatalogName name={x.name} /></span>
                 {x.specialty ? <Badge tone="accent">{t(`specialties.${x.specialty}` as never)}</Badge> : <Badge tone="neutral">{t("templates.allSpecialties")}</Badge>}
               </Link>
             </li>

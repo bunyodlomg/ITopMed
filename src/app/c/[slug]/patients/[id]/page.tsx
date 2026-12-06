@@ -1,3 +1,4 @@
+import { CatalogName } from "@/components/catalog-name";
 import { CalendarPlus, ConciergeBell, Pencil } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -117,7 +118,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
                     <p className="text-[0.875rem] font-medium tabular-nums">{format.dateTime(a.startsAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}</p>
                     <p className="truncate text-[0.8125rem] text-text-2">
                       {a.doctor.membership.user.fullName}
-                      {a.service ? ` · ${a.service.name}` : ""} · {a.branch.name}
+                      {a.service ? ` · $<CatalogName name={a.service.name} />` : ""} · {a.branch.name}
                     </p>
                   </div>
                   <Badge tone={STATUS_TONE[a.status] ?? (a.status === "COMPLETED" ? "success" : a.status === "BOOKED" ? "accent" : "neutral")}>{t(`status.${a.status}`)}</Badge>

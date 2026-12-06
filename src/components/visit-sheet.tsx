@@ -28,6 +28,8 @@ export interface SheetAssist {
 
 /** The diagnosis lines on the sheet, for the treatment panel below the form (it lives outside this form). */
 export const SHEET_DX_EVENT = "itm-sheet-dx";
+/** Lines sent here (e.g. tests and diet written with the medicines) are added to the recommendations. */
+export const SHEET_PLAN_EVENT = "itm-sheet-plan";
 
 export type SheetField = "complaints" | "history" | "examination" | "dxPrimary" | "dxSecondary" | "dxComplication" | "plan";
 export type SheetValues = Record<SheetField, string> & {
@@ -143,6 +145,29 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
     });
     setDirty(true);
   };
+  // Recommendations written together with the medicines (tests, diet) land in the plan, each line once.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const lines = ((e as CustomEvent<string[]>).detail ?? []).map((l) => l.trim()).filter(Boolean);
+      if (!lines.length) return;
+      setValues((old) => {
+        const have = old.plan.split("\n").map((l) => l.trim().toLowerCase());
+        const add = lines.filter((l) => !have.includes(l.toLowerCase()));
+        if (!add.length) return old;
+        const cur = old.plan.replace(/\s+$/, "");
+        const next = { ...old, plan: [cur, ...add].filter(Boolean).join("\n") };
+        try {
+          localStorage.setItem(storeKey, JSON.stringify(next));
+        } catch {
+          /* ignore */
+        }
+        return next;
+      });
+      setDirty(true);
+    };
+    window.addEventListener(SHEET_PLAN_EVENT, on);
+    return () => window.removeEventListener(SHEET_PLAN_EVENT, on);
+  }, [storeKey]);
   const addLine = (f: SheetField, line: string) => {
     const cur = values[f].replace(/\s+$/, "");
     if (cur.split("\n").some((l) => l.trim().toLowerCase() === line.trim().toLowerCase())) return;

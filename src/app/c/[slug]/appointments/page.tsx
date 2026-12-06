@@ -1,3 +1,4 @@
+import { CatalogName } from "@/components/catalog-name";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { PatientPicker, formatBirthDate, patientName } from "@/components/patients";
@@ -91,7 +92,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                 <option value="">{t("clinic.booking.anyService")}</option>
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} · {t("clinic.services.minutes", { count: s.durationMinutes })}
+                    <CatalogName name={s.name} /> · {t("clinic.services.minutes", { count: s.durationMinutes })}
                   </option>
                 ))}
               </select>

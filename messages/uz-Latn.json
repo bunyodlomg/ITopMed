@@ -1530,7 +1530,9 @@
       "notePresets": [
         "suv bilan",
         "chaynamasdan yutish",
-        "tilning ostiga"
+        "tilning ostiga",
+        "qon bosimi nazoratida",
+        "puls va qon bosimi nazoratida"
       ],
       "noteLabel": "Qo'shimcha ko'rsatma",
       "more": "Qo'shimcha: xalqaro nomi, qabul usuli, soatlarni qo'lda yozish",
@@ -1546,8 +1548,6 @@
       "quickTitle": "Tez davolash",
       "quickHint": "Bir bosishda qoʻshiladi, keyin har birini bekor qilish mumkin.",
       "byDx": "«{dx}» uchun odatda yozadiganlaringiz",
-      "byDxEmpty": "Tashxisni yozing: shu tashxisga avval yozgan dorilaringiz shu yerda chiqadi.",
-      "usedShare": "{percent}% qabulda",
       "previous": "Oldingi davolashni davom ettirish ({date})",
       "favorites": "Koʻp yozadiganlaringiz: bir bosishda qoʻshiladi",
       "schemesQuick": "Klinika sxemalari",
@@ -1557,7 +1557,50 @@
       "daysLongTerm": "Doimiy",
       "daysLongTermNote": "doimiy qabul qilinadi",
       "daysNone": "Kunsiz",
-      "daysHint": "Ixtiyoriy: kun tanlanmasa, retseptda kun soni chiqmaydi. Qayta bossangiz tanlov bekor bo'ladi."
+      "daysHint": "Ixtiyoriy: kun tanlanmasa, retseptda kun soni chiqmaydi. Qayta bossangiz tanlov bekor bo'ladi.",
+      "months": "{count, plural, other {# oy}}",
+      "routeWord": {
+        "oral": "ichishga",
+        "iv": "venaga",
+        "ivDrip": "venaga tomchilab",
+        "im": "mushak ichiga",
+        "sc": "teri ostiga",
+        "sublingual": "til ostiga",
+        "inhaled": "ingalyatsiya",
+        "topical": "sirtdan"
+      },
+      "quick": {
+        "title": "Davolashni qogʻozdagidek yozing",
+        "hint": "Har bir dori — bitta qator, xuddi qogʻozda yozganingizdek. Dastur nomi, dozasi, yoʻli, soatlari va kunini oʻzi ajratadi; pastda tekshirib, bitta tugma bilan qoʻshasiz. Dori boʻlmagan qatorlar (tahlillar, parhez) tavsiyaga tushadi. Tugmalar kursor turgan qatorga qoʻshadi.",
+        "placeholder": "Tab. Brelor 90 1 tab 2 mahal 8:30-20:30 3 oy\nTivortin 100,0 venaga 5 kun\nFleneks (enoksaparin) 0,6 teri ostiga 5 kun",
+        "chipsTime": "Soat",
+        "chipsRoute": "Yoʻli",
+        "chipsDays": "Muddati",
+        "chipsNote": "Izoh",
+        "routeChips": [
+          "ichishga",
+          "venaga",
+          "venaga tomchilab",
+          "mushak ichiga",
+          "teri ostiga",
+          "til ostiga"
+        ],
+        "noteChips": [
+          "sekin",
+          "qon bosimi nazoratida",
+          "puls va qon bosimi nazoratida",
+          "EKG dinamikasiga qarab",
+          "ovqatdan keyin",
+          "ovqatdan oldin",
+          "nahorga"
+        ],
+        "longTerm": "doimiy",
+        "adviceTitle": "Tavsiyaga (dori emas)",
+        "toPlan": "Tavsiyaga qoʻshish",
+        "add": "{count, plural, other {# ta dorini qoʻshish}}",
+        "ctrlEnter": "yoki Ctrl+Enter",
+        "dripDose": "1 tizim"
+      }
     },
     "telegram": {
       "title": "Telegram bot",
@@ -2067,6 +2110,19 @@
       "billing": "Hisoblar",
       "expenses": "Xarajatlar",
       "reports": "Hisobotlar"
+    },
+    "labFill": {
+      "title": "Tahlil varagʻidagi matndan toʻldirish",
+      "hint": "Boshqa laboratoriya natijasining matnini shu yerga qoʻying: PDF yoki Word fayldan nusxa (Ctrl+A, Ctrl+C) yoki telefon kamerasida varaqni ochib «Matnni nusxalash». Dastur buyurtmadagi koʻrsatkichlarni topib, qiymatlarini quyidagi formaga yozadi. Hech narsa yuborilmaydi va oʻzi saqlanmaydi.",
+      "textLabel": "Tahlil varagʻi matni",
+      "placeholder": "Masalan:\nGemoglobin 128 g/l 120-160\nALT 52 U/l",
+      "fill": "Formani toʻldirish",
+      "paste": "Nusxadan qoʻyish",
+      "file": "Matn fayli (.txt)",
+      "found": "{count, plural, other {# ta koʻrsatkich topildi va yozildi}} (ajratib koʻrsatilgan).",
+      "none": "Matnda buyurtmadagi koʻrsatkichlar topilmadi.",
+      "missing": "Topilmadi: {names}",
+      "check": "Qiymatlarni varaq bilan solishtiring, soʻng «Saqlash» ni bosing."
     }
   },
   "status": {
@@ -3171,7 +3227,7 @@
       "noteCardioExam": "AQB o'ngda __/__, chapda __/__ mm sim. ust. Puls __/daq, ritm: \nYurak tonlari: \nShishlar: \nEKG: ",
       "noteCardioPlan": "EKG, exokardiografiya, lipidlar, qonda glyukoza.\n2 haftadan keyin nazorat.",
       "cardioDocName": "Kardiolog ko'ruvi",
-      "cardioDocBody": "Bemor: [[patient.fullName]], [[patient.birthDate]]      Sana: [[visit.date]]\nManzil: [[patient.address]]\n\nTashxis: [[diagnoses.primary]]\nHamroh: [[diagnoses.secondary]]\nAsorati: [[diagnoses.complications]]\nQon bosimi: [[vitals.bp]]   Puls: [[vitals.pulse]]\n\nTavsiya:\n[[prescriptions]]\n[[note.plan]]\n\nShifokor: [[doctor.fullName]]          ______________"
+      "cardioDocBody": "Bemor: [[patient.fullName]], [[patient.birthDate]]      Sana: [[visit.date]]\nManzil: [[patient.address]]\n\nTashxis: [[diagnoses.primary]]\nHamroh: [[diagnoses.secondary]]\nAsorati: [[diagnoses.complications]]\nQon bosimi: [[vitals.bp]]   Puls: [[vitals.pulse]]\n\nTavsiya:\n[[treatment]]\n\nKeyingi koʻrik: [[visit.nextVisit]]\n\nShifokor: [[doctor.fullName]]          ______________\n[[doctor.phone]] (savollar uchun, Telegram)"
     },
     "ph": {
       "patient_fullName": "bemorning to'liq ismi",
@@ -3206,7 +3262,8 @@
       "doctor_phone": "Shifokor telefoni",
       "doctor_telegram": "Shifokor Telegrami",
       "labs": "topshirilishi kerak bo'lgan tahlillar (rangli ajratib chiqadi)",
-      "care_since": "bemor klinikaga birinchi kelgan sana (masalan, maʼlumotnomada «… dan … gacha davolandi»)"
+      "care_since": "bemor klinikaga birinchi kelgan sana (masalan, maʼlumotnomada «… dan … gacha davolandi»)",
+      "treatment": "Davolash: dorilar va tavsiyalar bitta raqamlangan roʻyxatda"
     },
     "qrAlt": "Bemor portali QR kodi",
     "qrHint": "Natijalaringizni telefonda koʻrish uchun QR kodni skanerlang (bemor portali).",

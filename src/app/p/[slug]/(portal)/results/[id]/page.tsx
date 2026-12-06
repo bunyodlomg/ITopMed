@@ -1,3 +1,4 @@
+import { CatalogName } from "@/components/catalog-name";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { referenceRange } from "@/components/lab";
@@ -28,7 +29,7 @@ export default async function PortalResultPage({ params }: { params: Promise<{ s
       />
       {r.items.map((item) => (
         <PCard key={item.id} className="p-0">
-          {r.items.length > 1 ? <h2 className="px-5 pb-1 pt-4 text-[1.125rem] font-bold">{item.name}</h2> : null}
+          {r.items.length > 1 ? <h2 className="px-5 pb-1 pt-4 text-[1.125rem] font-bold"><CatalogName name={item.name} /></h2> : null}
           <ul className="divide-y divide-pa-line">
             {item.results
               .slice()

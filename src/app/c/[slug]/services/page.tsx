@@ -1,8 +1,10 @@
+import { CatalogName } from "@/components/catalog-name";
 import { ClipboardList, Plus, Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ServiceFields } from "@/components/service-form";
 import { Drawer } from "@/components/ui/drawer";
+import { matchesSearch } from "@/lib/search-text";
 import { Form, SubmitButton, TextAreaField } from "@/components/ui/form";
 import { Badge, ButtonLink, Card, EmptyState, PageHeader, Table, Td, Th } from "@/components/ui/primitives";
 import { SearchBox } from "@/components/ui/search-box";
@@ -32,7 +34,7 @@ export default async function ServicesPage({ params, searchParams }: { params: P
   const pool =
     filter === "archived" ? archived : filter === "noPrice" ? active.filter((s) => s.priceMinor === 0n) : filter.startsWith("kind:") ? active.filter((s) => `kind:${s.kind}` === filter) : active;
   const q = (sp.q ?? "").trim().toLowerCase();
-  const rows = q ? pool.filter((s) => s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q)) : pool;
+  const rows = q ? pool.filter((s) => matchesSearch(`${s.name} ${s.code}`, q)) : pool;
 
   const chip = (f: string, label: string, count: number): Chip => ({ label, count, href: hrefWith(path, here, { f: f === "all" ? undefined : f }), active: filter === f });
   const chips: Chip[] = [
@@ -110,10 +112,10 @@ export default async function ServicesPage({ params, searchParams }: { params: P
                   <Td>
                     {canManage ? (
                       <Link href={`${path}/${s.id}`} className="font-medium hover:text-accent">
-                        {s.name}
+                        <CatalogName name={s.name} />
                       </Link>
                     ) : (
-                      <span className="font-medium">{s.name}</span>
+                      <span className="font-medium"><CatalogName name={s.name} /></span>
                     )}
                     <p className="font-mono text-[0.75rem] text-text-3">
                       {s.code}

@@ -1,3 +1,4 @@
+import { CatalogName } from "@/components/catalog-name";
 import { Receipt } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -40,7 +41,7 @@ export default async function BillingPage({ params, searchParams }: { params: Pr
                   <p className="font-medium">{patientName(v.patient)}</p>
                   <p className="text-[0.8125rem] text-text-2">
                     {format.dateTime(v.startsAt, { timeStyle: "short", timeZone: tz })} · {v.doctor.membership.user.fullName}
-                    {v.service ? ` · ${v.service.name} · ${money(v.service.priceMinor, v.service.currency)}` : ""}
+                    {v.service ? ` · $<CatalogName name={v.service.name} /> · ${money(v.service.priceMinor, v.service.currency)}` : ""}
                   </p>
                 </div>
                 <Form action={createInvoiceAction} className="space-y-0">

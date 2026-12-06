@@ -1,3 +1,4 @@
+import { CatalogName } from "@/components/catalog-name";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { referenceRange } from "@/components/lab";
@@ -55,7 +56,7 @@ export default async function LabReportPrintPage({ params }: { params: Promise<{
           const rows = [...item.results].sort((a, b) => a.analyte.sortOrder - b.analyte.sortOrder || a.analyte.name.localeCompare(b.analyte.name));
           return (
             <section key={item.id} className="space-y-1.5">
-              <h2 className="text-[1rem] font-semibold">{item.name}</h2>
+              <h2 className="text-[1rem] font-semibold"><CatalogName name={item.name} /></h2>
               {rows.length === 0 ? (
                 <p className="text-text-2">—</p>
               ) : (

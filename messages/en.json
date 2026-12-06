@@ -1530,7 +1530,9 @@
       "notePresets": [
         "with water",
         "swallow whole",
-        "under the tongue"
+        "under the tongue",
+        "blood pressure control",
+        "pulse and blood pressure control"
       ],
       "noteLabel": "Extra instruction",
       "more": "More: generic name, route, type the hours",
@@ -1546,8 +1548,6 @@
       "quickTitle": "Quick treatment",
       "quickHint": "Added in one click; any line can be cancelled afterwards.",
       "byDx": "What you usually prescribe for “{dx}”",
-      "byDxEmpty": "Write the diagnosis: the medicines you prescribed for it before appear here.",
-      "usedShare": "in {percent}% of visits",
       "previous": "Continue the previous treatment ({date})",
       "favorites": "Your most prescribed: added in one click",
       "schemesQuick": "Clinic schemes",
@@ -1557,7 +1557,50 @@
       "daysLongTerm": "Long-term",
       "daysLongTermNote": "take long-term",
       "daysNone": "No end",
-      "daysHint": "Optional: without days the prescription prints no duration. Tap again to clear."
+      "daysHint": "Optional: without days the prescription prints no duration. Tap again to clear.",
+      "months": "{count, plural, one {# month} other {# months}}",
+      "routeWord": {
+        "oral": "by mouth",
+        "iv": "IV",
+        "ivDrip": "IV drip",
+        "im": "IM",
+        "sc": "SC",
+        "sublingual": "under the tongue",
+        "inhaled": "inhaled",
+        "topical": "on the skin"
+      },
+      "quick": {
+        "title": "Write the treatment as on paper",
+        "hint": "One medicine per line, the way you write it on paper. The name, dose, route, times and days are split for you; check them below and add them with one button. Lines that are not medicines (tests, diet) go to the recommendations. The buttons add to the line the cursor is on.",
+        "placeholder": "Tab. Brelor 90 1 tab 2 times a day 8:30-20:30 3 months\nTivortin 100.0 IV 5 days\nFlenox (enoxaparin) 0.6 SC 5 days",
+        "chipsTime": "Time",
+        "chipsRoute": "Route",
+        "chipsDays": "Course",
+        "chipsNote": "Note",
+        "routeChips": [
+          "by mouth",
+          "IV",
+          "IV drip",
+          "IM",
+          "SC",
+          "under the tongue"
+        ],
+        "noteChips": [
+          "slowly",
+          "blood pressure control",
+          "pulse and blood pressure control",
+          "ECG guided",
+          "after meals",
+          "before meals",
+          "with food"
+        ],
+        "longTerm": "long-term",
+        "adviceTitle": "To the recommendations (not medicines)",
+        "toPlan": "Add to the recommendations",
+        "add": "{count, plural, one {Add # medicine} other {Add # medicines}}",
+        "ctrlEnter": "or Ctrl+Enter",
+        "dripDose": "1 infusion"
+      }
     },
     "telegram": {
       "title": "Telegram bot",
@@ -2067,6 +2110,19 @@
       "billing": "Bills",
       "expenses": "Expenses",
       "reports": "Reports"
+    },
+    "labFill": {
+      "title": "Fill from the report text",
+      "hint": "Paste the text of an outside lab report here: copied from a PDF or Word file (Ctrl+A, Ctrl+C) or with the phone camera's “Copy text”. The analytes of this order are found and their values written into the form below. Nothing is sent or saved by itself.",
+      "textLabel": "Lab report text",
+      "placeholder": "For example:\nHaemoglobin 128 g/L 120-160\nALT 52 U/L",
+      "fill": "Fill the form",
+      "paste": "Paste from clipboard",
+      "file": "Text file (.txt)",
+      "found": "{count, plural, one {# analyte found and filled} other {# analytes found and filled}} (highlighted).",
+      "none": "None of this order's analytes were found in the text.",
+      "missing": "Not found: {names}",
+      "check": "Check the values against the report, then press Save."
     }
   },
   "status": {
@@ -3171,7 +3227,7 @@
       "noteCardioExam": "BP right __/__, left __/__ mmHg. HR __/min, rhythm: \nHeart sounds: \nOedema: \nECG: ",
       "noteCardioPlan": "ECG, echocardiography, lipid profile, glucose.\nFollow-up in 2 weeks.",
       "cardioDocName": "Cardiologist's examination",
-      "cardioDocBody": "Patient: [[patient.fullName]], [[patient.birthDate]]      Date: [[visit.date]]\nAddress: [[patient.address]]\n\nDiagnosis: [[diagnoses.primary]]\nConcomitant: [[diagnoses.secondary]]\nComplications: [[diagnoses.complications]]\nBlood pressure: [[vitals.bp]]   Pulse: [[vitals.pulse]]\n\nRecommendations:\n[[prescriptions]]\n[[note.plan]]\n\nDoctor: [[doctor.fullName]]          ______________"
+      "cardioDocBody": "Patient: [[patient.fullName]], [[patient.birthDate]]      Date: [[visit.date]]\nAddress: [[patient.address]]\n\nDiagnosis: [[diagnoses.primary]]\nConcomitant: [[diagnoses.secondary]]\nComplications: [[diagnoses.complications]]\nBlood pressure: [[vitals.bp]]   Pulse: [[vitals.pulse]]\n\nRecommendations:\n[[treatment]]\n\nNext visit: [[visit.nextVisit]]\n\nDoctor: [[doctor.fullName]]          ______________\n[[doctor.phone]] (questions, Telegram)"
     },
     "ph": {
       "patient_fullName": "patient's full name",
@@ -3206,7 +3262,8 @@
       "doctor_phone": "Doctor's phone",
       "doctor_telegram": "Doctor's Telegram",
       "labs": "lab tests still to take (printed highlighted)",
-      "care_since": "the patient's first visit to the clinic (e.g. \"treated from … to …\" on a certificate)"
+      "care_since": "the patient's first visit to the clinic (e.g. \"treated from … to …\" on a certificate)",
+      "treatment": "Treatment: medicines and recommendations as one numbered list"
     },
     "qrAlt": "Patient portal QR code",
     "qrHint": "Scan the QR code to see your results on your phone (patient portal).",

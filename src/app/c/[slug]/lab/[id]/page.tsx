@@ -1,6 +1,8 @@
+import { CatalogName } from "@/components/catalog-name";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { referenceRange } from "@/components/lab";
+import { LabReportFill } from "@/components/lab-report-fill";
 import { formatBirthDate, patientName } from "@/components/patients";
 import { Form, SubmitButton } from "@/components/ui/form";
 import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, DescriptionList, PageHeader, STATUS_TONE, buttonClass } from "@/components/ui/primitives";
@@ -90,14 +92,15 @@ export default async function LabOrderPage({ params }: { params: Promise<{ slug:
 
       <Card>
         <CardHeader title={editable ? t("clinic.lab.enter") : t("clinic.lab.tests")} description={editable ? t("clinic.lab.enterHint") : undefined} />
-        <CardBody>
-          <Form action={labResultsAction}>
+        <CardBody className="space-y-4">
+          {editable ? <LabReportFill formId="lab-results" /> : null}
+          <Form action={labResultsAction} id="lab-results">
             {hidden}
             {order.items.map((item) => {
               const byAnalyte = new Map(item.results.map((r) => [r.analyteId, r]));
               return (
                 <fieldset key={item.id} disabled={!editable} className="space-y-2">
-                  <legend className="text-[0.875rem] font-semibold">{item.name}</legend>
+                  <legend className="text-[0.875rem] font-semibold"><CatalogName name={item.name} /></legend>
                   {item.service.labAnalytes.length === 0 ? <p className="text-[0.8125rem] text-text-3">{t("clinic.lab.noAnalytes")}</p> : null}
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[480px] text-[0.875rem]">
@@ -115,7 +118,9 @@ export default async function LabOrderPage({ params }: { params: Promise<{ slug:
                           const r = byAnalyte.get(a.id);
                           return (
                             <tr key={a.id} className="border-t border-border">
-                              <td className="py-1.5 pr-2">{a.name}</td>
+                              <td className="py-1.5 pr-2">
+                                <CatalogName name={a.name} />
+                              </td>
                               <td className="py-1.5 pr-2">
                                 {editable ? (
                                   <>
@@ -127,7 +132,9 @@ export default async function LabOrderPage({ params }: { params: Promise<{ slug:
                                       name={`r:${item.id}:${a.id}`}
                                       defaultValue={r?.value.toString() ?? ""}
                                       inputMode="decimal"
-                                      className="h-9 w-28 rounded-[8px] border border-border-strong bg-surface px-2 text-right tabular-nums disabled:bg-sunken"
+                                      data-lab-name={a.name}
+                                      data-lab-unit={a.unit}
+                                      className="h-9 w-28 rounded-[8px] border border-border-strong bg-surface px-2 text-right tabular-nums disabled:bg-sunken data-[filled]:border-accent data-[filled]:bg-accent-soft"
                                     />
                                   </>
                                 ) : (

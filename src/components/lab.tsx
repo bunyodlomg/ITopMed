@@ -1,3 +1,4 @@
+import { CatalogName } from "@/components/catalog-name";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { FormState } from "@/lib/form-state";
 import { Form, SubmitButton } from "./ui/form";
@@ -75,7 +76,7 @@ export async function LabResultsList({
           ) : null}
           {o.items.map((item) => (
             <div key={item.id} className="mt-2">
-              <p className="text-[0.8125rem] font-semibold">{item.name}</p>
+              <p className="text-[0.8125rem] font-semibold"><CatalogName name={item.name} /></p>
               {o.status !== "VERIFIED" ? (
                 <p className="text-[0.8125rem] text-text-3">{t("clinic.lab.pending")}</p>
               ) : (

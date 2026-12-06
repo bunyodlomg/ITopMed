@@ -1,8 +1,10 @@
 "use client";
 
+import { CatalogName } from "@/components/catalog-name";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { useFormResult } from "@/components/ui/form";
+import { matchesSearch } from "@/lib/search-text";
 import { formatMoneyText, parseMoney } from "@/lib/money";
 import { echoWithoutEcg, isEcg, otherSexService } from "@/lib/service-hints";
 import { History, Sparkles } from "lucide-react";
@@ -105,7 +107,7 @@ export function ServicePicker({
   const splitValues = SPLIT_METHODS.map((m) => (split[m]?.trim() ? parseMoney(split[m]!, currency) : 0n));
   const splitInvalid = splitValues.some((v) => v === null);
   const splitSum = splitValues.reduce<bigint>((s, v) => s + (v ?? 0n), 0n);
-  const found = q.trim() ? services.filter((s) => s.name.toLowerCase().includes(q.trim().toLowerCase())) : services;
+  const found = q.trim() ? services.filter((s) => matchesSearch(s.name, q)) : services;
   const rank = (id: string) => {
     const i = suggest?.popular?.indexOf(id) ?? -1;
     return i < 0 ? 99 : i;
@@ -189,7 +191,7 @@ export function ServicePicker({
                 <span className="flex min-w-0 items-center gap-2.5">
                   <input type="checkbox" name="serviceIds" value={s.id} checked={on} onChange={() => toggle(s.id)} className="size-4 shrink-0 accent-[var(--accent)]" />
                   <span className="min-w-0 break-words">
-                    <span className="font-medium">{s.name}</span>
+                    <span className="font-medium"><CatalogName name={s.name} /></span>
                     {popularSet.has(s.id) && !q.trim() ? <span className="ml-1.5 whitespace-nowrap rounded-full bg-tile px-1.5 py-px text-[0.6875rem] font-semibold text-text-2">{t("suggest.popular")}</span> : null}
                     {other ? <span className={`block text-[0.75rem] ${on ? "font-semibold text-danger" : "text-text-2"}`}>{t(sex === "FEMALE" ? "forMenOnly" : "forWomenOnly")}</span> : null}
                   </span>

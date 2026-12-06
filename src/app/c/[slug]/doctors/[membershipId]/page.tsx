@@ -1,3 +1,4 @@
+import { CatalogName } from "@/components/catalog-name";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ScheduleView, weekdayNames } from "@/components/schedule-view";
@@ -197,7 +198,7 @@ export default async function DoctorPage({ params, searchParams }: { params: Pro
                       <label key={s.id} className={choice}>
                         <input type="checkbox" name="serviceIds" value={s.id} defaultChecked={detail.serviceIds.includes(s.id)} className="size-4 accent-[var(--accent)]" />
                         <span className="min-w-0">
-                          <span className="block truncate">{s.name}</span>
+                          <span className="block truncate"><CatalogName name={s.name} /></span>
                           <span className="block font-mono text-[0.6875rem] text-text-3">{s.code}</span>
                         </span>
                       </label>

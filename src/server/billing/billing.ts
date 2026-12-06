@@ -1,4 +1,5 @@
 import "server-only";
+import { patientIdsByName } from "../patients/patients";
 import { z } from "zod";
 import { Prisma, type InvoiceStatus, type PaymentMethod } from "@/generated/prisma/client";
 import { parseMoney } from "@/lib/money";
@@ -318,19 +319,20 @@ export async function listInvoices(ctx: ClinicContext, opts: { status?: InvoiceS
   requirePermission(ctx, "billing.read");
   const q = opts.q?.trim().slice(0, 100);
   const like = { contains: q, mode: "insensitive" as const };
-  return inClinic(ctx, (tx) =>
-    tx.invoice.findMany({
+  return inClinic(ctx, async (tx) => {
+    const byName = q ? await patientIdsByName(tx, q) : [];
+    return tx.invoice.findMany({
       where: {
         ...(opts.status ? { status: opts.status } : {}),
-        ...(q ? { OR: [{ number: like }, { patient: { OR: [{ lastName: like }, { firstName: like }, { mrn: like }] } }] } : {}),
+        ...(q ? { OR: [{ number: like }, { patientId: { in: byName } }, { patient: { mrn: like } }] } : {}),
         ...(opts.patientId && uuid.safeParse(opts.patientId).success ? { patientId: opts.patientId } : {}),
         ...(ctx.branchIds ? { branchId: { in: ctx.branchIds } } : {}),
       },
       include: invoiceListInclude,
       orderBy: { createdAt: "desc" },
       take: opts.take ?? 100,
-    }),
-  );
+    });
+  });
 }
 
 export async function getInvoice(ctx: ClinicContext, invoiceId: string) {

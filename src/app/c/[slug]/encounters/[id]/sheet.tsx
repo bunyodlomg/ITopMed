@@ -35,6 +35,7 @@ import { addDays, instantToLocalDate } from "@/server/scheduling/time";
 import { cancelPrescriptionAction, openTaskAction, prescriptionAction, quickRxAction, visitSheetAction } from "../../../../care-actions";
 import { labReferralAction } from "../../../../lab-actions";
 import { TreatmentAssist } from "@/components/treatment-assist";
+import { RxQuickWrite } from "@/components/rx-quick-write";
 import { doctorTreatmentKnowledge, previousTreatment } from "@/server/emr/treatment-assist";
 import { suggestDiagnoses } from "@/lib/dx-suggest";
 import { parseSchemeContent } from "@/lib/rx-scheme";
@@ -413,6 +414,11 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
               ))}
             </ol>
           ) : null}
+          {canPrescribe ? (
+            <div className="px-4 pt-4 sm:px-7">
+              <RxQuickWrite action={quickRxAction} slug={s} encounterId={e.id} allergies={allergies.map((a) => a.substance)} tabletWord={t("clinic.rx.tabletWord")} />
+            </div>
+          ) : null}
           {canPrescribe && hasQuick ? (
             <div className="px-4 pt-4 sm:px-7">
               <TreatmentAssist
@@ -431,7 +437,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             </div>
           ) : null}
           {canPrescribe ? (
-            <details open={!hasQuick || undefined} className="group mx-4 mb-6 mt-4 rounded-[14px] border border-border-strong sm:mx-7">
+            <details className="group mx-4 mb-6 mt-4 rounded-[14px] border border-border-strong sm:mx-7">
             <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-[0.90625rem] font-semibold [&::-webkit-details-marker]:hidden">
               <Plus aria-hidden className="size-4 text-accent transition-transform group-open:rotate-45" /> {t("clinic.rx.manualTitle")}
             </summary>

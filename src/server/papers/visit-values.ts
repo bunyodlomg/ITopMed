@@ -44,6 +44,7 @@ export function rxWords(t: Tr): RxWords {
     slot: Object.fromEntries(SLOTS.map((x) => [x, t(`clinic.rx.slot.${x}`)])) as RxWords["slot"],
     perDay: (count) => t("clinic.rx.perDay", { count }),
     days: (count) => t("clinic.rx.days", { count }),
+    months: (count) => t("clinic.rx.months", { count }),
     total: (amount, unit) => t("clinic.rx.totalShort", { amount, unit: unit || t("clinic.rx.tabletWord") }),
   };
 }
@@ -52,6 +53,14 @@ export function rxWords(t: Tr): RxWords {
 export function prescriptionLines(rx: VisitDoc["encounter"]["prescriptions"], t: Tr): string[] {
   const w = rxWords(t);
   return rx.map((p, i) => `${i + 1}. ${rxDrugLabel(p)} — ${rxHowText(p, w)}`);
+}
+
+/** The recommendation lines without any numbering the doctor typed ("1. Tahlillar" → "Tahlillar"). */
+export function planLines(plan: string): string[] {
+  return plan
+    .split("\n")
+    .map((l) => l.trim().replace(/^(?:\d{1,2}\s*[.)]\s*|[-•*·]\s+)/, "").trim())
+    .filter(Boolean);
 }
 
 /** "08:00 — Veroshpiron 25 mg (spironolakton), 1/2 tabletka" lines, by time of day; medicines without times are not listed here. */
@@ -110,6 +119,8 @@ export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: s
     "vitals.height": latest("HEIGHT") ?? "",
     prescriptions: prescriptionLines(rx, t).join("\n"),
     "prescriptions.schedule": intakeSchedule(rx),
+    // The paper's "Tavsiya": medicines first, then the doctor's recommendations, numbered on as one list.
+    treatment: [...prescriptionLines(rx, t), ...planLines(d.note?.plan ?? "").map((l, i) => `${rx.length + i + 1}. ${l}`)].join("\n"),
     labs: d.labsToTake.map((name) => `!! ${name}`).join("\n"),
     "visit.nextVisit": e.nextVisitDate ? e.nextVisitDate.toISOString().slice(0, 10).split("-").reverse().join(".") : "",
     "doctor.phone": d.doctor?.contactPhone ?? "",

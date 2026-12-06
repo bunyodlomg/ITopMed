@@ -3,6 +3,7 @@ import { HistoryButton, HistoryDock } from "@/components/history-dock";
 import { StudiesList } from "@/components/patient-history";
 import { printOnlyAtDesk } from "@/server/clinic/policy";
 import { patientTimeline } from "@/server/emr/timeline";
+import { CatalogName } from "@/components/catalog-name";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AllergyBanner } from "@/components/clinical";
@@ -133,7 +134,7 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
               <div className="grid gap-2 sm:grid-cols-2">
                 {templates.map((x) => (
                   <ButtonLink key={x.id} href={`${back}?template=${x.id}`} variant="secondary" className="justify-start text-left">
-                    <FileText aria-hidden className="size-4 shrink-0" /> <span className="min-w-0 truncate">{x.name}</span>
+                    <FileText aria-hidden className="size-4 shrink-0" /> <span className="min-w-0 truncate"><CatalogName name={x.name} /></span>
                   </ButtonLink>
                 ))}
               </div>

@@ -33,7 +33,11 @@ export function Preferences({ theme, compact, textSize }: { theme: "light" | "da
           onChange={(e) => {
             const fd = new FormData();
             fd.set("locale", e.currentTarget.value);
-            start(() => setLocaleAction(fd));
+            start(async () => {
+              await setLocaleAction(fd);
+              // A full reload: every screen, menu and cached page comes back in the new language.
+              window.location.reload();
+            });
           }}
         >
           {LOCALES.map((l) => (

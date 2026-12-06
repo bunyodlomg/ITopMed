@@ -20,7 +20,7 @@
  * encrypted outbox (src/lib/offline/outbox.ts) and replayed when back online.
  * Keep the IndexedDB layout in step with src/lib/offline/outbox.ts.
  */
-const CACHE = "itm-static-v6";
+const CACHE = "itm-static-v7";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png", "/fonts/NotoSans-Regular.ttf", "/fonts/NotoSans-Bold.ttf"];
 const STATIC = /^\/(_next\/static\/|icons\/|brand\/|fonts\/|manifest\.webmanifest$|offline\.html$|icon\.png$|apple-icon\.png$|favicon)/;

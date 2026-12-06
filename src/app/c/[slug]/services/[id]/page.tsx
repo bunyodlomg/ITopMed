@@ -1,3 +1,4 @@
+import { CatalogName } from "@/components/catalog-name";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ServiceFields } from "@/components/service-form";
@@ -17,7 +18,7 @@ export default async function EditServicePage({ params }: { params: Promise<{ sl
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader
         eyebrow={t("clinic.services.title")}
-        title={service.name}
+        title=<CatalogName name={service.name} />
         description={<span className="font-mono">{service.code}</span>}
         action={<ButtonLink href={`/c/${ctx.tenant.slug}/services`} variant="secondary">{t("clinic.services.back")}</ButtonLink>}
       />

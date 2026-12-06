@@ -50,6 +50,7 @@ export const PLACEHOLDERS = [
   "vitals.height",
   "prescriptions",
   "prescriptions.schedule",
+  "treatment",
   "labs",
   "visit.nextVisit",
   "doctor.phone",

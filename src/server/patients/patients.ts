@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { Prisma, type ConsentPurpose } from "@/generated/prisma/client";
 import { LOCALES } from "@/i18n/config";
+import { searchText } from "@/lib/search-text";
 import { phoneSchema } from "@/lib/validation";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
@@ -126,11 +127,11 @@ async function findDuplicates(tx: Tx, input: PatientInput, excludeId?: string): 
   }))
     add(p, "name_birthdate");
 
-  const needle = `${input.lastName} ${input.firstName} ${input.middleName ?? ""}`.toLowerCase().trim();
+  const needle = searchText(`${input.lastName} ${input.firstName} ${input.middleName ?? ""}`);
   const similar = await tx.$queryRaw<{ id: string; mrn: string; lastName: string; firstName: string; middleName: string | null; birthDate: Date }[]>`
     SELECT id, mrn, "lastName", "firstName", "middleName", "birthDate" FROM "Patient"
     WHERE status = 'ACTIVE' AND "birthDate" = ${bd}::date
-      AND similarity(lower("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')), ${needle}) > 0.45
+      AND similarity(itm_search_key("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')), ${needle}) > 0.45
     LIMIT 10`;
   for (const p of similar) add(p, "similar_name");
   return [...found.values()];
@@ -222,12 +223,12 @@ export async function searchPatients(ctx: ClinicContext, qRaw: string) {
     if (yearOnly) return tx.patient.findMany({ where: { ...base, birthDate: yearRange(yearOnly) }, select, take: 50, orderBy: [{ lastName: "asc" }, { firstName: "asc" }] });
     const nameYear = /^(.{2,}?)\s+((?:19|20)\d{2})$/.exec(q);
     if (nameYear) {
-      const n = nameYear[1]!.toLowerCase();
+      const n = searchText(nameYear[1]!);
       const ids = await tx.$queryRaw<{ id: string }[]>`
         SELECT id FROM "Patient"
         WHERE status <> 'MERGED' AND extract(year FROM "birthDate") = ${Number(nameYear[2])}
-          AND (lower("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')) LIKE ${"%" + n.replace(/[%_\\]/g, "\\$&") + "%"}
-            OR similarity(lower("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')), ${n}) > 0.3)
+          AND (itm_search_key("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')) LIKE ${"%" + n.replace(/[%_\\]/g, "\\$&") + "%"}
+            OR similarity(itm_search_key("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')), ${n}) > 0.3)
         LIMIT 20`;
       return ids.length ? tx.patient.findMany({ where: { id: { in: ids.map((r) => r.id) } }, select, orderBy: [{ lastName: "asc" }, { firstName: "asc" }] }) : [];
     }
@@ -243,14 +244,15 @@ export async function searchPatients(ctx: ClinicContext, qRaw: string) {
     }
     if (/^\d{5,13}$/.test(digits)) return tx.patient.findMany({ where: { ...base, phone: { contains: digits } }, select, take: 20 });
 
-    const needle = q.toLowerCase();
+    const needle = searchText(q);
+    if (needle.length < 2) return [];
     const ids = await tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM "Patient"
       WHERE status <> 'MERGED' AND (
-        lower("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')) LIKE ${"%" + needle.replace(/[%_\\]/g, "\\$&") + "%"}
-        OR similarity(lower("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')), ${needle}) > 0.3
+        itm_search_key("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')) LIKE ${"%" + needle.replace(/[%_\\]/g, "\\$&") + "%"}
+        OR similarity(itm_search_key("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')), ${needle}) > 0.3
       )
-      ORDER BY similarity(lower("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')), ${needle}) DESC
+      ORDER BY similarity(itm_search_key("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')), ${needle}) DESC
       LIMIT 20`;
     if (!ids.length) return [];
     const rows = await tx.patient.findMany({ where: { id: { in: ids.map((r) => r.id) } }, select });
@@ -374,4 +376,19 @@ export async function hasActiveConsent(tx: Tx, patientId: string, purpose: Conse
 /** Birth dates within one calendar year (stored as dates at UTC midnight). */
 function yearRange(year: number) {
   return { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) };
+}
+
+/**
+ * Ids of patients whose name matches `q` in either alphabet ("Алишер" = "Alisher"),
+ * for list filters (cash desk, invoices). Runs inside the caller's clinic transaction.
+ */
+export async function patientIdsByName(tx: Tx, q: string, take = 500): Promise<string[]> {
+  const needle = searchText(q);
+  if (needle.length < 2) return [];
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "Patient"
+    WHERE status <> 'MERGED'
+      AND itm_search_key("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')) LIKE ${"%" + needle.replace(/[%_\\]/g, "\\$&") + "%"}
+    LIMIT ${take}`;
+  return rows.map((r) => r.id);
 }

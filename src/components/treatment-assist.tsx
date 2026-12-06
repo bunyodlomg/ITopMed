@@ -1,5 +1,6 @@
 "use client";
 
+import { CatalogName } from "@/components/catalog-name";
 import { History, Plus, Sparkles, Star, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -61,6 +62,7 @@ export function TreatmentAssist({
     slot: Object.fromEntries(SLOTS.map((s) => [s, t(`slot.${s}`)])) as RxWords["slot"],
     perDay: (count) => t("perDay", { count }),
     days: (count) => t("days", { count }),
+    months: (count) => t("months", { count }),
     total: (amount, unit) => t("totalShort", { amount, unit: unit || tabletWord }),
   };
   const found = useMemo(() => knowledgeFor(dx, kb), [dx, kb]);
@@ -76,8 +78,7 @@ export function TreatmentAssist({
   };
 
   // Nothing to offer right now (everything usual is already prescribed): no empty panel.
-  const hint = kb.length > 0 && found.length === 0 && !prevLines.length;
-  if (!byDx.length && !prevLines.length && !favs.length && !schemes.length && !hint) return null;
+  if (!byDx.length && !prevLines.length && !favs.length && !schemes.length) return null;
 
   return (
     <Form action={action} className="space-y-4">
@@ -114,15 +115,12 @@ export function TreatmentAssist({
             title={t("byDx", { dx: found.map((f) => f.dx).join(", ") })}
             lines={byDx}
             preset={(l) => ((l as RxLine & { share?: number }).share ?? 1) >= 0.5}
-            note={(l) => t("usedShare", { percent: Math.round(((l as RxLine & { share?: number }).share ?? 0) * 100) })}
             words={words}
             onSend={send}
             addLabel={(n) => t("addChecked", { count: n })}
             primary={!prevLines.length}
           />
         ) : null
-      ) : kb.length && !prevLines.length ? (
-        <p className="rounded-[12px] border border-dashed border-border-strong px-4 py-3 text-[0.84375rem] text-text-2">{t("byDxEmpty")}</p>
       ) : null}
 
       {/* One click: the doctor's most prescribed medicines, the clinic's schemes */}
@@ -150,7 +148,7 @@ export function TreatmentAssist({
               <div className="flex flex-wrap gap-1.5">
                 {schemes.map((s) => (
                   <button key={s.id} type="submit" onClick={() => send(s.lines)} className={buttonClass("secondary", "sm")}>
-                    <Plus aria-hidden className="size-4" /> {s.name} <span className="text-text-3">({s.lines.length})</span>
+                    <Plus aria-hidden className="size-4" /> <CatalogName name={s.name} /> <span className="text-text-3">({s.lines.length})</span>
                   </button>
                 ))}
               </div>

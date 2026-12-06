@@ -1,3 +1,4 @@
+import { CatalogName } from "@/components/catalog-name";
 import { CalendarClock } from "lucide-react";
 import { AutoRefresh } from "@/components/auto-refresh";
 import Link from "next/link";
@@ -107,7 +108,7 @@ export default async function QueuePage({ params, searchParams }: { params: Prom
                   </Link>
                   <p className="truncate text-[0.8125rem] text-text-2">
                     {a.patient.mrn} · {a.doctor.membership.user.fullName}
-                    {a.service ? ` · ${a.service.name}` : ""}
+                    {a.service ? ` · $<CatalogName name={a.service.name} />` : ""}
                     {a.room ? ` · ${a.room.name}` : ""} · {t(`apptSource.${a.source}`)}
                   </p>
                   {a.adminNote ? <p className="text-[0.78125rem] text-text-3">{a.adminNote}</p> : null}

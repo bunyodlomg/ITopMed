@@ -40,7 +40,7 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
       </div>
       <article className={`paper rounded-[16px] border border-border bg-surface text-[0.875rem] print:border-0 print:p-0 ${width === "a4" ? "p-6" : "p-3 text-[0.8125rem]"}`}>
         <Letterhead data={head} compact />
-        {head.taxId ? <p className="pt-1 text-center text-[0.75rem] text-text-2">STIR / ИНН {head.taxId}</p> : null}
+        {head.taxId ? <p className="pt-1 text-center text-[0.75rem] text-text-2">{t("clinic.inventory.taxId")} {head.taxId}</p> : null}
         <div className="space-y-1 border-b border-dashed border-border py-3">
           <p className="text-center font-semibold">{t("clinic.billing.receiptTitle")}</p>
           <p className="flex justify-between"><span className="text-text-2">{t("clinic.billing.colNumber")}</span><span className="font-mono">{inv.number}</span></p>
