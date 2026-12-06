@@ -1,3 +1,4 @@
+import { withoutBareHeadings } from "@/lib/paper-text";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Letterhead } from "@/components/letterhead";
@@ -94,7 +95,7 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
         ) : null}
         <div>
           <p className="font-semibold">{tp("diagnostics.conclusion")}:</p>
-          <p className="whitespace-pre-wrap">{r.conclusion}</p>
+          <p className="whitespace-pre-wrap">{withoutBareHeadings(r.conclusion)}</p>
         </div>
         {images.length ? (
           <div className="grid grid-cols-2 gap-3">
@@ -106,7 +107,7 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
         ) : null}
         <p className="pt-4 print:break-inside-avoid print:pt-2">
           {tp("diagnostics.performedBy")}: {nm(d.authorName)} ______________
-        </p>
+        </p>
       </article>
     </div>
   );
