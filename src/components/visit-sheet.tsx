@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, AArrowDown, AArrowUp, CalendarClock, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardCopy, FileText, FlaskConical, History, LayoutList, List, ListOrdered, MessageSquareText, NotebookPen, PenLine, Pill, Printer, Redo2, RotateCcw, Save, Sparkles, Stethoscope, Undo2, Zap } from "lucide-react";
+import { Activity, AArrowDown, AArrowUp, CalendarClock, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardCopy, FileText, FlaskConical, History, LayoutList, List, ListOrdered, MessageSquareText, PenLine, Pill, Printer, Redo2, RotateCcw, Save, Sparkles, Stethoscope, Undo2, Zap } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { dateInWords } from "@/lib/local-date";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -108,7 +108,8 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
   const errOn = (...f: string[]) => f.some((k) => Boolean(result.fieldErrors?.[k]));
   const show: SheetLayout = {
     ...layout,
-    page: layout.page || errOn("plan"),
+    // The page is the work window itself: always there.
+    page: true,
     complaints: layout.complaints || errOn("complaints"),
     history: layout.history || errOn("history"),
     examination: layout.examination || errOn("examination"),
@@ -354,12 +355,11 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
     {
       title: t("ribbon.groupNote"),
       items: [
-        { b: "page", icon: NotebookPen, label: t("layout.page") },
         { b: "complaints", icon: MessageSquareText, label: t("complaints") },
         { b: "history", icon: History, label: t("history") },
         { b: "examination", icon: Stethoscope, label: t("sectionExam") },
         { b: "dx", icon: ClipboardCheck, label: t("sectionDx") },
-        { b: "next", icon: CalendarClock, label: t("nextVisit") },
+        { b: "next", icon: CalendarClock, label: t("nextVisit").replace(/[:：]s*$/, "") },
       ],
     },
     {
