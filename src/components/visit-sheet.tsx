@@ -535,14 +535,9 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
             </>
           ) : null}
           <div className="ml-auto flex flex-wrap items-center gap-2 self-center max-sm:w-full max-sm:[&>button]:flex-1">
-            {dirty ? (
-              <span role="status" className="flex items-center gap-1.5 text-[0.8125rem] font-semibold text-warning">
-                <span aria-hidden className="size-2 rounded-full bg-warning" />
-                <span className="max-md:sr-only">{t("unsaved")}</span>
-              </span>
-            ) : null}
-            <button name="op" value="draft" aria-label={t("save")} title={`${t("save")} (Ctrl+S)`} data-help={help?.save} className={buttonClass("secondary", "md", "px-3")}>
+            <button name="op" value="draft" aria-label={t("save")} title={`${t("save")} (Ctrl+S)`} data-help={help?.save} className={buttonClass("secondary", "md", cx("relative px-3", dirty && "ring-2 ring-warning"))}>
               <Save aria-hidden className="size-[1.125rem]" />
+              {dirty ? <span aria-hidden className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-surface bg-warning" /> : null}
               <span className="sm:hidden">{t("save")}</span>
             </button>
             {canFinish ? (
@@ -684,7 +679,9 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
       {/* Status line, as at the bottom of Word */}
       <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-1 text-[0.78125rem] text-text-3">
         <span>{t("ribbon.words", { count: words })}</span>
-        <span>{t("keys")}</span>
+        <span role="status" className={dirty ? "font-semibold text-warning" : undefined}>
+          {dirty ? `● ${t("unsaved")}` : t("keys")}
+        </span>
       </p>
     </div>
   );
