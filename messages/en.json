@@ -4182,6 +4182,20 @@
       "groupRx": "Medicines",
       "groupOther": "Other",
       "words": "{count, plural, one {# word} other {# words}}"
+    },
+    "tpl": {
+      "menu": "Templates",
+      "mine": "My treatments",
+      "clinic": "Clinic templates",
+      "uses": "{count} times",
+      "none": "No templates yet. Write on the page and press “Save as template”.",
+      "start": "Start from a template (one click puts it on the page) or write below",
+      "saveTitle": "Save as template",
+      "namePlaceholder": "Name, e.g. Inpatient treatment — IHD",
+      "save": "Save",
+      "saveHint": "The page text is added to the clinic’s templates.",
+      "blanksHint": "Tab — next blank (___)",
+      "saved": "Template saved"
     }
   },
   "reportEditor": {

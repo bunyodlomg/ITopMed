@@ -8,6 +8,7 @@ import { Form, useFormResult } from "@/components/ui/form";
 import { buttonClass, cx, moreItemClass } from "@/components/ui/primitives";
 import type { FormState } from "@/lib/form-state";
 import { appendLines, knowledgeFor, type DxKnowledge } from "@/lib/treatment-assist";
+import { rxPaperLine, type RxPaperWords } from "@/lib/rx";
 import { readLayout, useSheetLayout, useSheetZoom, ZOOM_STEPS, type SheetBlock, type SheetLayout } from "@/lib/sheet-layout";
 
 /** The note fields each part of the sheet holds. */
@@ -89,6 +90,8 @@ export function VisitSheet(props: {
   owner: string;
   /** Papers of this visit the doctor may print (the sheet is saved first): path under the visit and name. */
   papers?: { path: string; name: string }[];
+  /** May keep the page as one of the clinic's templates ("Save as template"). */
+  canSaveTemplate?: boolean;
   /** Help mode texts for the sheet's own buttons. */
   help?: { autofill: string; phrases: string; save: string; finish: string };
 }) {
@@ -99,7 +102,7 @@ export function VisitSheet(props: {
   );
 }
 
-function SheetBody({ slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, papers = [], help }: Parameters<typeof VisitSheet>[0]) {
+function SheetBody({ slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, papers = [], canSaveTemplate, help }: Parameters<typeof VisitSheet>[0]) {
   const t = useTranslations("visitSheet");
   const locale = useLocale();
   const result = useFormResult();
@@ -359,7 +362,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
         { b: "history", icon: History, label: t("history") },
         { b: "examination", icon: Stethoscope, label: t("sectionExam") },
         { b: "dx", icon: ClipboardCheck, label: t("sectionDx") },
-        { b: "next", icon: CalendarClock, label: t("nextVisit").replace(/[:：]s*$/, "") },
+        { b: "next", icon: CalendarClock, label: t("nextVisit").replace(/[:：]\s*$/, "") },
       ],
     },
     {
@@ -426,6 +429,48 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
     typeInto(el, el.selectionStart, el.selectionEnd, txt, (nv) => set("plan", nv));
   };
   const words = values.plan.trim() ? values.plan.trim().split(/\s+/).length : 0;
+
+  // Smart templates: the clinic's own blanks and this doctor's usual treatment per diagnosis.
+  const tRx = useTranslations("clinic.rx");
+  const paperWords: RxPaperWords = {
+    tabPrefix: tRx("paper.tabPrefix"),
+    tabShort: tRx("paper.tabShort"),
+    perDay: (count) => tRx("paper.perDay", { count }),
+    at: (times) => tRx("paper.at", { times }),
+    days: (count) => tRx("days", { count }),
+    months: (count) => tRx("months", { count }),
+  };
+  const pageTemplates = templates.filter((x) => Object.values(x.values).some((v) => v?.trim()));
+  const mine = [...(assist?.kb ?? [])].filter((k) => k.meds.length || k.planLines.length).sort((a, b) => b.uses - a.uses).slice(0, 12);
+  const [tplName, setTplName] = useState("");
+  /** Lines added to the page, numbered on from the page's own list; the cursor lands on the first blank (___). */
+  const putOnPage = (lines: string[]) => {
+    const cur = values.plan.replace(/\s+$/, "");
+    const nums = [...cur.matchAll(/^\s*(\d{1,2})[.)]\s/gm)].map((m) => Number(m[1]));
+    let n = nums.length ? Math.max(...nums) : 0;
+    const add = lines.map((l) => l.trim()).filter(Boolean).map((l) => (/^\s*\d{1,2}[.)]\s/.test(l) ? l : `${++n}. ${l}`));
+    if (!add.length) return;
+    const next = [cur, ...add].filter(Boolean).join("\n");
+    set("plan", next);
+    requestAnimationFrame(() => {
+      const el = pageEl();
+      if (!el) return;
+      el.focus();
+      const from = cur.length;
+      const blank = /_{2,}/.exec(next.slice(from));
+      if (blank) el.setSelectionRange(from + blank.index, from + blank.index + blank[0].length);
+      else el.setSelectionRange(next.length, next.length);
+    });
+  };
+  const takeMine = (k: DxKnowledge) => {
+    putOnPage([...k.meds.map((m) => rxPaperLine({ ...m, durationDays: Number(m.durationDays) || null }, paperWords)), ...k.planLines]);
+    if (!values.dxPrimary.trim()) set("dxPrimary", k.dx);
+    if (!layout.dx) setBlock("dx", true);
+  };
+  const takeTemplate = (tpl: SheetTemplate) => {
+    applyTemplate(tpl);
+    requestAnimationFrame(() => pageEl()?.focus());
+  };
 
   const submit = (op: "draft" | "finish") => {
     const btn = formRef.current?.querySelector<HTMLButtonElement>(`button[value="${op}"]`);
@@ -496,16 +541,61 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
                 </button>
               </div>
             </RibbonMenu>
-            {templates.length ? (
-              <RibbonMenu icon={FileText} label={t("blank").replace(/[:：]s*$/, "")} iconOnly>
-                {templates.map((tpl) => (
-                  <button key={tpl.id} type="button" aria-pressed={applied?.id === tpl.id} onClick={() => applyTemplate(tpl)} className={cx(moreItemClass, applied?.id === tpl.id && "text-accent")}>
-                    {applied?.id === tpl.id ? <Check aria-hidden className="size-4 shrink-0" /> : <FileText aria-hidden className="size-4 shrink-0" />}
-                    <span className="min-w-0 flex-1">{tpl.name}</span>
-                  </button>
-                ))}
-              </RibbonMenu>
-            ) : null}
+            <RibbonMenu icon={FileText} label={t("tpl.menu")}>
+              {mine.length ? (
+                <div role="group" aria-label={t("tpl.mine")} className="pb-1">
+                  <p className="px-3 pb-1 pt-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-text-3">{t("tpl.mine")}</p>
+                  {mine.map((k) => (
+                    <button key={k.dx} type="button" onClick={() => takeMine(k)} className={moreItemClass}>
+                      <Sparkles aria-hidden className="size-4 shrink-0 text-accent" />
+                      <span className="min-w-0 flex-1">{k.dx}</span>
+                      <span className="shrink-0 text-[0.75rem] text-text-3">{t("tpl.uses", { count: k.uses })}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {pageTemplates.length ? (
+                <div role="group" aria-label={t("tpl.clinic")} className="border-t border-border py-1 first:border-0">
+                  <p className="px-3 pb-1 pt-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-text-3">{t("tpl.clinic")}</p>
+                  {pageTemplates.map((tpl) => (
+                    <button key={tpl.id} type="button" aria-pressed={applied?.id === tpl.id} onClick={() => takeTemplate(tpl)} className={cx(moreItemClass, applied?.id === tpl.id && "text-accent")}>
+                      {applied?.id === tpl.id ? <Check aria-hidden className="size-4 shrink-0" /> : <FileText aria-hidden className="size-4 shrink-0" />}
+                      <span className="min-w-0 flex-1">{tpl.name}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {!mine.length && !pageTemplates.length ? <p className="px-3 py-2 text-[0.8125rem] text-text-2">{t("tpl.none")}</p> : null}
+              {canSaveTemplate ? (
+                <div className="space-y-1.5 border-t border-border px-2 pb-1 pt-2">
+                  <label htmlFor="sheet-tpl-name" className="block px-1 text-[0.8125rem] font-semibold">
+                    {t("tpl.saveTitle")}
+                  </label>
+                  <div className="flex gap-1.5">
+                    <input
+                      id="sheet-tpl-name"
+                      name="templateName"
+                      value={tplName}
+                      onChange={(e) => setTplName(e.target.value)}
+                      onKeyDown={(e) => {
+                        // Enter would submit the sheet's first button: save the template instead.
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          (e.currentTarget.parentElement?.querySelector("button") as HTMLButtonElement | null)?.click();
+                        }
+                      }}
+                      placeholder={t("tpl.namePlaceholder")}
+                      maxLength={120}
+                      className="h-10 min-w-0 flex-1 rounded-[10px] border border-border-strong bg-surface-2 px-3 text-[0.875rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+                    />
+                    <button name="op" value="template" disabled={tplName.trim().length < 2 || !values.plan.trim()} className={buttonClass("primary", "sm")}>
+                      <Save aria-hidden className="size-4" /> {t("tpl.save")}
+                    </button>
+                  </div>
+                  <p className="px-1 text-[0.75rem] text-text-3">{t("tpl.saveHint")}</p>
+                </div>
+              ) : null}
+            </RibbonMenu>
             {previous ? <ToolButton label={t("copyPrevious", { date: previous.when })} onClick={copyPrevious} icon={ClipboardCopy} /> : null}
             {assist ? <ToolButton label={t("autoFill")} hint={t("autoFillHint")} help={help?.autofill} onClick={() => runAutoFill(values, false)} icon={Sparkles} /> : null}
           </RibbonGroup>
@@ -569,6 +659,27 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
       <div className="divide-y divide-border-strong overflow-hidden rounded-[18px] border border-border-strong bg-surface shadow-card">
         {show.page ? (
           <section aria-label={t("layout.page")} className="px-4 py-5 sm:px-8 sm:py-7">
+            {/* An empty page offers its templates first: one click and the doctor only corrects. */}
+            {!values.plan.trim() && (mine.length || pageTemplates.length) ? (
+              <div className="mb-4 space-y-2.5 rounded-[14px] border border-dashed border-border-strong bg-surface-2/60 p-3 sm:p-4">
+                <p className="text-[0.875rem] font-semibold text-text-2">{t("tpl.start")}</p>
+                <div className="flex flex-wrap gap-2">
+                  {mine.slice(0, 6).map((k) => (
+                    <button key={k.dx} type="button" onClick={() => takeMine(k)} className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-[10px] border border-border-strong bg-surface px-3 text-left text-[0.875rem] font-medium hover:border-accent hover:text-accent">
+                      <Sparkles aria-hidden className="size-4 shrink-0 text-accent" />
+                      <span className="min-w-0 truncate">{k.dx}</span>
+                      <span className="shrink-0 text-[0.75rem] font-normal text-text-3">{t("tpl.uses", { count: k.uses })}</span>
+                    </button>
+                  ))}
+                  {pageTemplates.slice(0, 6).map((tpl) => (
+                    <button key={tpl.id} type="button" onClick={() => takeTemplate(tpl)} className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-[10px] border border-border-strong bg-surface px-3 text-left text-[0.875rem] font-medium hover:border-accent hover:text-accent">
+                      <FileText aria-hidden className="size-4 shrink-0 text-text-2" />
+                      <span className="min-w-0 truncate">{tpl.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             <SheetArea name="plan" label={t("layout.page")} hideLabel page zoom={zoom} value={values.plan} onChange={set} rows={12} placeholder={t("layout.pagePlaceholder")} />
             {err("plan")}
           </section>
@@ -678,7 +789,10 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
 
       {/* Status line, as at the bottom of Word */}
       <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-1 text-[0.78125rem] text-text-3">
-        <span>{t("ribbon.words", { count: words })}</span>
+        <span>
+          {t("ribbon.words", { count: words })}
+          {/_{2,}/.test(values.plan) ? <span className="ml-3 font-medium text-accent">{t("tpl.blanksHint")}</span> : null}
+        </span>
         <span role="status" className={dirty ? "font-semibold text-warning" : undefined}>
           {dirty ? `● ${t("unsaved")}` : t("keys")}
         </span>
@@ -865,7 +979,7 @@ function SheetArea({
         name={name}
         value={value}
         onChange={(e) => onChange(name, e.target.value)}
-        onKeyDown={page ? (e) => continueList(e, (v) => onChange(name, v)) : undefined}
+        onKeyDown={page ? (e) => jumpBlank(e) || continueList(e, (v) => onChange(name, v)) : undefined}
         style={page ? { fontSize: `${(1.0625 * zoom) / 100}rem` } : undefined}
         rows={rows}
         maxLength={10_000}
@@ -880,6 +994,18 @@ function SheetArea({
       {hint ? <p className="mt-1 text-[0.8125rem] text-text-2">{hint}</p> : null}
     </div>
   );
+}
+
+/** Tab / Shift+Tab: to the next / previous blank (___) of a template, selected so typing replaces it. */
+function jumpBlank(e: KeyboardEvent<HTMLTextAreaElement>): boolean {
+  if (e.key !== "Tab" || e.ctrlKey || e.altKey || e.metaKey) return false;
+  const el = e.currentTarget;
+  const blanks = [...el.value.matchAll(/_{2,}/g)].map((m) => [m.index, m.index + m[0].length] as const);
+  const pick = e.shiftKey ? [...blanks].reverse().find(([a]) => a < el.selectionStart) : blanks.find(([a]) => a >= el.selectionEnd);
+  if (!pick) return false;
+  e.preventDefault();
+  el.setSelectionRange(pick[0], pick[1]);
+  return true;
 }
 
 /** Enter on a numbered or bulleted line starts the next item; Enter on an empty item ends the list (as in Word). */

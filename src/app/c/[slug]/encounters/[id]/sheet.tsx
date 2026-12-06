@@ -335,6 +335,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
           minNextVisit={addDays(today, 1)}
           assist={assist}
           owner={ctx.principal.user.id}
+          canSaveTemplate={ctx.permissions.has("clinic.settings.manage")}
           papers={
             canPrintHere
               ? [

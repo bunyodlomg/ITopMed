@@ -16,6 +16,7 @@ import { requestMeta } from "@/server/http";
 import { addPrescription, addPrescriptions, applyPrescriptionScheme, cancelPrescription } from "@/server/emr/prescriptions";
 import { applyNoteTemplate } from "@/server/emr/documents";
 import { saveVisitSheet } from "@/server/emr/visit-sheet";
+import { saveTemplate } from "@/server/clinic/templates";
 import { copyPreviousNote } from "@/server/emr/assist";
 import { closeDispensary, enrollDispensary, markFollowUpDone } from "@/server/emr/dispensary";
 import { addNursingRecord, getPatientHistory, savePatientHistory } from "@/server/emr/history";
@@ -299,6 +300,16 @@ export async function visitSheetAction(_: FormState, fd: FormData): Promise<Form
     await saveVisitSheet(ctx, encounterId, values, finish, await requestMeta());
   } catch (e) {
     return { ...toFormState(e), values };
+  }
+  // "Save as template" (as in Word): the page's text becomes one of the clinic's note templates.
+  if (op === "template") {
+    try {
+      await saveTemplate(ctx, null, { kind: "NOTE", name: str(fd, "templateName"), note: { complaints: "", history: "", examination: "", assessment: "", plan: values.plan ?? "" } }, await requestMeta());
+    } catch (e) {
+      return { ...toFormState(e), values };
+    }
+    revalidatePath(`/c/${slug}/encounters/${encounterId}`);
+    return { ...ok("visitSheet.tpl.saved"), values };
   }
   if (finish) redirect(`/c/${slug}/my-queue?finished=${/^[0-9a-f-]{36}$/.test(encounterId) ? encounterId : "1"}`);
   if (paper) redirect(`/c/${slug}/encounters/${encounterId}/${paper}`);

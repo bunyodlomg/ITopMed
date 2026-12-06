@@ -4182,6 +4182,20 @@
       "groupRx": "Dorilar",
       "groupOther": "Boshqa",
       "words": "{count, plural, one {# soʻz} other {# soʻz}}"
+    },
+    "tpl": {
+      "menu": "Shablonlar",
+      "mine": "Mening davolashlarim",
+      "clinic": "Klinika shablonlari",
+      "uses": "{count} marta",
+      "none": "Hali shablon yoʻq. Varaqqa yozing va “Shablon sifatida saqlash”ni bosing.",
+      "start": "Shablon bilan boshlang (bir bosishda varaqqa tushadi) yoki pastga yozing",
+      "saveTitle": "Shablon sifatida saqlash",
+      "namePlaceholder": "Nomi, masalan: Stasionar davo — YuIK",
+      "save": "Saqlash",
+      "saveHint": "Varaqdagi matn klinika shablonlariga qoʻshiladi.",
+      "blanksHint": "Tab — keyingi boʻsh joy (___)",
+      "saved": "Shablon saqlandi"
     }
   },
   "reportEditor": {
