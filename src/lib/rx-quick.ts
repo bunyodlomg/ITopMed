@@ -68,6 +68,14 @@ const NUMBER = `(?:\\d+(?:[.,]\\d+)?(?:\\s*\\/\\s*\\d+)?|½|¼|¾)`;
 /** "8:30-20:30", "8.00, 14.00 ва 20.00", "19:00да" → ["08:30", "20:30"] */
 const TIME = /(?<![\d.,])([01]?\d|2[0-3])[:.]([0-5]\d)(?![\d%])/g;
 
+/** Parts of the day written as words, and the hour each stands for. */
+const DAY_PARTS: [RegExp, string][] = [
+  [new RegExp(`(?<!${W})(?:эрталаб|ertalab|утром|morning|in\\s+the\\s+morning)(?:\\s*(?:да|da))?(?!${W})`, "gi"), "08:00"],
+  [new RegExp(`(?<!${W})(?:тушда|tushda|тушликда|tushlikda|кундузи|kunduzi|днём|днем|в\\s*обед|at\\s+noon|midday)(?!${W})`, "gi"), "13:00"],
+  [new RegExp(`(?<!${W})(?:кечқурун|кечкурун|kechqurun|вечером|evening|in\\s+the\\s+evening)(?!${W})`, "gi"), "20:00"],
+  [new RegExp(`(?<!${W})(?:кечаси|kechasi|на\\s*ночь|ночью|at\\s+night)(?!${W})`, "gi"), "22:00"],
+];
+
 function pad(h: string, m: string) {
   return `${h.padStart(2, "0")}:${m}`;
 }
@@ -115,6 +123,15 @@ export function parseQuickLine(raw: string): QuickLine | null {
     times.push(pad(h, m));
     return " \u0000 ";
   });
+  // The part of the day as a word ("1 таб эрталаб", "ertalab va kechqurun", "утром и вечером"):
+  // the clinic's usual hours, so the line reads as the doctor wrote it and the schedule is right.
+  for (const [re, at] of DAY_PARTS) {
+    s = s.replace(re, () => {
+      if (!times.includes(at)) times.push(at);
+      return " \u0000 ";
+    });
+  }
+  times.sort();
   // "8:30 - 20:30", "8:00 ва 20:00": the connectors between times go too.
   s = s.replace(/\u0000(?:\s*(?:[-–—,/]|ва|va|и|and)\s*\u0000)+/gi, "\u0000");
 

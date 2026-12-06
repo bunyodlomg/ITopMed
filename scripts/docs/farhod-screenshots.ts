@@ -132,7 +132,7 @@ async function main() {
   await step(owner, "templates", async () => {
     await owner.goto(`${C}/templates`);
     await shot(owner, "07-templates", { full: true });
-    await owner.getByText("UTT: qalqonsimon bez", { exact: true }).first().click();
+    await owner.locator('main a[href*="/templates/"]').filter({ hasText: /qalqonsimon/i }).first().click();
     await owner.waitForURL(/\/templates\/[0-9a-f-]{36}/);
     await shot(owner, "08-template-edit");
   });
@@ -165,19 +165,31 @@ async function main() {
     await desk.fill('input[name="lastName"]', p.last);
     await desk.fill('input[name="firstName"]', p.first);
     await desk.fill('input[name="birthDate"]', p.year);
-    await desk.selectOption('select[name="sex"]', p.sex);
+    // Sex: two big buttons (radios behind them).
+    await desk.locator(`label:has(input[name="sex"][value="${p.sex}"])`).first().click();
     await desk.fill('input[name="address"]', p.address).catch(() => undefined);
-    for (const s of p.services) await desk.locator("label").filter({ hasText: s }).locator('input[name="serviceIds"]').first().check();
+    // The desk is a four-step wizard: patient → services → measurements → doctor.
+    const next = async () => {
+      const b = desk.locator("main button:visible").filter({ hasText: /Keyingi/ });
+      if (await b.count()) {
+        await b.first().click();
+        await desk.waitForTimeout(400);
+      }
+    };
+    await next();
+    for (const sv of p.services) await desk.locator("label:visible").filter({ hasText: sv }).first().click();
     // Only where this account may take money (a radio); a reception account just sends the services.
-    const mode = desk.locator(`input[type="radio"][name="payMode"][value="${p.pay}"]`);
-    if (await mode.count()) await mode.check();
+    const mode = desk.locator(`label:visible:has(input[type="radio"][name="payMode"][value="${p.pay}"])`);
+    if (await mode.count()) await mode.first().click();
+    await next();
     // Measurements only where this account may record them.
     for (const [n, v] of [["HEIGHT", p.h], ["WEIGHT", p.w], ["SYSTOLIC_BP", p.bp[0]], ["DIASTOLIC_BP", p.bp[1]], ["HEART_RATE", p.pulse]] as const) {
-      const f = desk.locator(`input[name="${n}"]`);
+      const f = desk.locator(`input[name="${n}"]:visible`);
       if (await f.count()) await f.fill(v);
     }
     if (name) await shot(desk, name, { full: true });
-    await desk.locator('form:has(input[name="lastName"]) button[type="submit"]').last().click();
+    await next();
+    await desk.locator('form:has(input[name="lastName"]) button[type="submit"]:visible').last().click();
     await desk.waitForURL(/done=/, { timeout: 30_000 });
   };
   await step(desk, "desk: first patient", async () => {
@@ -247,14 +259,14 @@ async function main() {
   await step(owner, "my patients today, the visit sheet", async () => {
     await owner.goto(`${C}/my-queue`);
     await shot(owner, "16-my-queue", { full: true });
-    await owner.locator("main").locator("li, article, section > div, div.flex").filter({ hasText: "Aliyev" }).locator('form:has(input[name="appointmentId"]) button').last().click();
+    await owner.locator("main li").filter({ hasText: "Aliyev" }).locator('form:has(input[name="appointmentId"]) button').last().click();
     await owner.waitForURL(/\/encounters\/[0-9a-f-]{36}/);
     encounterUrl = owner.url();
     await shot(owner, "17-visit-top");
   });
   await step(owner, "the clinic's template on the sheet", async () => {
     await railTab(owner, /Shablon/);
-    await owner.locator("#rail-templates-slot button").filter({ hasText: /Kardiolog/ }).first().click();
+    await owner.locator("#rail-templates-slot").getByText(/Kardiolog|Кардиолог/).first().click();
     await owner.waitForTimeout(800);
     await owner.locator('[name="dxPrimary"]').first().fill("Gipertoniya kasalligi II bosqich (namuna)");
     await shot(owner, "18-sheet-template");
@@ -290,12 +302,11 @@ async function main() {
     await shot(owner, "19d-return-booked");
   });
   await step(owner, "the visit paper, edit before printing", async () => {
-    const href = await owner.locator('a[href*="/document/"], a[href$="/summary"]').first().getAttribute("href", { timeout: 3000 }).catch(() => null);
-    if (href) await owner.goto(`${BASE}${href}`);
-    else {
-      await owner.locator("button[name='op'][value^='paper:']").first().click({ force: true });
-      await owner.waitForURL(/\/(document|summary)/);
-    }
+    // The toolbar's print menu: the visit paper first (the sheet is saved, then the paper opens).
+    const first = owner.locator("button[name='op'][value^='paper:']").first();
+    if (!(await first.isVisible())) await owner.locator("summary[title='Chop etish']").first().click().catch(() => undefined);
+    await first.click();
+    await owner.waitForURL(/\/(document|summary)/, { timeout: 30_000 });
     await shot(owner, "20-visit-paper", { full: true });
     const edit = owner.getByRole("button", { name: /Matnni o.zgartirish/ });
     if (await edit.count()) {
@@ -308,7 +319,7 @@ async function main() {
     await owner.goto(encounterUrl);
     await settle(owner);
     await owner.locator('[name="examination"]').first().fill("Umumiy ahvoli qoniqarli. AQB 150/95 (namuna).").catch(() => undefined);
-    await owner.keyboard.press("Control+Enter");
+    await owner.locator("button[name='op'][value='finish']").first().click();
     await owner.waitForURL(/my-queue/, { timeout: 30_000 });
     await shot(owner, "21-finished", { full: true });
   });
@@ -316,7 +327,7 @@ async function main() {
     const openRahimov = async () => {
       await owner.goto(`${C}/my-queue`);
       await settle(owner);
-      await owner.locator("main").locator("li, article, section > div, div.flex").filter({ hasText: "Rahimov" }).locator('form:has(input[name="appointmentId"]) button').last().click();
+      await owner.locator("main li").filter({ hasText: "Rahimov" }).locator('form:has(input[name="appointmentId"]) button').last().click();
       await owner.waitForURL(/\/encounters\/[0-9a-f-]{36}/);
       await settle(owner);
       await railTab(owner, /Bugun/);
@@ -325,28 +336,39 @@ async function main() {
     await owner.locator("form:has(input[name='target']) button").filter({ hasText: /Qalqonsimon/ }).first().click();
     await owner.waitForURL(/\/study/);
     await settle(owner);
-    for (const [k, v] of [["isthThickness", "0,5"], ["rlLength", "6,8"], ["rlThickness", "1,7"], ["rlWidth", "1,6"], ["llLength", "5,2"], ["llThickness", "1,7"], ["llWidth", "1,5"], ["volume", "19"], ["volumeIndex", "112"]]) await owner.fill(`[name="f_${k}"]`, v!, { timeout: 2000 }).catch(() => undefined);
+    const boxes = owner.locator("main input:visible:not([type=hidden]):not([name=title])");
+    const vals = ["0,5", "6,8", "1,7", "1,6", "5,2", "1,7", "1,5", "19", "112"];
+    for (let i = 0; i < Math.min(vals.length, await boxes.count()); i++) await boxes.nth(i).fill(vals[i]!, { timeout: 2000 }).catch(() => undefined);
     const c = owner.locator('textarea[name="conclusion"]');
     if (await c.count()) await c.fill(`Exobelgilar bo'yicha qalqonsimon bez I darajali giperplaziyasi (namuna).\n${await c.inputValue()} endokrinolog ko'rigi.`);
     await shot(owner, "22-utt-form", { full: true });
     await owner.locator('main form button[type="submit"]').first().click();
+    await owner.waitForURL(/my-queue/, { timeout: 30_000 });
     await settle(owner);
-    await openRahimov();
+    await shot(owner, "22b-utt-done");
+    // The study again from the queue: the saved result with its print button.
+    await owner.locator("main li").filter({ hasText: "Rahimov" }).first().locator("a, button").filter({ hasText: /UTT/ }).first().click();
+    await settle(owner);
     const href = await owner.locator('a[href*="/diagnostics/"][href$="/print"]').first().getAttribute("href");
-    const rahimov = owner.url();
+    const back = owner.url();
     await owner.goto(`${BASE}${href}`);
     await shot(owner, "23-utt-print", { full: true });
-    await owner.goto(rahimov);
+    await owner.goto(back);
+    await settle(owner);
+    await owner.locator("main a").filter({ hasText: /Ko.rikni ochish/ }).first().click();
+    await owner.waitForURL(/\/encounters\/[0-9a-f-]{36}$/);
     await settle(owner);
     await owner.locator('[name="examination"]').first().fill("Qalqonsimon bez UTT bajarildi (namuna).", { timeout: 3000 }).catch(() => undefined);
     await owner.locator('[name="dxPrimary"]').first().fill("Qalqonsimon bez giperplaziyasi (namuna)", { timeout: 3000 }).catch(() => undefined);
-    await owner.keyboard.press("Control+Enter");
+    await owner.locator("button[name='op'][value='finish']").first().click();
     await owner.waitForURL(/my-queue/, { timeout: 30_000 });
   });
   await step(desk, "desk: print the doctor's papers", async () => {
     await desk.goto(`${C}/desk`);
     await settle(desk);
-    const href = await desk.locator('a[href*="/desk/print/"]').first().getAttribute("href");
+    // Rahimov: paid, seen by the doctor (visit paper, medicines, UTT).
+    const row = desk.locator("main li, main tr, main article").filter({ hasText: "Rahimov" }).locator('a[href*="/desk/print/"]');
+    const href = (await row.count()) ? await row.first().getAttribute("href") : await desk.locator('a[href*="/desk/print/"]').first().getAttribute("href");
     await desk.goto(`${BASE}${href}`);
     await shot(desk, "25b-desk-print", { full: true });
     const more = desk.locator("details summary").filter({ hasText: /Yana/ });
@@ -425,15 +447,25 @@ async function main() {
   await step(desk, "returning patient: search by surname + year", async () => {
     await desk.goto(`${C}/desk?q=${encodeURIComponent("Aliyev 1962")}`);
     await shot(desk, "40-desk-search-year");
-    await desk.locator("main a").filter({ hasText: /Tanlash|Tanla/ }).first().click();
-    await desk.waitForURL(/patient=/);
+    await desk.locator("main a, main button").filter({ hasText: /Tanlash|Tanla|Aliyev/ }).first().click();
+    await desk.waitForTimeout(1000);
     await shot(desk, "41-desk-returning");
-    for (const sv of [/^\s*EKG/]) await desk.locator("label").filter({ hasText: sv }).locator('input[name="serviceIds"]').first().check();
+    const next = async () => {
+      const b = desk.locator("main button:visible").filter({ hasText: /Keyingi/ });
+      if (await b.count()) {
+        await b.first().click();
+        await desk.waitForTimeout(400);
+      }
+    };
+    if (!(await desk.locator("label:visible").filter({ hasText: /^\s*EKG/ }).count())) await next();
+    await desk.locator("label:visible").filter({ hasText: /^\s*EKG/ }).first().click();
+    await next();
     for (const [n, v] of [["SYSTOLIC_BP", "140"], ["DIASTOLIC_BP", "90"], ["HEART_RATE", "78"]] as const) {
-      const fld = desk.locator(`input[name="${n}"]`);
+      const fld = desk.locator(`input[name="${n}"]:visible`);
       if (await fld.count()) await fld.fill(v);
     }
-    await desk.locator('form:has(input[name="patientId"]) button[type="submit"]').last().click();
+    await next();
+    await desk.locator('main form button[type="submit"]:visible').last().click();
     await desk.waitForURL(/done=/, { timeout: 30_000 });
   });
   await step(desk, "returning patient: new patient for comparison", async () => {
@@ -444,7 +476,7 @@ async function main() {
     await shot(owner, "42-my-queue-returning");
   });
   await step(owner, "returning patient: last time's paper in one click", async () => {
-    await owner.locator("main").locator("li, article, section > div, div.flex").filter({ hasText: "Aliyev" }).locator('form:has(input[name="appointmentId"]) button').last().click();
+    await owner.locator("main li").filter({ hasText: "Aliyev" }).locator('form:has(input[name="appointmentId"]) button').last().click();
     await owner.waitForURL(/\/encounters\/[0-9a-f-]{36}/);
     await shot(owner, "42b-prev-offer");
     await owner.getByRole("button", { name: /O.tgan qog.ozni olish/ }).first().click();

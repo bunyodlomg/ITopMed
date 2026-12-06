@@ -28,6 +28,14 @@ describe("medicines written as on the paper", () => {
     expect(rx("Mildronat 5,0 venaga tomchilab 10 kun")).toMatchObject({ drug: "Mildronat", dose: "5,0", route: "ivDrip", durationDays: 10 });
   });
 
+  it("reads the part of the day written as a word (morning, evening)", () => {
+    const a = parseQuickLine("Bisoprolol 5 mg 1 tab ertalab 1 oy");
+    expect(a?.kind === "rx" && a.rx).toMatchObject({ drug: "Bisoprolol 5 mg", dose: "1 tab", times: "08:00", perDay: 1, durationDays: 30 });
+    const b = parseQuickLine("Таб. Конкор 5 мг 1 таб эрталаб ва кечқурун 30 кун");
+    expect(b?.kind === "rx" && b.rx).toMatchObject({ drug: "Конкор 5 мг", dose: "1 таб", times: "08:00, 20:00", perDay: 2 });
+    const c = parseQuickLine("Лизиноприл 10 мг 1 таб вечером 1 мес");
+    expect(c?.kind === "rx" && c.rx).toMatchObject({ drug: "Лизиноприл 10 мг", dose: "1 таб", times: "20:00" });
+  });
   it("keeps recommendations apart from medicines", () => {
     const all = parseQuickLines(`9. Қонда қанд. Трансаминазалар. Билурибин. Липидний спектор.\n\n10. Тўғри овқатланиш(овқатлар таркиби оқсилга бой бўлиши).\nТаб. Брелор 90 1 таб 2 махал`);
     expect(all.map((x) => x.kind)).toEqual(["advice", "advice", "rx"]);

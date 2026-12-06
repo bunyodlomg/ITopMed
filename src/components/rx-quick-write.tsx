@@ -50,7 +50,9 @@ function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
   };
 
   const toLine = (q: QuickRx): RxLine => {
-    const dose = q.dose ? (q.tablet && /^\d+(?:\/\d+)?$/.test(q.dose) ? `${q.dose} ${tabletWord}` : q.dose) : q.tablet ? `1 ${tabletWord}` : t("quick.dripDose");
+    // No amount written: a medicine by mouth is one tablet; a drip or an injection is one system.
+    const byMouth = q.route === null || q.route === "oral" || q.route === "sublingual";
+    const dose = q.dose ? (q.tablet && /^\d+(?:\/\d+)?$/.test(q.dose) ? `${q.dose} ${tabletWord}` : q.dose) : q.tablet || byMouth ? `1 ${tabletWord}` : t("quick.dripDose");
     return {
       drug: q.drug,
       inn: q.inn,

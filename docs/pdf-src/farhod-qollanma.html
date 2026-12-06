@@ -41,7 +41,7 @@
     <p class="lead">Uch ish o'rni uchun: <strong>Farhod aka</strong> (shifokor va klinika egasi), <strong>Qabulxona</strong> (registrator) va <strong>Kassa</strong> (kassir). Bosqichma-bosqich, rasmlar bilan: nima bosiladi va nima chiqadi. Har bo'lim video-darsning bir qismi bo'lishi ham mumkin.</p>
   </div>
   <div class="band"><p><strong>Manzil:</strong> itopmed.itoppos.uz/login &nbsp;·&nbsp; Kirish faqat <strong>login va parol</strong> bilan. Ma'lumotlar serverda saqlanadi, har kuni zaxira nusxa olinadi.</p></div>
-  <p class="small muted">Versiya: 2026-yil noyabr · Rasmlardagi bemorlar to'qima (namuna), haqiqiy odamlar emas.</p>
+  <p class="small muted">Versiya: 2026-yil dekabr · Rasmlardagi bemorlar to'qima (namuna), haqiqiy odamlar emas.</p>
 </section>
 
 <section class="page">
@@ -54,9 +54,9 @@
     <li><span>4. Birinchi sozlash (klinika egasi)</span><span>6</span></li>
     <li><span>5. Qabulxona: bemorni yozish</span><span>11</span></li>
     <li><span>6. Kassa: to'lov, chek, qarz, smena</span><span>17</span></li>
-    <li><span>7. Shifokor: qabul, yozuv, tashxis, retsept</span><span>21</span></li>
+    <li><span>7. Shifokor: ko'rik varag'i, dorilar, xizmat, keyingi kelish</span><span>21</span></li>
     <li><span>8. UTT va EXO: shifokorning o'z blankalari</span><span>29</span></li>
-    <li><span>9. Hujjatlarni chop etish</span><span>31</span></li>
+    <li><span>9. Hujjatlarni chop etish: qabulxona, bitta varaq, tahrirlash</span><span>31</span></li>
     <li><span>10. Hisobotlar va nazorat (egasi)</span><span>32</span></li>
     <li><span>11. Bemorlar, bemor kartasi va Excel</span><span>33</span></li>
     <li><span>12. Sinov bemorlarini tozalash</span><span>35</span></li>
@@ -107,6 +107,7 @@
     <li>Brauzer menyusidan <strong>"Ilovani o'rnatish"</strong> ni tanlasangiz, ish stolida ITop Med belgisi paydo bo'ladi — keyingi safar shu belgi bilan ochasiz.</li>
   </ol>
   <p><strong>Chap ustundagi tugmalar:</strong> ☀ / ☾ — yorug' yoki qorong'i ekran; <strong>UZ</strong> — til (o'zbekcha lotin/kirill, ruscha, inglizcha; har kim o'zi tanlaydi); pastda 🔒 — ekranni qulflash (kompyuterdan ketayotganda) va ⇥ — chiqish.</p>
+  <p><strong>Orqaga qaytish:</strong> har sahifaning chap-yuqorisida <strong>←</strong> tugmasi bor — bir qadam orqaga qaytaradi. Klaviaturadagi <code>Esc</code> ham shunday: yozayotgan maydondan chiqadi, ochiq menyuni yopadi, aks holda oldingi sahifaga qaytaradi.</p>
   <p><strong>Parolni unutsa:</strong> registratorga yangi parolni Farhod aka beradi (4-bo'lim, Xodimlar). Parol kamida 8 belgi.</p>
   <div class="video"><b>Videoda:</b> kirishni ko'rsating → tilni almashtirib qaytaring → qorong'i rejimni yoqib-o'chiring → "Ilovani o'rnatish" ni ko'rsating. 1–2 daqiqa.</div>
 </section>
@@ -286,121 +287,144 @@
 </section>
 
 <section class="page">
-  <h2>7. Shifokor: qabul, yozuv, tashxis, retsept</h2>
-  <p><span class="role doc">Shifokor</span> Chap ustunda <strong>stetoskop</strong> belgisi → <strong>Bugungi bemorlarim</strong>.</p>
-  <figure><img src="img/f-16-my-queue.png"><figcaption>Bugungi bemorlarim: navbat raqami, yoshi, xizmatlari, qabulxonada o'lchangan bosim, puls, vazn, bo'y va to'lov holati — bemor kirmasdan oldin</figcaption></figure>
-  <figure class="small"><img src="img/f-42-my-queue-returning.png"><figcaption>"Qayta kelgan: 1 ta tashrif, oxirgisi 21-noy" va "Birinchi marta kelmoqda" — shifokor bemor kirmasdan biladi</figcaption></figure>
+  <h2>7. Shifokor: ko'rik varag'i — qog'ozingiz ekranda</h2>
+  <p><span class="role doc">Farhod aka</span> Chap ustunda <strong>stetoskop</strong> → <strong>Bugungi bemorlarim</strong>. Bemor kirmasdan oldin hammasi ko'rinadi: navbat raqami, yoshi, xizmatlari, qabulxonada o'lchangan bosim, puls, vazn va to'lov holati.</p>
+  <figure><img src="img/f-16-my-queue.png"><figcaption>Bugungi bemorlarim: raqam, yoshi, xizmatlari, bosim va to'lov holati</figcaption></figure>
+  <p><strong>Keyingi bemor</strong> — navbatdagi bemorni chaqiradi (ekranda va ovozda e'lon qilinadi). Bemor qatoridagi <strong>Qabulni boshlash</strong> — ko'rik varag'ini ochadi.</p>
+  <div class="video"><b>Videoda:</b> "Keyingi bemor" → bemor qatori → "Qabulni boshlash". 30 soniya.</div>
+</section>
+
+<section class="page">
+  <h3>7.1. Ekran qanday tuzilgan</h3>
+  <figure><img src="img/f-17-visit-top.png"><figcaption>Chapda — klinika blankasidagi qog'oz (qanday ko'rinsa, shunday chop etiladi); o'ngda — asboblar paneli</figcaption></figure>
+  <table>
+    <tr><th>Joy</th><th>Nima bor</th></tr>
+    <tr><td>Tepada — bemor qatori</td><td>F.I.Sh., yoshi, jinsi, manzili; "Birinchi marta kelmoqda" yoki "Qayta kelgan: … ta tashrif"; asosiy tashxis va bugungi bosim/puls. <strong>Bemor kartasi</strong> va <strong>Yana</strong> (navbatga qaytish, kasallik tarixi, to'liq karta) tugmalari.</td></tr>
+    <tr><td>Asboblar qatori (Word kabi)</td><td><strong>Tahrirlash</strong>: bekor qilish, raqamli/nuqtali ro'yxat, sana. <strong>Qo'shish</strong>: Shablonlar, Bo'limlar (qaysi qatorlar qog'ozda bo'lsin), <strong>Xizmat qo'shish (EKG, EXO…)</strong>, Avto-to'ldirish. <strong>Ko'rinish</strong>: matnni kattalashtirish. <strong>Chop etish</strong> menyusi. O'ngda: <strong>Saqlash</strong> va <strong>Yakunlash</strong>.</td></tr>
+    <tr><td>O'rtada — qog'oz</td><td>Klinika blankasi, bemor va sana, Ko'rik, Tashxis (asosiy / hamroh / asorati), Tavsiya (dori va maslahatlar raqamlangan), Keyingi kelish, Shifokor imzosi.</td></tr>
+    <tr><td>O'ngda — panel</td><td><strong>Shablonlar</strong> · <strong>Dorilar</strong> (retsept) · <strong>Tahlillar</strong> (yo'llanma) · <strong>Bugun</strong> (bemor nima uchun keldi: EKG, EXO, UTT tugmalari) · <strong>Tarix</strong> (oldingi tashriflar).</td></tr>
+  </table>
+  <p class="small muted">Tugmalar: <code>Ctrl</code>+<code>S</code> — saqlash, <code>Ctrl</code>+<code>Enter</code> — yakunlash, <code>Esc</code> — bir qadam orqaga (yozayotgan maydondan chiqadi, ochiq menyuni yopadi). Har sahifaning chap-yuqorisidagi <strong>←</strong> tugmasi ham orqaga qaytaradi.</p>
+</section>
+
+<section class="page">
+  <h3>7.2. Shablon bilan to'ldirish — bir bosishda</h3>
+  <p>O'ng panelda <strong>Shablonlar</strong> → klinikangizning blankasi (masalan "Kardiolog ko'ruvi") → qog'ozdagi bo'sh qatorlar shablon matni bilan to'ladi. Siz yozgan matn o'zgarmaydi. Qabulxonada o'lchangan bosim (<code>А/Б __/__</code>) o'zi qo'yiladi.</p>
+  <figure><img src="img/f-18-sheet-template.png"><figcaption>Shablon qo'yildi: Ko'rik matni tayyor; Tashxis yozildi</figcaption></figure>
   <ul class="tight">
-    <li>Har bir bemor tagida: <strong>Birinchi marta kelmoqda</strong> yoki <strong>Qayta kelgan: N ta tashrif, oxirgisi sana · shifokor</strong>. Qayta kelganda <strong>Tibbiy karta</strong> va ko'rikda <strong>Oldingi ko'rikdan nusxalash</strong> ishni tezlashtiradi.</li>
-    <li><strong>Keyingi bemor</strong> — navbatdagi bemorni chaqiradi (kutish zalidagi ekranda raqam chiqadi va ovoz bilan aytiladi, agar ekran ulangan bo'lsa). <strong>Qayta chaqirish</strong> — yana bir bor.</li>
-    <li><strong>Kabinetim</strong> — xona raqami (masalan "3-xona"), chaqiruvda aytiladi.</li>
-    <li><strong>Qabulni boshlash</strong> — ko'rik bayonnomasi ochiladi.</li>
+    <li><strong>Tashxis</strong> qatoriga yozing; bir nechta bo'lsa — har biri yangi qatorda. Tez-tez qo'yadigan tashxislaringiz tugma bo'lib chiqadi.</li>
+    <li><strong>Tez iboralar</strong> — shikoyat va ko'rik uchun tayyor so'zlar: bir bosishda qo'shiladi.</li>
+    <li><strong>Bo'limlar</strong> menyusi — Shikoyati, Anamnez kabi qatorlarni qog'ozga qo'shish yoki olib tashlash.</li>
+    <li>Qog'ozdagi <code>___</code> joylarga keyin qiymat yozasiz (masalan "osh tuzi ___ g/sutka").</li>
   </ul>
-  <div class="video"><b>Videoda:</b> qabulxona oynasida yozilgan bemor shifokor oynasida darhol paydo bo'lishini ko'rsating.</div>
 </section>
 
 <section class="page">
-  <h3>7.0. Tezkor ish: bemor to'lagan xizmat — bitta tugma</h3>
-  <p>Har bir bemor tagida u <strong>to'lagan xizmatlar tugma bo'lib</strong> turadi: «Kardiolog ko'ruvi», «EhoKG (transtorakal)», «Qalqonsimon bez UTT»… Ortiqcha narsa yo'q — kerakli blanka bir bosishda ochiladi.</p>
-  <figure><img src="img/f-50-queue-tasks.png"><figcaption>Bemor to'lagan uchta xizmat: EhoKG, Kardiolog ko'ruvi, Umumiy qorin UTT — har biri bitta tugma</figcaption></figure>
-  <ol class="tight">
-    <li><strong>EhoKG</strong> (yoki istalgan UTT) tugmasini bosing → shu xizmatning <strong>o'z blankasi tayyor holda ochiladi</strong> (EXO blankasi, qalqonsimon bez blankasi…). «Umumiy qorin UTT»da bemorning jinsiga qarab erkak yoki ayol blankasi ochiladi.</li>
-    <li>Blankani to'ldiring (<strong>Me'yorni to'ldirish</strong> odatiy qiymatlarni qo'yadi) → <strong>Tayyor</strong>.</li>
-    <li>Natija saqlanadi, <strong>qabulxonada chop etishga tayyor</strong> bo'ladi va navbatga qaytasiz — tugmada <strong>✓</strong> chiqadi.</li>
-  </ol>
-  <div class="grid2">
-    <figure><img src="img/f-51-echo-form.png"><figcaption>EhoKG bosildi: EXO blankasi tayyor ochildi</figcaption></figure>
-    <figure><img src="img/f-52-queue-done.png"><figcaption>«Tayyor»dan keyin: EhoKG ✓, natija qabulxonada chop etishga tayyor</figcaption></figure>
-  </div>
+  <h3>7.3. Dorilar — qog'ozga yozgandek</h3>
+  <p>O'ng panel → <strong>Dorilar</strong> → <strong>"Davolashni qog'ozdagidek yozing"</strong>. Har bir dori — bitta qator, xuddi qog'ozda yozganingizdek: <code>Bisoprolol 5 mg 1 tab ertalab 1 oy</code>. Dastur nomi, dozasi, yo'li, soatlari va kunini o'zi ajratadi va pastda tekshirib ko'rsatadi.</p>
+  <figure><img src="img/f-19-sheet-rx.png"><figcaption>Ikki dori yozildi: dastur har birini tekshirib ko'rsatadi</figcaption></figure>
+  <p>Bitta tugma (<strong>… ta dorini qo'shish</strong>, yoki <code>Ctrl</code>+<code>Enter</code>) — dorilar retseptga va qog'ozdagi <strong>Tavsiya</strong>ning boshiga raqamlanib tushadi. Maslahatlar (yurish, parhez) dorilardan keyin raqam davom etib yoziladi.</p>
+  <figure><img src="img/f-19a-sheet-rx-done.png"><figcaption>Dorilar qog'ozda: 1, 2 — dorilar, keyin maslahatlar</figcaption></figure>
+  <p class="small muted">Vaqtni soat bilan (<code>8:30-20:30</code>) yoki so‘z bilan yozish mumkin: <em>ertalab</em> (08:00), <em>tushda</em> (13:00), <em>kechqurun</em> (20:00), <em>kechasi</em> (22:00) — dastur kuniga necha mahal ekanini o‘zi hisoblaydi. Dori nomining 2–3 harfi yetadi: <code>bis</code> → Bisoprolol. Allergiyasi bor dori yozilsa — dastur ogohlantiradi. Xato dori <strong>Retseptni bekor qilish</strong> bilan olinadi (o'chirilmaydi). Tabletka bo'lagi (½, ¼) rasm bilan chiqadi.</p>
 </section>
 
 <section class="page">
-  <h3>7.0.1. Ko'rik: avval ko'rik varaqasi</h3>
-  <p><strong>Kardiolog ko'ruvi</strong> tugmasi ko'rikni ochadi. Birinchi bo'lib <strong>Ko'rik varaqasi</strong> chiqadi: bemorning ismi, <strong>tashxis</strong> va <strong>davolash rejasi</strong> — bitta ekranda. Shikoyat va anamnez endi alohida va ixtiyoriy: kerak bo'lgan bemorda to'ldiriladi.</p>
-  <figure><img src="img/f-53-visit-sheet.png"><figcaption>Ko'rik varaqasi: tashxis va davolash; burchakda «Kasallik tarixi yaratish»</figcaption></figure>
-  <h3>7.0.2. «Kasallik tarixi yaratish»</h3>
-  <p>Burchakdagi <strong>Kasallik tarixi yaratish</strong> tugmasi → savollarga javob belgilanadi:</p>
-  <ol class="tight">
-    <li><strong>Shikoyatlar</strong> — tugmachalar (zo'riqishda ko'krakda og'riq, hansirash, yurak urib ketishi, bosh og'rig'i, shishlar…) va <strong>qachondan beri</strong>.</li>
-    <li><strong>Arterial bosim</strong> — ko'tariladimi, necha yildan beri, eng yuqori qiymati; doimiy dorilari.</li>
-    <li><strong>Xavf omillari</strong> — qandli diabet, chekish, infarkt, insult, irsiyat.</li>
-    <li><strong>Matn o'zi yoziladi</strong> (shikoyatlar va anamnez) — xohlasangiz o'sha yerda tahrirlaysiz.</li>
-    <li><strong>Taxminiy tashxis</strong> (MKB-10) taklif qilinadi: javoblar va bugungi bosim, vaznga qarab. Faqat siz belgilaganingiz yoziladi; birinchisi — asosiy tashxis.</li>
-    <li><strong>Saqlash</strong> → ko'rik varaqasiga qaytasiz: tashxis tayyor, davolash rejasini yozasiz.</li>
-  </ol>
-</section>
-
-<section class="page">
-  <div class="grid2">
-    <figure><img src="img/f-54-history-wizard.png"><figcaption>Kasallik tarixi yaratish: shikoyatlar, bosim, xavf omillari, matn va taxminiy tashxis</figcaption></figure>
-    <figure><img src="img/f-55-sheet-after.png"><figcaption>Saqlangandan keyin: tashxislar ko'rik varaqasida</figcaption></figure>
-  </div>
-  <h3>7.0.3. Davolash rejasi: dori tez yoziladi</h3>
-  <p>Dori nomining birinchi harflarini yozing: <code>bis</code> → <strong>Bisoprolol</strong> (2,5 / 5 / 10 mg) va <strong>Konkor</strong> chiqadi. Tanlang — doza va qabul tartibi o'zi to'ladi, o'zgartirish mumkin → <strong>Retsept qo'shish</strong>.</p>
-  <figure class="small"><img src="img/f-56-bis-search.png"><figcaption>«bis» yozildi: Bisoprolol va Konkor</figcaption></figure>
-  <p class="small muted">Dastlab 40 ta kardiologik dori qo'shilgan (beta-blokatorlar, AAF ingibitorlari, sartanlar, diuretiklar, statinlar, antiagregantlar, antikoagulyantlar…). Yangi dorini <strong>Dori bazasi</strong> bo'limida qo'shasiz yoki retsept yozayotganda «Dori bazasiga saqlash» belgisini qoldirasiz — keyingi safar u ham qidiruvda chiqadi.</p>
-  <div class="video"><b>Videoda:</b> navbatda EhoKG → blanka → Tayyor ✓; Kardiolog ko'ruvi → Kasallik tarixi yaratish → tashxis → «bis» bilan Bisoprolol. Bemorga 5–6 daqiqa.</div>
-</section>
-
-<section class="page">
-  <h3>7.1. Qabul qadamlari</h3>
-  <figure><img src="img/f-53-visit-sheet.png"><figcaption>Qabul: Ko'rik varaqasi (tashxis + davolash), Ko'rsatkichlar, Tekshiruvlar, Shikoyat va anamnez (ixtiyoriy), Yakunlash</figcaption></figure>
-  <p>Qadamlar orasida tepadagi raqamlarni bosib o'tasiz; tartib majburiy emas. Bajarilgan qadamda belgi chiqadi.</p>
-  <ol class="tight">
-    <li><strong>Shablondan to'ldirish</strong> → "Kardiolog ko'ruvi: ko'rik va tavsiyalar" → <strong>Qo'llash</strong>. Faqat bo'sh bo'limlar to'ldiriladi — siz yozgan matn o'zgarmaydi.</li>
-    <li><strong>Tezkor tanlash</strong> — shikoyat, yurak va o'pka auskultatsiyasi, shishlar: bir bosishda matnga qo'shiladi. <strong>Oldingi ko'rikdan nusxalash</strong> — qayta kelgan bemor uchun.</li>
-    <li>Shikoyatlar, anamnez, obyektiv ko'rik, xulosa, reja bo'limlarini to'ldiring.</li>
-    <li><strong>Imzolash</strong>. Imzolangan bayonnomani o'zgartirib bo'lmaydi — faqat sababini ko'rsatib qo'shimcha kiritiladi (bu qonuniy talab).</li>
-  </ol>
-  <figure><img src="img/f-18-note.png"><figcaption>Bo'limlarni yozish</figcaption></figure>
-</section>
-
-<section class="page">
-  <h3>7.2. Tashxis va retsept</h3>
+  <h3>7.4. Ko'rik paytida xizmat qo'shish: EKG, EXO, UTT</h3>
+  <p>Bemorni ko'rib, qo'shimcha tekshiruv kerak bo'lsa — asboblar qatorida <strong>Xizmat qo'shish (EKG, EXO…)</strong>. O'ng panelda xizmatlar ro'yxati narxi bilan ochiladi; bugun bemor hisobida bor xizmatlar ro'yxatda ko'rinmaydi (ikki marta yozilmasin).</p>
+  <figure><img src="img/f-19b-add-service.png"><figcaption>EhoKG belgilandi → "Xizmatni qo'shish"</figcaption></figure>
   <ul class="tight">
-    <li><strong>Tashxis:</strong> MKB-10 kodi (ixtiyoriy, masalan I11.9) va matn; turi — asosiy, hamroh yoki asorat. Kardiolog varag'ida "Tashxis / Hamroh / Asorati" qatorlariga o'zi tushadi.</li>
-    <li><strong>Retsept:</strong> dori va dozasi (masalan "Bisoprolol 5 mg"), xalqaro nomi, bir martalik doza (1/2, 1/4 tabletka rasm bilan chiqadi), qabul tartibi, soatlari (08:00, 20:00), davomiyligi.</li>
-    <li>Allergiyasi bor doriga retsept yozilsa — dastur ogohlantiradi.</li>
-    <li>Xato retsept <strong>bekor qilinadi</strong> (o'chirilmaydi).</li>
-    <li><strong>Retsept sxemasi</strong> — tez-tez yoziladigan dorilar to'plami bir bosishda qo'shiladi (Shablonlar → Retsept sxemalari).</li>
+    <li>Xizmat bemorning hisobiga tushadi. Pulni <strong>Kassa</strong> oladi — bemor ketishdan oldin to'laydi (6-bo'lim).</li>
+    <li>Qo'shilgan xizmat shu zahoti <strong>Bugun</strong> bo'limida tugma bo'lib chiqadi: bosing — tekshiruv blankasi tayyor ochiladi (8-bo'lim).</li>
   </ul>
-  <figure><img src="img/f-19-dx-rx.png"><figcaption>Retseptlar: qo'shilgan dori va yangi retsept formasi</figcaption></figure>
-  <h3>7.3. Qabul vaqtida qo'shimcha xizmat (EhoKG, EKG, UTT)</h3>
-  <figure class="small"><img src="img/f-19b-extra.png"><figcaption>"Xizmatlar va to'lov": EhoKG belgilandi → Qo'shish. Hisob Kassaga tushadi.</figcaption></figure>
-  <p>Ko'rik paytida qo'shimcha tekshiruv kerak bo'lsa — belgilang va qo'shing. Shifokor pul olmaydi: xizmat bemorning hisobiga tushadi, bemor ketishdan oldin <strong>Kassada</strong> to'laydi (6-bo'lim).</p>
-  <div class="video"><b>Videoda:</b> shablonni qo'llang → bitta shikoyatni tezkor tanlashdan qo'shing → imzolang → tashxis, retsept va EhoKG qo'shing. 4–5 daqiqa.</div>
+  <figure><img src="img/f-19c-today-tab.png"><figcaption>"Bugun": bemor nima uchun keldi — har xizmat bitta tugma; bajarilgani ✓ bilan</figcaption></figure>
+  <div class="video"><b>Videoda:</b> "Xizmat qo'shish" → EhoKG → qo'shish → "Bugun"da EhoKG tugmasi paydo bo'ldi. 1 daqiqa.</div>
+</section>
+
+<section class="page">
+  <h3>7.5. Keyingi kelish — qabulxona navbatiga o'zi yoziladi</h3>
+  <p>Qog'ozning pastida <strong>Keyingi kelish</strong>: sanani tanlang yoki tugmalardan birini bosing — <strong>1 hafta</strong>, <strong>2 hafta</strong>, <strong>1 oy</strong>, <strong>3 oy</strong>. Saqlaganingizda bemor <strong>o'sha kunga qabulxona navbatiga yoziladi</strong>: ish jadvalingizdagi birinchi bo'sh vaqtga, taxminiy navbat raqami bilan.</p>
+  <figure><img src="img/f-19d-return-booked.png"><figcaption>"Qabulxona navbatiga yozildi: sana, taxminan soat, navbatda …-o'rinda"</figcaption></figure>
+  <ul class="tight">
+    <li><strong>Qabulxona</strong> o'sha kunni oldindan ko'radi: Navbat sahifasida sanani tanlasa, bemor "Doktor chaqirgan" belgisi va "Taxminan …-o'rinda" bilan turadi.</li>
+    <li>Sanani o'zgartirsangiz — yozuv yangi kunga ko'chadi; o'chirsangiz — bekor bo'ladi. Ikki marta yozilmaydi.</li>
+    <li>Bemor o'sha kuni kelganda registrator uni odatdagidek "Navbatga qo'shish" qiladi — dastur shu yozuvni topib, bemorni o'sha qatorda navbatga qo'yadi (alohida ikkinchi qator ochilmaydi).</li>
+    <li>Telegram botiga ulangan bemorga eslatma xabari boradi.</li>
+  </ul>
+  <figure class="small"><img src="img/f-15b-queue-return.png"><figcaption>Qabulxona: o'sha kunning navbati — "Doktor chaqirgan", taxminiy o'rni</figcaption></figure>
+</section>
+
+<section class="page">
+  <h3>7.6. Qayta kelgan bemor — o'tgan qog'ozni olib, ozgina o'zgartirish</h3>
+  <p>Bemor avval kelgan bo'lsa, bo'sh varaq ustida taklif chiqadi: <strong>"Bemor avval kelgan. Oxirgi ko'rik: sana"</strong>. <strong>O'tgan qog'ozni olish</strong> — o'tgan safargi ko'rik, tashxis va tavsiyalar qog'ozga tushadi; siz faqat o'zgargan joylarini tuzatasiz. <strong>Yangi varaq</strong> — bo'sh boshlash.</p>
+  <div class="grid2">
+    <figure><img src="img/f-42b-prev-offer.png"><figcaption>Taklif: "O'tgan qog'ozni olish" yoki "Yangi varaq"</figcaption></figure>
+    <figure><img src="img/f-42c-prev-taken.png"><figcaption>O'tgan qog'oz qo'yildi; "Bekor qilish" — bir bosishda qaytariladi</figcaption></figure>
+  </div>
+  <p class="small muted">Bugungi dorilar yozilgan bo'lsa, o'tgan maslahatlar ulardan keyingi raqamdan davom etadi. Shu tugma asboblar qatorida ham bor: <strong>Oldingi ko'rikdan (sana)</strong>. O'ng paneldagi <strong>Tarix</strong> — oldingi barcha tashriflar, tashxislar va dorilar.</p>
+  <figure class="small"><img src="img/f-42-my-queue-returning.png"><figcaption>Navbatda: "Qayta kelgan" va "Birinchi marta kelmoqda" belgilari</figcaption></figure>
+</section>
+
+<section class="page">
+  <h3>7.7. Saqlash va yakunlash</h3>
+  <ul class="tight">
+    <li><strong>Saqlash</strong> (<code>Ctrl</code>+<code>S</code>) — qoralama saqlanadi; boshqa bemorga o'tib, keyin davom ettirsa bo'ladi. Saqlanmagan o'zgarish bo'lsa, pastda sariq belgi turadi.</li>
+    <li><strong>Yakunlash</strong> (<code>Ctrl</code>+<code>Enter</code>) — qog'oz imzolanadi, qabul tugaydi, siz navbatga qaytasiz. Ko'rik va tashxis bo'sh bo'lsa, dastur eslatadi.</li>
+    <li>Yakunlangandan keyin qog'ozni o'zgartirib bo'lmaydi — faqat sababi bilan qo'shimcha yoziladi (qonun talabi).</li>
+  </ul>
+  <figure><img src="img/f-21-finished.png"><figcaption>Qabul yakunlandi: "Qog'ozlarni chop etish" — bemorning hujjatlari</figcaption></figure>
+  <div class="video"><b>Videoda:</b> butun qabul 5–6 daqiqada: shablon → tashxis → dorilar bir qatorda → EhoKG qo'shish → 2 hafta → Yakunlash.</div>
 </section>
 
 <section class="page">
   <h2>8. UTT va EXO: shifokorning o'z blankalari</h2>
-  <p>Farhod akaning Word blankalari dasturga kiritilgan. Qabulda <strong>Tekshiruvlar</strong> qadami → <strong>Natija qo'shish</strong>:</p>
+  <p>O'ng panel → <strong>Bugun</strong> → xizmat tugmasi (masalan "Qalqonsimon bez UTT"). Shu xizmatga bog'langan blanka tayyor ochiladi (qorin bo'shlig'i blankasi bemor jinsiga qarab tanlanadi):</p>
   <ol class="tight">
-    <li><strong>Shablon</strong>ni tanlang (masalan "UTT: qalqonsimon bez"). Ro'yxatning boshida "Shablonsiz" — EKG kabi oddiy maydonlar uchun.</li>
-    <li><strong>Me'yorni to'ldirish</strong> — "aniq, tekis", "bir xil", "kengaymagan" kabi odatiy matnlar bir bosishda qo'yiladi.</li>
     <li>O'lchamlarni yozing (vergul yoki nuqta bilan: 1,7). <strong>Me'yordan tashqari son qizil</strong> bo'ladi va pastda ro'yxati chiqadi.</li>
-    <li><strong>Xulosa</strong>ni yozing (tavsiya qatori tayyor turadi) → <strong>Saqlash</strong>.</li>
+    <li><strong>Me'yorni to'ldirish</strong> — "aniq, tekis", "bir xil" kabi odatiy matnlar bir bosishda.</li>
+    <li><strong>Xulosa</strong>ni yozing → <strong>Tayyor</strong>. Tugma yonida ✓ paydo bo'ladi, natija qabulxonada chop etishga tayyor.</li>
   </ol>
-  <figure><img src="img/f-22-utt-form.png"><figcaption>Qalqonsimon bez: o'ng bo'lak uzunligi 6,8 sm va IN% 112 — me'yordan yuqori, qizil</figcaption></figure>
-  <p class="small muted">Bo'sh qoldirilgan maydonli qator bosma varaqda chiqmaydi. EKG uchun shablonsiz oddiy maydonlar (ritm, YuQS, PQ, QRS, QT) bor. Natijaga rasm yoki PDF (apparat ekrani) biriktirish mumkin.</p>
+  <figure><img src="img/f-22-utt-form.png"><figcaption>Qalqonsimon bez: me'yordan yuqori qiymatlar qizil</figcaption></figure>
 </section>
 
 <section class="page">
-  <h3>8.1. Bosma UTT bayonnomasi</h3>
-  <figure><img src="img/f-23-utt-print.png"><figcaption>Chop etish: blank, bemor, sana, Word blankasidagi matn; me'yordan tashqari qiymatlar qalin va ↑ / ↓ bilan</figcaption></figure>
-  <div class="video"><b>Videoda:</b> qalqonsimon bez yoki qorin bo'shlig'i UTT sini to'liq ko'rsating: shablon → me'yorni to'ldirish → bitta qiymatni me'yordan tashqari yozish → saqlash → chop etish. 3–4 daqiqa.</div>
+  <h3>8.1. Bosma UTT / EXO bayonnomasi</h3>
+  <figure><img src="img/f-23-utt-print.png"><figcaption>Blank, bemor, sana, Word blankasidagi matn; me'yordan tashqari qiymatlar qalin va ↑ / ↓ bilan</figcaption></figure>
+  <p class="small muted">Bo'sh qoldirilgan qator va to'ldirilmagan sarlavha (masalan bo'sh "Tavsiya:") bosma varaqda chiqmaydi. EKG uchun oddiy maydonlar (ritm, YuQS, PQ, QRS, QT) bor. Natijaga rasm yoki PDF (apparat ekrani) biriktirish mumkin.</p>
 </section>
 
 <section class="page">
   <h2>9. Hujjatlarni chop etish</h2>
-  <p>Qabulning <strong>Yakunlash</strong> qadamidagi <strong>Hujjatlar</strong> tugmalaridan biri → bemor, sana, tashxis, retseptlar va shifokor ma'lumotlari o'zi qo'yiladi → <strong>Chop etish</strong>. Hujjatlarda narx yozilmaydi.</p>
+  <h3>9.1. Qabulxonada — shifokor qilgan ishlar tayyor turadi</h3>
+  <p><span class="role desk">Qabulxona</span> Qabul yakunlangach va to'lov tasdiqlangach, Qabulxona sahifasida bemor qatorida <strong>Chop etish</strong> tugmasi chiqadi. U ochadigan ro'yxatda <strong>tepada — shifokor shu qabulda tayyorlagan hujjatlar</strong>:</p>
+  <ul class="tight">
+    <li>Ko'rik qog'ozi (klinika blankasi: tashxis va tavsiyalar),</li>
+    <li>Retsept (dori yozilgan bo'lsa), tahlillar uchun yo'llanma (belgilangan bo'lsa),</li>
+    <li>UTT / EXO / EKG xulosalari va tasdiqlangan tahlil natijalari.</li>
+  </ul>
+  <p>Qolgan blankalar (ma'lumotnoma, rozilik varaqasi va h.k.) <strong>bitta "Yana" tugmasi ichida</strong> — kerak bo'lganda ochiladi.</p>
   <div class="grid2">
-    <figure><img src="img/f-20-cardio-sheet.png"><figcaption>Kardiolog ko'ruvi varag'i — pastida "+998 91 611 18 88 (Telegram orqali savollar uchun)"</figcaption></figure>
-    <figure><img src="img/f-21-certificate.png"><figcaption>Ambulator davolanish haqida ma'lumotnoma — sanalarni qo'lda yozasiz</figcaption></figure>
+    <figure><img src="img/f-25b-desk-print.png"><figcaption>Shifokorning ishlari — yashil "Chop etish" tugmalari</figcaption></figure>
+    <figure><img src="img/f-25c-desk-print-more.png"><figcaption>"Yana" ochildi: boshqa blankalar</figcaption></figure>
   </div>
-  <figure class="small"><img src="img/f-19c-finish-step.png"><figcaption>Yakunlash qadami: hujjatlar, keyingi tashrif, "Qabulni yakunlash"</figcaption></figure>
-  <p><strong>Qabulni yakunlash:</strong> hamma ish tugagach — <strong>Qabulni yakunlash</strong>. Bemor ro'yxatda "yakunlandi" bo'ladi, keyingi bemorni chaqirasiz. Qabulxona yakuniy hujjatni to'lov qilingandan keyin chop etib beradi.</p>
-  <p class="small muted">Varaqdagi QR kod — bemor o'z natijalarini telefonda ko'rishi uchun (bemor portali). Eski "Kardiolog ko'ruvi" hujjati kerak bo'lmasa, Shablonlar sahifasida arxivlang.</p>
-  <div class="video"><b>Videoda:</b> kardiolog varag'ini chop etish oynasigacha ko'rsating, A4 printerni tanlang. 1–2 daqiqa.</div>
+  <p class="small muted">Yashil yozuv "To'lov tasdiqlangan" bo'lmasa, sababi qizil rangda yoziladi: shifokor hali yakunlamagan yoki kassir to'lovni tasdiqlamagan (yoki "Qarzga ruxsat" bermagan). Telegram boti sozlangan bo'lsa, hujjatlarni bemorning Telegramiga PDF yoki Word bo'lib yuborish mumkin.</p>
+</section>
+
+<section class="page">
+  <h3>9.2. Qog'oz — chiroyli va aniq chop etiladi</h3>
+  <figure><img src="img/f-20-visit-paper.png"><figcaption>Ko'rik qog'ozi: klinika blankasi, bemor, sana, tashxis, raqamlangan tavsiyalar, keyingi kelish, imzo</figcaption></figure>
+  <ul class="tight">
+    <li><strong>Faqat yozilgani chop etiladi:</strong> to'ldirilmagan qatorlar va bo'sh sarlavhalar chiqmaydi; brauzerning sana, manzil, sahifa yozuvlari ham chiqmaydi.</li>
+    <li><strong>Bitta varaqqa sig'adi:</strong> ma'lumot biroz ko'p bo'lsa, matn o'zi biroz kichrayib bitta A4 ga joylanadi (o'qish oson bo'lgan o'lchamdan kichik bo'lmaydi).</li>
+    <li><strong>Juda uzun bo'lsa — old va orqa tomon:</strong> sahifa "Ikki tomonlama chop eting" deb eslatadi, pastki burchakda "1 / 2" raqami chiqadi. Printer oynasida <em>"Ikki tomonlama" / "Двусторонняя печать"</em> ni tanlang.</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h3>9.3. Chop etishdan oldin qog'ozda o'zgartirish</h3>
+  <p>Qog'oz sahifasida <strong>Matnni o'zgartirish</strong> → qog'ozning istalgan joyini to'g'ridan-to'g'ri tuzating. <code>Tab</code> — keyingi bo'sh joyga (<code>___</code>) o'tadi va uni belgilaydi: shunchaki qiymatni yozasiz ("osh tuzi <b>5</b> g/sutka"). <code>Shift</code>+<code>Tab</code> — oldingisiga. <strong>Tayyor</strong> → <strong>Chop etish</strong>.</p>
+  <figure><img src="img/f-20b-paper-edit.png"><figcaption>Tahrirlash rejimi: qog'oz ramkada, birinchi bo'sh joy belgilangan</figcaption></figure>
+  <p class="small muted">Bu o'zgarish faqat shu chop etish uchun — kartadagi yozuv o'zgarmaydi. Kartadagi yozuvni o'zgartirish kerak bo'lsa, ko'rik varag'ida tuzatib saqlang. Hujjatlarda narx yozilmaydi.</p>
+  <div class="video"><b>Videoda:</b> qog'ozni oching → Matnni o'zgartirish → Tab bilan ikki bo'sh joyni to'ldiring → Chop etish oynasi. 1–2 daqiqa.</div>
 </section>
 
 <section class="page">

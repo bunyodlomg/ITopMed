@@ -163,6 +163,8 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
   const [applied, setApplied] = useState<SheetTemplate | null>(empty && templates.length ? templates[0]! : null);
   const [restored, setRestored] = useState(false);
   const [dirty, setDirty] = useState(false);
+  /** The doctor has written on this sheet (the offer of last time's paper goes away). */
+  const [typed, setTyped] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
   /** How many medicines the paper lists above the page (its numbered list goes on after them). */
   const rxCountRef = useRef(paper?.rx.length ?? 0);
@@ -223,6 +225,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
       return next;
     });
     setDirty(true);
+    setTyped(true);
   };
   // Recommendations written together with the medicines (tests, diet) land in the plan, each line once.
   useEffect(() => {
@@ -281,9 +284,20 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
   // The offer on a blank sheet for a returning patient: take last time's paper (one undo puts it back).
   const [prevTaken, setPrevTaken] = useState<SheetValues | null>(null);
   const [prevDismissed, setPrevDismissed] = useState(false);
+  // Last time's paper replaces what the sheet put in by itself (the clinic's blank, the automatic
+  // diagnosis): the doctor then corrects only what changed. Today's medicines keep their numbers.
   const takePrevious = () => {
+    if (!previous) return;
     setPrevTaken(values);
-    copyPrevious();
+    setValues((old) => {
+      const next = { ...old };
+      for (const f of FIELDS) {
+        const v = f === "plan" ? numberPlan(previous.plan, rxCountRef.current) : previous[f];
+        if (v.trim()) next[f] = v;
+      }
+      return next;
+    });
+    setDirty(true);
   };
   const undoPrevious = () => {
     if (prevTaken) setValues(prevTaken);
@@ -689,7 +703,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
       ) : null}
 
       {/* A returning patient and a blank sheet: last time's paper in one click, then only what changed is corrected. */}
-      {previous && !prevTaken && !prevDismissed && FIELDS.every((f) => !values[f].trim()) ? (
+      {previous && empty && !typed && !restored && !prevTaken && !prevDismissed ? (
         <div role="region" aria-label={t("prevOffer.title")} className="flex flex-wrap items-center gap-3 rounded-[18px] border border-accent/40 bg-accent-soft px-4 py-3">
           <History aria-hidden className="size-6 shrink-0 text-accent" />
           <div className="min-w-0 flex-1">
