@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { Letterhead, PaperFooter } from "@/components/letterhead";
+import { Letterhead } from "@/components/letterhead";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
 import { formatBirthDate, patientName } from "@/components/patients";
 import { toUzCyrillic } from "@/lib/uz-script";
@@ -106,8 +106,7 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
         ) : null}
         <p className="pt-4 print:break-inside-avoid print:pt-2">
           {tp("diagnostics.performedBy")}: {nm(d.authorName)} ______________
-        </p>
-        <PaperFooter data={head} />
+        </p>
       </article>
     </div>
   );

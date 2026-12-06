@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Letterhead, PaperFooter } from "@/components/letterhead";
+import { Letterhead } from "@/components/letterhead";
 import { PaperHeading } from "@/components/paper-section";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
 import { PrintButton } from "@/components/print-button";
@@ -233,8 +233,7 @@ export default async function RecordExtractPage({ params, searchParams }: { para
             <span>{t("clinic.rx.signature")}: ______________________</span>
             <span className="text-text-3">{t("clinic.rx.stamp")}</span>
           </div>
-        </footer>
-        <PaperFooter data={head} />
+        </footer>
       </article>
     </div>
   );

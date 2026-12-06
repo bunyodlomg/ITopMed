@@ -49,3 +49,93 @@ export function AutoPrint() {
   }, []);
   return null;
 }
+
+/** A4 with the paper's margins (11 mm top, 12 mm bottom, 13 mm sides): the space the text has. */
+const PAGE_W_MM = 184;
+const PAGE_H_MM = 272;
+/** The smallest the text may get to keep a paper on one sheet (0.875rem × 0.8 ≈ 8.4 pt: still easy to read). */
+const MIN_FIT = 0.8;
+const PX_PER_MM = 96 / 25.4;
+
+/** How tall the paper prints (mm), measured on a hidden copy laid out like the printout. */
+function printedHeight(paper: HTMLElement): number {
+  const root = document.documentElement;
+  const before = root.style.fontSize;
+  root.style.fontSize = "100%"; // printing ignores the text-size setting
+  const copy = paper.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll('details, aside, [class*="print:hidden"]').forEach((n) => n.remove());
+  const cls = paper.className;
+  const size = /print:text-\[([\d.]+)rem\]/.exec(cls)?.[1];
+  const leading = /print:leading-\[([\d.]+)\]/.exec(cls)?.[1];
+  Object.assign(copy.style, {
+    position: "absolute",
+    left: "-20000px",
+    top: "0",
+    width: `${PAGE_W_MM}mm`,
+    padding: "0",
+    border: "0",
+    zoom: "1",
+    visibility: "hidden",
+    ...(size ? { fontSize: `${size}rem` } : {}),
+    ...(leading ? { lineHeight: leading } : {}),
+  });
+  copy.removeAttribute("id");
+  document.body.appendChild(copy);
+  const h = copy.getBoundingClientRect().height / PX_PER_MM;
+  copy.remove();
+  root.style.fontSize = before;
+  return h;
+}
+
+/**
+ * Keeps an A4 paper on as few sheets as it can, neatly: a paper a little too long for one sheet is
+ * printed slightly smaller so it fits on one (never smaller than easy reading); a really long one
+ * goes on two sheets, and the page tells the user to print on both sides of one sheet (front and back).
+ */
+export function PrintFit() {
+  const t = useTranslations("papers");
+  const [pages, setPages] = useState(1);
+  useEffect(() => {
+    const fit = () => {
+      let most = 1;
+      document.querySelectorAll<HTMLElement>("article.paper").forEach((paper) => {
+        const h = printedHeight(paper);
+        let scale = 1;
+        let n = 1;
+        if (h > PAGE_H_MM) {
+          n = Math.ceil((h * MIN_FIT) / PAGE_H_MM);
+          // On two sheets and more, page breaks leave a little room unused.
+          scale = Math.min(1, (n * PAGE_H_MM * (n > 1 ? 0.95 : 1)) / h);
+          if (scale < MIN_FIT) scale = MIN_FIT;
+        }
+        paper.style.setProperty("--fit", scale.toFixed(3));
+        most = Math.max(most, n);
+      });
+      setPages(most);
+    };
+    fit();
+    let timer = 0;
+    const later = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(fit, 400);
+    };
+    window.addEventListener("beforeprint", fit);
+    document.addEventListener("input", later);
+    window.addEventListener("resize", later);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("beforeprint", fit);
+      document.removeEventListener("input", later);
+      window.removeEventListener("resize", later);
+    };
+  }, []);
+  if (pages < 2) return null;
+  return (
+    <>
+    <style>{'@page { @bottom-right { content: counter(page) " / " counter(pages); } }'}</style>
+    <p role="note" className="mx-auto max-w-2xl rounded-[12px] bg-accent-soft px-3 py-2 text-[0.8125rem] text-text print:hidden">
+      {t("twoSided", { pages })}
+    </p>
+    </>
+  );
+}

@@ -89,14 +89,30 @@ export function visitPaperScore(content: string): number {
 export function renderDocument(content: string, values: Partial<Record<Placeholder, string>>): string {
   const known = (key: string) => (PLACEHOLDERS as readonly string[]).includes(key);
   const re = /\{\{\s*([a-zA-Z.]+)\s*\}\}/g;
-  return asOneTreatmentList(content)
-    .split("\n")
-    .flatMap((line) => {
-      const keys = [...line.matchAll(re)].map((m) => m[1]!);
-      if (keys.length && keys.every((k) => known(k) && !(values[k as Placeholder] ?? "").trim())) return [];
-      return [line.replace(re, (m, key: string) => (known(key) ? (values[key as Placeholder] ?? "") : m))];
-    })
-    .join("\n");
+  const lines = asOneTreatmentList(content).split("\n");
+  // A line whose placeholders all came out empty is left off the paper…
+  const empty = lines.map((line) => {
+    const keys = [...line.matchAll(re)].map((m) => m[1]!);
+    return keys.length > 0 && keys.every((k) => known(k) && !(values[k as Placeholder] ?? "").trim());
+  });
+  // …and so is a heading on its own line ("Shikoyatlar:") when everything under it was left off.
+  const heading = (line: string) => /^\s*[^:{}\d\n]{2,60}:\s*$/.test(line);
+  const startsBlock = (line: string) => heading(line) || /^\s*[^:{}\d\n]{2,40}:\s*\S/.test(line);
+  const bare = lines.map((line, i) => {
+    if (!heading(line)) return false;
+    let j = i + 1;
+    let under = 0;
+    for (; j < lines.length && lines[j]!.trim() && !startsBlock(lines[j]!); j++) {
+      if (!empty[j]) return false;
+      under++;
+    }
+    return under > 0;
+  });
+  return lines
+    .flatMap((line, i) => (empty[i] || bare[i] ? [] : [line.replace(re, (m, key: string) => (known(key) ? (values[key as Placeholder] ?? "") : m))]))
+    .join("\n")
+    .replace(/^(?:[ \t]*\n)+/, "") // the gaps those lines leave: none at the top, one blank line at most between
+    .replace(/\n(?:[ \t]*\n){2,}/g, "\n\n");
 }
 
 const sectionText = z.string().max(10_000, "validation.tooLong").default("");

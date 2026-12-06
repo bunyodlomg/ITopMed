@@ -1,4 +1,5 @@
 import { Alert } from "@/components/ui/primitives";
+import { PrintFit } from "./print-button";
 
 /**
  * Paper size for printing: A4/A5 pages, or the 80 mm / 58 mm rolls of receipt
@@ -12,10 +13,17 @@ export function paperFrom(v: string | undefined): PaperWidth {
 }
 
 export function PaperStyle({ width }: { width: PaperWidth }) {
-  // A page-margin box of our own (the page number) also keeps the browser's header and footer
-  // (date, tab title, web address) off the paper.
+  // A page-margin box of our own keeps the browser's header and footer (date, tab title, web address)
+  // off the paper: an invisible one on a one-sheet paper, the page number ("1 / 2") on a longer one.
+  // A4 papers are kept on one sheet when they nearly fit (PrintFit: a little smaller), and a long one
+  // breaks between lines, never inside one, with each heading kept with what follows it.
   if (width === "a4")
-    return <style>{'@page { size: A4; margin: 11mm 13mm 12mm; @bottom-right { content: counter(page) " / " counter(pages); font: 8pt sans-serif; color: #777; } }'}</style>;
+    return (
+      <>
+        <style>{'@page { size: A4; margin: 11mm 13mm 12mm; @bottom-right { content: "\\00a0"; font: 8pt sans-serif; color: #777; } } @media print { article.paper { zoom: var(--fit, 1); } article.paper p, article.paper li, article.paper tr, article.paper img { break-inside: avoid; } article.paper h1, article.paper h2, article.paper h3 { break-after: avoid; } }'}</style>
+        <PrintFit />
+      </>
+    );
   const mm = Number(width);
   return (
     <style>{`@page { size: ${mm}mm auto; margin: 2mm; } @media print { html, body { width: ${mm - 4}mm; } body { font-size: ${mm === 58 ? 11 : 12}px; } }`}</style>

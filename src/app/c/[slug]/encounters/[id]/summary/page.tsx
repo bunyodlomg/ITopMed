@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import QRCode from "qrcode";
-import { Letterhead, PaperFooter } from "@/components/letterhead";
+import { Letterhead } from "@/components/letterhead";
 import { PaperHeading, PaperText } from "@/components/paper-section";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
 import { PrintButton } from "@/components/print-button";
@@ -259,8 +259,7 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
               <p className="text-[0.75rem] text-text-2">{t("templates.qrHint")}</p>
             </div>
           ) : null}
-        </footer>
-        <PaperFooter data={head} />
+        </footer>
       </article>
     </div>
   );

@@ -4865,6 +4865,7 @@
   "papers": {
     "edit": "Edit the text",
     "editDone": "Done",
-    "editHint": "Type right on the paper: the change is for this printout only and is not saved in the record."
+    "editHint": "Type right on the paper: the change is for this printout only and is not saved in the record.",
+    "twoSided": "This paper takes {pages} pages. In the print dialog turn on “Print on both sides” to get it on the front and back of the sheet."
   }
 }

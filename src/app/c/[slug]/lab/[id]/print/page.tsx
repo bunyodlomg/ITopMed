@@ -2,7 +2,7 @@ import { CatalogName } from "@/components/catalog-name";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { referenceRange } from "@/components/lab";
-import { Letterhead, PaperFooter } from "@/components/letterhead";
+import { Letterhead } from "@/components/letterhead";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
 import { formatBirthDate, patientName } from "@/components/patients";
 import { AutoPrint, PrintButton } from "@/components/print-button";
@@ -95,8 +95,7 @@ export default async function LabReportPrintPage({ params }: { params: Promise<{
         })}
         <p className="pt-4">
           {t("clinic.lab.verifiedBy")}: {d.verifiedBy ?? "—"} ______________
-        </p>
-        <PaperFooter data={head} />
+        </p>
       </article>
     </div>
   );

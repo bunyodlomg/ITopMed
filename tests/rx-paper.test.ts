@@ -64,3 +64,14 @@ describe("the recommendations printed on their own", () => {
     expect(planOnItsOwn("Parhez, yurish.\nNazorat.")).toBe("Parhez, yurish.\nNazorat.");
   });
 });
+
+import { numberPlan } from "@/lib/plan-number";
+describe("the paper's recommendations as one numbered list", () => {
+  it("numbers every line on after the medicines, as it prints", () => {
+    expect(numberPlan("1. Konkor\nYurish kuniga 30 daqiqa\n2. Natriy xlorid\n\n3. Parhez", 1)).toBe("2. Konkor\n3. Yurish kuniga 30 daqiqa\n4. Natriy xlorid\n5. Parhez");
+  });
+  it("leaves plain text alone when no medicine is above it", () => {
+    expect(numberPlan("Parhez va yurish.", 0)).toBe("Parhez va yurish.");
+    expect(numberPlan("", 2)).toBe("");
+  });
+});

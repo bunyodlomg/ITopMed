@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { openRailTab } from "@/components/work-rail";
 import { useLocale, useTranslations } from "next-intl";
 import { dateInWords } from "@/lib/local-date";
+import { numberPlan } from "@/lib/plan-number";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { Form, useFormResult } from "@/components/ui/form";
 import { buttonClass, cx, moreItemClass } from "@/components/ui/primitives";
@@ -413,12 +414,18 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
     if (prev === rxCount) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the page follows the medicines the server now lists
     setValues((old) => {
-      const nums = [...old.plan.matchAll(/^\s*(\d{1,2})[.)]\s/gm)].map((m) => Number(m[1]));
-      if (!nums.length || Math.min(...nums) !== prev + 1) return old;
-      const shift = rxCount - prev;
-      return { ...old, plan: old.plan.replace(/^(\s*)(\d{1,2})([.)]\s)/gm, (_m, a: string, n: string, b: string) => `${a}${Math.max(1, Number(n) + shift)}${b}`) };
+      const plan = numberPlan(old.plan, rxCount);
+      return plan === old.plan ? old : { ...old, plan };
     });
   }, [rxCount]);
+  // Opened (or restored from this browser): the page shows its list numbered as it prints.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the stored text, numbered like the printed paper
+    setValues((old) => {
+      const plan = numberPlan(old.plan, rxCountRef.current);
+      return plan === old.plan ? old : { ...old, plan };
+    });
+  }, [restored]);
   const [railSlot, setRailSlot] = useState<HTMLElement | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the rail is outside this component: found once mounted
@@ -592,8 +599,11 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
             {previous ? <ToolButton label={t("copyPrevious", { date: previous.when })} onClick={copyPrevious} icon={ClipboardCopy} /> : null}
             {assist ? <ToolButton label={t("autoFill")} hint={t("autoFillHint")} help={help?.autofill} onClick={() => runAutoFill(values, false)} icon={Sparkles} /> : null}
           </RibbonGroup>
-          <RibbonSep />
-          <RibbonGroup label={t("ribbon.view")}>
+          {/* Zoom on a wide screen only: on a laptop the toolbar keeps to one row (the text size setting zooms everything). */}
+          <span className="contents max-2xl:[&>*]:hidden">
+            <RibbonSep />
+          </span>
+          <RibbonGroup label={t("ribbon.view")} className="max-2xl:hidden">
             <ToolButton label={`${t("ribbon.smaller")} (${zoom}%)`} disabled={zi <= 0} onClick={() => setZoom(ZOOM_STEPS[Math.max(0, zi - 1)]!)} icon={AArrowDown} />
             <span className="sr-only" aria-live="polite">
               {t("ribbon.zoom")} {zoom}%
@@ -707,7 +717,10 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
                 ))}
               </ol>
             ) : null}
-            <SheetArea name="plan" label={t("layout.page")} hideLabel page value={values.plan} onChange={set} rows={8} placeholder={rxLines.length ? t("layout.pageMore", { n: rxLines.length + 1 }) : t("layout.pagePlaceholder")} />
+            {/* Leaving the page: its lines are numbered on after the medicines, as the paper prints them. */}
+            <div className="contents" onBlur={() => { const plan = numberPlan(values.plan, rxCount); if (plan !== values.plan) set("plan", plan); }}>
+              <SheetArea name="plan" label={t("layout.page")} hideLabel page value={values.plan} onChange={set} rows={8} placeholder={rxLines.length ? t("layout.pageMore", { n: rxLines.length + 1 }) : t("layout.pagePlaceholder")} />
+            </div>
             {err("plan")}
           </section>
 
@@ -810,9 +823,9 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
   );
 }
 
-function RibbonGroup({ label, children }: { label: string; children: ReactNode }) {
+function RibbonGroup({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-col items-center justify-center gap-0.5 px-0.5">
+    <div role="group" aria-label={label} className={cx(className, "flex flex-col items-center justify-center gap-0.5 px-0.5")}>
       <div className="flex flex-wrap items-center gap-0.5">{children}</div>
       <span aria-hidden className="hidden text-[0.6875rem] leading-none text-text-3 xl:block">
         {label}
@@ -862,7 +875,21 @@ function RibbonMenu({ icon: Icon, label, badge, iconOnly, children }: { icon: ty
     };
   }, []);
   return (
-    <details ref={ref} className="group/rm relative">
+    <details
+      ref={ref}
+      className="group/rm relative"
+      onToggle={(e) => {
+        // Near the right edge (the print menu, a phone): the menu opens leftwards, inside the screen.
+        const pane = e.currentTarget.lastElementChild as HTMLElement | null;
+        if (!e.currentTarget.open || !pane) return;
+        pane.style.left = "";
+        pane.style.right = "";
+        if (pane.getBoundingClientRect().right > window.innerWidth - 8) {
+          pane.style.left = "auto";
+          pane.style.right = "0";
+        }
+      }}
+    >
       <summary title={label} className="flex min-h-9 cursor-pointer list-none items-center gap-1 rounded-[10px] px-2 text-[0.875rem] font-medium text-text hover:bg-surface-2 group-open/rm:bg-accent-soft group-open/rm:text-accent [&::-webkit-details-marker]:hidden">
         <Icon aria-hidden className="size-[1.125rem] shrink-0" />
         <span className={iconOnly ? "sr-only" : undefined}>{label}</span>

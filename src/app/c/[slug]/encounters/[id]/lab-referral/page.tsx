@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Letterhead, PaperFooter } from "@/components/letterhead";
+import { Letterhead } from "@/components/letterhead";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
 import { AutoPrint, PrintButton } from "@/components/print-button";
 import { cx } from "@/components/ui/primitives";
@@ -165,8 +165,7 @@ export default async function LabReferralPage({ params, searchParams }: { params
 
         <p className="pt-2">
           {tp("labRef.doctor")}: {inScript(lang, d.doctorName)} ______________
-        </p>
-        <PaperFooter data={head} />
+        </p>
       </article>
     </div>
   );

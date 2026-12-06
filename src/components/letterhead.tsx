@@ -46,18 +46,3 @@ export function Letterhead({ data, compact = false, locationLabel }: { data: Dat
   );
 }
 
-/** The clinic's name and phone at the foot of an A4 paper, so a single page always says where it came from. */
-export function PaperFooter({ data }: { data: Data }) {
-  return (
-    <p className="flex flex-wrap items-center justify-center gap-x-2 border-t border-border-strong pt-2 text-center text-[0.71875rem] text-text-2">
-      {data.logo ? (
-        // eslint-disable-next-line @next/next/no-img-element -- inline data URL uploaded by the clinic
-        <img src={data.logo} alt="" className="h-4 w-4 object-contain" />
-      ) : null}
-      <span className="font-semibold text-text">{data.name}</span>
-      {[data.phone, data.address].filter(Boolean).map((x) => (
-        <span key={x}>· {x}</span>
-      ))}
-    </p>
-  );
-}

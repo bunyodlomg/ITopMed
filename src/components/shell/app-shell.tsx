@@ -13,6 +13,7 @@ import { NavLinks, type NavGroup, type NavItem } from "./nav-links";
 import { Preferences } from "./preferences";
 import { cx } from "../ui/primitives";
 import { BrandMark } from "../brand";
+import { BackNav } from "./back-nav";
 
 export async function currentTheme(): Promise<"light" | "dark" | "system"> {
   const v = (await cookies()).get("itm_theme")?.value;
@@ -125,6 +126,7 @@ export async function AppShell({
       <div data-frame className="mx-auto min-h-dvh max-w-[1680px] bg-frame lg:min-h-[calc(100dvh-0.75rem)] lg:rounded-b-[40px] lg:bg-frame lg:px-6 xl:min-h-[calc(100dvh-1rem)] xl:px-8">
         {/* Desktop top bar */}
         <header data-chrome className="hidden shrink-0 items-center gap-3 lg:sticky lg:top-0 lg:z-30 lg:-mx-6 lg:flex lg:bg-frame lg:px-6 lg:pb-4 lg:pt-4 xl:-mx-8 xl:px-8 xl:pt-5">
+          <BackNav home={nav[0]?.href ?? "/"} menu={nav.map((n) => n.href)} label={t("common.back")} />
           <Link href={nav[0]?.href ?? "/"} className="flex h-14 min-w-0 shrink-0 items-center gap-3 rounded-full bg-surface py-2 pl-2 pr-2 shadow-control xl:max-w-[260px] xl:pr-5">
             {logo ? <ClinicLogo src={logo} /> : <Mark />}
             <span className="hidden min-w-0 leading-tight xl:block">
@@ -164,6 +166,7 @@ export async function AppShell({
             (a screen reader hears three things, not one long button with a button inside). */}
         <div data-chrome className="sticky top-0 z-30 bg-frame lg:hidden">
           <div className="relative flex h-16 items-center gap-3 px-4">
+            <BackNav compact home={nav[0]?.href ?? "/"} menu={nav.map((n) => n.href)} label={t("common.back")} />
             <Brand context={context} logo={logo} />
             {palette ? (
               <span className="ml-auto">

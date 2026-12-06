@@ -22,3 +22,14 @@ describe("medicines and the doctor's lines under one heading", () => {
     expect(asOneTreatmentList(certificate)).toBe(certificate);
   });
 });
+
+describe("nothing on the paper the visit did not fill", () => {
+  const blank = "Shikoyatlar:\n{{note.complaints}}\n\nKo'rik:\n{{note.examination}}\n\nTavsiya:\n{{prescriptions}}\n{{note.plan}}\n\nImzo: ________";
+  it("leaves off a heading whose lines all came out empty, and the gap it leaves", () => {
+    expect(renderDocument(blank, { "note.examination": "Yurak tonlari ritmik." })).toBe("Ko'rik:\nYurak tonlari ritmik.\n\nImzo: ________");
+  });
+  it("keeps a heading when one line under it has text", () => {
+    expect(renderDocument(blank, { treatment: "1. Parhez." })).toContain("Tavsiya:\n1. Parhez.");
+    expect(renderDocument("Ko'rik:\n{{note.examination}}\n{{vitals.line}}", { "vitals.line": "Puls 72." })).toBe("Ko'rik:\nPuls 72.");
+  });
+});

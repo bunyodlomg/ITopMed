@@ -1,7 +1,7 @@
 import { Moon, Sun, Sunrise, Sunset } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Letterhead, PaperFooter } from "@/components/letterhead";
+import { Letterhead } from "@/components/letterhead";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
 import { formatBirthDate, patientName } from "@/components/patients";
 import { AutoPrint, PrintButton } from "@/components/print-button";
@@ -188,8 +188,7 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
             <span className="grid size-20 place-items-center rounded-full border border-dashed border-[#9a9ea6] text-[0.75rem] text-[#6b7079]">{t("clinic.rx.stamp")}</span>
           </div>
           <p className="text-[0.71875rem] text-[#6b7079]">{t("clinic.rx.notElectronic")}</p>
-        </footer>
-        <PaperFooter data={head} />
+        </footer>
       </article>
     </div>
   );

@@ -2,6 +2,7 @@ import { rxDrugLabel, rxHowText, rxPaperLine, type RxPaperWords, type RxWords } 
 import { SLOTS } from "@/lib/rx-schedule";
 import type { Placeholder } from "../clinic/templates";
 import { inScript } from "@/lib/uz-script";
+import { planLineText } from "@/lib/plan-number";
 import { instantToLocalDate, zoneOffsetMs } from "../scheduling/time";
 
 /**
@@ -106,10 +107,7 @@ export function prescriptionLines(rx: VisitDoc["encounter"]["prescriptions"], t:
 
 /** The recommendation lines without any numbering the doctor typed ("1. Tahlillar" → "Tahlillar"). */
 export function planLines(plan: string): string[] {
-  return plan
-    .split("\n")
-    .map((l) => l.trim().replace(/^(?:\d{1,2}\s*[.)]\s*|[-•*·]\s+)/, "").trim())
-    .filter(Boolean);
+  return plan.split("\n").map(planLineText).filter(Boolean);
 }
 
 /**

@@ -4865,6 +4865,7 @@
   "papers": {
     "edit": "Matnni oʻzgartirish",
     "editDone": "Tayyor",
-    "editHint": "Qogʻoz ustida yozing: oʻzgarish faqat shu chop etish uchun, kartada saqlanmaydi."
+    "editHint": "Qogʻoz ustida yozing: oʻzgarish faqat shu chop etish uchun, kartada saqlanmaydi.",
+    "twoSided": "Qogʻoz {pages} betga chiqadi. Printer oynasida «Ikki tomonlama chop etish»ni yoqing: varaqning oldi va orqasiga chiqadi."
   }
 }

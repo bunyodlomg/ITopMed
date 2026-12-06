@@ -406,7 +406,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
 
   return (
     // The desk: the doctor's paper in the middle of the work, the tool rail beside it (below it on a narrow screen).
-    <div className={rail.length ? "mx-auto w-full max-w-[96rem] lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-5 xl:grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]" : "mx-auto w-full max-w-5xl"}>
+    <div className={rail.length ? "mx-auto w-full max-w-[96rem] lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-5 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]" : "mx-auto w-full max-w-5xl"}>
       <div className="min-w-0 space-y-3">
         {/* The patient in one bar */}
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[20px] border border-border-strong bg-surface px-4 py-3 shadow-card sm:px-5">
