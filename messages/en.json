@@ -840,7 +840,8 @@
       "ticketAhead": "{count, plural, =0 {You are next} one {# person before you} other {# people before you}}",
       "nextBadge": "Next",
       "numberLabel": "Queue number {number}",
-      "cancelConfirm": "Cancel the visit"
+      "cancelConfirm": "Cancel the visit",
+      "titleDay": "Appointments and queue: {date}"
     },
     "visit": {
       "myQueue": "My patients today",
@@ -1760,7 +1761,9 @@
         "doctorPicked": "Doctor chosen from the service: {name}. You can change it at the last step.",
         "lastDoctor": "The patient saw this doctor last time",
         "was": "was {value}"
-      }
+      },
+      "expectedTurn": "About number {turn}",
+      "returnVisit": "Return visit set by the doctor"
     },
     "data": {
       "title": "Where the data is kept",
@@ -2539,7 +2542,8 @@
     "FRONT_DESK": "Front desk",
     "PHONE": "Phone",
     "WALK_IN": "Walk-in",
-    "PORTAL": "Patient portal"
+    "PORTAL": "Patient portal",
+    "FOLLOW_UP": "Set by the doctor"
   },
   "cancelReason": {
     "PATIENT_REQUEST": "Patient request",
@@ -4255,6 +4259,16 @@
           "line": "Follow-up visit in ___ days (with the test results)."
         }
       ]
+    },
+    "returnBooked": "Booked for the front desk: {date}, about {time}, number {turn} in the queue.",
+    "returnWillBook": "When you save, the patient is booked for that day (the first free time).",
+    "prevOffer": {
+      "title": "A returning patient",
+      "text": "Last visit: {date}. Take that paper and correct only what has changed.",
+      "take": "Take last paper",
+      "blank": "Blank sheet",
+      "taken": "The paper of {date} is on the sheet: correct what has changed.",
+      "close": "Close"
     }
   },
   "reportEditor": {
@@ -4865,7 +4879,7 @@
   "papers": {
     "edit": "Edit the text",
     "editDone": "Done",
-    "editHint": "Type right on the paper: the change is for this printout only and is not saved in the record.",
+    "editHint": "Type right on the paper: the change is for this printout only and is not saved in the record. Tab — next blank (___).",
     "twoSided": "This paper takes {pages} pages. In the print dialog turn on “Print on both sides” to get it on the front and back of the sheet."
   }
 }

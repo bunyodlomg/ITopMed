@@ -840,7 +840,8 @@
       "ticketAhead": "{count, plural, =0 {Siz navbatdagisiz} other {Oldingizda # kishi}}",
       "nextBadge": "Keyingi",
       "numberLabel": "Navbat raqami {number}",
-      "cancelConfirm": "Qabulni bekor qilish"
+      "cancelConfirm": "Qabulni bekor qilish",
+      "titleDay": "Qabullar va navbat: {date}"
     },
     "visit": {
       "myQueue": "Bugungi bemorlarim",
@@ -1760,7 +1761,9 @@
         "doctorPicked": "Shifokor xizmatga qarab tanlandi: {name}. Oxirgi qadamda oʻzgartirish mumkin.",
         "lastDoctor": "Bemor oxirgi marta shu shifokorda boʻlgan",
         "was": "oldin {value}"
-      }
+      },
+      "expectedTurn": "Taxminan {turn}-oʻrinda",
+      "returnVisit": "Doktor qaytishga chaqirgan"
     },
     "data": {
       "title": "Maʼlumotlar qayerda saqlanadi",
@@ -2539,7 +2542,8 @@
     "FRONT_DESK": "Registratura",
     "PHONE": "Telefon",
     "WALK_IN": "Yozilmasdan",
-    "PORTAL": "Bemor portali"
+    "PORTAL": "Bemor portali",
+    "FOLLOW_UP": "Doktor chaqirgan"
   },
   "cancelReason": {
     "PATIENT_REQUEST": "Bemor iltimosiga koʻra",
@@ -4255,6 +4259,16 @@
           "line": "___ kundan keyin qayta ko'rik (tahlil natijalari bilan)."
         }
       ]
+    },
+    "returnBooked": "Qabulxona navbatiga yozildi: {date}, taxminan {time}, navbatda {turn}-oʻrinda.",
+    "returnWillBook": "Saqlaganingizda bemor shu kunga qabulxona navbatiga yoziladi (shu kungi birinchi boʻsh vaqtga).",
+    "prevOffer": {
+      "title": "Bemor avval kelgan",
+      "text": "Oxirgi koʻrik: {date}. Oʻsha qogʻozni olib, faqat oʻzgargan joylarini tuzatsangiz boʻladi.",
+      "take": "Oʻtgan qogʻozni olish",
+      "blank": "Yangi varaq",
+      "taken": "{date} dagi qogʻoz qoʻyildi: oʻzgargan joylarini tuzating.",
+      "close": "Yopish"
     }
   },
   "reportEditor": {
@@ -4865,7 +4879,7 @@
   "papers": {
     "edit": "Matnni oʻzgartirish",
     "editDone": "Tayyor",
-    "editHint": "Qogʻoz ustida yozing: oʻzgarish faqat shu chop etish uchun, kartada saqlanmaydi.",
+    "editHint": "Qogʻoz ustida yozing: oʻzgarish faqat shu chop etish uchun, kartada saqlanmaydi. Tab — keyingi boʻsh joy (___).",
     "twoSided": "Qogʻoz {pages} betga chiqadi. Printer oynasida «Ikki tomonlama chop etish»ni yoqing: varaqning oldi va orqasiga chiqadi."
   }
 }

@@ -121,6 +121,8 @@ export function VisitSheet(props: {
   paper?: PaperFrame;
   /** Id of the tool rail's element the templates are shown in. */
   railSlot?: string;
+  /** The return visit booked from this visit's date (the desk's queue that day). */
+  booked?: { date: string; time: string; turn: number } | null;
 }) {
   return (
     <Form id={props.formId} action={props.action} className="space-y-0">
@@ -129,7 +131,7 @@ export function VisitSheet(props: {
   );
 }
 
-function SheetBody({ formId, slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, papers = [], canSaveTemplate, help, paper, railSlot: railSlotId }: Parameters<typeof VisitSheet>[0]) {
+function SheetBody({ formId, slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, papers = [], canSaveTemplate, help, paper, railSlot: railSlotId, booked }: Parameters<typeof VisitSheet>[0]) {
   const t = useTranslations("visitSheet");
   const locale = useLocale();
   const result = useFormResult();
@@ -271,8 +273,20 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
   };
   const copyPrevious = () => {
     if (!previous) return;
-    setValues((old) => fillEmpty(old, previous));
+    setValues((old) => fillEmpty(old, { ...previous, plan: numberPlan(previous.plan, rxCountRef.current) }));
     setDirty(true);
+  };
+  // The offer on a blank sheet for a returning patient: take last time's paper (one undo puts it back).
+  const [prevTaken, setPrevTaken] = useState<SheetValues | null>(null);
+  const [prevDismissed, setPrevDismissed] = useState(false);
+  const takePrevious = () => {
+    setPrevTaken(values);
+    copyPrevious();
+  };
+  const undoPrevious = () => {
+    if (prevTaken) setValues(prevTaken);
+    setPrevTaken(null);
+    setPrevDismissed(true);
   };
   // Next visit in one click: today + n days (today = the earliest allowed date − 1).
   const inDays = (n: number) => {
@@ -657,6 +671,35 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
         </div>
       ) : null}
 
+      {/* A returning patient and a blank sheet: last time's paper in one click, then only what changed is corrected. */}
+      {previous && !prevTaken && !prevDismissed && FIELDS.every((f) => !values[f].trim()) ? (
+        <div role="region" aria-label={t("prevOffer.title")} className="flex flex-wrap items-center gap-3 rounded-[18px] border border-accent/40 bg-accent-soft px-4 py-3">
+          <History aria-hidden className="size-6 shrink-0 text-accent" />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{t("prevOffer.title")}</p>
+            <p className="text-[0.875rem] text-text-2">{t("prevOffer.text", { date: previous.when })}</p>
+          </div>
+          <button type="button" onClick={takePrevious} className={buttonClass("primary", "md")}>
+            <ClipboardCopy aria-hidden className="size-4" /> {t("prevOffer.take")}
+          </button>
+          <button type="button" onClick={() => setPrevDismissed(true)} className={buttonClass("ghost", "md")}>
+            {t("prevOffer.blank")}
+          </button>
+        </div>
+      ) : null}
+      {prevTaken ? (
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-[16px] border border-border bg-surface px-4 py-2.5 text-[0.875rem]">
+          <Check aria-hidden className="size-4 shrink-0 text-success" />
+          <span className="min-w-0 flex-1">{t("prevOffer.taken", { date: previous?.when ?? "" })}</span>
+          <button type="button" onClick={undoPrevious} className={buttonClass("ghost", "sm")}>
+            <Undo2 aria-hidden className="size-4" /> {t("autoUndo")}
+          </button>
+          <button type="button" onClick={() => setPrevTaken(null)} aria-label={t("prevOffer.close")} className={buttonClass("ghost", "sm")}>
+            <Check aria-hidden className="size-4" />
+          </button>
+        </div>
+      ) : null}
+
       {/* The doctor's own paper, as it prints: letterhead, patient and date, diagnosis, the numbered
           recommendations (medicines first, written his way) and his signature. What is seen is what prints. */}
       <div className="rounded-[22px] bg-surface-sunken/70 p-1.5 sm:p-4 lg:p-6">
@@ -757,6 +800,12 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
                   })}
                 </span>
               </div>
+              {values.nextVisitDate ? (
+                <p role="status" className={cx("flex items-center gap-1.5 text-[0.8125rem] print:hidden", booked?.date === values.nextVisitDate ? "font-semibold text-success" : "text-text-2")}>
+                  <CalendarClock aria-hidden className="size-4 shrink-0" />
+                  {booked?.date === values.nextVisitDate ? t("returnBooked", { date: dateInWords(booked.date, locale), time: booked.time, turn: booked.turn }) : t("returnWillBook")}
+                </p>
+              ) : null}
               {err("nextVisitDate")}
             </div>
           ) : null}

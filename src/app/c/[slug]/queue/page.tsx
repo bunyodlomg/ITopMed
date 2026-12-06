@@ -40,6 +40,14 @@ export default async function QueuePage({ params, searchParams }: { params: Prom
   const appointments = show ? ofDoctor.filter((a) => inGroup(a, show)) : ofDoctor;
   const eta = date === today ? queueEta(all, new Date()) : new Map<string, never>();
   const here = { date: sp.date, show: sp.show, doctor: sp.doctor };
+  // A booked patient's expected turn with their doctor that day (by booked time).
+  const turn = new Map<string, number>();
+  const perDoctor = new Map<string, number>();
+  for (const a of [...all].filter((x) => x.status !== "CANCELLED" && x.status !== "NO_SHOW").sort((x, y) => +x.startsAt - +y.startsAt)) {
+    const n = (perDoctor.get(a.doctorProfileId) ?? 0) + 1;
+    perDoctor.set(a.doctorProfileId, n);
+    turn.set(a.id, n);
+  }
   const dayDoctors = [...new Map(all.map((a) => [a.doctorProfileId, a.doctor.membership.user.fullName])).entries()];
   const usableBranches = branches.filter((b) => canUseBranch(ctx, b.id));
   const patientId = sp.patient && UUID.test(sp.patient) ? sp.patient : undefined;
@@ -59,7 +67,7 @@ export default async function QueuePage({ params, searchParams }: { params: Prom
     <div className="space-y-6">
       <AutoRefresh seconds={5} />
       <PageHeader
-        title={t("clinic.queue.title")}
+        title={date === today ? t("clinic.queue.title") : t("clinic.queue.titleDay", { date: format.dateTime(new Date(`${date}T12:00:00Z`), { dateStyle: "full", timeZone: "UTC" }) })}
         description={t("clinic.queue.subtitle")}
         action={
           <form method="get" className="flex items-end gap-2">
@@ -100,7 +108,11 @@ export default async function QueuePage({ params, searchParams }: { params: Prom
               <li key={a.id} className="grid gap-3 px-5 py-3.5 sm:grid-cols-[72px_1fr_auto] sm:items-center sm:px-6">
                 <div className="flex items-center gap-3 sm:block">
                   <p className="text-[0.9375rem] font-semibold tabular-nums">{format.dateTime(a.startsAt, { timeStyle: "short", timeZone: tz })}</p>
-                  {a.queueNumber ? <p className="rounded-md bg-accent-soft px-1.5 text-center text-[0.75rem] font-semibold text-accent">#{a.queueNumber}</p> : null}
+                  {a.queueNumber ? (
+                    <p className="rounded-md bg-accent-soft px-1.5 text-center text-[0.75rem] font-semibold text-accent">#{a.queueNumber}</p>
+                  ) : a.status === "BOOKED" && turn.get(a.id) ? (
+                    <p className="text-[0.75rem] font-medium text-text-2">{t("clinic.desk.expectedTurn", { turn: turn.get(a.id)! })}</p>
+                  ) : null}
                 </div>
                 <div className="min-w-0">
                   <Link href={`/c/${ctx.tenant.slug}/patients/${a.patient.id}`} className="font-medium hover:text-accent">
@@ -108,7 +120,12 @@ export default async function QueuePage({ params, searchParams }: { params: Prom
                   </Link>
                   <p className="truncate text-[0.8125rem] text-text-2">
                     {a.patient.mrn} · {a.doctor.membership.user.fullName}
-                    {a.service ? ` · $<CatalogName name={a.service.name} />` : ""}
+                    {a.service ? (
+                      <>
+                        {" · "}
+                        <CatalogName name={a.service.name} />
+                      </>
+                    ) : null}
                     {a.room ? ` · ${a.room.name}` : ""} · {t(`apptSource.${a.source}`)}
                   </p>
                   {a.adminNote ? <p className="text-[0.78125rem] text-text-3">{a.adminNote}</p> : null}

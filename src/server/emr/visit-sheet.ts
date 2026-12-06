@@ -7,6 +7,7 @@ import { DomainError } from "../errors";
 import { uuidv7 } from "../security/crypto";
 import { instantToLocalDate } from "../scheduling/time";
 import { scheduleVisitCheckIn } from "../notifications/notifications";
+import { syncReturnVisit } from "../appointments/return-visit";
 import { withRecordAccess } from "./access";
 import { loadEncounter, noteHash, ownOpenEncounter } from "./record";
 
@@ -115,6 +116,8 @@ export async function saveVisitSheet(ctx: ClinicContext, encounterId: string, ra
       await tx.encounter.update({ where: { id: e.id }, data: { nextVisitDate: next }, select: { id: true } });
       await auditClinic(tx, ctx, meta, { action: "encounter.next_visit_set", entityType: "Encounter", entityId: e.id, metadata: { set: Boolean(next) } });
     }
+    // "Come back on …": booked on that day, so the desk sees the patient in that day's queue.
+    await syncReturnVisit(tx, ctx, e, input.nextVisitDate || null, meta);
 
     if (finish) {
       const now = new Date();

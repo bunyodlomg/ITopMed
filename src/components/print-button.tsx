@@ -19,7 +19,42 @@ export function PrintButton({ label, editable }: { label: string; editable?: boo
     paper.contentEditable = editing ? "true" : "false";
     paper.spellcheck = false;
     paper.classList.toggle("paper-editing", editing);
-    if (editing) paper.focus();
+    if (!editing) return;
+    paper.focus();
+    // The blanks the paper left ("___"): Tab selects the next one (Shift+Tab the one before), so the
+    // doctor types straight into it; the first is selected on opening.
+    const blanks = () => {
+      const found: Range[] = [];
+      const walk = document.createTreeWalker(paper, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        for (const m of (n.textContent ?? "").matchAll(/_{3,}|…{2,}|\.{4,}/g)) {
+          const r = document.createRange();
+          r.setStart(n, m.index!);
+          r.setEnd(n, m.index! + m[0].length);
+          found.push(r);
+        }
+      }
+      return found;
+    };
+    const go = (back: boolean) => {
+      const all = blanks();
+      if (!all.length) return false;
+      const sel = window.getSelection();
+      const here = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
+      const after = (r: Range) => !here || r.compareBoundaryPoints(Range.START_TO_END, here) > 0;
+      const before = (r: Range) => !here || r.compareBoundaryPoints(Range.END_TO_START, here) < 0;
+      const pick = back ? [...all].reverse().find(before) ?? all.at(-1)! : all.find((r) => after(r) && !(here && r.compareBoundaryPoints(Range.START_TO_START, here) === 0)) ?? all[0]!;
+      sel?.removeAllRanges();
+      sel?.addRange(pick);
+      (pick.startContainer.parentElement ?? paper).scrollIntoView({ block: "nearest" });
+      return true;
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Tab" && go(e.shiftKey)) e.preventDefault();
+    };
+    paper.addEventListener("keydown", onKey);
+    go(false);
+    return () => paper.removeEventListener("keydown", onKey);
   }, [editing, editable]);
   return (
     <span className="flex flex-wrap items-center justify-end gap-2">

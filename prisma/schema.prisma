@@ -213,7 +213,7 @@ model Tenant {
   expenses             Expense[]
   labAnalytes          LabAnalyte[]
   labOrders            LabOrder[]
-  labReferrals      LabReferral[]
+  labReferrals         LabReferral[]
   labOrderItems        LabOrderItem[]
   labResults           LabResult[]
   patientAccounts      PatientAccount[]
@@ -1006,6 +1006,8 @@ enum AppointmentSource {
   PHONE
   WALK_IN
   PORTAL
+  /// Booked by the doctor at the end of a visit ("come back on …"): the day was chosen, the time is the first free one.
+  FOLLOW_UP
 }
 
 enum CancellationReason {
@@ -1019,36 +1021,38 @@ enum CancellationReason {
 /// Overlapping active appointments for the same doctor are rejected by a
 /// database exclusion constraint (see migration), not only by application code.
 model Appointment {
-  id                 String              @id @db.Uuid
-  tenantId           String              @db.Uuid
-  patientId          String              @db.Uuid
-  doctorProfileId    String              @db.Uuid
-  branchId           String              @db.Uuid
-  roomId             String?             @db.Uuid
-  serviceId          String?             @db.Uuid
-  startsAt           DateTime
-  endsAt             DateTime
-  status             AppointmentStatus   @default(BOOKED)
-  source             AppointmentSource   @default(FRONT_DESK)
+  id                  String              @id @db.Uuid
+  tenantId            String              @db.Uuid
+  patientId           String              @db.Uuid
+  doctorProfileId     String              @db.Uuid
+  branchId            String              @db.Uuid
+  roomId              String?             @db.Uuid
+  serviceId           String?             @db.Uuid
+  startsAt            DateTime
+  endsAt              DateTime
+  status              AppointmentStatus   @default(BOOKED)
+  source              AppointmentSource   @default(FRONT_DESK)
   /// Administrative note only (e.g. "prefers morning"). Never clinical details.
-  adminNote          String?
+  adminNote           String?
   /// Daily per-branch queue number, assigned at check-in.
-  queueNumber        Int?
+  queueNumber         Int?
   /// The doctor pressed "Next patient": shown on the waiting-room screen (and spoken).
-  calledAt           DateTime?
-  calledCount        Int                 @default(0)
-  checkedInAt        DateTime?
-  startedAt          DateTime?
-  completedAt        DateTime?
-  cancelledAt        DateTime?
+  calledAt            DateTime?
+  calledCount         Int                 @default(0)
+  checkedInAt         DateTime?
+  startedAt           DateTime?
+  completedAt         DateTime?
+  cancelledAt         DateTime?
   /// Set when the visit was moved to another time (the move itself is in the audit log).
-  rescheduledAt      DateTime?
-  rescheduleCount    Int                 @default(0)
-  cancellationReason CancellationReason?
+  rescheduledAt       DateTime?
+  rescheduleCount     Int                 @default(0)
+  /// FOLLOW_UP: the visit whose doctor asked the patient to come back (one return visit per visit).
+  returnOfEncounterId String?             @db.Uuid
+  cancellationReason  CancellationReason?
   /// Staff member who booked it; empty when the patient booked online in the portal (source = PORTAL).
-  createdById        String?             @db.Uuid
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  createdById         String?             @db.Uuid
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
 
   tenant    Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   patient   Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
@@ -1062,6 +1066,7 @@ model Appointment {
   @@index([tenantId, startsAt])
   @@index([tenantId, doctorProfileId, startsAt])
   @@index([tenantId, patientId])
+  @@index([returnOfEncounterId])
 }
 
 // ───────────────────────────── Electronic medical record ──────────────────────

@@ -22,7 +22,8 @@ import { Alert, ButtonLink, Card, CardBody, buttonClass, cx, moreItemClass } fro
 import { VisitSheet, type PaperFrame, type SheetTemplate, type SheetValues } from "@/components/visit-sheet";
 import { bmi as bmiCalc } from "@/lib/calculators";
 import { rxDrugLabel, rxHowText, rxPaperLine } from "@/lib/rx";
-import { dmy, rxPaperWords, rxWords } from "@/server/papers/visit-values";
+import { dmy, hm, rxPaperWords, rxWords } from "@/server/papers/visit-values";
+import { returnVisitOf } from "@/server/appointments/return-visit";
 import type { ClinicContext } from "@/server/auth/clinic-auth";
 import { printOnlyAtDesk } from "@/server/clinic/policy";
 import { listTemplates, templatesForVisit, untouchedStarterIds, visitPaperScore } from "@/server/clinic/templates";
@@ -210,9 +211,11 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   const labNames = Object.fromEntries(labCatalogKeys().map((k) => [k, labItemName(k, tAll)]));
 
   // The doctor's paper around the writing, in the paper's language: what is seen is what prints.
-  const [head, doctorProfile] = await Promise.all([
+  const [head, doctorProfile, returnVisit] = await Promise.all([
     getLetterhead(ctx),
     e.doctorProfileId ? withAppContext(db, (tx) => tx.doctorProfile.findUnique({ where: { id: e.doctorProfileId! }, select: { contactPhone: true } })) : Promise.resolve(null),
+    // The "come back on …" visit booked from this one (shown under the date: time and turn at the desk).
+    withAppContext(db, (tx) => returnVisitOf(tx, e.id, tz)),
   ]);
   const tpAll = await getTranslations({ locale: pLocale });
   const tpS = (k: string) => tp(k as never).replace(/[:：]\s*$/, "");
@@ -483,6 +486,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             owner={ctx.principal.user.id}
             canSaveTemplate={ctx.permissions.has("clinic.settings.manage")}
             paper={paper}
+            booked={returnVisit ? { date: returnVisit.date, time: hm(returnVisit.startsAt, tz), turn: returnVisit.turn } : null}
             railSlot="rail-templates-slot"
             papers={
               canPrintHere

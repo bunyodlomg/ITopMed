@@ -12,7 +12,7 @@ import { inClinic, requirePermission } from "../clinic/context";
 import { recordVitals, VITAL_KINDS } from "../emr/record";
 import { DomainError } from "../errors";
 import { registerPatient, type DuplicateCandidate } from "../patients/patients";
-import { registerWalkIn } from "../appointments/appointments";
+import { checkIn, registerWalkIn } from "../appointments/appointments";
 import { addDays, localToInstant, todayIn } from "../scheduling/time";
 import { uuidv7 } from "../security/crypto";
 
@@ -172,7 +172,25 @@ export async function deskCheckIn(ctx: ClinicContext, raw: Record<string, unknow
     patientId = r.id;
   }
 
-  const appointmentId = await registerWalkIn(ctx, { patientId, doctorProfileId: input.doctorProfileId, branchId: input.branchId, serviceId: services[0]?.id ?? "", adminNote: input.adminNote }, meta);
+  // A patient booked for today with this doctor (the doctor's "come back on …", a phone booking) is
+  // checked in on that booking: one row in the queue, not a booking left over as a no-show.
+  const today = todayIn(ctx.tenant.timezone);
+  const pid = patientId;
+  const booking = await inClinic(ctx, (tx) =>
+    tx.appointment.findFirst({
+      where: { patientId: pid, doctorProfileId: input.doctorProfileId, status: "BOOKED", startsAt: { gte: localToInstant(today, 0, ctx.tenant.timezone), lt: localToInstant(addDays(today, 1), 0, ctx.tenant.timezone) } },
+      orderBy: { startsAt: "asc" },
+      select: { id: true, serviceId: true },
+    }),
+  );
+  let appointmentId: string;
+  if (booking) {
+    await checkIn(ctx, booking.id, meta);
+    if (services[0] && !booking.serviceId) await inClinic(ctx, (tx) => tx.appointment.update({ where: { id: booking.id }, data: { serviceId: services[0]!.id }, select: { id: true } }));
+    appointmentId = booking.id;
+  } else {
+    appointmentId = await registerWalkIn(ctx, { patientId, doctorProfileId: input.doctorProfileId, branchId: input.branchId, serviceId: services[0]?.id ?? "", adminNote: input.adminNote }, meta);
+  }
 
   let vitalsSaved = false;
   const vitals = Object.fromEntries(VITAL_KINDS.map((k) => [k, String(raw[k] ?? "")] as const).filter(([, v]) => v.trim() !== ""));

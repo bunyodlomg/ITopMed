@@ -110,6 +110,14 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
   // Header figures: today's queue, who is still waiting (checked in, not yet called), money.
   const waiting = queue.filter((a) => a.status === "CHECKED_IN" && !a.calledAt);
   const eta = queueEta(queue, new Date());
+  // A booked patient's expected turn with their doctor today (by booked time, cancellations left out).
+  const turn = new Map<string, number>();
+  const seen = new Map<string, number>();
+  for (const a of [...day].filter((x) => x.status !== "CANCELLED" && x.status !== "NO_SHOW").sort((x, y) => +x.startsAt - +y.startsAt)) {
+    const n = (seen.get(a.doctorProfileId) ?? 0) + 1;
+    seen.set(a.doctorProfileId, n);
+    turn.set(a.id, n);
+  }
   const next = waiting[0];
   let paidSum = 0n;
   for (const m of paidToday.values()) if (m.currency === ctx.tenant.currency) paidSum += m.paidMinor;
@@ -151,6 +159,8 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
           </p>
           {m?.services.length ? <p className="truncate text-[0.78125rem] text-text-3">{m.services.join(", ")}</p> : null}
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {group === "booked" ? <Badge tone="neutral">{t("clinic.desk.expectedTurn", { turn: turn.get(a.id) ?? "—" })}</Badge> : null}
+            {a.source === "FOLLOW_UP" && group !== "done" ? <Badge tone="accent">{t("clinic.desk.returnVisit")}</Badge> : null}
             {group === "inRoom" ? <Badge tone="accent">{a.status === "IN_PROGRESS" ? t("status.IN_PROGRESS") : t("clinic.call.calledBadge")}</Badge> : null}
             {group === "other" ? <Badge tone={STATUS_TONE[a.status]}>{t(`status.${a.status}`)}</Badge> : null}
             {group === "waiting" && eta.get(a.id) ? (

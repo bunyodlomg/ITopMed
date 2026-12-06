@@ -14,6 +14,7 @@ import { labOrdersForRecord } from "../lab/lab";
 import { sequential } from "../db";
 import { dentalChartForRecord } from "./dental";
 import { scheduleVisitCheckIn } from "../notifications/notifications";
+import { syncReturnVisit } from "../appointments/return-visit";
 
 const uuid = z.uuid();
 const clinicalText = z.string().max(10_000, "validation.tooLong");
@@ -299,8 +300,9 @@ export async function setNextVisit(ctx: ClinicContext, encounterId: string, raw:
   if (nextVisitDate && nextVisitDate <= instantToLocalDate(new Date(), ctx.tenant.timezone)) throw new DomainError("errors.nextVisitPast");
   const enc = await inClinic(ctx, (tx) => loadEncounter(tx, encounterId));
   await withRecordAccess(ctx, enc.patientId, meta, { auditView: false }, async (tx, access) => {
-    await ownOpenEncounter(tx, enc.id, access.doctorProfileId);
+    const e = await ownOpenEncounter(tx, enc.id, access.doctorProfileId);
     await tx.encounter.update({ where: { id: enc.id }, data: { nextVisitDate: nextVisitDate ? new Date(`${nextVisitDate}T00:00:00Z`) : null }, select: { id: true } });
+    await syncReturnVisit(tx, ctx, e, nextVisitDate || null, meta);
     await auditClinic(tx, ctx, meta, { action: "encounter.next_visit_set", entityType: "Encounter", entityId: enc.id, metadata: { set: Boolean(nextVisitDate) } });
   });
 }
