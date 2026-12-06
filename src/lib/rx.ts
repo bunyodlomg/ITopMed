@@ -1,4 +1,5 @@
 import { courseTotal, slotsOf, type Slot } from "./rx-schedule";
+import { toUzLatin } from "./uz-script";
 
 /**
  * How a prescribed medicine is shown everywhere (screen, printed prescription,
@@ -10,7 +11,9 @@ import { courseTotal, slotsOf, type Slot } from "./rx-schedule";
 export function rxDrugLabel(p: { drug: string; inn?: string | null }): string {
   const inn = p.inn?.trim();
   if (!inn) return p.drug;
-  if (p.drug.toLocaleLowerCase().includes(inn.toLocaleLowerCase())) return p.drug;
+  // Written into the name already, in either script ("Konkor (бисопролол)" with the INN "bisoprolol").
+  const plain = (x: string) => toUzLatin(x).toLocaleLowerCase();
+  if (p.drug.toLocaleLowerCase().includes(inn.toLocaleLowerCase()) || plain(p.drug).includes(plain(inn))) return p.drug;
   return `${p.drug} (${inn})`;
 }
 

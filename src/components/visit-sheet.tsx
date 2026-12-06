@@ -11,6 +11,7 @@ import { buttonClass, cx, moreItemClass } from "@/components/ui/primitives";
 import type { FormState } from "@/lib/form-state";
 import { appendLines, knowledgeFor, type DxKnowledge } from "@/lib/treatment-assist";
 import { rxPaperLine, type RxPaperWords } from "@/lib/rx";
+import { inScript } from "@/lib/uz-script";
 import { readLayout, useSheetLayout, useSheetZoom, ZOOM_STEPS, type SheetBlock, type SheetLayout } from "@/lib/sheet-layout";
 
 /** The note fields each part of the sheet holds. */
@@ -75,6 +76,8 @@ export interface PaperFrame {
   doctor: string;
   doctorPhone?: string;
   labels: Record<"patient" | "date" | "doctor" | "complaints" | "history" | "examination" | "dxPrimary" | "dxSecondary" | "dxComplication" | "plan" | "next", string>;
+  /** The paper's language: what a template puts on it is written in its script. */
+  locale?: string;
   /** Today's medicines as the paper prints them ("Таб. Брелор 90 мг 1 таб 2 маҳал 8:30-20:30да 3 ой."). */
   rx: string[];
 }
@@ -459,7 +462,8 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
   const pageTemplates = templates.filter((x) => Object.values(x.values).some((v) => v?.trim()));
   const mine = [...(assist?.kb ?? [])].filter((k) => k.meds.length || k.planLines.length).sort((a, b) => b.uses - a.uses).slice(0, 12);
   /** What a template puts on the page, for its preview in the rail. */
-  const mineLines = (k: DxKnowledge) => [...k.meds.map((m) => rxPaperLine({ ...m, durationDays: Number(m.durationDays) || null }, paperWords)), ...k.planLines];
+  const sc = (x: string) => (paper?.locale ? inScript(paper.locale, x) : x);
+  const mineLines = (k: DxKnowledge) => [...k.meds.map((m) => rxPaperLine({ ...m, durationDays: Number(m.durationDays) || null }, paperWords)), ...k.planLines].map(sc);
   const tplLines = (tpl: SheetTemplate) =>
     (tpl.values.plan ?? "")
       .split("\n")
@@ -485,7 +489,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
     });
   };
   const takeMine = (k: DxKnowledge) => {
-    putOnPage([...k.meds.map((m) => rxPaperLine({ ...m, durationDays: Number(m.durationDays) || null }, paperWords)), ...k.planLines]);
+    putOnPage(mineLines(k));
     if (!values.dxPrimary.trim()) set("dxPrimary", k.dx);
     if (!layout.dx) setBlock("dx", true);
   };

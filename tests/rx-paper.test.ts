@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { rxPaperLine, type RxPaperWords } from "@/lib/rx";
+import { rxDrugLabel, rxPaperLine, type RxPaperWords } from "@/lib/rx";
+import { inScript } from "@/lib/uz-script";
 import { examinationWithVitals, vitalsSentence } from "@/server/papers/visit-values";
 
 const cyr: RxPaperWords = {
@@ -41,5 +42,15 @@ describe("today's measurements on the paper", () => {
   it("are added when the examination has none", () => {
     expect(examinationWithVitals("", get, t)).toBe("А/Б 120/80 мм.сим.уст. Пульс 86 та/дақ. SpO2 96%. ИМТ 24,7 кг/м².");
     expect(examinationWithVitals("", () => undefined, t)).toBe("");
+  });
+});
+
+describe("a medicine's name on the doctor's paper", () => {
+  it("does not repeat the INN the doctor already wrote, in either script", () => {
+    expect(rxDrugLabel({ drug: "Konkor (бисопролол) 5 mg", inn: "bisoprolol" })).toBe("Konkor (бисопролол) 5 mg");
+    expect(rxDrugLabel({ drug: "Konkor 5 mg", inn: "bisoprolol" })).toBe("Konkor 5 mg (bisoprolol)");
+  });
+  it("is written in the paper's script", () => {
+    expect(inScript("uz-Cyrl", "Konkor 5 mg ovqatdan keyin")).toBe("Конкор 5 мг овқатдан кейин");
   });
 });

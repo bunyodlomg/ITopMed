@@ -220,6 +220,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     date: dmy(e.startedAt ?? new Date(), tz),
     doctor: inScript(pLocale, ctx.principal.user.fullName),
     doctorPhone: doctorProfile?.contactPhone ?? undefined,
+    locale: pLocale,
     labels: {
       patient: tpS("paper.patient"),
       date: tpS("paper.date"),
