@@ -512,7 +512,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
           <RibbonSep />
           <RibbonGroup label={t("ribbon.view")}>
             <ToolButton label={t("ribbon.smaller")} disabled={zi <= 0} onClick={() => setZoom(ZOOM_STEPS[Math.max(0, zi - 1)]!)} icon={AArrowDown} />
-            <span className="min-w-[3.25rem] text-center text-[0.8125rem] font-semibold tabular-nums text-text-2" aria-live="polite">
+            <span className="min-w-[2.75rem] text-center text-[0.8125rem] font-semibold tabular-nums text-text-2" aria-live="polite">
               <span className="sr-only">{t("ribbon.zoom")} </span>
               {zoom}%
             </span>
@@ -534,7 +534,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
               </RibbonGroup>
             </>
           ) : null}
-          <div className="ml-auto flex flex-wrap items-center gap-2 self-center max-sm:w-full max-sm:[&>button]:flex-1">
+          <div className="ml-auto flex flex-wrap items-center gap-1.5 self-center max-sm:w-full max-sm:[&>button]:flex-1">
             <button name="op" value="draft" aria-label={t("save")} title={`${t("save")} (Ctrl+S)`} data-help={help?.save} className={buttonClass("secondary", "md", cx("relative px-3", dirty && "ring-2 ring-warning"))}>
               <Save aria-hidden className="size-[1.125rem]" />
               {dirty ? <span aria-hidden className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-surface bg-warning" /> : null}
@@ -712,7 +712,7 @@ function ToolButton({ label, kbd, hint, help, icon: Icon, onClick, onMouseDown, 
       disabled={disabled}
       onMouseDown={onMouseDown}
       onClick={onClick}
-      className="grid size-10 place-items-center rounded-[10px] text-text-2 transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
+      className="grid size-9 place-items-center rounded-[10px] text-text-2 transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
     >
       <Icon aria-hidden className="size-[1.125rem]" />
     </button>
@@ -740,7 +740,7 @@ function RibbonMenu({ icon: Icon, label, badge, iconOnly, children }: { icon: ty
   }, []);
   return (
     <details ref={ref} className="group/rm relative">
-      <summary title={label} className="flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-[10px] px-2.5 text-[0.875rem] font-medium text-text hover:bg-surface-2 group-open/rm:bg-accent-soft group-open/rm:text-accent [&::-webkit-details-marker]:hidden">
+      <summary title={label} className="flex min-h-9 cursor-pointer list-none items-center gap-1 rounded-[10px] px-2 text-[0.875rem] font-medium text-text hover:bg-surface-2 group-open/rm:bg-accent-soft group-open/rm:text-accent [&::-webkit-details-marker]:hidden">
         <Icon aria-hidden className="size-[1.125rem] shrink-0" />
         <span className={iconOnly ? "sr-only" : undefined}>{label}</span>
         {badge ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent-solid px-1 text-[0.6875rem] font-bold text-on-accent">{badge}</span> : null}
