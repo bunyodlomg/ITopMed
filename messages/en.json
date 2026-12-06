@@ -4153,14 +4153,15 @@
     "layout": {
       "title": "On the sheet",
       "page": "Page",
-      "pagePlaceholder": "Start writing…",
+      "pagePlaceholder": "1. Write the recommendation or pick a template on the right…",
       "studies": "Today's studies",
       "rxManual": "Medicine (with search)",
       "hide": "Hide {part}",
       "show": "Show {part}",
       "hasText": "has text",
       "reset": "Default",
-      "resetHint": "Put the parts back as they were (written text stays)"
+      "resetHint": "Put the parts back as they were (written text stays)",
+      "pageMore": "{n}. Write the recommendation…  (Tab: next blank)"
     },
     "ribbon": {
       "title": "Toolbar",
@@ -4195,8 +4196,28 @@
       "save": "Save",
       "saveHint": "The page text is added to the clinic’s templates.",
       "blanksHint": "Tab — next blank (___)",
-      "saved": "Template saved"
-    }
+      "saved": "Template saved",
+      "more": "{count} more lines",
+      "mineHint": "From the visits you signed: one click puts it on the paper",
+      "search": "Search templates or medicines",
+      "noMatch": "Nothing found"
+    },
+    "paper": {
+      "patient": "Patient",
+      "date": "Date",
+      "doctor": "Doctor",
+      "examination": "Examination"
+    },
+    "rail": {
+      "label": "Doctor's tools",
+      "templates": "Templates",
+      "rx": "Medicines",
+      "lab": "Tests",
+      "today": "Today",
+      "history": "History"
+    },
+    "paperRx": "Medicines (as printed on the paper)",
+    "paperRxEdit": "Change the medicine"
   },
   "reportEditor": {
     "freeTextLabel": "Report text (as it will print)",

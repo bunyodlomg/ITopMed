@@ -4153,14 +4153,15 @@
     "layout": {
       "title": "Varaqda",
       "page": "Varaq",
-      "pagePlaceholder": "Yozishni boshlang…",
+      "pagePlaceholder": "1. Tavsiyani yozing yoki o'ngdan shablon tanlang…",
       "studies": "Bugungi tekshiruvlar",
       "rxManual": "Dori (qidiruv bilan)",
       "hide": "{part} — yashirish",
       "show": "{part} — koʻrsatish",
       "hasText": "ichida matn bor",
       "reset": "Boshlangʻich holat",
-      "resetHint": "Boʻlimlarni boshlangʻich holatga qaytarish (yozilgan matn oʻchmaydi)"
+      "resetHint": "Boʻlimlarni boshlangʻich holatga qaytarish (yozilgan matn oʻchmaydi)",
+      "pageMore": "{n}. Tavsiyani yozing…  (Tab — keyingi bo'sh joy)"
     },
     "ribbon": {
       "title": "Asboblar paneli",
@@ -4195,8 +4196,28 @@
       "save": "Saqlash",
       "saveHint": "Varaqdagi matn klinika shablonlariga qoʻshiladi.",
       "blanksHint": "Tab — keyingi boʻsh joy (___)",
-      "saved": "Shablon saqlandi"
-    }
+      "saved": "Shablon saqlandi",
+      "more": "yana {count} qator",
+      "mineHint": "Siz imzolagan tashriflardan: bir bosishda varaqqa tushadi",
+      "search": "Shablon yoki dori qidirish",
+      "noMatch": "Topilmadi"
+    },
+    "paper": {
+      "patient": "Bemor",
+      "date": "Sana",
+      "doctor": "Shifokor",
+      "examination": "Ko'rik"
+    },
+    "rail": {
+      "label": "Shifokor asboblari",
+      "templates": "Shablonlar",
+      "rx": "Dorilar",
+      "lab": "Tahlillar",
+      "today": "Bugun",
+      "history": "Tarix"
+    },
+    "paperRx": "Dorilar (varaqda shunday chiqadi)",
+    "paperRxEdit": "Dorini o'zgartirish"
   },
   "reportEditor": {
     "freeTextLabel": "Xulosa matni (chop etilganidek)",

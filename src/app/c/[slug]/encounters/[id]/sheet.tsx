@@ -1,10 +1,13 @@
-import { ArrowLeft, Check, ChevronDown, FileText, FlaskConical, FolderHeart, History, LayoutGrid, ListChecks, Plus, Printer, Stethoscope } from "lucide-react";
+import { ArrowLeft, Check, FileText, FolderHeart, LayoutGrid, ListChecks, Plus, Printer, Stethoscope } from "lucide-react";
+import { Letterhead } from "@/components/letterhead";
+import { WorkRail, type RailTab } from "@/components/work-rail";
+import { getLetterhead } from "@/server/clinic/branding";
+import { inScript } from "@/lib/uz-script";
 import { MoreMenu } from "@/components/ui/more-menu";
 import { LabReferralPicker, type PickerGroup } from "@/components/lab-referral-picker";
 import { LAB_CATALOG, labCatalogKeys, labItemName } from "@/lib/lab-catalog";
 import { getLabReferral } from "@/server/emr/lab-referral";
 import { paperLocale } from "@/lib/uz-script";
-import { HistoryButton, HistoryDock } from "@/components/history-dock";
 import { PatientHistory } from "@/components/patient-history";
 import { patientTimeline } from "@/server/emr/timeline";
 import Link from "next/link";
@@ -15,11 +18,11 @@ import { Form, SubmitButton } from "@/components/ui/form";
 import { MedicinePicker } from "@/components/medicine-picker";
 import { TabletFractionPicture } from "@/components/tablet-fraction";
 import { DOSE_SUGGESTIONS } from "@/lib/tablet-fraction";
-import { Alert, ButtonLink, Card, CardBody, buttonClass, moreItemClass } from "@/components/ui/primitives";
-import { VisitSheet, type SheetTemplate, type SheetValues } from "@/components/visit-sheet";
+import { Alert, ButtonLink, Card, CardBody, buttonClass, cx, moreItemClass } from "@/components/ui/primitives";
+import { VisitSheet, type PaperFrame, type SheetTemplate, type SheetValues } from "@/components/visit-sheet";
 import { bmi as bmiCalc } from "@/lib/calculators";
-import { rxDrugLabel, rxHowText } from "@/lib/rx";
-import { rxWords } from "@/server/papers/visit-values";
+import { rxDrugLabel, rxHowText, rxPaperLine } from "@/lib/rx";
+import { dmy, rxPaperWords, rxWords } from "@/server/papers/visit-values";
 import type { ClinicContext } from "@/server/auth/clinic-auth";
 import { printOnlyAtDesk } from "@/server/clinic/policy";
 import { listTemplates, templatesForVisit, untouchedStarterIds } from "@/server/clinic/templates";
@@ -36,7 +39,6 @@ import { cancelPrescriptionAction, openTaskAction, prescriptionAction, quickRxAc
 import { labReferralAction } from "../../../../lab-actions";
 import { TreatmentAssist } from "@/components/treatment-assist";
 import { RxQuickWrite } from "@/components/rx-quick-write";
-import { SheetBlock } from "@/components/sheet-block";
 import { doctorTreatmentKnowledge, previousTreatment } from "@/server/emr/treatment-assist";
 import { suggestDiagnoses } from "@/lib/dx-suggest";
 import { parseSchemeContent } from "@/lib/rx-scheme";
@@ -204,265 +206,98 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   }));
   const labNames = Object.fromEntries(labCatalogKeys().map((k) => [k, labItemName(k, tAll)]));
 
-  return (
-    // Wide screen: the sheet and, beside it, the patient's past (always in view). Narrower: the
-    // sheet alone at full width; the past opens from the "Patient history" button.
-    <div className={hasPast ? "mx-auto w-full max-w-4xl xl:grid xl:max-w-[88rem] xl:grid-cols-[minmax(0,1fr)_25rem] xl:items-start xl:gap-6" : "mx-auto w-full max-w-4xl"}>
-    <div className="min-w-0 space-y-4">
-      {/* The patient in one block */}
-      <header className="flex flex-wrap items-start justify-between gap-3 rounded-[18px] border border-border-strong bg-surface px-4 py-4 shadow-card sm:px-6">
-        <div className="min-w-0">
-          <h1 className="text-[1.625rem] font-semibold leading-tight tracking-[-0.03em] sm:text-[1.875rem]">{patientName(e.patient)}</h1>
-          <p className="mt-1 text-[0.9375rem] text-text-2">
-            {t("clinic.desk.age", { age })} ({e.patient.birthDate.getUTCFullYear()}) · {t(`sex.${e.patient.sex}`)}
-            {e.patient.address ? ` · ${e.patient.address}` : ""}
-          </p>
-          <p className="mt-1.5 text-[0.875rem]">
-            {visit.lastEarlier ? (
-              <span className="text-text-2">{t("clinic.patients.returning", { count: visit.earlier, date: format.dateTime(visit.lastEarlier.at, { dateStyle: "medium", timeZone: tz }), doctor: visit.lastEarlier.doctor })}</span>
-            ) : (
-              <span className="inline-flex rounded-full bg-accent-soft px-2.5 py-0.5 font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>
-            )}
-          </p>
-          {/* A returning patient's standing diagnosis, readable without opening anything */}
-          {mainDx.length ? (
-            <p className="mt-1.5 text-[0.875rem]">
-              <span className="text-text-3">{th("mainDx")}: </span>
-              <span className="font-semibold">{mainDx.map((d) => d.text).join("; ")}</span>
-            </p>
-          ) : null}
-          {/* Today's measurements from the desk, each one readable at a glance */}
-          {vitals.length ? (
-            <ul className="mt-2 flex flex-wrap gap-1.5">
-              {vitals.map((v) => (
-                <li key={v} className="rounded-[8px] border border-border-strong bg-surface-2 px-2.5 py-1 text-[0.875rem] font-semibold tabular-nums text-text">
-                  {v}
-                </li>
-              ))}
-            </ul>
+  // The doctor's paper around the writing, in the paper's language: what is seen is what prints.
+  const [head, doctorProfile] = await Promise.all([
+    getLetterhead(ctx),
+    e.doctorProfileId ? withAppContext(db, (tx) => tx.doctorProfile.findUnique({ where: { id: e.doctorProfileId! }, select: { contactPhone: true } })) : Promise.resolve(null),
+  ]);
+  const tpAll = await getTranslations({ locale: pLocale });
+  const tpS = (k: string) => tp(k as never).replace(/[:：]\s*$/, "");
+  const paper: PaperFrame = {
+    letterhead: <Letterhead data={head} locationLabel={tpAll("clinic.settings.locationQrLabel")} />,
+    title: docTemplates[0]?.name ?? summaryTitle,
+    patient: `${inScript(pLocale, patientName(e.patient))}, ${tpAll("clinic.desk.age", { age })}`,
+    date: dmy(e.startedAt ?? new Date(), tz),
+    doctor: inScript(pLocale, ctx.principal.user.fullName),
+    doctorPhone: doctorProfile?.contactPhone ?? undefined,
+    labels: {
+      patient: tpS("paper.patient"),
+      date: tpS("paper.date"),
+      doctor: tpS("paper.doctor"),
+      complaints: tpS("complaints"),
+      history: tpS("history"),
+      examination: tpS("paper.examination"),
+      dxPrimary: tpS("dxPrimary"),
+      dxSecondary: tpS("dxSecondary"),
+      dxComplication: tpS("dxComplication"),
+      plan: tpS("plan"),
+      next: tpS("nextVisit"),
+    },
+    rx: activeRx.map((p) => inScript(pLocale, rxPaperLine(p, rxPaperWords(tpAll as unknown as Parameters<typeof rxPaperWords>[0])))),
+  };
+
+  // The tool rail: everything the doctor reaches for while writing, one tab at a time.
+  const rxPanel =
+    canPrescribe || activeRx.length ? (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 data-help={thp("sheet.rx")} className="text-[1rem] font-semibold tracking-[-0.01em]">
+            {t("clinic.rx.sheetTitle")}
+          </h2>
+          {activeRx.length && canPrintHere ? (
+            <ButtonLink href={`/c/${s}/encounters/${e.id}/prescription`} variant="secondary" size="sm">
+              <Printer aria-hidden className="size-4" /> {t("clinic.rx.print")}
+            </ButtonLink>
           ) : null}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {hasPast ? (
-            <span data-help={thp("sheet.history")} className="contents">
-            <HistoryButton className={buttonClass("primary", "sm", "xl:hidden")}>
-              <History aria-hidden className="size-4" /> {th("openCount", { count: past.visitCount })}
-            </HistoryButton>
-            </span>
-          ) : null}
-          <span data-help={thp("sheet.patientRecord")} className="contents">
-          <ButtonLink href={`/c/${s}/patients/${e.patient.id}/record`} variant="secondary" size="sm">
-            <FolderHeart aria-hidden className="size-4" />
-            {tv("patientRecord")}
-          </ButtonLink>
-          </span>
-          {/* Rarely needed: one small menu instead of three more buttons */}
-          <span data-help={thp("sheet.more")} className="contents">
-          <MoreMenu label={t("common.more")}>
-            <Link href={`/c/${s}/my-queue`} className={moreItemClass}>
-              <ArrowLeft aria-hidden className="size-4 text-text-2" /> {tv("backToQueue")}
-            </Link>
-            {canWrite && note ? (
-              <Link href={`/c/${s}/encounters/${e.id}/history`} className={moreItemClass}>
-                <ListChecks aria-hidden className="size-4 text-text-2" /> {tv("historyWizard")}
-              </Link>
-            ) : null}
-            <Link href={`/c/${s}/encounters/${e.id}?view=full`} className={moreItemClass}>
-              <LayoutGrid aria-hidden className="size-4 text-text-2" /> {tv("fullRecord")}
-            </Link>
-          </MoreMenu>
-          </span>
-        </div>
-      </header>
-      <AllergyBanner allergies={allergies} />
-
-      {/* Today's studies: one button each */}
-      {(open && canWrite && tasks.length) || doneStudies.length ? (
-        <SheetBlock owner={ctx.principal.user.id} block="studies">
-        <Card>
-          <CardBody className="space-y-3 py-4 sm:py-4">
-            <p className="text-[0.875rem] font-semibold">{tv("todayWork")}</p>
-            <div data-help={thp("sheet.todayWork")} className="flex flex-wrap gap-2">
-              {open && canWrite
-                ? tasks.map((task) => (
-                    <Form key={`${task.serviceId}-${task.target}`} action={openTaskAction} className="space-y-0">
-                      <input type="hidden" name="$slug" value={s} />
-                      <input type="hidden" name="appointmentId" value={appt!.id} />
-                      <input type="hidden" name="target" value={task.target} />
-                      <button className={buttonClass(task.done ? "secondary" : "primary", "md", task.done ? "text-success" : "")}>
-                        {task.done ? <Check aria-hidden className="size-4" /> : <Stethoscope aria-hidden className="size-4" />}
-                        {task.name}
-                      </button>
-                    </Form>
-                  ))
-                : null}
-            </div>
-            {doneStudies.length ? (
-              <ul className="space-y-1.5">
-                {doneStudies.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-[0.875rem]">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <Check aria-hidden className="size-4 shrink-0 text-success" />
-                      <span className="font-medium">{r.title}</span>
-                      <span className="text-text-3">{format.dateTime(r.performedAt, { timeStyle: "short", timeZone: tz })}</span>
-                    </span>
-                    {canPrintHere ? (
-                      <Link href={`/c/${s}/diagnostics/${r.id}/print`} className={buttonClass("ghost", "sm")}>
-                        <Printer aria-hidden className="size-4" /> {t("diagnostics.print")}
-                      </Link>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </CardBody>
-        </Card>
-        </SheetBlock>
-      ) : null}
-
-      {sheetOpen ? (
-        <VisitSheet
-          formId={SHEET_FORM_ID}
-          action={visitSheetAction}
-          slug={s}
-          encounterId={e.id}
-          initial={initial}
-          templates={noteTemplates}
-          previous={previous ? { ...previous, nextVisitDate: "", when: format.dateTime(previous.signedAt ?? new Date(), { dateStyle: "medium", timeZone: tz }) } : null}
-          frequent={frequent.map((f) => f.description)}
-          phrases={{ complaints: tvAll.raw("complaints") as string[], examination: [...(tvAll.raw("heart") as string[]), ...(tvAll.raw("lungs") as string[]), ...(tvAll.raw("edema") as string[])] }}
-          canFinish={ctx.permissions.has("emr.sign")}
-          minNextVisit={addDays(today, 1)}
-          assist={assist}
-          owner={ctx.principal.user.id}
-          canSaveTemplate={ctx.permissions.has("clinic.settings.manage")}
-          papers={
-            canPrintHere
-              ? [
-                  ...docTemplates.map((d) => ({ path: `document/${d.id}`, name: d.name })),
-                  ...(showSummary ? [{ path: "summary", name: summaryTitle }] : []),
-                  ...(activeRx.length ? [{ path: "prescription", name: t("clinic.rx.paperTitle") }] : []),
-                  ...(referral?.items.length || referral?.note ? [{ path: "lab-referral", name: tl("title") }] : []),
-                ]
-              : []
-          }
-          help={{ autofill: thp("sheet.autofill"), phrases: thp("sheet.phrases"), save: thp("sheet.save"), finish: thp("sheet.finish") }}
-        />
-      ) : (
-        <>
-          {!open ? <Alert tone="success">{tv(canPrintHere ? "finishedPrintHere" : "finishedNote")}</Alert> : canWrite ? null : <Alert tone="neutral">{tv("readOnly")}</Alert>}
-          {signed.length || e.diagnoses.length ? (
-            <Card>
-              <CardBody className="space-y-4">
-                {signed.map((n) => (
-                  <dl key={n.id} className="space-y-3 text-[0.9375rem]">
-                    {(["complaints", "history", "examination"] as const).map((k) =>
-                      n[k].trim() ? (
-                        <div key={k}>
-                          <dt className="font-semibold">{tv(k)}</dt>
-                          <dd className="whitespace-pre-wrap text-text-2">{n[k]}</dd>
-                        </div>
-                      ) : null,
-                    )}
-                    {(["PRIMARY", "SECONDARY", "COMPLICATION"] as const).map((k) =>
-                      dx(k) ? (
-                        <div key={k}>
-                          <dt className="font-semibold">{tv(k === "PRIMARY" ? "dxPrimary" : k === "SECONDARY" ? "dxSecondary" : "dxComplication")}</dt>
-                          <dd className="whitespace-pre-wrap font-medium">{dx(k)}</dd>
-                        </div>
-                      ) : null,
-                    )}
-                    {n.plan.trim() ? (
-                      <div>
-                        <dt className="font-semibold">{tv("plan")}</dt>
-                        <dd className="whitespace-pre-wrap text-text-2">{n.plan}</dd>
-                      </div>
-                    ) : null}
-                    {n.amendments.length ? <p className="text-[0.8125rem] text-text-3">{tv("hasAmendments", { count: n.amendments.length })}</p> : null}
-                  </dl>
-                ))}
-              </CardBody>
-            </Card>
-          ) : null}
-        </>
-      )}
-
-      {/* ⑤ Medicines: written here, printed on the prescription and the clinic's visit paper */}
-      {canPrescribe || activeRx.length ? (
-        <SheetBlock owner={ctx.principal.user.id} block={["rxQuick", "rxAssist", "rxManual"]} always={activeRx.length > 0}>
-        <section aria-labelledby="sheet-rx" className="overflow-hidden rounded-[18px] border border-border-strong bg-surface shadow-card">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-5 sm:px-7">
-            <h2 id="sheet-rx" data-help={thp("sheet.rx")} className="flex items-center gap-2.5 text-[1.0625rem] font-semibold tracking-[-0.01em]">
-              <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full text-[0.8125rem] font-bold ${activeRx.length ? "bg-success-soft text-success" : "bg-accent-soft text-accent"}`}>
-                {activeRx.length ? <Check className="size-4" /> : 5}
-              </span>
-              {t("clinic.rx.sheetTitle")}
-            </h2>
-            {activeRx.length && canPrintHere ? (
-              <ButtonLink href={`/c/${s}/encounters/${e.id}/prescription`} variant="secondary" size="sm">
-                <Printer aria-hidden className="size-4" /> {t("clinic.rx.print")}
-              </ButtonLink>
-            ) : null}
-          </div>
-          {activeRx.length ? (
-            <ol className="mx-4 mt-4 divide-y divide-border rounded-[12px] border border-border sm:mx-7">
-              {activeRx.map((p, i) => (
-                <li key={p.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-4 py-3">
-                  <div className="min-w-0 grow basis-56">
-                    <p className="text-[0.96875rem] font-semibold">
-                      <span className="mr-1.5 tabular-nums text-text-2">{i + 1}.</span>
-                      {rxDrugLabel(p)}
-                    </p>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.875rem] text-text-2">
-                      <TabletFractionPicture dose={p.dose} wholeToo />
-                      {rxHowText(p, words)}
-                    </p>
-                  </div>
-                  {p.prescribedById === ctx.principal.user.id && canPrescribe ? (
-                    <Form action={cancelPrescriptionAction} className="space-y-0">
-                      <input type="hidden" name="$slug" value={s} />
-                      <input type="hidden" name="encounterId" value={e.id} />
-                      <input type="hidden" name="prescriptionId" value={p.id} />
-                      <button className="min-h-9 rounded-[8px] px-2 text-[0.8125rem] font-medium text-text-2 hover:bg-danger-soft hover:text-danger">{t("clinic.rx.cancel")}</button>
-                    </Form>
-                  ) : null}
-                </li>
-              ))}
-            </ol>
-          ) : null}
-          {canPrescribe ? (
-            <SheetBlock owner={ctx.principal.user.id} block="rxQuick">
-            <div className="px-4 pt-4 sm:px-7">
-              <RxQuickWrite action={quickRxAction} slug={s} encounterId={e.id} allergies={allergies.map((a) => a.substance)} tabletWord={t("clinic.rx.tabletWord")} />
-            </div>
-            </SheetBlock>
-          ) : null}
-          {canPrescribe && hasQuick ? (
-            <SheetBlock owner={ctx.principal.user.id} block="rxAssist">
-            <div className="px-4 pt-4 sm:px-7">
-              <TreatmentAssist
-                action={quickRxAction}
-                slug={s}
-                encounterId={e.id}
-                kb={knowledge.kb}
-                favorites={knowledge.favorites}
-                previous={prevRx && prevRx.lines.length ? { when: format.dateTime(prevRx.at, { dateStyle: "medium", timeZone: tz }), lines: prevRx.lines } : null}
-                schemes={schemes}
-                active={activeRx.map((p) => ({ drug: p.drug }))}
-                initialDx={[initial.dxPrimary, initial.dxSecondary].join("\n")}
-                allergies={allergies.map((a) => a.substance)}
-                tabletWord={t("clinic.rx.tabletWord")}
-              />
-            </div>
-            </SheetBlock>
-          ) : null}
-          {canPrescribe ? (
-            <SheetBlock owner={ctx.principal.user.id} block="rxManual">
-            <details className="group mx-4 mb-6 mt-4 rounded-[14px] border border-border-strong sm:mx-7">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-[0.90625rem] font-semibold [&::-webkit-details-marker]:hidden">
+        {activeRx.length ? (
+          <ol className="divide-y divide-border overflow-hidden rounded-[14px] border border-border">
+            {activeRx.map((p, i) => (
+              <li key={p.id} className="flex items-start justify-between gap-2 px-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-[0.9375rem] font-semibold leading-snug">
+                    <span className="mr-1 tabular-nums text-text-3">{i + 1}.</span>
+                    {rxDrugLabel(p)}
+                  </p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-text-2">
+                    <TabletFractionPicture dose={p.dose} wholeToo />
+                    {rxHowText(p, words)}
+                  </p>
+                </div>
+                {p.prescribedById === ctx.principal.user.id && canPrescribe ? (
+                  <Form action={cancelPrescriptionAction} className="shrink-0 space-y-0">
+                    <input type="hidden" name="$slug" value={s} />
+                    <input type="hidden" name="encounterId" value={e.id} />
+                    <input type="hidden" name="prescriptionId" value={p.id} />
+                    <button className="min-h-9 rounded-[8px] px-2 text-[0.8125rem] font-medium text-text-2 hover:bg-danger-soft hover:text-danger">{t("clinic.rx.cancel")}</button>
+                  </Form>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        ) : null}
+        {canPrescribe ? <RxQuickWrite action={quickRxAction} slug={s} encounterId={e.id} allergies={allergies.map((a) => a.substance)} tabletWord={t("clinic.rx.tabletWord")} /> : null}
+        {canPrescribe && hasQuick ? (
+          <TreatmentAssist
+            action={quickRxAction}
+            slug={s}
+            encounterId={e.id}
+            kb={knowledge.kb}
+            favorites={knowledge.favorites}
+            previous={prevRx && prevRx.lines.length ? { when: format.dateTime(prevRx.at, { dateStyle: "medium", timeZone: tz }), lines: prevRx.lines } : null}
+            schemes={schemes}
+            active={activeRx.map((p) => ({ drug: p.drug }))}
+            initialDx={[initial.dxPrimary, initial.dxSecondary].join("\n")}
+            allergies={allergies.map((a) => a.substance)}
+            tabletWord={t("clinic.rx.tabletWord")}
+          />
+        ) : null}
+        {canPrescribe ? (
+          <details className="group rounded-[14px] border border-border-strong">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-[0.875rem] font-semibold [&::-webkit-details-marker]:hidden">
               <Plus aria-hidden className="size-4 text-accent transition-transform group-open:rotate-45" /> {t("clinic.rx.manualTitle")}
             </summary>
-            <Form action={prescriptionAction} className="space-y-4 border-t border-border px-4 pb-5 pt-4">
+            <Form action={prescriptionAction} className="space-y-4 border-t border-border px-3 pb-4 pt-3">
               <p className="text-[0.8125rem] text-text-2">{t("clinic.rx.sheetHint")}</p>
               <input type="hidden" name="$slug" value={s} />
               <input type="hidden" name="encounterId" value={e.id} />
@@ -480,85 +315,236 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
                 <Plus aria-hidden className="size-4" /> {t("clinic.rx.addToSheet")}
               </SubmitButton>
             </Form>
-            </details>
-            </SheetBlock>
-          ) : null}
-          <div className="h-5" />
-        </section>
-        </SheetBlock>
-      ) : null}
-
-      {/* ⑥ Tests: the clinic's lab blank (DIATEST form), ticked here and printed as a referral */}
-      {canWrite || referral?.items.length ? (
-        <SheetBlock owner={ctx.principal.user.id} block="lab">
-        <section aria-labelledby="sheet-lab" className="overflow-hidden rounded-[18px] border border-border-strong bg-surface shadow-card">
-          <details className="group">
-            <summary data-help={thp("sheet.lab")} className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-7 [&::-webkit-details-marker]:hidden">
-              <h2 id="sheet-lab" className="flex items-center gap-2.5 text-[1.0625rem] font-semibold tracking-[-0.01em]">
-                <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full text-[0.8125rem] font-bold ${referral?.items.length ? "bg-success-soft text-success" : "bg-accent-soft text-accent"}`}>
-                  {referral?.items.length ? <Check className="size-4" /> : 6}
-                </span>
-                {tl("section")}
-              </h2>
-              <span className="flex items-center gap-2 text-[0.875rem] font-medium text-accent">
-                {referral?.items.length ? tl("chosen", { count: referral.items.length }) : canWrite ? tl("open") : null}
-                <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
-              </span>
-            </summary>
-            <div className="space-y-4 border-t border-border px-4 pb-6 pt-4 sm:px-7">
-              {canWrite ? (
-                <>
-                  <p className="text-[0.8125rem] text-text-2">{tl("hint")}</p>
-                  <LabReferralPicker action={labReferralAction} slug={s} encounterId={e.id} groups={labGroups} initial={referral?.items ?? []} initialNote={referral?.note ?? ""} names={labNames} />
-                </>
-              ) : (
-                <ul className="flex flex-wrap gap-1.5">
-                  {referral!.items.map((k) => (
-                    <li key={k} className="rounded-full border border-border-strong bg-surface-2 px-3 py-1 text-[0.8125rem]">
-                      {labNames[k] ?? k}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
           </details>
-        </section>
-        </SheetBlock>
-      ) : null}
+        ) : null}
+      </div>
+    ) : null;
 
-      {/* Papers for the patient (when this clinic lets the doctor print) */}
-      {canPrintHere && (docTemplates.length || signed.length) ? (
-        <SheetBlock owner={ctx.principal.user.id} block="papers">
-        <div data-help={thp("sheet.papers")} className="flex flex-wrap items-center gap-2 rounded-[18px] border border-border bg-surface px-4 py-3 sm:px-6">
-          <span className="mr-1 text-[0.875rem] font-semibold text-text">{tv("papers")}</span>
-          {referral?.items.length || referral?.note ? (
+  const labPanel =
+    canWrite || referral?.items.length ? (
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 data-help={thp("sheet.lab")} className="text-[1rem] font-semibold tracking-[-0.01em]">
+            {tl("section")}
+          </h2>
+          {(referral?.items.length || referral?.note) && canPrintHere ? (
             <ButtonLink href={`/c/${s}/encounters/${e.id}/lab-referral`} variant="secondary" size="sm">
-              <FlaskConical aria-hidden className="size-4" /> {tl("title")}
+              <Printer aria-hidden className="size-4" /> {tl("title")}
             </ButtonLink>
           ) : null}
-          {[...docTemplates.map((d) => ({ key: d.id, path: `document/${d.id}`, name: d.name })), ...(showSummary ? [{ key: "summary", path: "summary", name: summaryTitle }] : [])].map((p) =>
-            sheetOpen ? (
-              // The sheet is saved first, so the paper prints what is on the screen now.
-              <button key={p.key} form={SHEET_FORM_ID} name="op" value={`paper:${p.path}`} title={tv("paperSaves")} className={buttonClass("secondary", "sm")}>
-                <Printer aria-hidden className="size-4" /> {p.name}
-              </button>
-            ) : (
-              <ButtonLink key={p.key} href={`/c/${s}/encounters/${e.id}/${p.path}`} variant="secondary" size="sm">
-                <FileText aria-hidden className="size-4" /> {p.name}
-              </ButtonLink>
-            ),
-          )}
         </div>
-        </SheetBlock>
-      ) : deskOnly && !canPrintHere ? (
-        <p className="text-[0.8125rem] text-text-3">{t("clinic.deskPrint.doctorHint")}</p>
+        {canWrite ? (
+          <>
+            <p className="text-[0.8125rem] text-text-2">{tl("hint")}</p>
+            <LabReferralPicker action={labReferralAction} slug={s} encounterId={e.id} groups={labGroups} initial={referral?.items ?? []} initialNote={referral?.note ?? ""} names={labNames} />
+          </>
+        ) : (
+          <ul className="flex flex-wrap gap-1.5">
+            {referral!.items.map((k) => (
+              <li key={k} className="rounded-full border border-border-strong bg-surface-2 px-3 py-1 text-[0.8125rem]">
+                {labNames[k] ?? k}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    ) : null;
+
+  const todayTasks = open && canWrite ? tasks : [];
+  const todayPanel =
+    todayTasks.length || doneStudies.length ? (
+      <div className="space-y-3">
+        <h2 className="text-[1rem] font-semibold tracking-[-0.01em]">{tv("todayWork")}</h2>
+        {todayTasks.length ? (
+          <div data-help={thp("sheet.todayWork")} className="grid gap-2">
+            {todayTasks.map((task) => (
+              <Form key={`${task.serviceId}-${task.target}`} action={openTaskAction} className="space-y-0">
+                <input type="hidden" name="$slug" value={s} />
+                <input type="hidden" name="appointmentId" value={appt!.id} />
+                <input type="hidden" name="target" value={task.target} />
+                <button className={buttonClass(task.done ? "secondary" : "primary", "md", cx("w-full justify-start", task.done && "text-success"))}>
+                  {task.done ? <Check aria-hidden className="size-4" /> : <Stethoscope aria-hidden className="size-4" />}
+                  {task.name}
+                </button>
+              </Form>
+            ))}
+          </div>
+        ) : null}
+        {doneStudies.length ? (
+          <ul className="divide-y divide-border overflow-hidden rounded-[14px] border border-border">
+            {doneStudies.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[0.875rem]">
+                <span className="flex min-w-0 items-center gap-2">
+                  <Check aria-hidden className="size-4 shrink-0 text-success" />
+                  <span className="font-medium">{r.title}</span>
+                  <span className="text-text-3">{format.dateTime(r.performedAt, { timeStyle: "short", timeZone: tz })}</span>
+                </span>
+                {canPrintHere ? (
+                  <Link href={`/c/${s}/diagnostics/${r.id}/print`} className={buttonClass("ghost", "sm")}>
+                    <Printer aria-hidden className="size-4" /> {t("diagnostics.print")}
+                  </Link>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    ) : null;
+
+  const rail: RailTab[] = [
+    ...(sheetOpen ? [{ key: "templates" as const, label: tv("rail.templates"), content: <div id="rail-templates-slot" /> }] : []),
+    ...(rxPanel ? [{ key: "rx" as const, label: tv("rail.rx"), count: activeRx.length || undefined, content: rxPanel }] : []),
+    ...(labPanel ? [{ key: "lab" as const, label: tv("rail.lab"), count: referral?.items.length || undefined, content: labPanel }] : []),
+    ...(todayPanel ? [{ key: "today" as const, label: tv("rail.today"), count: todayTasks.filter((x) => !x.done).length || undefined, content: todayPanel }] : []),
+    ...(hasPast ? [{ key: "history" as const, label: tv("rail.history"), count: past.visitCount || undefined, content: <PatientHistory data={past} slug={s} patientId={e.patient.id} timeZone={tz} canPrint={canPrintHere} /> }] : []),
+  ];
+  const firstTab: RailTab["key"] = sheetOpen && !initial.plan.trim() && !activeRx.length ? "templates" : sheetOpen ? "rx" : "history";
+
+  return (
+    // The desk: the doctor's paper in the middle of the work, the tool rail beside it (below it on a narrow screen).
+    <div className={rail.length ? "mx-auto w-full max-w-[96rem] lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-5 xl:grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]" : "mx-auto w-full max-w-5xl"}>
+      <div className="min-w-0 space-y-3">
+        {/* The patient in one bar */}
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[20px] border border-border-strong bg-surface px-4 py-3 shadow-card sm:px-5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <h1 className="text-[1.375rem] font-bold leading-tight tracking-[-0.025em] sm:text-[1.5rem]">{patientName(e.patient)}</h1>
+              <p className="text-[0.875rem] text-text-2">
+                {t("clinic.desk.age", { age })} · {t(`sex.${e.patient.sex}`)}
+                {e.patient.address ? ` · ${e.patient.address}` : ""}
+              </p>
+              {visit.lastEarlier ? (
+                <span className="text-[0.8125rem] text-text-3">{t("clinic.patients.returning", { count: visit.earlier, date: format.dateTime(visit.lastEarlier.at, { dateStyle: "medium", timeZone: tz }), doctor: visit.lastEarlier.doctor })}</span>
+              ) : (
+                <span className="inline-flex rounded-full bg-accent-soft px-2.5 py-0.5 text-[0.78125rem] font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>
+              )}
+            </div>
+            {mainDx.length || vitals.length ? (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
+                {mainDx.length ? (
+                  <span className="mr-1">
+                    <span className="text-text-3">{th("mainDx")}: </span>
+                    <span className="font-semibold">{mainDx.map((d) => d.text).join("; ")}</span>
+                  </span>
+                ) : null}
+                {vitals.map((v) => (
+                  <span key={v} className="rounded-[8px] bg-surface-2 px-2 py-0.5 font-semibold tabular-nums text-text">
+                    {v}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <span data-help={thp("sheet.patientRecord")} className="contents">
+              <ButtonLink href={`/c/${s}/patients/${e.patient.id}/record`} variant="secondary" size="sm">
+                <FolderHeart aria-hidden className="size-4" />
+                {tv("patientRecord")}
+              </ButtonLink>
+            </span>
+            {/* Rarely needed: one small menu instead of three more buttons */}
+            <span data-help={thp("sheet.more")} className="contents">
+              <MoreMenu label={t("common.more")}>
+                <Link href={`/c/${s}/my-queue`} className={moreItemClass}>
+                  <ArrowLeft aria-hidden className="size-4 text-text-2" /> {tv("backToQueue")}
+                </Link>
+                {canWrite && note ? (
+                  <Link href={`/c/${s}/encounters/${e.id}/history`} className={moreItemClass}>
+                    <ListChecks aria-hidden className="size-4 text-text-2" /> {tv("historyWizard")}
+                  </Link>
+                ) : null}
+                <Link href={`/c/${s}/encounters/${e.id}?view=full`} className={moreItemClass}>
+                  <LayoutGrid aria-hidden className="size-4 text-text-2" /> {tv("fullRecord")}
+                </Link>
+              </MoreMenu>
+            </span>
+          </div>
+        </header>
+        <AllergyBanner allergies={allergies} />
+
+        {sheetOpen ? (
+          <VisitSheet
+            formId={SHEET_FORM_ID}
+            action={visitSheetAction}
+            slug={s}
+            encounterId={e.id}
+            initial={initial}
+            templates={noteTemplates}
+            previous={previous ? { ...previous, nextVisitDate: "", when: format.dateTime(previous.signedAt ?? new Date(), { dateStyle: "medium", timeZone: tz }) } : null}
+            frequent={frequent.map((f) => f.description)}
+            phrases={{ complaints: tvAll.raw("complaints") as string[], examination: [...(tvAll.raw("heart") as string[]), ...(tvAll.raw("lungs") as string[]), ...(tvAll.raw("edema") as string[])] }}
+            canFinish={ctx.permissions.has("emr.sign")}
+            minNextVisit={addDays(today, 1)}
+            assist={assist}
+            owner={ctx.principal.user.id}
+            canSaveTemplate={ctx.permissions.has("clinic.settings.manage")}
+            paper={paper}
+            railSlot="rail-templates-slot"
+            papers={
+              canPrintHere
+                ? [
+                    ...docTemplates.map((d) => ({ path: `document/${d.id}`, name: d.name })),
+                    ...(showSummary ? [{ path: "summary", name: summaryTitle }] : []),
+                    ...(activeRx.length ? [{ path: "prescription", name: t("clinic.rx.paperTitle") }] : []),
+                    ...(referral?.items.length || referral?.note ? [{ path: "lab-referral", name: tl("title") }] : []),
+                  ]
+                : []
+            }
+            help={{ autofill: thp("sheet.autofill"), phrases: thp("sheet.phrases"), save: thp("sheet.save"), finish: thp("sheet.finish") }}
+          />
+        ) : (
+          <>
+            {!open ? <Alert tone="success">{tv(canPrintHere ? "finishedPrintHere" : "finishedNote")}</Alert> : canWrite ? null : <Alert tone="neutral">{tv("readOnly")}</Alert>}
+            {signed.length || e.diagnoses.length ? (
+              <Card>
+                <CardBody className="space-y-4">
+                  {signed.map((n) => (
+                    <dl key={n.id} className="space-y-3 text-[0.9375rem]">
+                      {(["complaints", "history", "examination"] as const).map((k) =>
+                        n[k].trim() ? (
+                          <div key={k}>
+                            <dt className="font-semibold">{tv(k)}</dt>
+                            <dd className="whitespace-pre-wrap text-text-2">{n[k]}</dd>
+                          </div>
+                        ) : null,
+                      )}
+                      {(["PRIMARY", "SECONDARY", "COMPLICATION"] as const).map((k) =>
+                        dx(k) ? (
+                          <div key={k}>
+                            <dt className="font-semibold">{tv(k === "PRIMARY" ? "dxPrimary" : k === "SECONDARY" ? "dxSecondary" : "dxComplication")}</dt>
+                            <dd className="whitespace-pre-wrap font-medium">{dx(k)}</dd>
+                          </div>
+                        ) : null,
+                      )}
+                      {n.plan.trim() ? (
+                        <div>
+                          <dt className="font-semibold">{tv("plan")}</dt>
+                          <dd className="whitespace-pre-wrap text-text-2">{n.plan}</dd>
+                        </div>
+                      ) : null}
+                      {n.amendments.length ? <p className="text-[0.8125rem] text-text-3">{tv("hasAmendments", { count: n.amendments.length })}</p> : null}
+                    </dl>
+                  ))}
+                </CardBody>
+              </Card>
+            ) : null}
+            {canPrintHere && (docTemplates.length || signed.length) ? (
+              <div data-help={thp("sheet.papers")} className="flex flex-wrap items-center gap-2 rounded-[18px] border border-border bg-surface px-4 py-3 sm:px-6">
+                <span className="mr-1 text-[0.875rem] font-semibold text-text">{tv("papers")}</span>
+                {[...docTemplates.map((d) => ({ key: d.id, path: `document/${d.id}`, name: d.name })), ...(showSummary ? [{ key: "summary", path: "summary", name: summaryTitle }] : [])].map((p) => (
+                  <ButtonLink key={p.key} href={`/c/${s}/encounters/${e.id}/${p.path}`} variant="secondary" size="sm">
+                    <FileText aria-hidden className="size-4" /> {p.name}
+                  </ButtonLink>
+                ))}
+              </div>
+            ) : null}
+          </>
+        )}
+        {deskOnly && !canPrintHere ? <p className="text-[0.8125rem] text-text-3">{t("clinic.deskPrint.doctorHint")}</p> : null}
+      </div>
+      {rail.length ? (
+        <WorkRail tabs={rail} initial={firstTab} label={tv("rail.label")} className="mt-4 lg:mt-0" />
       ) : null}
-    </div>
-    {hasPast ? (
-      <HistoryDock label={th("title")} closeLabel={t("common.close")}>
-        <PatientHistory data={past} slug={s} patientId={e.patient.id} timeZone={tz} canPrint={canPrintHere} />
-      </HistoryDock>
-    ) : null}
     </div>
   );
 }

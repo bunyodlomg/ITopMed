@@ -5,8 +5,9 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 /**
  * Which parts of the visit page a doctor works with — chosen by the doctor on
  * the page's own toolbar and remembered for that doctor on this device. The
- * page opens as one clean, empty sheet of paper: every other part is off
- * until the doctor turns it on from the toolbar's "Parts" menu. Turning a part off never deletes
+ * page opens as the doctor's own empty paper (diagnosis lines, the recommendations, the next
+ * visit); the complaints, history and examination lines are off until the doctor turns them on
+ * from the toolbar's "Parts" menu. Medicines, tests and studies live in the tool rail beside it. Turning a part off never deletes
  * what is written in it (the text is still saved and printed).
  */
 export const SHEET_BLOCKS = ["page", "complaints", "history", "examination", "dx", "next", "studies", "rxQuick", "rxAssist", "rxManual", "lab", "papers"] as const;
@@ -18,8 +19,8 @@ export const DEFAULT_LAYOUT: SheetLayout = {
   complaints: false,
   history: false,
   examination: false,
-  dx: false,
-  next: false,
+  dx: true,
+  next: true,
   studies: false,
   rxQuick: false,
   rxAssist: false,
@@ -29,7 +30,7 @@ export const DEFAULT_LAYOUT: SheetLayout = {
 };
 
 const EVENT = "itm-sheet-layout";
-const keyOf = (owner: string) => `itm-sheet-layout2:${owner}`;
+const keyOf = (owner: string) => `itm-sheet-layout3:${owner}`;
 
 /** The layout as stored now (for code that runs once, outside React's render). */
 export function readLayout(owner: string): SheetLayout {

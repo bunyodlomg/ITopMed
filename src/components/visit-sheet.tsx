@@ -1,6 +1,8 @@
 "use client";
 
-import { Activity, AArrowDown, AArrowUp, CalendarClock, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardCopy, FileText, FlaskConical, History, LayoutList, List, ListOrdered, MessageSquareText, PenLine, Pill, Printer, RotateCcw, Save, Sparkles, Stethoscope, Undo2, Zap } from "lucide-react";
+import { AArrowDown, AArrowUp, ArrowUpRight, CalendarClock, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardCopy, FileText, History, LayoutList, List, ListOrdered, MessageSquareText, Pill, Printer, RotateCcw, Save, Search, Sparkles, Stethoscope, Undo2 } from "lucide-react";
+import { createPortal } from "react-dom";
+import { openRailTab } from "@/components/work-rail";
 import { useLocale, useTranslations } from "next-intl";
 import { dateInWords } from "@/lib/local-date";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -60,6 +62,23 @@ export interface SheetTemplate {
   values: Partial<Record<SheetField, string>>;
 }
 
+/** The doctor's paper around the writing, in the paper's own language (a Cyrillic blank gets Cyrillic labels). */
+export interface PaperFrame {
+  /** The clinic's letterhead, rendered on the server. */
+  letterhead?: ReactNode;
+  /** "КАРДИОЛОГ КЎРУВИ": the clinic's own paper this visit prints on. */
+  title: string;
+  /** "Polatov bek, 2000 y.t." */
+  patient: string;
+  /** "06.12.2026" */
+  date: string;
+  doctor: string;
+  doctorPhone?: string;
+  labels: Record<"patient" | "date" | "doctor" | "complaints" | "history" | "examination" | "dxPrimary" | "dxSecondary" | "dxComplication" | "plan" | "next", string>;
+  /** Today's medicines as the paper prints them ("Таб. Брелор 90 мг 1 таб 2 маҳал 8:30-20:30да 3 ой."). */
+  rx: string[];
+}
+
 const FIELDS: SheetField[] = ["complaints", "history", "examination", "dxPrimary", "dxSecondary", "dxComplication", "plan"];
 
 /**
@@ -94,6 +113,10 @@ export function VisitSheet(props: {
   canSaveTemplate?: boolean;
   /** Help mode texts for the sheet's own buttons. */
   help?: { autofill: string; phrases: string; save: string; finish: string };
+  /** The paper around the writing: letterhead, patient, date, signature, the medicines as printed. */
+  paper?: PaperFrame;
+  /** Id of the tool rail's element the templates are shown in. */
+  railSlot?: string;
 }) {
   return (
     <Form id={props.formId} action={props.action} className="space-y-0">
@@ -102,7 +125,7 @@ export function VisitSheet(props: {
   );
 }
 
-function SheetBody({ slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, papers = [], canSaveTemplate, help }: Parameters<typeof VisitSheet>[0]) {
+function SheetBody({ formId, slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, papers = [], canSaveTemplate, help, paper, railSlot: railSlotId }: Parameters<typeof VisitSheet>[0]) {
   const t = useTranslations("visitSheet");
   const locale = useLocale();
   const result = useFormResult();
@@ -353,7 +376,6 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
     }
   };
   const hasText = (b: SheetBlock) => (BLOCK_FIELDS[b] ?? []).some((f) => values[f].trim() !== "") || (b === "next" && Boolean(values.nextVisitDate));
-  const tAll = useTranslations();
   const partGroups: { title: string; items: { b: SheetBlock; icon: typeof FileText; label: string }[] }[] = [
     {
       title: t("ribbon.groupNote"),
@@ -365,24 +387,18 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
         { b: "next", icon: CalendarClock, label: t("nextVisit").replace(/[:：]\s*$/, "") },
       ],
     },
-    {
-      title: t("ribbon.groupRx"),
-      items: [
-        { b: "rxQuick", icon: PenLine, label: tAll("clinic.rx.quick.title") },
-        { b: "rxAssist", icon: Zap, label: tAll("clinic.rx.quickTitle") },
-        { b: "rxManual", icon: Pill, label: t("layout.rxManual") },
-      ],
-    },
-    {
-      title: t("ribbon.groupOther"),
-      items: [
-        { b: "studies", icon: Activity, label: t("layout.studies") },
-        { b: "lab", icon: FlaskConical, label: tAll("labRef.section") },
-        { b: "papers", icon: Printer, label: t("papers") },
-      ],
-    },
   ];
   const partsOn = partGroups.flatMap((g) => g.items).filter((i) => layout[i.b] && i.b !== "page").length;
+
+  // The paper: its labels in the paper's language, the medicines as printed (numbered first).
+  const L = (k: keyof PaperFrame["labels"]) => paper?.labels[k] ?? t(k === "next" ? "nextVisit" : (k as never)).replace(/[:：]\s*$/, "");
+  const rxLines = paper?.rx ?? [];
+  const rxCount = rxLines.length;
+  const [railSlot, setRailSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the rail is outside this component: found once mounted
+    if (railSlotId) setRailSlot(document.getElementById(railSlotId));
+  }, [railSlotId]);
 
   // Word-like editing of the page (the browser's own undo keeps working).
   const [zoom, setZoom] = useSheetZoom();
@@ -406,7 +422,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
     const re = kind === "num" ? /^\s*\d+[.)]\s+/ : /^\s*[•\-–]\s+/;
     const written = lines.filter((l) => l.trim());
     const undo = written.length > 0 && written.every((l) => re.test(l));
-    let i = 0;
+    let i = kind === "num" ? rxCount : 0;
     const out = written.length
       ? lines
           .map((l) => {
@@ -417,7 +433,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
           })
           .join("\n")
       : kind === "num"
-        ? "1. "
+        ? `${rxCount + 1}. `
         : "• ";
     typeInto(el, a, b, out, (nv) => set("plan", nv));
   };
@@ -442,12 +458,18 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
   };
   const pageTemplates = templates.filter((x) => Object.values(x.values).some((v) => v?.trim()));
   const mine = [...(assist?.kb ?? [])].filter((k) => k.meds.length || k.planLines.length).sort((a, b) => b.uses - a.uses).slice(0, 12);
-  const [tplName, setTplName] = useState("");
+  /** What a template puts on the page, for its preview in the rail. */
+  const mineLines = (k: DxKnowledge) => [...k.meds.map((m) => rxPaperLine({ ...m, durationDays: Number(m.durationDays) || null }, paperWords)), ...k.planLines];
+  const tplLines = (tpl: SheetTemplate) =>
+    (tpl.values.plan ?? "")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
   /** Lines added to the page, numbered on from the page's own list; the cursor lands on the first blank (___). */
   const putOnPage = (lines: string[]) => {
     const cur = values.plan.replace(/\s+$/, "");
     const nums = [...cur.matchAll(/^\s*(\d{1,2})[.)]\s/gm)].map((m) => Number(m[1]));
-    let n = nums.length ? Math.max(...nums) : 0;
+    let n = nums.length ? Math.max(...nums) : rxCount;
     const add = lines.map((l) => l.trim()).filter(Boolean).map((l) => (/^\s*\d{1,2}[.)]\s/.test(l) ? l : `${++n}. ${l}`));
     if (!add.length) return;
     const next = [cur, ...add].filter(Boolean).join("\n");
@@ -487,9 +509,6 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
   };
 
   const err = (f: string) => (result.fieldErrors?.[f] ? <span className="mt-1 block text-[0.8125rem] font-medium text-danger">{t("fieldError")}</span> : null);
-  const filled = (...f: SheetField[]) => f.some((k) => values[k].trim() !== "");
-  let n = 0;
-  const num = () => ++n;
   const quick = [
     { n: 7, label: t("in1w") },
     { n: 14, label: t("in2w") },
@@ -504,7 +523,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
 
       {/* The toolbar, as in Word: edit · insert · view · print · save. Stays on top while writing. */}
       <div className="sticky top-[4.5rem] z-20 lg:top-[5.5rem] xl:top-[5.75rem]">
-        <div role="group" aria-label={t("ribbon.title")} className="flex flex-wrap items-stretch gap-x-0.5 gap-y-1.5 rounded-[16px] border border-border-strong bg-surface px-1.5 py-1.5 shadow-card">
+        <div role="group" aria-label={t("ribbon.title")} className="flex flex-wrap items-stretch gap-x-0.5 gap-y-1.5 rounded-[16px] border border-border-strong bg-surface/95 px-1.5 py-1.5 shadow-card backdrop-blur supports-[backdrop-filter]:bg-surface/85">
           <RibbonGroup label={t("ribbon.edit")}>
             <ToolButton label={t("ribbon.undo")} kbd="Ctrl+Z" onMouseDown={keep} onClick={() => edit("undo")} icon={Undo2} />
             <ToolButton label={t("ribbon.numbered")} onMouseDown={keep} onClick={() => listify("num")} icon={ListOrdered} />
@@ -513,6 +532,10 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
           </RibbonGroup>
           <RibbonSep />
           <RibbonGroup label={t("ribbon.insert")}>
+            <button type="button" onClick={() => openRailTab("templates")} title={t("tpl.menu")} className="flex min-h-9 items-center gap-1.5 rounded-[10px] px-2 text-[0.875rem] font-medium text-text hover:bg-surface-2">
+              <FileText aria-hidden className="size-[1.125rem] shrink-0 text-accent" />
+              {t("tpl.menu")}
+            </button>
             <RibbonMenu icon={LayoutList} label={t("ribbon.parts")} badge={partsOn || undefined}>
               {partGroups.map((g) => (
                 <div key={g.title} role="group" aria-label={g.title} className="py-1 first:pt-0">
@@ -539,61 +562,6 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
                   <RotateCcw aria-hidden className="size-4" /> {t("layout.reset")}
                 </button>
               </div>
-            </RibbonMenu>
-            <RibbonMenu icon={FileText} label={t("tpl.menu")}>
-              {mine.length ? (
-                <div role="group" aria-label={t("tpl.mine")} className="pb-1">
-                  <p className="px-3 pb-1 pt-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-text-3">{t("tpl.mine")}</p>
-                  {mine.map((k) => (
-                    <button key={k.dx} type="button" onClick={() => takeMine(k)} className={moreItemClass}>
-                      <Sparkles aria-hidden className="size-4 shrink-0 text-accent" />
-                      <span className="min-w-0 flex-1">{k.dx}</span>
-                      <span className="shrink-0 text-[0.75rem] text-text-3">{t("tpl.uses", { count: k.uses })}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              {pageTemplates.length ? (
-                <div role="group" aria-label={t("tpl.clinic")} className="border-t border-border py-1 first:border-0">
-                  <p className="px-3 pb-1 pt-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-text-3">{t("tpl.clinic")}</p>
-                  {pageTemplates.map((tpl) => (
-                    <button key={tpl.id} type="button" aria-pressed={applied?.id === tpl.id} onClick={() => takeTemplate(tpl)} className={cx(moreItemClass, applied?.id === tpl.id && "text-accent")}>
-                      {applied?.id === tpl.id ? <Check aria-hidden className="size-4 shrink-0" /> : <FileText aria-hidden className="size-4 shrink-0" />}
-                      <span className="min-w-0 flex-1">{tpl.name}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              {!mine.length && !pageTemplates.length ? <p className="px-3 py-2 text-[0.8125rem] text-text-2">{t("tpl.none")}</p> : null}
-              {canSaveTemplate ? (
-                <div className="space-y-1.5 border-t border-border px-2 pb-1 pt-2">
-                  <label htmlFor="sheet-tpl-name" className="block px-1 text-[0.8125rem] font-semibold">
-                    {t("tpl.saveTitle")}
-                  </label>
-                  <div className="flex gap-1.5">
-                    <input
-                      id="sheet-tpl-name"
-                      name="templateName"
-                      value={tplName}
-                      onChange={(e) => setTplName(e.target.value)}
-                      onKeyDown={(e) => {
-                        // Enter would submit the sheet's first button: save the template instead.
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          (e.currentTarget.parentElement?.querySelector("button") as HTMLButtonElement | null)?.click();
-                        }
-                      }}
-                      placeholder={t("tpl.namePlaceholder")}
-                      maxLength={120}
-                      className="h-10 min-w-0 flex-1 rounded-[10px] border border-border-strong bg-surface-2 px-3 text-[0.875rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
-                    />
-                    <button name="op" value="template" disabled={tplName.trim().length < 2 || !values.plan.trim()} className={buttonClass("primary", "sm")}>
-                      <Save aria-hidden className="size-4" /> {t("tpl.save")}
-                    </button>
-                  </div>
-                  <p className="px-1 text-[0.75rem] text-text-3">{t("tpl.saveHint")}</p>
-                </div>
-              ) : null}
             </RibbonMenu>
             {previous ? <ToolButton label={t("copyPrevious", { date: previous.when })} onClick={copyPrevious} icon={ClipboardCopy} /> : null}
             {assist ? <ToolButton label={t("autoFill")} hint={t("autoFillHint")} help={help?.autofill} onClick={() => runAutoFill(values, false)} icon={Sparkles} /> : null}
@@ -653,126 +621,119 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
         </div>
       ) : null}
 
-      {/* The sheet of paper: a clean page on top, then only the parts this doctor keeps on */}
-      <div className="divide-y divide-border-strong overflow-hidden rounded-[18px] border border-border-strong bg-surface shadow-card">
-        {show.page ? (
-          <section aria-label={t("layout.page")} className="px-4 py-5 sm:px-8 sm:py-7">
-            {/* An empty page offers its templates first: one click and the doctor only corrects. */}
-            {!values.plan.trim() && (mine.length || pageTemplates.length) ? (
-              <div className="mb-4 space-y-2.5 rounded-[14px] border border-dashed border-border-strong bg-surface-2/60 p-3 sm:p-4">
-                <p className="text-[0.875rem] font-semibold text-text-2">{t("tpl.start")}</p>
-                <div className="flex flex-wrap gap-2">
-                  {mine.slice(0, 6).map((k) => (
-                    <button key={k.dx} type="button" onClick={() => takeMine(k)} className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-[10px] border border-border-strong bg-surface px-3 text-left text-[0.875rem] font-medium hover:border-accent hover:text-accent">
-                      <Sparkles aria-hidden className="size-4 shrink-0 text-accent" />
-                      <span className="min-w-0 truncate">{k.dx}</span>
-                      <span className="shrink-0 text-[0.75rem] font-normal text-text-3">{t("tpl.uses", { count: k.uses })}</span>
-                    </button>
-                  ))}
-                  {pageTemplates.slice(0, 6).map((tpl) => (
-                    <button key={tpl.id} type="button" onClick={() => takeTemplate(tpl)} className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-[10px] border border-border-strong bg-surface px-3 text-left text-[0.875rem] font-medium hover:border-accent hover:text-accent">
-                      <FileText aria-hidden className="size-4 shrink-0 text-text-2" />
-                      <span className="min-w-0 truncate">{tpl.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-            <SheetArea name="plan" label={t("layout.page")} hideLabel page zoom={zoom} value={values.plan} onChange={set} rows={12} placeholder={t("layout.pagePlaceholder")} />
-            {err("plan")}
-          </section>
-        ) : null}
-
-        {show.complaints || show.history ? (
-          <Section n={num()} title={t("sectionComplaints")} done={filled("complaints", "history")}>
-            {show.complaints ? (
-              <>
-                <SheetArea name="complaints" label={t("complaints")} value={values.complaints} onChange={set} rows={2} chips={phrases.complaints} onChip={addPhrase} chipsLabel={t("phrases")} chipsHelp={help?.phrases} placeholder={t("phComplaints")} />
-                {err("complaints")}
-              </>
-            ) : null}
-            {show.history ? <SheetArea name="history" label={t("history")} value={values.history} onChange={set} rows={2} placeholder={t("phHistory")} /> : null}
-          </Section>
-        ) : null}
-
-        {show.examination ? (
-          <Section n={num()} title={t("sectionExam")} done={filled("examination")}>
-            <SheetArea name="examination" label={t("examination")} hideLabel value={values.examination} onChange={set} rows={4} chips={phrases.examination} onChip={addPhrase} chipsLabel={t("phrases")} chipsHelp={help?.phrases} placeholder={t("phExam")} />
-          </Section>
-        ) : null}
-
-        {show.dx ? (
-          <Section n={num()} title={t("sectionDx")} done={filled("dxPrimary")} accent>
-          <SheetArea name="dxPrimary" label={t("dxPrimary")} value={values.dxPrimary} onChange={set} rows={1} hint={t("dxHint")} strong placeholder={t("phDx")} />
-          {err("dxPrimary")}
-          {frequent.length ? (
-            <div>
-              <p className="mb-1.5 text-[0.8125rem] font-medium text-text-2">{t("frequent")}</p>
-              <div className="flex flex-wrap gap-1.5">
-                {frequent.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => addLine("dxPrimary", d)}
-                    className="max-w-full truncate rounded-full border border-border-strong bg-surface-2 px-3 py-1.5 text-left text-[0.8125rem] font-medium text-text hover:border-accent hover:text-accent"
-                  >
-                    + {d}
-                  </button>
-                ))}
-              </div>
+      {/* The doctor's own paper, as it prints: letterhead, patient and date, diagnosis, the numbered
+          recommendations (medicines first, written his way) and his signature. What is seen is what prints. */}
+      <div className="rounded-[22px] bg-surface-sunken/70 p-1.5 sm:p-4 lg:p-6">
+        <article
+          aria-label={t("layout.page")}
+          style={{ zoom: zoom / 100 }}
+          className="mx-auto flex min-h-[min(72rem,calc(100dvh-9rem))] w-full max-w-[50rem] flex-col rounded-[6px] bg-surface px-4 pb-8 pt-6 text-[0.96875rem] leading-[1.6] text-text shadow-[0_0_0_1px_rgb(17_18_20/0.06),0_2px_4px_rgb(17_18_20/0.05),0_18px_40px_-18px_rgb(17_18_20/0.25)] sm:px-[7%] sm:pt-[5%]"
+        >
+          {paper?.letterhead}
+          {paper?.title ? <h2 className="mt-5 text-balance text-center text-[1.125rem] font-bold uppercase tracking-[0.06em]">{paper.title}</h2> : null}
+          {paper ? (
+            <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5">
+              <p>
+                <span className="font-bold">{L("patient")}:</span> {paper.patient}
+              </p>
+              <p className="tabular-nums">
+                <span className="font-bold">{L("date")}:</span> {paper.date}
+              </p>
             </div>
           ) : null}
-          <div className="grid gap-4 md:grid-cols-2">
-            <SheetArea name="dxSecondary" label={t("dxSecondary")} value={values.dxSecondary} onChange={set} rows={1} />
-            <SheetArea name="dxComplication" label={t("dxComplication")} value={values.dxComplication} onChange={set} rows={1} />
-          </div>
-          {err("dxSecondary")}
-          {err("dxComplication")}
-          </Section>
-        ) : null}
 
-        {show.next ? (
-          <Section n={num()} title={t("nextVisit")} done={Boolean(values.nextVisitDate)}>
-          <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="sheet-next" className="sr-only">
-              {t("nextVisit")}
-            </label>
-            <input
-              id="sheet-next"
-              type="date"
-              name="nextVisitDate"
-              min={minNextVisit}
-              value={values.nextVisitDate}
-              onChange={(e) => set("nextVisitDate", e.target.value)}
-              className="h-10 rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-3 text-[0.9375rem] text-text focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
-            />
-            {quick.map((q) => {
-              const on = values.nextVisitDate === inDays(q.n);
-              return (
-                <button
-                  key={q.n}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => set("nextVisitDate", inDays(q.n))}
-                  className={cx("h-10 rounded-full border px-3 text-[0.84375rem] font-medium", on ? "border-accent bg-accent-soft text-accent" : "border-border-strong bg-surface-2 text-text hover:border-accent")}
-                >
-                  {q.label}
-                </button>
-              );
-            })}
-            {values.nextVisitDate ? <span className="text-[0.875rem] font-semibold text-accent">{dateInWords(values.nextVisitDate, locale)}</span> : null}
-            {values.nextVisitDate ? (
-              <button type="button" onClick={() => set("nextVisitDate", "")} className="min-h-10 px-1 text-[0.8125rem] text-text-2 hover:text-danger">
-                {t("clear")}
-              </button>
+          <div className="mt-3 space-y-1.5">
+            {show.complaints ? <PaperLine name="complaints" label={L("complaints")} value={values.complaints} onChange={set} chips={phrases.complaints} onChip={addPhrase} chipsLabel={t("phrases")} placeholder={t("phComplaints")} error={err("complaints")} /> : null}
+            {show.history ? <PaperLine name="history" label={L("history")} value={values.history} onChange={set} placeholder={t("phHistory")} /> : null}
+            {show.examination ? <PaperLine name="examination" label={L("examination")} value={values.examination} onChange={set} chips={phrases.examination} onChip={addPhrase} chipsLabel={t("phrases")} placeholder={t("phExam")} /> : null}
+            {show.dx ? (
+              <>
+                <PaperLine name="dxPrimary" label={L("dxPrimary")} value={values.dxPrimary} onChange={set} strong placeholder={t("phDx")} error={err("dxPrimary")} />
+                {!values.dxPrimary.trim() && frequent.length ? (
+                  <div className="flex flex-wrap gap-1.5 pb-1 pl-1">
+                    {frequent.slice(0, 6).map((d) => (
+                      <button key={d} type="button" onClick={() => addLine("dxPrimary", d)} className="max-w-full truncate rounded-full border border-border bg-surface-2 px-2.5 py-1 text-left text-[0.78125rem] font-medium text-text-2 hover:border-accent hover:text-accent">
+                        + {d}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                <PaperLine name="dxSecondary" label={L("dxSecondary")} value={values.dxSecondary} onChange={set} error={err("dxSecondary")} />
+                <PaperLine name="dxComplication" label={L("dxComplication")} value={values.dxComplication} onChange={set} error={err("dxComplication")} />
+              </>
             ) : null}
           </div>
-          {err("nextVisitDate")}
-          </Section>
-        ) : null}
+
+          <section aria-labelledby="sheet-plan-title" className="mt-4 flex flex-1 flex-col">
+            <h3 id="sheet-plan-title" className="font-bold">
+              {L("plan")}:
+            </h3>
+            {rxLines.length ? (
+              <ol aria-label={t("paperRx")} className="mt-1 space-y-0.5">
+                {rxLines.map((line, i) => (
+                  <li key={`${i}-${line}`} className="group/rx relative -mx-2 flex gap-2 rounded-[6px] px-2 py-0.5 hover:bg-accent-soft/50">
+                    <span className="shrink-0 tabular-nums">{i + 1}.</span>
+                    <span className="min-w-0 flex-1">{line}</span>
+                    <button type="button" onClick={() => openRailTab("rx")} title={t("paperRxEdit")} aria-label={`${t("paperRxEdit")}: ${line}`} className="shrink-0 self-center rounded-full px-2 text-[0.75rem] font-medium text-accent opacity-0 transition-opacity focus:opacity-100 group-hover/rx:opacity-100">
+                      <Pill aria-hidden className="size-4" />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+            <SheetArea name="plan" label={t("layout.page")} hideLabel page value={values.plan} onChange={set} rows={8} placeholder={rxLines.length ? t("layout.pageMore", { n: rxLines.length + 1 }) : t("layout.pagePlaceholder")} />
+            {err("plan")}
+          </section>
+
+          {show.next ? (
+            <div className="mt-4 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                <label htmlFor="sheet-next" className="font-bold">
+                  {L("next")}:
+                </label>
+                <input
+                  id="sheet-next"
+                  type="date"
+                  name="nextVisitDate"
+                  min={minNextVisit}
+                  value={values.nextVisitDate}
+                  onChange={(e) => set("nextVisitDate", e.target.value)}
+                  className="h-9 rounded-[8px] border border-dashed border-border-strong bg-transparent px-2 text-[0.9375rem] text-text hover:border-text-3 focus:border-solid focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+                />
+                {values.nextVisitDate ? <span className="text-[0.875rem] font-semibold text-accent">{dateInWords(values.nextVisitDate, locale)}</span> : null}
+                <span className="flex flex-wrap gap-1">
+                  {quick.map((q) => {
+                    const on = values.nextVisitDate === inDays(q.n);
+                    return (
+                      <button
+                        key={q.n}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => set("nextVisitDate", on ? "" : inDays(q.n))}
+                        className={cx("h-8 rounded-full border px-2.5 text-[0.78125rem] font-medium", on ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface-2 text-text-2 hover:border-accent hover:text-accent")}
+                      >
+                        {q.label}
+                      </button>
+                    );
+                  })}
+                </span>
+              </div>
+              {err("nextVisitDate")}
+            </div>
+          ) : null}
+
+          {paper ? (
+            <footer className="mt-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-1 pt-2">
+              <p>
+                <span className="font-bold">{L("doctor")}:</span> {paper.doctor}
+                {paper.doctorPhone ? <span className="text-text-2"> · {paper.doctorPhone}</span> : null}
+              </p>
+              <span aria-hidden className="mb-1 inline-block w-40 border-b border-text-3" />
+            </footer>
+          ) : null}
+        </article>
       </div>
       {/* Parts switched off keep their text: it is saved (and printed) as it was. */}
-      {!show.page ? <input type="hidden" name="plan" value={values.plan} /> : null}
       {!show.complaints ? <input type="hidden" name="complaints" value={values.complaints} /> : null}
       {!show.history ? <input type="hidden" name="history" value={values.history} /> : null}
       {!show.examination ? <input type="hidden" name="examination" value={values.examination} /> : null}
@@ -795,6 +756,28 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
           {dirty ? `● ${t("unsaved")}` : t("keys")}
         </span>
       </p>
+
+      {/* The templates live in the tool rail beside the paper. */}
+      {railSlot
+        ? createPortal(
+            <TemplatesPanel
+              mine={mine.map((k) => ({ key: k.dx, title: k.dx, uses: k.uses, lines: mineLines(k) }))}
+              clinic={pageTemplates.map((tpl) => ({ key: tpl.id, title: tpl.name, lines: tplLines(tpl), on: applied?.id === tpl.id }))}
+              onMine={(key) => {
+                const k = mine.find((x) => x.dx === key);
+                if (k) takeMine(k);
+              }}
+              onClinic={(key) => {
+                const tpl = pageTemplates.find((x) => x.id === key);
+                if (tpl) takeTemplate(tpl);
+              }}
+              formId={formId}
+              canSave={Boolean(canSaveTemplate)}
+              pageHasText={Boolean(values.plan.trim())}
+            />,
+            railSlot,
+          )
+        : null}
     </div>
   );
 }
@@ -882,18 +865,198 @@ function exec(cmd: "insertText" | "delete" | "undo" | "redo", text?: string): bo
   }
 }
 
-/** One numbered part of the sheet; a tick once something is written in it. */
-function Section({ n, title, done, accent, children }: { n: number; title: string; done: boolean; accent?: boolean; children: ReactNode }) {
+/**
+ * One line of the doctor's paper: the bold label ("Ташхис:") and the writing after it on a
+ * dotted line, as on his printed blank. Grows with the text; quick phrases one click away.
+ */
+function PaperLine({
+  name,
+  label,
+  value,
+  onChange,
+  strong,
+  placeholder,
+  chips,
+  onChip,
+  chipsLabel,
+  error,
+}: {
+  name: SheetField;
+  label: string;
+  value: string;
+  onChange: (f: SheetField, v: string) => void;
+  strong?: boolean;
+  placeholder?: string;
+  chips?: string[];
+  onChip?: (f: SheetField, p: string) => void;
+  chipsLabel?: string;
+  error?: ReactNode;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
+  const id = `sheet-${name}`;
   return (
-    <section aria-labelledby={`sheet-sec-${n}`} className={cx("space-y-3 px-4 py-5 sm:px-7 sm:py-6", accent && "bg-accent-soft/40")}>
-      <h2 id={`sheet-sec-${n}`} className="flex items-center gap-2.5 text-[1.0625rem] font-semibold tracking-[-0.01em] text-text">
-        <span aria-hidden className={cx("grid size-7 shrink-0 place-items-center rounded-full text-[0.8125rem] font-bold", done ? "bg-success-soft text-success" : "bg-accent-soft text-accent")}>
-          {done ? <Check className="size-4" /> : n}
+    <div>
+      <div className="flex items-start gap-2">
+        <label htmlFor={id} className="shrink-0 pt-[0.1875rem] font-bold">
+          {label}:
+        </label>
+        <textarea
+          ref={ref}
+          id={id}
+          name={name}
+          value={value}
+          rows={1}
+          maxLength={10_000}
+          spellCheck={false}
+          placeholder={placeholder}
+          onChange={(e) => onChange(name, e.target.value)}
+          className={cx(
+            "block min-w-0 flex-1 resize-none overflow-hidden rounded-none border-0 border-b border-dashed border-border-strong bg-transparent px-1 py-[0.1875rem] leading-[1.6] text-text transition-colors placeholder:font-normal placeholder:text-text-3 hover:border-text-3 focus:border-solid focus:border-accent focus:bg-accent-soft/30 focus:outline-none",
+            strong && "font-semibold",
+          )}
+        />
+        {chips?.length && onChip ? (
+          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={`${id}-chips`} title={chipsLabel} className={cx("grid size-8 shrink-0 place-items-center rounded-full text-text-3 hover:bg-accent-soft hover:text-accent", open && "bg-accent-soft text-accent")}>
+            <Sparkles aria-hidden className="size-4" />
+            <span className="sr-only">{chipsLabel}</span>
+          </button>
+        ) : null}
+      </div>
+      {open && chips && onChip ? (
+        <div id={`${id}-chips`} className="mt-1.5 flex flex-wrap gap-1.5 pl-1">
+          {chips.map((p) => (
+            <button key={p} type="button" onClick={() => onChip(name, p)} className="rounded-full border border-border bg-surface-2 px-2.5 py-1 text-[0.78125rem] text-text-2 hover:border-accent hover:text-accent">
+              + {p}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {error}
+    </div>
+  );
+}
+
+interface TemplateCard {
+  key: string;
+  title: string;
+  lines: string[];
+  uses?: number;
+  on?: boolean;
+}
+
+/**
+ * The rail's templates: this doctor's own treatments (learned from the visits they signed) and the
+ * clinic's blanks, each with a preview of what lands on the paper; a search over both; and
+ * "save the page as a template". The save field belongs to the sheet's form through `form=`.
+ */
+function TemplatesPanel({ mine, clinic, onMine, onClinic, formId, canSave, pageHasText }: { mine: TemplateCard[]; clinic: TemplateCard[]; onMine: (key: string) => void; onClinic: (key: string) => void; formId?: string; canSave: boolean; pageHasText: boolean }) {
+  const t = useTranslations("visitSheet");
+  const [q, setQ] = useState("");
+  const [name, setName] = useState("");
+  const match = (c: TemplateCard) => {
+    const s = q.trim().toLocaleLowerCase();
+    return !s || c.title.toLocaleLowerCase().includes(s) || c.lines.some((l) => l.toLocaleLowerCase().includes(s));
+  };
+  const m = mine.filter(match);
+  const c = clinic.filter(match);
+  const card = (x: TemplateCard, kind: "mine" | "clinic") => (
+    <li key={x.key}>
+      <button
+        type="button"
+        onClick={() => (kind === "mine" ? onMine(x.key) : onClinic(x.key))}
+        aria-pressed={kind === "clinic" ? Boolean(x.on) : undefined}
+        className={cx(
+          "group/tpl block w-full rounded-[16px] border bg-surface p-3 text-left transition-[border-color,box-shadow,transform] hover:border-accent hover:shadow-card active:scale-[0.99]",
+          x.on ? "border-accent ring-2 ring-accent/20" : "border-border-strong",
+        )}
+      >
+        <span className="flex items-start gap-2">
+          {kind === "mine" ? <Sparkles aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" /> : <FileText aria-hidden className="mt-0.5 size-4 shrink-0 text-text-2" />}
+          <span className="min-w-0 flex-1 text-[0.9375rem] font-semibold leading-snug">{x.title}</span>
+          {x.uses ? <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[0.6875rem] font-semibold tabular-nums text-text-2">{t("tpl.uses", { count: x.uses })}</span> : null}
+          <ArrowUpRight aria-hidden className="size-4 shrink-0 text-text-3 transition-colors group-hover/tpl:text-accent" />
         </span>
-        {title}
-      </h2>
-      {children}
-    </section>
+        {x.lines.length ? (
+          <span className="mt-2 block space-y-0.5 border-l-2 border-border pl-2.5 text-[0.78125rem] leading-snug text-text-2">
+            {x.lines.slice(0, 3).map((l, i) => (
+              <span key={i} className="block truncate">
+                {l}
+              </span>
+            ))}
+            {x.lines.length > 3 ? <span className="block text-text-3">{t("tpl.more", { count: x.lines.length - 3 })}</span> : null}
+          </span>
+        ) : null}
+      </button>
+    </li>
+  );
+  return (
+    <div className="space-y-5">
+      {mine.length + clinic.length > 4 ? (
+        <div className="relative">
+          <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-3" />
+          <label htmlFor="rail-tpl-search" className="sr-only">
+            {t("tpl.search")}
+          </label>
+          <input id="rail-tpl-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("tpl.search")} className="h-11 w-full rounded-[12px] border border-border-strong bg-surface-2 pl-9 pr-3 text-[0.9375rem] focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
+        </div>
+      ) : null}
+      {m.length ? (
+        <section aria-labelledby="rail-tpl-mine" className="space-y-2">
+          <div>
+            <h3 id="rail-tpl-mine" className="text-[0.75rem] font-semibold uppercase tracking-[0.05em] text-text-3">
+              {t("tpl.mine")}
+            </h3>
+            <p className="text-[0.78125rem] text-text-3">{t("tpl.mineHint")}</p>
+          </div>
+          <ul className="space-y-2">{m.map((x) => card(x, "mine"))}</ul>
+        </section>
+      ) : null}
+      {c.length ? (
+        <section aria-labelledby="rail-tpl-clinic" className="space-y-2">
+          <h3 id="rail-tpl-clinic" className="text-[0.75rem] font-semibold uppercase tracking-[0.05em] text-text-3">
+            {t("tpl.clinic")}
+          </h3>
+          <ul className="space-y-2">{c.map((x) => card(x, "clinic"))}</ul>
+        </section>
+      ) : null}
+      {!m.length && !c.length ? <p className="rounded-[14px] border border-dashed border-border-strong p-4 text-[0.875rem] text-text-2">{q ? t("tpl.noMatch") : t("tpl.none")}</p> : null}
+      {canSave ? (
+        <div className="space-y-1.5 rounded-[16px] bg-surface-2 p-3">
+          <label htmlFor="sheet-tpl-name" className="block text-[0.8125rem] font-semibold">
+            {t("tpl.saveTitle")}
+          </label>
+          <div className="flex gap-1.5">
+            <input
+              id="sheet-tpl-name"
+              form={formId}
+              name="templateName"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  (e.currentTarget.parentElement?.querySelector("button") as HTMLButtonElement | null)?.click();
+                }
+              }}
+              placeholder={t("tpl.namePlaceholder")}
+              maxLength={120}
+              className="h-10 min-w-0 flex-1 rounded-[10px] border border-border-strong bg-surface px-3 text-[0.875rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+            />
+            <button form={formId} name="op" value="template" disabled={name.trim().length < 2 || !pageHasText} className={buttonClass("primary", "sm")}>
+              <Save aria-hidden className="size-4" /> {t("tpl.save")}
+            </button>
+          </div>
+          <p className="text-[0.75rem] text-text-3">{t("tpl.saveHint")}</p>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -912,7 +1075,6 @@ function SheetArea({
   placeholder,
   hideLabel,
   page,
-  zoom = 100,
 }: {
   name: SheetField;
   label: string;
@@ -930,8 +1092,6 @@ function SheetArea({
   hideLabel?: boolean;
   /** The clean page on top: a large writing area like a Word page. */
   page?: boolean;
-  /** Size of the writing on the page, in per cent. */
-  zoom?: number;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [open, setOpen] = useState(false);
@@ -978,14 +1138,13 @@ function SheetArea({
         value={value}
         onChange={(e) => onChange(name, e.target.value)}
         onKeyDown={page ? (e) => jumpBlank(e) || continueList(e, (v) => onChange(name, v)) : undefined}
-        style={page ? { fontSize: `${(1.0625 * zoom) / 100}rem` } : undefined}
         rows={rows}
         maxLength={10_000}
         spellCheck={false}
         placeholder={placeholder}
         className={cx(
           "block w-full resize-none overflow-hidden rounded-[10px] border text-text transition-[background-color,border-color] placeholder:text-text-3 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]",
-          page ? "min-h-[60vh] border-transparent bg-surface px-2 py-2 leading-[1.7] hover:border-transparent focus:border-transparent focus:ring-0 sm:px-4" : "border-border-strong bg-surface-2 px-3 py-2.5 text-[1rem] leading-[1.6]",
+          page ? "min-h-[14rem] rounded-[6px] border-transparent bg-transparent px-0 py-1 leading-[1.6] hover:border-transparent focus:border-transparent focus:bg-transparent focus:ring-0" : "border-border-strong bg-surface-2 px-3 py-2.5 text-[1rem] leading-[1.6]",
           strong && "font-semibold",
         )}
       />
