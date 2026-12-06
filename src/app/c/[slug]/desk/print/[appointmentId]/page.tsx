@@ -1,4 +1,4 @@
-import { CheckCircle2, FileText, FlaskConical, Pill, ScanLine, Send, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, ClipboardList, FileText, FlaskConical, Pill, ScanLine, Send, XCircle } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
@@ -9,7 +9,7 @@ import { Form, SubmitButton } from "@/components/ui/form";
 import { sendPapersAction } from "@/app/desk-actions";
 import { telegramPapersState } from "@/server/papers/send";
 import { requireClinic } from "@/server/auth/guards";
-import { templatesForVisit } from "@/server/clinic/templates";
+import { templatesForVisit, visitPapers } from "@/server/clinic/templates";
 import { deskPrintables } from "@/server/emr/documents";
 import { DomainError } from "@/server/errors";
 
@@ -28,30 +28,58 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
     throw e;
   });
   // The visit doctor's documents only (specialty / service), not every form of the clinic.
-  const templates = p.encounterId ? (await templatesForVisit(ctx, { doctorProfileId: p.appointment.doctorProfileId, serviceIds: p.appointment.serviceId ? [p.appointment.serviceId] : [] })).filter((x) => x.kind === "DOCUMENT") : [];
+  const templates = p.encounterId ? await templatesForVisit(ctx, { doctorProfileId: p.appointment.doctorProfileId, serviceIds: p.appointment.serviceId ? [p.appointment.serviceId] : [] }) : [];
+  const summaryTitle = t("clinic.summary.title");
+  // The same papers, in the same order, as the doctor's sheet: the visit paper leads.
+  const papers = await visitPapers(templates, summaryTitle);
   const base = `/c/${ctx.tenant.slug}`;
   const ok = p.gate === "ok";
   const tg = await telegramPapersState(ctx, p.appointment.patientId);
-  const items: { key: string; send?: string; href: string; label: string; icon: ReactNode }[] = [
-    // The built-in visit conclusion first: everything the patient needs on one paper.
-    ...(p.encounterId ? [{ key: "summary", href: `${base}/encounters/${p.encounterId}/summary`, label: t("clinic.summary.title"), icon: <FileText aria-hidden className="size-4" /> }] : []),
-    ...templates.map((tpl) => ({ key: `t-${tpl.id}`, send: `doc:${tpl.id}`, href: `${base}/encounters/${p.encounterId}/document/${tpl.id}?print=1`, label: tpl.name, icon: <FileText aria-hidden className="size-4" /> })),
-    ...(p.encounterId && p.hasPrescription ? [{ key: "rx", send: "rx", href: `${base}/encounters/${p.encounterId}/prescription`, label: t("clinic.deskPrint.prescription"), icon: <Pill aria-hidden className="size-4" /> }] : []),
-    ...p.labOrders.map((o) => ({
-      key: `l-${o.id}`,
-      send: `lab:${o.id}`,
-      href: `${base}/lab/${o.id}/print`,
-      label: `${t("clinic.deskPrint.labReport")}: ${o.items.map((i) => i.name).join(", ")} · ${o.number}`,
-      icon: <FlaskConical aria-hidden className="size-4" />,
-    })),
+  type Item = { key: string; send?: string; href: string; label: string; icon: ReactNode; main: boolean };
+  const summary = (main: boolean): Item[] => (p.encounterId ? [{ key: "summary", href: `${base}/encounters/${p.encounterId}/summary`, label: summaryTitle, icon: <FileText aria-hidden className="size-4" />, main }] : []);
+  const doc = (tpl: { id: string; name: string }, main: boolean): Item => ({ key: `t-${tpl.id}`, send: `doc:${tpl.id}`, href: `${base}/encounters/${p.encounterId}/document/${tpl.id}?print=1`, label: tpl.name, icon: <FileText aria-hidden className="size-4" />, main });
+  // What the doctor did for this patient comes first (the visit paper, the prescription, the referral,
+  // the studies and the lab results); the clinic's other blanks (certificates, consents…) under "More".
+  const items: Item[] = [
+    ...(p.encounterId ? (papers.visitDoc ? [doc(papers.visitDoc, true)] : summary(true)) : []),
+    ...(p.encounterId && p.hasPrescription ? [{ key: "rx", send: "rx", href: `${base}/encounters/${p.encounterId}/prescription`, label: t("clinic.deskPrint.prescription"), icon: <Pill aria-hidden className="size-4" />, main: true }] : []),
+    ...(p.encounterId && p.hasReferral ? [{ key: "ref", href: `${base}/encounters/${p.encounterId}/lab-referral`, label: t("labRef.title"), icon: <ClipboardList aria-hidden className="size-4" />, main: true }] : []),
     ...p.diagnostics.map((d) => ({
       key: `d-${d.id}`,
       send: `study:${d.id}`,
       href: `${base}/diagnostics/${d.id}/print`,
       label: `${d.title} · ${format.dateTime(d.performedAt, { timeStyle: "short", timeZone: ctx.tenant.timezone })}`,
       icon: <ScanLine aria-hidden className="size-4" />,
+      main: true,
     })),
+    ...p.labOrders.map((o) => ({
+      key: `l-${o.id}`,
+      send: `lab:${o.id}`,
+      href: `${base}/lab/${o.id}/print`,
+      label: `${t("clinic.deskPrint.labReport")}: ${o.items.map((i) => i.name).join(", ")} · ${o.number}`,
+      icon: <FlaskConical aria-hidden className="size-4" />,
+      main: true,
+    })),
+    ...(p.encounterId ? papers.docs.filter((d) => d.id !== papers.visitDoc?.id).map((d) => doc(d, false)) : []),
+    ...(p.encounterId && papers.visitDoc ? summary(false) : []),
   ];
+  const mainItems = items.filter((i) => i.main);
+  const moreItems = items.filter((i) => !i.main);
+  const row = (i: Item) => (
+    <li key={i.key} className="flex items-center justify-between gap-3 px-6 py-3">
+      <span className="flex min-w-0 items-center gap-2.5 text-[0.875rem] font-medium">
+        {i.icon}
+        <span className="min-w-0 break-words">{i.label}</span>
+      </span>
+      {ok ? (
+        <Link prefetch={false} href={i.href} target="_blank" className={buttonClass(i.main ? "primary" : "secondary", "sm")}>
+          {t("clinic.deskPrint.print")}
+        </Link>
+      ) : (
+        <span className="shrink-0 text-[0.8125rem] text-text-3">{t("clinic.deskPrint.locked")}</span>
+      )}
+    </li>
+  );
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -75,27 +103,22 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
         </div>
       )}
       <Card>
-        <CardHeader title={t("clinic.deskPrint.papers")} />
+        <CardHeader title={t("clinic.deskPrint.papers")} description={mainItems.length ? t("clinic.deskPrint.doctorDid") : undefined} />
         {items.length === 0 ? (
           <EmptyState icon={<FileText className="size-6" />} title={t("clinic.deskPrint.nothing")} />
         ) : (
-          <ul className="divide-y divide-border">
-            {items.map((i) => (
-              <li key={i.key} className="flex items-center justify-between gap-3 px-6 py-3">
-                <span className="flex min-w-0 items-center gap-2.5 text-[0.875rem] font-medium">
-                  {i.icon}
-                  <span className="min-w-0 break-words">{i.label}</span>
-                </span>
-                {ok ? (
-                  <Link prefetch={false} href={i.href} target="_blank" className={buttonClass("secondary", "sm")}>
-                    {t("clinic.deskPrint.print")}
-                  </Link>
-                ) : (
-                  <span className="shrink-0 text-[0.8125rem] text-text-3">{t("clinic.deskPrint.locked")}</span>
-                )}
-              </li>
-            ))}
-          </ul>
+          <>
+            {mainItems.length ? <ul className="divide-y divide-border">{mainItems.map(row)}</ul> : null}
+            {moreItems.length ? (
+              <details className="group border-t border-border">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-6 text-[0.875rem] font-semibold text-text-2 hover:text-text [&::-webkit-details-marker]:hidden">
+                  <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
+                  {t("clinic.deskPrint.more", { count: moreItems.length })}
+                </summary>
+                <ul className="divide-y divide-border border-t border-border bg-surface-2/40">{moreItems.map(row)}</ul>
+              </details>
+            ) : null}
+          </>
         )}
       </Card>
       {tg.enabled && items.some((i) => i.send) ? (
@@ -116,7 +139,7 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
                   <legend className="mb-1 text-[0.875rem] font-medium">{t("clinic.deskPrint.tgWhich")}</legend>
                   {items.filter((i) => i.send).map((i) => (
                     <label key={i.key} className="flex items-start gap-3 text-[0.875rem]">
-                      <input type="checkbox" name="items" value={i.send} defaultChecked className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
+                      <input type="checkbox" name="items" value={i.send} defaultChecked={i.main} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
                       <span className="min-w-0 break-words">{i.label}</span>
                     </label>
                   ))}

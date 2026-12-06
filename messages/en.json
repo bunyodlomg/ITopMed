@@ -1845,7 +1845,9 @@
       "tgPdf": "PDF",
       "tgWord": "Word (DOCX)",
       "tgSending": "Sending…",
-      "tgSend": "Send to Telegram"
+      "tgSend": "Send to Telegram",
+      "more": "More ({count})",
+      "doctorDid": "The papers the doctor made at this visit. Other blanks are under “More”."
     },
     "call": {
       "next": "Next patient",
@@ -4269,6 +4271,11 @@
       "blank": "Blank sheet",
       "taken": "The paper of {date} is on the sheet: correct what has changed.",
       "close": "Close"
+    },
+    "addService": {
+      "title": "Add a service (ECG, echo…)",
+      "hint": "The chosen service goes on the patient’s bill unpaid: the cashier takes the money. It appears here under “Today”.",
+      "hintPay": "The chosen service goes on the patient’s bill and appears here under “Today”."
     }
   },
   "reportEditor": {

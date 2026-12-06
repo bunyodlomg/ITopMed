@@ -144,7 +144,7 @@ export function ServicePicker({
     });
 
   return (
-    <div key={epoch} ref={box} className="space-y-4">
+    <div key={epoch} ref={box} className="@container space-y-4">
       {services.length > 8 ? (
         <label className="block">
           <span className="sr-only">{t("searchServices")}</span>
@@ -179,7 +179,7 @@ export function ServicePicker({
       ) : null}
       <fieldset>
         <legend className="sr-only">{t("services")}</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2 @lg:grid-cols-2">
           {visible.map((s) => {
             const on = chosen.has(s.id);
             const other = otherSexService(s.name, sex);
@@ -222,7 +222,7 @@ export function ServicePicker({
       {withPayment && total > 0n ? (
         <fieldset className="space-y-3">
           <legend className="mb-2 text-[0.875rem] font-medium">{t("payment")}</legend>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
             {(["full", "split", "partial", "debt"] as const).map((m) => (
               <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border px-3 py-2.5 text-[0.875rem] ${mode === m ? "border-accent bg-accent-soft" : "border-border bg-surface-2"}`}>
                 <input type="radio" name="payMode" value={m} checked={mode === m} onChange={() => setMode(m)} className="size-4 accent-[var(--accent)]" />
@@ -239,7 +239,7 @@ export function ServicePicker({
           {mode === "split" ? (
             <div className="space-y-3">
               <p className="text-[0.8125rem] text-text-2">{t("splitHint")}</p>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 @lg:grid-cols-3">
                 {SPLIT_METHODS.map((m) => (
                   <label key={m} className="block min-w-0">
                     <span className="mb-1.5 block text-[0.875rem] font-medium">{tm(m)}</span>

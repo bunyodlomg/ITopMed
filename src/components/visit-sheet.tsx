@@ -123,6 +123,8 @@ export function VisitSheet(props: {
   railSlot?: string;
   /** The return visit booked from this visit's date (the desk's queue that day). */
   booked?: { date: string; time: string; turn: number } | null;
+  /** The doctor may put a service on today's bill (an ECG, an echo…): the toolbar opens that form in the rail. */
+  canAddService?: boolean;
 }) {
   return (
     <Form id={props.formId} action={props.action} className="space-y-0">
@@ -131,7 +133,7 @@ export function VisitSheet(props: {
   );
 }
 
-function SheetBody({ formId, slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, papers = [], canSaveTemplate, help, paper, railSlot: railSlotId, booked }: Parameters<typeof VisitSheet>[0]) {
+function SheetBody({ formId, slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, papers = [], canSaveTemplate, help, paper, railSlot: railSlotId, booked, canAddService }: Parameters<typeof VisitSheet>[0]) {
   const t = useTranslations("visitSheet");
   const locale = useLocale();
   const result = useFormResult();
@@ -611,6 +613,21 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
               </div>
             </RibbonMenu>
             {previous ? <ToolButton label={t("copyPrevious", { date: previous.when })} onClick={copyPrevious} icon={ClipboardCopy} /> : null}
+            {canAddService ? (
+              <ToolButton
+                label={t("addService.title")}
+                onClick={() => {
+                  openRailTab("today");
+                  window.setTimeout(() => {
+                    const d = document.getElementById("add-service") as HTMLDetailsElement | null;
+                    if (!d) return;
+                    d.open = true;
+                    d.querySelector<HTMLElement>("input[type=search], input[type=text], summary")?.focus();
+                  }, 60);
+                }}
+                icon={Stethoscope}
+              />
+            ) : null}
             {assist ? <ToolButton label={t("autoFill")} hint={t("autoFillHint")} help={help?.autofill} onClick={() => runAutoFill(values, false)} icon={Sparkles} /> : null}
           </RibbonGroup>
           {/* Zoom on a wide screen only: on a laptop the toolbar keeps to one row (the text size setting zooms everything). */}

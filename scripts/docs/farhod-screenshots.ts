@@ -45,11 +45,6 @@ async function step(page: Page, name: string, fn: () => Promise<void>) {
     await page.screenshot({ path: path.join(os.tmpdir(), `farhod-shot-fail-${failures.length}.png`) }).catch(() => undefined);
   }
 }
-/** Opens one step of the visit page (the page shows one step at a time). */
-async function visitStep(page: Page, label: RegExp) {
-  await page.locator("main button, main a").filter({ hasText: label }).first().click();
-  await page.waitForTimeout(400);
-}
 async function signIn(browser: Browser, login: string, password: string, viewport = { width: 1366, height: 860 }) {
   const page = await (await browser.newContext({ viewport, deviceScaleFactor: 1.5, locale: "uz-UZ" })).newPage();
   await page.goto(`${BASE}/login`);
@@ -243,9 +238,13 @@ async function main() {
     });
   });
 
-  // ---------- Doctor (the owner is the doctor) ----------
+  // ---------- Doctor (the owner is the doctor): the visit sheet ----------
   let encounterUrl = "";
-  await step(owner, "my patients today", async () => {
+  const railTab = async (page: Page, name: RegExp) => {
+    await page.getByRole("tab", { name }).first().click();
+    await page.waitForTimeout(400);
+  };
+  await step(owner, "my patients today, the visit sheet", async () => {
     await owner.goto(`${C}/my-queue`);
     await shot(owner, "16-my-queue", { full: true });
     await owner.locator("main").locator("li, article, section > div, div.flex").filter({ hasText: "Aliyev" }).locator('form:has(input[name="appointmentId"]) button').last().click();
@@ -253,117 +252,113 @@ async function main() {
     encounterUrl = owner.url();
     await shot(owner, "17-visit-top");
   });
-  await step(owner, "note from template, signed", async () => {
-    const tplSelect = owner.locator('select:has(option:text-is("Kardiolog ko\'ruvi: ko\'rik va tavsiyalar"))').first();
-    if (await tplSelect.count()) {
-      await tplSelect.selectOption({ label: "Kardiolog ko'ruvi: ko'rik va tavsiyalar" });
-      await owner.locator("button").filter({ hasText: /^Qo.llash$/ }).first().click();
-      await owner.waitForFunction(() => ((document.querySelector('textarea[name="examination"]') as HTMLTextAreaElement | null)?.value ?? "").length > 0, null, { timeout: 20_000 });
-      await settle(owner);
-    }
-    const complaints = owner.locator('textarea[name="complaints"]').first();
-    await complaints.fill("Yurganda hansirash, bosh og'rig'i (namuna).");
-    await owner.locator('textarea[name="examination"]').first().scrollIntoViewIfNeeded();
-    await shot(owner, "18-note");
-    const sign = owner.getByRole("button", { name: /Imzolash/ }).first();
-    await sign.click();
-    await settle(owner);
+  await step(owner, "the clinic's template on the sheet", async () => {
+    await railTab(owner, /Shablon/);
+    await owner.locator("#rail-templates-slot button").filter({ hasText: /Kardiolog/ }).first().click();
+    await owner.waitForTimeout(800);
+    await owner.locator('[name="dxPrimary"]').first().fill("Gipertoniya kasalligi II bosqich (namuna)");
+    await shot(owner, "18-sheet-template");
   });
-  await step(owner, "diagnosis and prescription", async () => {
-    await owner.goto(encounterUrl);
+  await step(owner, "medicines as on paper", async () => {
+    await railTab(owner, /Dori/);
+    const area = owner.locator("textarea[aria-describedby$='-hint']").first();
+    await area.fill("Bisoprolol 5 mg 1 tab ertalab 1 oy\nLizinopril 10 mg 1 tab kechqurun 1 oy");
+    await owner.waitForTimeout(600);
+    await shot(owner, "19-sheet-rx");
+    await owner.getByRole("button", { name: /qo.shish/ }).filter({ hasText: /\d/ }).first().click();
     await settle(owner);
-    await visitStep(owner, /Tashxis/);
-    const dx = owner.locator('form:has(input[name="icd10Code"])').first();
-    await dx.locator('[name="icd10Code"]').fill("I11.9");
-    await dx.locator('[name="description"]').fill("Gipertoniya kasalligi (namuna)");
-    await dx.locator('button[type="submit"]').last().click();
-    await settle(owner);
-    await owner.goto(encounterUrl);
-    await settle(owner);
-    await visitStep(owner, /Davolash/);
-    const rx = owner.locator('form:has(input[name="drug"])').first();
-    await rx.locator('input[name="drug"]').fill("Bisoprolol 5 mg");
-    await rx.locator('input[name="dose"]').fill("1 tabletka").catch(() => undefined);
-    await rx.locator('input[name="frequency"]').fill("kuniga 1 mahal").catch(() => undefined);
-    await rx.locator('button[type="submit"]').last().click();
-    await settle(owner);
-    await owner.goto(encounterUrl);
-    await settle(owner);
-    await visitStep(owner, /Davolash/);
-    await owner.locator("#prescriptions").first().scrollIntoViewIfNeeded();
-    await shot(owner, "19-dx-rx");
+    await shot(owner, "19a-sheet-rx-done");
   });
-  await step(owner, "ECG result", async () => {
-    await owner.goto(encounterUrl);
-    await settle(owner);
-    await visitStep(owner, /Tekshiruvlar/);
-    await owner.locator("summary").filter({ hasText: /Natija qo/ }).first().click();
-    // The form starts with the built-in fields of a study (no clinic template pre-selected).
-    await owner.locator('select[name="kind"]').selectOption("ECG").catch(() => undefined);
-    await owner.fill('[name="rhythm"]', "sinus ritm").catch(() => undefined);
-    await owner.fill('[name="heartRate"]', "84").catch(() => undefined);
-    await owner.fill('textarea[name="conclusion"]', "Sinus ritm, YuQS 84. Chap qorincha gipertrofiyasi belgilari (namuna).");
-    await owner.locator('form:has(textarea[name="conclusion"]) button[type="submit"]').last().click();
-    await settle(owner);
-  });
-  await step(owner, "extra service during the visit: EhoKG, paid at the cashier", async () => {
-    await owner.goto(encounterUrl);
-    await settle(owner);
-    const form = owner.locator("form:has(input[name='serviceIds'])").filter({ has: owner.locator("input[name='patientId']") }).first();
-    for (const tab of [/Tekshiruvlar/, /Davolash/, /Yakunlash/]) {
-      if (await form.isVisible()) break;
-      await visitStep(owner, tab);
-    }
-    await form.locator("label").filter({ hasText: /EhoKG/ }).locator('input[name="serviceIds"]').first().check();
-    await form.scrollIntoViewIfNeeded();
-    await shot(owner, "19b-extra");
+  await step(owner, "add a service during the visit (EhoKG)", async () => {
+    await owner.getByRole("button", { name: /Xizmat qo.shish/ }).first().click();
+    await owner.waitForTimeout(700);
+    const form = owner.locator("#add-service form");
+    await form.locator("label").filter({ hasText: /EhoKG|Exo|EXO/ }).locator('input[name="serviceIds"]').first().check();
+    await shot(owner, "19b-add-service");
     await form.locator('button[type="submit"]').last().click();
     await settle(owner);
+    await railTab(owner, /Bugun/);
+    await shot(owner, "19c-today-tab");
   });
-  await step(owner, "visit steps", async () => {
+  await step(owner, "next visit: booked in the desk's queue", async () => {
     await owner.goto(encounterUrl);
     await settle(owner);
-    await visitStep(owner, /Yakunlash/);
-    await shot(owner, "19c-finish-step", { full: true });
+    await owner.getByRole("button", { name: /^2 hafta$/ }).first().click();
+    await owner.keyboard.press("Control+s");
+    await settle(owner);
+    await owner.locator('[name="nextVisitDate"]').first().scrollIntoViewIfNeeded();
+    await shot(owner, "19d-return-booked");
   });
-  await step(owner, "cardiologist sheet", async () => {
-    await owner.goto(encounterUrl);
-    await owner.goto(`${BASE}${await owner.locator("a").filter({ hasText: "Kardiolog ko'ruvi varag'i" }).first().getAttribute("href")}`);
-    await owner.waitForURL(/\/document\//);
-    await shot(owner, "20-cardio-sheet", { full: true });
-  });
-  await step(owner, "certificate", async () => {
-    await owner.goto(encounterUrl);
-    await owner.goto(`${BASE}${await owner.locator("a").filter({ hasText: "Ambulator davolanish haqida ma'lumotnoma" }).first().getAttribute("href")}`);
-    await owner.waitForURL(/\/document\//);
-    await shot(owner, "21-certificate", { full: true });
+  await step(owner, "the visit paper, edit before printing", async () => {
+    const href = await owner.locator('a[href*="/document/"], a[href$="/summary"]').first().getAttribute("href", { timeout: 3000 }).catch(() => null);
+    if (href) await owner.goto(`${BASE}${href}`);
+    else {
+      await owner.locator("button[name='op'][value^='paper:']").first().click({ force: true });
+      await owner.waitForURL(/\/(document|summary)/);
+    }
+    await shot(owner, "20-visit-paper", { full: true });
+    const edit = owner.getByRole("button", { name: /Matnni o.zgartirish/ });
+    if (await edit.count()) {
+      await edit.first().click();
+      await owner.waitForTimeout(500);
+      await shot(owner, "20b-paper-edit");
+    }
   });
   await step(owner, "finish the visit", async () => {
     await owner.goto(encounterUrl);
     await settle(owner);
-    await visitStep(owner, /Yakunlash/);
-    await owner.getByRole("button", { name: /yakunlash|Yakunlash/ }).first().click();
-    await settle(owner);
+    await owner.locator('[name="examination"]').first().fill("Umumiy ahvoli qoniqarli. AQB 150/95 (namuna).").catch(() => undefined);
+    await owner.keyboard.press("Control+Enter");
+    await owner.waitForURL(/my-queue/, { timeout: 30_000 });
+    await shot(owner, "21-finished", { full: true });
   });
-  await step(owner, "UTT with the clinic template", async () => {
-    await owner.goto(`${C}/my-queue`);
+  await step(owner, "UTT with the clinic template (today's work button)", async () => {
+    const openRahimov = async () => {
+      await owner.goto(`${C}/my-queue`);
+      await settle(owner);
+      await owner.locator("main").locator("li, article, section > div, div.flex").filter({ hasText: "Rahimov" }).locator('form:has(input[name="appointmentId"]) button').last().click();
+      await owner.waitForURL(/\/encounters\/[0-9a-f-]{36}/);
+      await settle(owner);
+      await railTab(owner, /Bugun/);
+    };
+    await openRahimov();
+    await owner.locator("form:has(input[name='target']) button").filter({ hasText: /Qalqonsimon/ }).first().click();
+    await owner.waitForURL(/\/study/);
     await settle(owner);
-    await owner.locator("main").locator("li, article, section > div, div.flex").filter({ hasText: "Rahimov" }).locator('form:has(input[name="appointmentId"]) button').last().click();
-    await owner.waitForURL(/\/encounters\/[0-9a-f-]{36}/);
-    await settle(owner);
-    await visitStep(owner, /Tekshiruvlar/);
-    await owner.locator("summary").filter({ hasText: /Natija qo/ }).first().click();
-    await owner.locator('select:has(option:text-is("UTT: qalqonsimon bez"))').first().selectOption({ label: "UTT: qalqonsimon bez" });
-    await owner.getByRole("button", { name: /Me.yorni/ }).first().click();
-    for (const [k, v] of [["isthThickness", "0,5"], ["rlLength", "6,8"], ["rlThickness", "1,7"], ["rlWidth", "1,6"], ["llLength", "5,2"], ["llThickness", "1,7"], ["llWidth", "1,5"], ["volume", "19"], ["volumeIndex", "112"]]) await owner.fill(`[name="f_${k}"]`, v!);
+    for (const [k, v] of [["isthThickness", "0,5"], ["rlLength", "6,8"], ["rlThickness", "1,7"], ["rlWidth", "1,6"], ["llLength", "5,2"], ["llThickness", "1,7"], ["llWidth", "1,5"], ["volume", "19"], ["volumeIndex", "112"]]) await owner.fill(`[name="f_${k}"]`, v!, { timeout: 2000 }).catch(() => undefined);
     const c = owner.locator('textarea[name="conclusion"]');
-    await c.fill(`Exobelgilar bo'yicha qalqonsimon bez I darajali giperplaziyasi (namuna).\n${await c.inputValue()} endokrinolog ko'rigi.`);
+    if (await c.count()) await c.fill(`Exobelgilar bo'yicha qalqonsimon bez I darajali giperplaziyasi (namuna).\n${await c.inputValue()} endokrinolog ko'rigi.`);
     await shot(owner, "22-utt-form", { full: true });
-    await owner.locator('form:has(input[name="templateId"]) button[type="submit"]').last().click();
+    await owner.locator('main form button[type="submit"]').first().click();
     await settle(owner);
+    await openRahimov();
     const href = await owner.locator('a[href*="/diagnostics/"][href$="/print"]').first().getAttribute("href");
+    const rahimov = owner.url();
     await owner.goto(`${BASE}${href}`);
     await shot(owner, "23-utt-print", { full: true });
+    await owner.goto(rahimov);
+    await settle(owner);
+    await owner.locator('[name="examination"]').first().fill("Qalqonsimon bez UTT bajarildi (namuna).", { timeout: 3000 }).catch(() => undefined);
+    await owner.locator('[name="dxPrimary"]').first().fill("Qalqonsimon bez giperplaziyasi (namuna)", { timeout: 3000 }).catch(() => undefined);
+    await owner.keyboard.press("Control+Enter");
+    await owner.waitForURL(/my-queue/, { timeout: 30_000 });
+  });
+  await step(desk, "desk: print the doctor's papers", async () => {
+    await desk.goto(`${C}/desk`);
+    await settle(desk);
+    const href = await desk.locator('a[href*="/desk/print/"]').first().getAttribute("href");
+    await desk.goto(`${BASE}${href}`);
+    await shot(desk, "25b-desk-print", { full: true });
+    const more = desk.locator("details summary").filter({ hasText: /Yana/ });
+    if (await more.count()) {
+      await more.first().click();
+      await shot(desk, "25c-desk-print-more", { full: true });
+    }
+  });
+  await step(desk, "desk: the return visit on its day", async () => {
+    const d = new Date(Date.now() + 14 * 864e5 + 5 * 36e5).toISOString().slice(0, 10);
+    await desk.goto(`${C}/queue?date=${d}`);
+    await shot(desk, "15b-queue-return", { full: true });
   });
   await step(owner, "patient card", async () => {
     await owner.goto(`${C}/patients?q=Aliyev`);
@@ -447,6 +442,14 @@ async function main() {
   await step(owner, "doctor: first visit vs returning", async () => {
     await owner.goto(`${C}/my-queue`);
     await shot(owner, "42-my-queue-returning");
+  });
+  await step(owner, "returning patient: last time's paper in one click", async () => {
+    await owner.locator("main").locator("li, article, section > div, div.flex").filter({ hasText: "Aliyev" }).locator('form:has(input[name="appointmentId"]) button').last().click();
+    await owner.waitForURL(/\/encounters\/[0-9a-f-]{36}/);
+    await shot(owner, "42b-prev-offer");
+    await owner.getByRole("button", { name: /O.tgan qog.ozni olish/ }).first().click();
+    await owner.waitForTimeout(600);
+    await shot(owner, "42c-prev-taken");
   });
   await step(desk, "patients list and quick filters", async () => {
     await desk.goto(`${C}/patients`);

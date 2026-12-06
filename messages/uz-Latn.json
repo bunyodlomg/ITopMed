@@ -1845,7 +1845,9 @@
       "tgPdf": "PDF",
       "tgWord": "Word (DOCX)",
       "tgSending": "Yuborilmoqda…",
-      "tgSend": "Telegramga yuborish"
+      "tgSend": "Telegramga yuborish",
+      "more": "Yana ({count})",
+      "doctorDid": "Shifokor shu qabulda tayyorlagan hujjatlar. Boshqa blankalar — «Yana» ichida."
     },
     "call": {
       "next": "Keyingi bemor",
@@ -4269,6 +4271,11 @@
       "blank": "Yangi varaq",
       "taken": "{date} dagi qogʻoz qoʻyildi: oʻzgargan joylarini tuzating.",
       "close": "Yopish"
+    },
+    "addService": {
+      "title": "Xizmat qoʻshish (EKG, EXO…)",
+      "hint": "Tanlangan xizmat bemor hisobiga qoʻshiladi (toʻlanmagan): kassir pulini oladi. Xizmat «Bugun» boʻlimida paydo boʻladi.",
+      "hintPay": "Tanlangan xizmat bemor hisobiga qoʻshiladi va «Bugun» boʻlimida paydo boʻladi."
     }
   },
   "reportEditor": {

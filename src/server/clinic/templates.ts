@@ -464,3 +464,22 @@ export async function exportTemplates(ctx: ClinicContext, meta: RequestMeta): Pr
     return { format: TEMPLATE_FILE_FORMAT, version: 1, templates };
   });
 }
+
+/**
+ * The papers of one visit, as the doctor works them: the clinic's own blanks first (the untouched
+ * ready-made ones only when the clinic has none of its own), the visit paper (the blank carrying the
+ * diagnosis and the treatment) leading; the built-in visit summary only when the clinic has no paper
+ * of its own for it. The desk prints the same: the visit paper first, the rest under "More".
+ */
+export async function visitPapers<T extends { id: string; kind: TemplateKind; name: string; content: string; createdAt: Date }>(templates: T[], summaryTitle: string) {
+  const starters = await untouchedStarterIds(templates);
+  const ownFirst = <U extends { id: string }>(list: U[]) => {
+    const own = list.filter((x) => !starters.has(x.id));
+    return own.length ? own : list;
+  };
+  const allDocs = templates.filter((x) => x.kind === "DOCUMENT");
+  const docs = ownFirst(allDocs).sort((a, b) => visitPaperScore(b.content) - visitPaperScore(a.content) || +b.createdAt - +a.createdAt);
+  const visitDoc = docs.find((d) => visitPaperScore(d.content) >= 4) ?? null;
+  const showSummary = (allDocs.every((d) => starters.has(d.id)) || !visitDoc) && !allDocs.some((d) => d.name.trim().toLowerCase() === summaryTitle.trim().toLowerCase());
+  return { starters, ownFirst, docs, visitDoc, showSummary };
+}

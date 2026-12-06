@@ -26,7 +26,7 @@ import { dmy, hm, rxPaperWords, rxWords } from "@/server/papers/visit-values";
 import { returnVisitOf } from "@/server/appointments/return-visit";
 import type { ClinicContext } from "@/server/auth/clinic-auth";
 import { printOnlyAtDesk } from "@/server/clinic/policy";
-import { listTemplates, templatesForVisit, untouchedStarterIds, visitPaperScore } from "@/server/clinic/templates";
+import { listTemplates, templatesForVisit, visitPapers } from "@/server/clinic/templates";
 import { withAppContext } from "@/server/db";
 import { frequentDiagnoses } from "@/server/emr/assist";
 import { todayStudies } from "@/server/emr/diagnostics";
@@ -38,6 +38,10 @@ import { historyBefore, patientVisitSummaries } from "@/server/patients/overview
 import { addDays, instantToLocalDate } from "@/server/scheduling/time";
 import { cancelPrescriptionAction, openTaskAction, prescriptionAction, quickRxAction, visitSheetAction } from "../../../../care-actions";
 import { labReferralAction } from "../../../../lab-actions";
+import { extraServicesAction } from "../../../../desk-actions";
+import { ServicePicker, type PickerService } from "@/components/service-picker";
+import { listServices } from "@/server/clinic/resources";
+import { servicesBilledToday } from "@/server/reception/desk";
 import { TreatmentAssist } from "@/components/treatment-assist";
 import { RxQuickWrite } from "@/components/rx-quick-write";
 import { doctorTreatmentKnowledge, previousTreatment } from "@/server/emr/treatment-assist";
@@ -68,6 +72,17 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   const activeRx = e.prescriptions.filter((p) => p.status === "ACTIVE");
   const words = rxWords(t as unknown as Parameters<typeof rxWords>[0]);
   const db = { tenantId: ctx.tenant.id, userId: ctx.principal.user.id };
+  // The doctor decides on more today (an ECG, an echo…): it goes on the patient's bill unpaid (the
+  // cashier takes the money) and appears among today's work at once.
+  const canAddService = open && isOwn && (ctx.permissions.has("billing.charge") || ctx.permissions.has("billing.invoice")) && (ctx.permissions.has("services.read") || ctx.permissions.has("services.manage"));
+  const canTakeMoney = ctx.permissions.has("billing.invoice") && ctx.permissions.has("billing.payment");
+  const addable: PickerService[] = canAddService
+    ? await Promise.all([listServices(ctx), servicesBilledToday(ctx, e.patient.id)]).then(([list, billed]) => list
+        // Already on today's bill: not offered again (no double charge).
+        .filter((x) => x.priceMinor > 0n && !billed.has(x.id))
+        .sort((a, b) => Number(a.kind === "CONSULTATION") - Number(b.kind === "CONSULTATION"))
+        .map((x) => ({ id: x.id, name: x.name, priceMinor: x.priceMinor.toString(), currency: x.currency })))
+    : [];
 
   // What the patient came (and paid) for today, as the queue shows it.
   const appt = e.appointmentId ? await withAppContext(db, (tx) => tx.appointment.findUnique({ where: { id: e.appointmentId! }, select: { id: true, serviceId: true, status: true, startsAt: true } })) : null;
@@ -88,11 +103,8 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   const templates = e.doctorProfileId ? await templatesForVisit(ctx, { doctorProfileId: e.doctorProfileId, serviceIds }) : await listTemplates(ctx);
   // A clinic that brought its own blanks (its Word forms) works from those alone: the untouched
   // ready-made ones would only add look-alike buttons ("Kardiolog ko'ruvi" beside "Кардиолог кўруви").
-  const starters = await untouchedStarterIds(templates);
-  const ownFirst = <T extends { id: string }>(list: T[]) => {
-    const own = list.filter((x) => !starters.has(x.id));
-    return own.length ? own : list;
-  };
+  const summaryTitle = t("clinic.summary.title");
+  const { ownFirst, docs: docTemplates, visitDoc, showSummary } = await visitPapers(templates, summaryTitle);
   // Today's measurements, newest first (the desk takes them).
   const latest = new Map<string, number>();
   for (const v of [...e.vitals].sort((a, b) => +b.measuredAt - +a.measuredAt)) if (!latest.has(v.kind)) latest.set(v.kind, Number(v.value));
@@ -112,15 +124,6 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
       }
       return { id: x.id, name: x.name, values: { complaints: c.complaints ?? "", history: c.history ?? "", examination: withBp(c.examination ?? ""), plan: c.plan ?? "", dxPrimary: c.assessment ?? "" } };
     });
-  // The clinic's own papers (added after the starter set) first.
-  const allDocs = templates.filter((x) => x.kind === "DOCUMENT");
-  // The paper the visit prints on first: the clinic's blank that carries the diagnosis and the treatment
-  // (a certificate or a consent form, without them, comes after it).
-  const docTemplates = ownFirst(allDocs).sort((a, b) => visitPaperScore(b.content) - visitPaperScore(a.content) || +b.createdAt - +a.createdAt);
-  const visitDoc = docTemplates.find((d) => visitPaperScore(d.content) >= 4);
-  // The built-in visit summary only when the clinic has no papers of its own (nor one with that name).
-  const summaryTitle = t("clinic.summary.title");
-  const showSummary = (allDocs.every((d) => starters.has(d.id)) || !visitDoc) && !allDocs.some((d) => d.name.trim().toLowerCase() === summaryTitle.trim().toLowerCase());
   const canPrintHere = !deskOnly || ctx.permissions.has("documents.print");
 
   // Today's measurements in one line.
@@ -358,8 +361,27 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     ) : null;
 
   const todayTasks = open && canWrite ? tasks : [];
+  const addService = addable.length ? (
+    <details id="add-service" className="group rounded-[14px] border border-border-strong">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-[0.875rem] font-semibold [&::-webkit-details-marker]:hidden">
+        <Plus aria-hidden className="size-4 text-accent transition-transform group-open:rotate-45" /> {tv("addService.title")}
+      </summary>
+      <Form action={extraServicesAction} className="space-y-3 border-t border-border px-3 pb-4 pt-3">
+        <p className="text-[0.8125rem] text-text-2">{canTakeMoney ? tv("addService.hintPay") : tv("addService.hint")}</p>
+        <input type="hidden" name="$slug" value={s} />
+        <input type="hidden" name="$back" value={`/c/${s}/encounters/${e.id}`} />
+        <input type="hidden" name="patientId" value={e.patient.id} />
+        <input type="hidden" name="branchId" value={e.branchId} />
+        {e.appointmentId ? <input type="hidden" name="appointmentId" value={e.appointmentId} /> : null}
+        <ServicePicker services={addable} withPayment={canTakeMoney} patientSex={e.patient.sex} dense />
+        <SubmitButton>
+          <Plus aria-hidden className="size-4" /> {canTakeMoney ? t("clinic.desk.addExtra") : t("clinic.checkout.addToBill")}
+        </SubmitButton>
+      </Form>
+    </details>
+  ) : null;
   const todayPanel =
-    todayTasks.length || doneStudies.length ? (
+    todayTasks.length || doneStudies.length || addService ? (
       <div className="space-y-3">
         <h2 className="text-[1rem] font-semibold tracking-[-0.01em]">{tv("todayWork")}</h2>
         {todayTasks.length ? (
@@ -395,6 +417,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             ))}
           </ul>
         ) : null}
+        {addService}
       </div>
     ) : null;
 
@@ -486,6 +509,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             owner={ctx.principal.user.id}
             canSaveTemplate={ctx.permissions.has("clinic.settings.manage")}
             paper={paper}
+            canAddService={addable.length > 0}
             booked={returnVisit ? { date: returnVisit.date, time: hm(returnVisit.startsAt, tz), turn: returnVisit.turn } : null}
             railSlot="rail-templates-slot"
             papers={

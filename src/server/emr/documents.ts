@@ -161,8 +161,10 @@ export async function deskPrintables(ctx: ClinicContext, appointmentId: string) 
       select: { id: true, number: true, verifiedAt: true, items: { select: { name: true }, orderBy: { name: "asc" } } },
       orderBy: { verifiedAt: "asc" },
     });
+    // The lab tests the doctor wrote on the referral (printed for the patient to take to the lab).
+    const referral = enc ? await tx.labReferral.findUnique({ where: { encounterId: enc.id }, select: { items: true, note: true } }) : null;
     const gate: DeskPrintGate = enc && enc.status !== "CLOSED" ? "notFinished" : await paidGate(tx, ctx, appt.patientId, enc?.startedAt ?? appt.startsAt);
-    return { appointment: appt, encounterId: enc?.status === "CLOSED" ? enc.id : null, hasPrescription: (enc?._count.prescriptions ?? 0) > 0, diagnostics, labOrders, gate };
+    return { appointment: appt, encounterId: enc?.status === "CLOSED" ? enc.id : null, hasPrescription: (enc?._count.prescriptions ?? 0) > 0, hasReferral: Boolean(referral && (referral.items.length || referral.note?.trim())), diagnostics, labOrders, gate };
   });
 }
 
