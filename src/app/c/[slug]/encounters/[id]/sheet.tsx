@@ -25,7 +25,7 @@ import { rxDrugLabel, rxHowText, rxPaperLine } from "@/lib/rx";
 import { dmy, rxPaperWords, rxWords } from "@/server/papers/visit-values";
 import type { ClinicContext } from "@/server/auth/clinic-auth";
 import { printOnlyAtDesk } from "@/server/clinic/policy";
-import { listTemplates, templatesForVisit, untouchedStarterIds } from "@/server/clinic/templates";
+import { listTemplates, templatesForVisit, untouchedStarterIds, visitPaperScore } from "@/server/clinic/templates";
 import { withAppContext } from "@/server/db";
 import { frequentDiagnoses } from "@/server/emr/assist";
 import { todayStudies } from "@/server/emr/diagnostics";
@@ -115,9 +115,8 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   const allDocs = templates.filter((x) => x.kind === "DOCUMENT");
   // The paper the visit prints on first: the clinic's blank that carries the diagnosis and the treatment
   // (a certificate or a consent form, without them, comes after it).
-  const carriesVisit = (content: string) => /\{\{\s*(treatment|prescriptions|note\.plan|diagnoses(\.primary)?)\s*\}\}/.test(content);
-  const docTemplates = ownFirst(allDocs).sort((a, b) => Number(carriesVisit(b.content)) - Number(carriesVisit(a.content)) || +b.createdAt - +a.createdAt);
-  const visitDoc = docTemplates.find((d) => carriesVisit(d.content));
+  const docTemplates = ownFirst(allDocs).sort((a, b) => visitPaperScore(b.content) - visitPaperScore(a.content) || +b.createdAt - +a.createdAt);
+  const visitDoc = docTemplates.find((d) => visitPaperScore(d.content) >= 4);
   // The built-in visit summary only when the clinic has no papers of its own (nor one with that name).
   const summaryTitle = t("clinic.summary.title");
   const showSummary = (allDocs.every((d) => starters.has(d.id)) || !visitDoc) && !allDocs.some((d) => d.name.trim().toLowerCase() === summaryTitle.trim().toLowerCase());

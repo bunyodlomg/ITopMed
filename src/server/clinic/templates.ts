@@ -63,6 +63,25 @@ export const PLACEHOLDERS = [
 export type Placeholder = (typeof PLACEHOLDERS)[number];
 
 /**
+ * A blank whose recommendations are the medicines and then the doctor's lines, one under the other
+ * ("Тавсия:\n{{prescriptions}}\n{{note.plan}}"), is the doctor's one numbered list: printed as
+ * {{treatment}} (medicines written his way, the lines numbered on after them), as on the visit sheet.
+ */
+export function asOneTreatmentList(content: string): string {
+  return content.replace(/\{\{\s*prescriptions\s*\}\}[ \t]*\r?\n[ \t]*\{\{\s*note\.plan\s*\}\}/g, "{{treatment}}");
+}
+
+/**
+ * Which of a clinic's papers is the visit's own (the one the visit sheet shows): the more of the
+ * visit it prints (complaints, examination, diagnosis, recommendations…), the more it is. A
+ * certificate prints a little of it, a consent form none.
+ */
+export function visitPaperScore(content: string): number {
+  const keys = new Set([...content.matchAll(/\{\{\s*([a-zA-Z.]+)\s*\}\}/g)].map((m) => m[1]!));
+  return ["note.complaints", "note.history", "note.examination", "diagnoses.primary", "diagnoses.secondary", "diagnoses.complications", "treatment", "prescriptions", "note.plan", "visit.date", "vitals.line"].filter((k) => keys.has(k)).length;
+}
+
+/**
  * Replaces {{placeholder}} with values; unknown placeholders stay visible so
  * mistakes are noticed. A line whose placeholders are ALL known and empty is
  * dropped ("Asorati: {{diagnoses.complications}}" disappears when there is none).
@@ -70,7 +89,7 @@ export type Placeholder = (typeof PLACEHOLDERS)[number];
 export function renderDocument(content: string, values: Partial<Record<Placeholder, string>>): string {
   const known = (key: string) => (PLACEHOLDERS as readonly string[]).includes(key);
   const re = /\{\{\s*([a-zA-Z.]+)\s*\}\}/g;
-  return content
+  return asOneTreatmentList(content)
     .split("\n")
     .flatMap((line) => {
       const keys = [...line.matchAll(re)].map((m) => m[1]!);
