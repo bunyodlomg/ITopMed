@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, AArrowDown, AArrowUp, CalendarClock, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardCopy, FileText, FlaskConical, History, LayoutList, List, ListOrdered, MessageSquareText, PenLine, Pill, Printer, Redo2, RotateCcw, Save, Sparkles, Stethoscope, Undo2, Zap } from "lucide-react";
+import { Activity, AArrowDown, AArrowUp, CalendarClock, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardCopy, FileText, FlaskConical, History, LayoutList, List, ListOrdered, MessageSquareText, PenLine, Pill, Printer, RotateCcw, Save, Sparkles, Stethoscope, Undo2, Zap } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { dateInWords } from "@/lib/local-date";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -507,7 +507,6 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
         <div role="group" aria-label={t("ribbon.title")} className="flex flex-wrap items-stretch gap-x-0.5 gap-y-1.5 rounded-[16px] border border-border-strong bg-surface px-1.5 py-1.5 shadow-card">
           <RibbonGroup label={t("ribbon.edit")}>
             <ToolButton label={t("ribbon.undo")} kbd="Ctrl+Z" onMouseDown={keep} onClick={() => edit("undo")} icon={Undo2} />
-            <ToolButton label={t("ribbon.redo")} kbd="Ctrl+Y" onMouseDown={keep} onClick={() => edit("redo")} icon={Redo2} />
             <ToolButton label={t("ribbon.numbered")} onMouseDown={keep} onClick={() => listify("num")} icon={ListOrdered} />
             <ToolButton label={t("ribbon.bullets")} onMouseDown={keep} onClick={() => listify("dot")} icon={List} />
             <ToolButton label={t("ribbon.date")} onMouseDown={keep} onClick={insertDate} icon={CalendarDays} />
@@ -601,12 +600,11 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
           </RibbonGroup>
           <RibbonSep />
           <RibbonGroup label={t("ribbon.view")}>
-            <ToolButton label={t("ribbon.smaller")} disabled={zi <= 0} onClick={() => setZoom(ZOOM_STEPS[Math.max(0, zi - 1)]!)} icon={AArrowDown} />
-            <span className="min-w-[2.75rem] text-center text-[0.8125rem] font-semibold tabular-nums text-text-2" aria-live="polite">
-              <span className="sr-only">{t("ribbon.zoom")} </span>
-              {zoom}%
+            <ToolButton label={`${t("ribbon.smaller")} (${zoom}%)`} disabled={zi <= 0} onClick={() => setZoom(ZOOM_STEPS[Math.max(0, zi - 1)]!)} icon={AArrowDown} />
+            <span className="sr-only" aria-live="polite">
+              {t("ribbon.zoom")} {zoom}%
             </span>
-            <ToolButton label={t("ribbon.bigger")} disabled={zi >= ZOOM_STEPS.length - 1} onClick={() => setZoom(ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, zi + 1)]!)} icon={AArrowUp} />
+            <ToolButton label={`${t("ribbon.bigger")} (${zoom}%)`} disabled={zi >= ZOOM_STEPS.length - 1} onClick={() => setZoom(ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, zi + 1)]!)} icon={AArrowUp} />
           </RibbonGroup>
           {papers.length ? (
             <>
