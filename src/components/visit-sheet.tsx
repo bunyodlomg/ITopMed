@@ -120,8 +120,9 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
   });
   const storeKey = `itm-sheet:${encounterId}`;
   const empty = FIELDS.every((f) => !initial[f].trim());
-  // A blank sheet opens with the clinic's own text (its newest note template comes first), as the Word blank did.
-  const [values, setValues] = useState<SheetValues>(() => (empty && templates.length ? fillEmpty(initial, onlyVisible(templates[0]!.values, DEFAULT_LAYOUT)) : initial));
+  // The page on top always opens empty (the doctor writes there); the other parts the doctor keeps on
+  // open with the clinic's own text (its newest note template comes first), as the Word blank did.
+  const [values, setValues] = useState<SheetValues>(() => (empty && templates.length ? fillEmpty(initial, onlyVisible(templates[0]!.values, { ...DEFAULT_LAYOUT, page: false })) : initial));
   const [applied, setApplied] = useState<SheetTemplate | null>(empty && templates.length ? templates[0]! : null);
   const [restored, setRestored] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -261,7 +262,8 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
     if (dxFilled) parts.push(t("autoPartDx"));
     const found = knowledgeFor([next.dxPrimary, next.dxSecondary].join("\n"), assist.kb);
     const planLines = found.flatMap((k) => k.planLines);
-    if (vis.page && planLines.length) {
+    // The clean page is only written into when the doctor asks (the button), never on opening.
+    if (vis.page && !silent && planLines.length) {
       const p = appendLines(next.plan, planLines);
       if (p !== next.plan) {
         next.plan = p;
@@ -706,9 +708,9 @@ function SheetArea({
         spellCheck={false}
         placeholder={placeholder}
         className={cx(
-          "block w-full resize-none overflow-hidden rounded-[10px] border border-border-strong bg-surface-2 px-3 py-2.5 text-[1rem] leading-[1.6] text-text transition-[background-color,border-color] placeholder:text-text-3 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]",
+          "block w-full resize-none overflow-hidden rounded-[10px] border text-text transition-[background-color,border-color] placeholder:text-text-3 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]",
+          page ? "min-h-[45vh] border-border bg-surface px-5 py-4 text-[1.0625rem] leading-[1.7]" : "border-border-strong bg-surface-2 px-3 py-2.5 text-[1rem] leading-[1.6]",
           strong && "font-semibold",
-          page && "min-h-[45vh] border-border bg-surface px-5 py-4 text-[1.0625rem] leading-[1.7]",
         )}
       />
       {hint ? <p className="mt-1 text-[0.8125rem] text-text-2">{hint}</p> : null}
