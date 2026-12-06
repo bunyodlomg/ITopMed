@@ -459,7 +459,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
 
       {/* The toolbar, as in Word: edit · insert · view · print · save. Stays on top while writing. */}
       <div className="sticky top-[4.5rem] z-20 lg:top-[5.5rem] xl:top-[5.75rem]">
-        <div role="group" aria-label={t("ribbon.title")} className="flex flex-wrap items-stretch gap-x-1 gap-y-1.5 rounded-[16px] border border-border-strong bg-surface px-2 py-1.5 shadow-card">
+        <div role="group" aria-label={t("ribbon.title")} className="flex flex-wrap items-stretch gap-x-0.5 gap-y-1.5 rounded-[16px] border border-border-strong bg-surface px-1.5 py-1.5 shadow-card">
           <RibbonGroup label={t("ribbon.edit")}>
             <ToolButton label={t("ribbon.undo")} kbd="Ctrl+Z" onMouseDown={keep} onClick={() => edit("undo")} icon={Undo2} />
             <ToolButton label={t("ribbon.redo")} kbd="Ctrl+Y" onMouseDown={keep} onClick={() => edit("redo")} icon={Redo2} />
@@ -497,7 +497,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
               </div>
             </RibbonMenu>
             {templates.length ? (
-              <RibbonMenu icon={FileText} label={t("blank")}>
+              <RibbonMenu icon={FileText} label={t("blank").replace(/[:：]s*$/, "")} iconOnly>
                 {templates.map((tpl) => (
                   <button key={tpl.id} type="button" aria-pressed={applied?.id === tpl.id} onClick={() => applyTemplate(tpl)} className={cx(moreItemClass, applied?.id === tpl.id && "text-accent")}>
                     {applied?.id === tpl.id ? <Check aria-hidden className="size-4 shrink-0" /> : <FileText aria-hidden className="size-4 shrink-0" />}
@@ -522,7 +522,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
             <>
               <RibbonSep />
               <RibbonGroup label={t("ribbon.print")}>
-                <RibbonMenu icon={Printer} label={t("ribbon.printMenu")}>
+                <RibbonMenu icon={Printer} label={t("ribbon.printMenu")} iconOnly>
                   <p className="px-3 pb-1.5 pt-1 text-[0.75rem] text-text-3">{t("paperSaves")}</p>
                   {papers.map((pp) => (
                     <button key={pp.path} name="op" value={`paper:${pp.path}`} className={moreItemClass}>
@@ -541,8 +541,9 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
                 <span className="max-md:sr-only">{t("unsaved")}</span>
               </span>
             ) : null}
-            <button name="op" value="draft" title={`${t("save")} (Ctrl+S)`} data-help={help?.save} className={buttonClass("secondary", "md")}>
-              <Save aria-hidden className="size-4" /> {t("save")}
+            <button name="op" value="draft" aria-label={t("save")} title={`${t("save")} (Ctrl+S)`} data-help={help?.save} className={buttonClass("secondary", "md", "px-3")}>
+              <Save aria-hidden className="size-[1.125rem]" />
+              <span className="sm:hidden">{t("save")}</span>
             </button>
             {canFinish ? (
               <button name="op" value="finish" title={`${t("finish")} (Ctrl+Enter)`} data-help={help?.finish} className={buttonClass("primary", "md")}>
@@ -722,7 +723,7 @@ function ToolButton({ label, kbd, hint, help, icon: Icon, onClick, onMouseDown, 
 }
 
 /** A toolbar drop-down (a native <details>): closes on a click outside, Escape or a choice that leaves the page. */
-function RibbonMenu({ icon: Icon, label, badge, children }: { icon: typeof FileText; label: string; badge?: number; children: ReactNode }) {
+function RibbonMenu({ icon: Icon, label, badge, iconOnly, children }: { icon: typeof FileText; label: string; badge?: number; iconOnly?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (e: Event) => {
@@ -742,9 +743,9 @@ function RibbonMenu({ icon: Icon, label, badge, children }: { icon: typeof FileT
   }, []);
   return (
     <details ref={ref} className="group/rm relative">
-      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-[10px] px-2.5 text-[0.875rem] font-medium text-text hover:bg-surface-2 group-open/rm:bg-accent-soft group-open/rm:text-accent [&::-webkit-details-marker]:hidden">
+      <summary title={label} className="flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-[10px] px-2.5 text-[0.875rem] font-medium text-text hover:bg-surface-2 group-open/rm:bg-accent-soft group-open/rm:text-accent [&::-webkit-details-marker]:hidden">
         <Icon aria-hidden className="size-[1.125rem] shrink-0" />
-        <span>{label}</span>
+        <span className={iconOnly ? "sr-only" : undefined}>{label}</span>
         {badge ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent-solid px-1 text-[0.6875rem] font-bold text-on-accent">{badge}</span> : null}
         <ChevronDown aria-hidden className="size-4 shrink-0 transition-transform group-open/rm:rotate-180" />
       </summary>
