@@ -4133,7 +4133,19 @@
     "examTemp": "harorat {value} °C",
     "patientRecord": "Bemor kartasi",
     "paperSaves": "Varaq saqlanadi va qogʻoz chop etishga ochiladi",
-    "finishedPrintHere": "Qabul yakunlangan. Qogʻozlarni pastdan chop etishingiz mumkin."
+    "finishedPrintHere": "Qabul yakunlangan. Qogʻozlarni pastdan chop etishingiz mumkin.",
+    "layout": {
+      "title": "Varaqda",
+      "page": "Varaq",
+      "pagePlaceholder": "Bu yerga yozing — xuddi Word'dagidek. Kerakli boʻlimlarni tepadagi tugmalar bilan qoʻshing.",
+      "studies": "Bugungi tekshiruvlar",
+      "rxManual": "Dori (qidiruv bilan)",
+      "hide": "{part} — yashirish",
+      "show": "{part} — koʻrsatish",
+      "hasText": "ichida matn bor",
+      "reset": "Boshlangʻich holat",
+      "resetHint": "Boʻlimlarni boshlangʻich holatga qaytarish (yozilgan matn oʻchmaydi)"
+    }
   },
   "reportEditor": {
     "freeTextLabel": "Xulosa matni (chop etilganidek)",

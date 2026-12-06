@@ -36,6 +36,7 @@ import { cancelPrescriptionAction, openTaskAction, prescriptionAction, quickRxAc
 import { labReferralAction } from "../../../../lab-actions";
 import { TreatmentAssist } from "@/components/treatment-assist";
 import { RxQuickWrite } from "@/components/rx-quick-write";
+import { SheetBlock } from "@/components/sheet-block";
 import { doctorTreatmentKnowledge, previousTreatment } from "@/server/emr/treatment-assist";
 import { suggestDiagnoses } from "@/lib/dx-suggest";
 import { parseSchemeContent } from "@/lib/rx-scheme";
@@ -277,6 +278,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
 
       {/* Today's studies: one button each */}
       {(open && canWrite && tasks.length) || doneStudies.length ? (
+        <SheetBlock owner={ctx.principal.user.id} block="studies">
         <Card>
           <CardBody className="space-y-3 py-4 sm:py-4">
             <p className="text-[0.875rem] font-semibold">{tv("todayWork")}</p>
@@ -315,6 +317,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             ) : null}
           </CardBody>
         </Card>
+        </SheetBlock>
       ) : null}
 
       {sheetOpen ? (
@@ -331,6 +334,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
           canFinish={ctx.permissions.has("emr.sign")}
           minNextVisit={addDays(today, 1)}
           assist={assist}
+          owner={ctx.principal.user.id}
           help={{ autofill: thp("sheet.autofill"), phrases: thp("sheet.phrases"), save: thp("sheet.save"), finish: thp("sheet.finish") }}
         />
       ) : (
@@ -415,11 +419,14 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             </ol>
           ) : null}
           {canPrescribe ? (
+            <SheetBlock owner={ctx.principal.user.id} block="rxQuick">
             <div className="px-4 pt-4 sm:px-7">
               <RxQuickWrite action={quickRxAction} slug={s} encounterId={e.id} allergies={allergies.map((a) => a.substance)} tabletWord={t("clinic.rx.tabletWord")} />
             </div>
+            </SheetBlock>
           ) : null}
           {canPrescribe && hasQuick ? (
+            <SheetBlock owner={ctx.principal.user.id} block="rxAssist">
             <div className="px-4 pt-4 sm:px-7">
               <TreatmentAssist
                 action={quickRxAction}
@@ -435,8 +442,10 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
                 tabletWord={t("clinic.rx.tabletWord")}
               />
             </div>
+            </SheetBlock>
           ) : null}
           {canPrescribe ? (
+            <SheetBlock owner={ctx.principal.user.id} block="rxManual">
             <details className="group mx-4 mb-6 mt-4 rounded-[14px] border border-border-strong sm:mx-7">
             <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-[0.90625rem] font-semibold [&::-webkit-details-marker]:hidden">
               <Plus aria-hidden className="size-4 text-accent transition-transform group-open:rotate-45" /> {t("clinic.rx.manualTitle")}
@@ -460,14 +469,15 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
               </SubmitButton>
             </Form>
             </details>
-          ) : (
-            <div className="h-5" />
-          )}
+            </SheetBlock>
+          ) : null}
+          <div className="h-5" />
         </section>
       ) : null}
 
       {/* ⑥ Tests: the clinic's lab blank (DIATEST form), ticked here and printed as a referral */}
       {canWrite || referral?.items.length ? (
+        <SheetBlock owner={ctx.principal.user.id} block="lab">
         <section aria-labelledby="sheet-lab" className="overflow-hidden rounded-[18px] border border-border-strong bg-surface shadow-card">
           <details className="group">
             <summary data-help={thp("sheet.lab")} className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-7 [&::-webkit-details-marker]:hidden">
@@ -500,10 +510,12 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             </div>
           </details>
         </section>
+        </SheetBlock>
       ) : null}
 
       {/* Papers for the patient (when this clinic lets the doctor print) */}
       {canPrintHere && (docTemplates.length || signed.length) ? (
+        <SheetBlock owner={ctx.principal.user.id} block="papers">
         <div data-help={thp("sheet.papers")} className="flex flex-wrap items-center gap-2 rounded-[18px] border border-border bg-surface px-4 py-3 sm:px-6">
           <span className="mr-1 text-[0.875rem] font-semibold text-text">{tv("papers")}</span>
           {referral?.items.length || referral?.note ? (
@@ -524,6 +536,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             ),
           )}
         </div>
+        </SheetBlock>
       ) : deskOnly && !canPrintHere ? (
         <p className="text-[0.8125rem] text-text-3">{t("clinic.deskPrint.doctorHint")}</p>
       ) : null}

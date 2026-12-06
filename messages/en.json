@@ -4133,7 +4133,19 @@
     "examTemp": "temperature {value} °C",
     "patientRecord": "Patient record",
     "paperSaves": "Saves the sheet and opens the paper for printing",
-    "finishedPrintHere": "Visit finished. You can print the papers below."
+    "finishedPrintHere": "Visit finished. You can print the papers below.",
+    "layout": {
+      "title": "On the sheet",
+      "page": "Page",
+      "pagePlaceholder": "Write here — just like in Word. Add the parts you need with the buttons above.",
+      "studies": "Today's studies",
+      "rxManual": "Medicine (with search)",
+      "hide": "Hide {part}",
+      "show": "Show {part}",
+      "hasText": "has text",
+      "reset": "Default",
+      "resetHint": "Put the parts back as they were (written text stays)"
+    }
   },
   "reportEditor": {
     "freeTextLabel": "Report text (as it will print)",

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ClipboardCopy, FileText, Plus, Save, Sparkles, Undo2 } from "lucide-react";
+import { Activity, CalendarClock, FlaskConical, Check, ClipboardCheck, ClipboardCopy, FileText, History, MessageSquareText, NotebookPen, PenLine, Pill, Printer, RotateCcw, Save, SlidersHorizontal, Sparkles, Stethoscope, Undo2, Zap } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { dateInWords } from "@/lib/local-date";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -8,6 +8,22 @@ import { Form, useFormResult } from "@/components/ui/form";
 import { buttonClass, cx } from "@/components/ui/primitives";
 import type { FormState } from "@/lib/form-state";
 import { appendLines, knowledgeFor, type DxKnowledge } from "@/lib/treatment-assist";
+import { DEFAULT_LAYOUT, useSheetLayout, type SheetBlock, type SheetLayout } from "@/lib/sheet-layout";
+
+/** The note fields each part of the sheet holds. */
+const BLOCK_FIELDS: Partial<Record<SheetBlock, SheetField[]>> = {
+  page: ["plan"],
+  complaints: ["complaints"],
+  history: ["history"],
+  examination: ["examination"],
+  dx: ["dxPrimary", "dxSecondary", "dxComplication"],
+};
+/** Only the parts the doctor has on get a template's or auto-fill's text (nothing is written out of sight). */
+function onlyVisible<T extends Partial<Record<SheetField, string>>>(from: T, show: SheetLayout): T {
+  const out = { ...from };
+  for (const [b, fields] of Object.entries(BLOCK_FIELDS) as [SheetBlock, SheetField[]][]) if (!show[b]) for (const f of fields) delete out[f];
+  return out;
+}
 
 /** What auto-fill works from (prepared on the server for this doctor and patient). */
 export interface SheetAssist {
@@ -69,6 +85,8 @@ export function VisitSheet(props: {
   canFinish: boolean;
   minNextVisit: string;
   assist?: SheetAssist;
+  /** Whose layout this is (the signed-in doctor): the parts of the page they keep on. */
+  owner: string;
   /** Help mode texts for the sheet's own buttons. */
   help?: { autofill: string; phrases: string; save: string; finish: string };
 }) {
@@ -79,16 +97,32 @@ export function VisitSheet(props: {
   );
 }
 
-function SheetBody({ slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, help }: Parameters<typeof VisitSheet>[0]) {
+function SheetBody({ slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, help }: Parameters<typeof VisitSheet>[0]) {
   const t = useTranslations("visitSheet");
   const locale = useLocale();
   const result = useFormResult();
+  const [layout, setBlock, resetLayout] = useSheetLayout(owner);
+  // A part with an error is shown even when switched off, so the doctor sees what to fix.
+  const errOn = (...f: string[]) => f.some((k) => Boolean(result.fieldErrors?.[k]));
+  const show: SheetLayout = {
+    ...layout,
+    page: layout.page || errOn("plan"),
+    complaints: layout.complaints || errOn("complaints"),
+    history: layout.history || errOn("history"),
+    examination: layout.examination || errOn("examination"),
+    dx: layout.dx || errOn("dxPrimary", "dxSecondary", "dxComplication"),
+    next: layout.next || errOn("nextVisitDate"),
+  };
+  // Read by auto-fill and templates when they run (after the doctor's layout has loaded).
+  const showRef = useRef(show);
+  useEffect(() => {
+    showRef.current = show;
+  });
   const storeKey = `itm-sheet:${encounterId}`;
   const empty = FIELDS.every((f) => !initial[f].trim());
   // A blank sheet opens with the clinic's own text (its newest note template comes first), as the Word blank did.
-  const [values, setValues] = useState<SheetValues>(() => (empty && templates.length ? fillEmpty(initial, templates[0]!.values) : initial));
+  const [values, setValues] = useState<SheetValues>(() => (empty && templates.length ? fillEmpty(initial, onlyVisible(templates[0]!.values, DEFAULT_LAYOUT)) : initial));
   const [applied, setApplied] = useState<SheetTemplate | null>(empty && templates.length ? templates[0]! : null);
-  const [showHistory, setShowHistory] = useState(Boolean(initial.history.trim()));
   const [restored, setRestored] = useState(false);
   const [dirty, setDirty] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
@@ -112,7 +146,6 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
         setValues(next);
         setRestored(true);
         setDirty(true);
-        if (next.history.trim()) setShowHistory(true);
       }
     } catch {
       /* storage unavailable: nothing to restore */
@@ -182,7 +215,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
     setValues((old) => {
       const cleared = { ...old };
       if (applied) for (const f of FIELDS) if ((applied.values[f] ?? "").trim() && cleared[f] === applied.values[f]) cleared[f] = "";
-      return fillEmpty(cleared, tpl.values);
+      return fillEmpty(cleared, onlyVisible(tpl.values, showRef.current));
     });
     setApplied(tpl);
     setDirty(true);
@@ -190,7 +223,6 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
   const copyPrevious = () => {
     if (!previous) return;
     setValues((old) => fillEmpty(old, previous));
-    if (previous.history.trim()) setShowHistory(true);
     setDirty(true);
   };
   // Next visit in one click: today + n days (today = the earliest allowed date − 1).
@@ -205,30 +237,31 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
     if (!assist) return;
     const next = { ...from };
     const parts: string[] = [];
+    const vis = showRef.current;
     const hasBp = Boolean(assist.vitalsMarker && next.examination.includes(assist.vitalsMarker));
     const line = hasBp ? assist.vitalsRest : assist.vitalsLine;
-    if (line && !next.examination.includes(line)) {
+    if (vis.examination && line && !next.examination.includes(line)) {
       next.examination = next.examination.trim() ? `${line}\n${next.examination}` : line;
       parts.push(t("autoPartExam"));
     }
     let dxFilled = false;
-    if (!next.dxPrimary.trim() && assist.dx.trim()) {
+    if (vis.dx && !next.dxPrimary.trim() && assist.dx.trim()) {
       next.dxPrimary = assist.dx;
       dxFilled = true;
     }
     // A returning patient: the accompanying diagnoses and complications of last time too, not only the main one.
-    if (!next.dxSecondary.trim() && assist.dxSecondary?.trim()) {
+    if (vis.dx && !next.dxSecondary.trim() && assist.dxSecondary?.trim()) {
       next.dxSecondary = assist.dxSecondary;
       dxFilled = true;
     }
-    if (!next.dxComplication.trim() && assist.dxComplication?.trim()) {
+    if (vis.dx && !next.dxComplication.trim() && assist.dxComplication?.trim()) {
       next.dxComplication = assist.dxComplication;
       dxFilled = true;
     }
     if (dxFilled) parts.push(t("autoPartDx"));
     const found = knowledgeFor([next.dxPrimary, next.dxSecondary].join("\n"), assist.kb);
     const planLines = found.flatMap((k) => k.planLines);
-    if (planLines.length) {
+    if (vis.page && planLines.length) {
       const p = appendLines(next.plan, planLines);
       if (p !== next.plan) {
         next.plan = p;
@@ -236,7 +269,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
       }
     }
     const days = found.map((k) => k.nextDays).find((d): d is number => typeof d === "number" && d > 0);
-    if (!next.nextVisitDate && days) {
+    if (vis.next && !next.nextVisitDate && days) {
       next.nextVisitDate = inDays(days);
       parts.push(t("autoPartNext"));
     }
@@ -293,6 +326,35 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
     window.dispatchEvent(new CustomEvent(SHEET_DX_EVENT, { detail: dxNow }));
   }, [dxNow]);
 
+  const toggle = (b: SheetBlock) => {
+    const on = !layout[b];
+    setBlock(b, on);
+    if (on && applied) {
+      const fields = BLOCK_FIELDS[b] ?? [];
+      setValues((old) => {
+        const next = { ...old };
+        for (const f of fields) if (!next[f].trim() && applied.values[f]?.trim()) next[f] = applied.values[f]!;
+        return next;
+      });
+    }
+  };
+  const hasText = (b: SheetBlock) => (BLOCK_FIELDS[b] ?? []).some((f) => values[f].trim() !== "") || (b === "next" && Boolean(values.nextVisitDate));
+  const tAll = useTranslations();
+  const tools: { b: SheetBlock; icon: typeof FileText; label: string }[] = [
+    { b: "page", icon: NotebookPen, label: t("layout.page") },
+    { b: "complaints", icon: MessageSquareText, label: t("sectionComplaints") },
+    { b: "history", icon: History, label: t("history") },
+    { b: "examination", icon: Stethoscope, label: t("sectionExam") },
+    { b: "dx", icon: ClipboardCheck, label: t("sectionDx") },
+    { b: "next", icon: CalendarClock, label: t("nextVisit") },
+    { b: "studies", icon: Activity, label: t("layout.studies") },
+    { b: "rxQuick", icon: PenLine, label: tAll("clinic.rx.quick.title") },
+    { b: "rxAssist", icon: Zap, label: tAll("clinic.rx.quickTitle") },
+    { b: "rxManual", icon: Pill, label: t("layout.rxManual") },
+    { b: "lab", icon: FlaskConical, label: tAll("labRef.section") },
+    { b: "papers", icon: Printer, label: t("papers") },
+  ];
+
   const submit = (op: "draft" | "finish") => {
     const btn = formRef.current?.querySelector<HTMLButtonElement>(`button[value="${op}"]`);
     btn?.click();
@@ -310,19 +372,13 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
   const err = (f: string) => (result.fieldErrors?.[f] ? <span className="mt-1 block text-[0.8125rem] font-medium text-danger">{t("fieldError")}</span> : null);
   const filled = (...f: SheetField[]) => f.some((k) => values[k].trim() !== "");
   const sections = [
-    {
-      key: "complaints",
-      label: t("sectionComplaints"),
-      done: filled("complaints", "history"),
-    },
-    {
-      key: "examination",
-      label: t("sectionExam"),
-      done: filled("examination"),
-    },
-    { key: "dx", label: t("sectionDx"), done: filled("dxPrimary") },
-    { key: "plan", label: t("sectionPlan"), done: filled("plan") },
-  ] as const;
+    { key: "page", on: show.page, label: t("layout.page"), done: filled("plan") },
+    { key: "complaints", on: show.complaints || show.history, label: t("sectionComplaints"), done: filled("complaints", "history") },
+    { key: "examination", on: show.examination, label: t("sectionExam"), done: filled("examination") },
+    { key: "dx", on: show.dx, label: t("sectionDx"), done: filled("dxPrimary") },
+  ].filter((x) => x.on);
+  let n = 0;
+  const num = () => ++n;
   const quick = [
     { n: 7, label: t("in1w") },
     { n: 14, label: t("in2w") },
@@ -334,6 +390,40 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
     <div ref={formRef} onKeyDown={onKey} className="space-y-4">
       <input type="hidden" name="$slug" value={slug} />
       <input type="hidden" name="encounterId" value={encounterId} />
+
+      {/* The doctor's own page: each part on or off with one click, remembered for next time */}
+      <div role="group" aria-label={t("layout.title")} className="rounded-[16px] border border-border-strong bg-surface p-2 shadow-card">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="flex items-center gap-1.5 px-2 text-[0.8125rem] font-semibold text-text-2">
+            <SlidersHorizontal aria-hidden className="size-4" /> {t("layout.title")}
+          </span>
+          {tools.map(({ b, icon: Icon, label }) => (
+            <button
+              key={b}
+              type="button"
+              aria-pressed={layout[b]}
+              onClick={() => toggle(b)}
+              title={layout[b] ? t("layout.hide", { part: label }) : t("layout.show", { part: label })}
+              className={cx(
+                "relative inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border px-2.5 text-[0.84375rem] font-medium transition-colors",
+                layout[b] ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface-2 text-text-2 hover:border-accent hover:text-text",
+              )}
+            >
+              <Icon aria-hidden className="size-4 shrink-0" />
+              <span>{label}</span>
+              {!layout[b] && hasText(b) ? (
+                <>
+                  <span aria-hidden className="size-2 rounded-full bg-warning" />
+                  <span className="sr-only">{t("layout.hasText")}</span>
+                </>
+              ) : null}
+            </button>
+          ))}
+          <button type="button" onClick={resetLayout} title={t("layout.resetHint")} className={buttonClass("ghost", "sm", "ml-auto")}>
+            <RotateCcw aria-hidden className="size-4" /> {t("layout.reset")}
+          </button>
+        </div>
+      </div>
 
       {templates.length > 1 || previous || restored || assist ? (
         <div className="flex flex-wrap items-center gap-2">
@@ -375,26 +465,35 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
         </div>
       ) : null}
 
-      {/* The sheet of paper, in the order the doctor works */}
+      {/* The sheet of paper: a clean page on top, then only the parts this doctor keeps on */}
       <div className="divide-y divide-border-strong overflow-hidden rounded-[18px] border border-border-strong bg-surface shadow-card">
-        <Section n={1} title={t("sectionComplaints")} done={sections[0].done}>
-          <SheetArea name="complaints" label={t("complaints")} value={values.complaints} onChange={set} rows={2} chips={phrases.complaints} onChip={addPhrase} chipsLabel={t("phrases")} chipsHelp={help?.phrases} placeholder={t("phComplaints")} />
-          {err("complaints")}
-          {showHistory ? (
-            <SheetArea name="history" label={t("history")} value={values.history} onChange={set} rows={2} placeholder={t("phHistory")} />
-          ) : (
-            <button type="button" onClick={() => setShowHistory(true)} className="inline-flex min-h-9 items-center gap-1.5 text-[0.875rem] font-medium text-accent hover:underline">
-              <Plus aria-hidden className="size-4" /> {t("addHistory")}
-            </button>
-          )}
-          {!showHistory ? <input type="hidden" name="history" value={values.history} /> : null}
-        </Section>
+        {show.page ? (
+          <section aria-label={t("layout.page")} className="px-4 py-5 sm:px-8 sm:py-7">
+            <SheetArea name="plan" label={t("layout.page")} hideLabel page value={values.plan} onChange={set} rows={12} placeholder={t("layout.pagePlaceholder")} />
+            {err("plan")}
+          </section>
+        ) : null}
 
-        <Section n={2} title={t("sectionExam")} done={sections[1].done}>
-          <SheetArea name="examination" label={t("examination")} hideLabel value={values.examination} onChange={set} rows={4} chips={phrases.examination} onChip={addPhrase} chipsLabel={t("phrases")} chipsHelp={help?.phrases} placeholder={t("phExam")} />
-        </Section>
+        {show.complaints || show.history ? (
+          <Section n={num()} title={t("sectionComplaints")} done={filled("complaints", "history")}>
+            {show.complaints ? (
+              <>
+                <SheetArea name="complaints" label={t("complaints")} value={values.complaints} onChange={set} rows={2} chips={phrases.complaints} onChip={addPhrase} chipsLabel={t("phrases")} chipsHelp={help?.phrases} placeholder={t("phComplaints")} />
+                {err("complaints")}
+              </>
+            ) : null}
+            {show.history ? <SheetArea name="history" label={t("history")} value={values.history} onChange={set} rows={2} placeholder={t("phHistory")} /> : null}
+          </Section>
+        ) : null}
 
-        <Section n={3} title={t("sectionDx")} done={sections[2].done} accent>
+        {show.examination ? (
+          <Section n={num()} title={t("sectionExam")} done={filled("examination")}>
+            <SheetArea name="examination" label={t("examination")} hideLabel value={values.examination} onChange={set} rows={4} chips={phrases.examination} onChip={addPhrase} chipsLabel={t("phrases")} chipsHelp={help?.phrases} placeholder={t("phExam")} />
+          </Section>
+        ) : null}
+
+        {show.dx ? (
+          <Section n={num()} title={t("sectionDx")} done={filled("dxPrimary")} accent>
           <SheetArea name="dxPrimary" label={t("dxPrimary")} value={values.dxPrimary} onChange={set} rows={1} hint={t("dxHint")} strong placeholder={t("phDx")} />
           {err("dxPrimary")}
           {frequent.length ? (
@@ -420,13 +519,13 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
           </div>
           {err("dxSecondary")}
           {err("dxComplication")}
-        </Section>
+          </Section>
+        ) : null}
 
-        <Section n={4} title={t("sectionPlan")} done={sections[3].done}>
-          <SheetArea name="plan" label={t("plan")} hideLabel value={values.plan} onChange={set} rows={5} hint={t("planHint")} placeholder={t("phPlan")} />
-          {err("plan")}
+        {show.next ? (
+          <Section n={num()} title={t("nextVisit")} done={Boolean(values.nextVisitDate)}>
           <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="sheet-next" className="text-[0.875rem] font-semibold">
+            <label htmlFor="sheet-next" className="sr-only">
               {t("nextVisit")}
             </label>
             <input
@@ -460,8 +559,22 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
             ) : null}
           </div>
           {err("nextVisitDate")}
-        </Section>
+          </Section>
+        ) : null}
       </div>
+      {/* Parts switched off keep their text: it is saved (and printed) as it was. */}
+      {!show.page ? <input type="hidden" name="plan" value={values.plan} /> : null}
+      {!show.complaints ? <input type="hidden" name="complaints" value={values.complaints} /> : null}
+      {!show.history ? <input type="hidden" name="history" value={values.history} /> : null}
+      {!show.examination ? <input type="hidden" name="examination" value={values.examination} /> : null}
+      {!show.dx ? (
+        <>
+          <input type="hidden" name="dxPrimary" value={values.dxPrimary} />
+          <input type="hidden" name="dxSecondary" value={values.dxSecondary} />
+          <input type="hidden" name="dxComplication" value={values.dxComplication} />
+        </>
+      ) : null}
+      {!show.next ? <input type="hidden" name="nextVisitDate" value={values.nextVisitDate} /> : null}
 
       {/* Always in reach: what is filled, save and finish */}
       <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[18px] border border-border-strong bg-surface px-3 py-2.5 sm:px-4 sm:py-3 shadow-[0_8px_28px_rgb(0_0_0/0.18)] max-lg:bottom-[calc(64px+env(safe-area-inset-bottom))]">
@@ -525,6 +638,7 @@ function SheetArea({
   chipsHelp,
   placeholder,
   hideLabel,
+  page,
 }: {
   name: SheetField;
   label: string;
@@ -540,6 +654,8 @@ function SheetArea({
   placeholder?: string;
   /** The section heading already names the field (screen readers still get the label). */
   hideLabel?: boolean;
+  /** The clean page on top: a large writing area like a Word page. */
+  page?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [open, setOpen] = useState(false);
@@ -592,6 +708,7 @@ function SheetArea({
         className={cx(
           "block w-full resize-none overflow-hidden rounded-[10px] border border-border-strong bg-surface-2 px-3 py-2.5 text-[1rem] leading-[1.6] text-text transition-[background-color,border-color] placeholder:text-text-3 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]",
           strong && "font-semibold",
+          page && "min-h-[45vh] border-border bg-surface px-5 py-4 text-[1.0625rem] leading-[1.7]",
         )}
       />
       {hint ? <p className="mt-1 text-[0.8125rem] text-text-2">{hint}</p> : null}
