@@ -95,12 +95,15 @@ function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
 
   const sendAdvice = () => {
     if (!advice.length) return;
-    window.dispatchEvent(new CustomEvent(SHEET_PLAN_EVENT, { detail: advice }));
+    window.dispatchEvent(new CustomEvent(SHEET_PLAN_EVENT, { detail: { lines: advice, meds: meds.length } }));
   };
 
   useEffect(() => {
-    area.current?.style.setProperty("height", "auto");
-    if (area.current) area.current.style.height = `${Math.min(area.current.scrollHeight + 2, 480)}px`;
+    const el = area.current;
+    // In a hidden rail tab there is nothing to measure: the box keeps its rows until it is seen.
+    if (!el || !el.offsetParent) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight + 2, 480)}px`;
   }, [text]);
 
   const chip =
@@ -143,7 +146,7 @@ function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
         rows={3}
         spellCheck={false}
         placeholder={t("quick.placeholder")}
-        className="block w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-4 py-3 text-[1rem] leading-relaxed text-text placeholder:text-text-3 focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+        className="block min-h-[7.5rem] w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-4 py-3 text-[1rem] leading-relaxed text-text placeholder:text-text-3 focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
       />
       <div className="space-y-1.5">
         {group(t("quick.chipsTime"), TIME_CHIPS)}

@@ -113,10 +113,14 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     });
   // The clinic's own papers (added after the starter set) first.
   const allDocs = templates.filter((x) => x.kind === "DOCUMENT");
-  const docTemplates = ownFirst(allDocs).sort((a, b) => +b.createdAt - +a.createdAt);
+  // The paper the visit prints on first: the clinic's blank that carries the diagnosis and the treatment
+  // (a certificate or a consent form, without them, comes after it).
+  const carriesVisit = (content: string) => /\{\{\s*(treatment|prescriptions|note\.plan|diagnoses(\.primary)?)\s*\}\}/.test(content);
+  const docTemplates = ownFirst(allDocs).sort((a, b) => Number(carriesVisit(b.content)) - Number(carriesVisit(a.content)) || +b.createdAt - +a.createdAt);
+  const visitDoc = docTemplates.find((d) => carriesVisit(d.content));
   // The built-in visit summary only when the clinic has no papers of its own (nor one with that name).
   const summaryTitle = t("clinic.summary.title");
-  const showSummary = allDocs.every((d) => starters.has(d.id)) && !allDocs.some((d) => d.name.trim().toLowerCase() === summaryTitle.trim().toLowerCase());
+  const showSummary = (allDocs.every((d) => starters.has(d.id)) || !visitDoc) && !allDocs.some((d) => d.name.trim().toLowerCase() === summaryTitle.trim().toLowerCase());
   const canPrintHere = !deskOnly || ctx.permissions.has("documents.print");
 
   // Today's measurements in one line.
@@ -215,7 +219,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   const tpS = (k: string) => tp(k as never).replace(/[:：]\s*$/, "");
   const paper: PaperFrame = {
     letterhead: <Letterhead data={head} locationLabel={tpAll("clinic.settings.locationQrLabel")} />,
-    title: docTemplates[0]?.name ?? summaryTitle,
+    title: visitDoc?.name ?? summaryTitle,
     patient: `${inScript(pLocale, patientName(e.patient))}, ${tpAll("clinic.desk.age", { age })}`,
     date: dmy(e.startedAt ?? new Date(), tz),
     doctor: inScript(pLocale, ctx.principal.user.fullName),
@@ -484,8 +488,10 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             papers={
               canPrintHere
                 ? [
+                    // The paper the sheet shows comes first.
+                    ...(showSummary && !visitDoc ? [{ path: "summary", name: summaryTitle }] : []),
                     ...docTemplates.map((d) => ({ path: `document/${d.id}`, name: d.name })),
-                    ...(showSummary ? [{ path: "summary", name: summaryTitle }] : []),
+                    ...(showSummary && visitDoc ? [{ path: "summary", name: summaryTitle }] : []),
                     ...(activeRx.length ? [{ path: "prescription", name: t("clinic.rx.paperTitle") }] : []),
                     ...(referral?.items.length || referral?.note ? [{ path: "lab-referral", name: tl("title") }] : []),
                   ]

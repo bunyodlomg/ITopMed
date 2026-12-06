@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { rxDrugLabel, rxPaperLine, type RxPaperWords } from "@/lib/rx";
 import { inScript } from "@/lib/uz-script";
-import { examinationWithVitals, vitalsSentence } from "@/server/papers/visit-values";
+import { examinationWithVitals, planOnItsOwn, vitalsSentence } from "@/server/papers/visit-values";
 
 const cyr: RxPaperWords = {
   tabPrefix: "Таб.",
@@ -52,5 +52,15 @@ describe("a medicine's name on the doctor's paper", () => {
   });
   it("is written in the paper's script", () => {
     expect(inScript("uz-Cyrl", "Konkor 5 mg ovqatdan keyin")).toBe("Конкор 5 мг овқатдан кейин");
+  });
+});
+
+describe("the recommendations printed on their own", () => {
+  it("number from 1 again (on the sheet they went on after the medicines)", () => {
+    expect(planOnItsOwn("Yurish kuniga 30 daqiqa\n2. Parhez: tuz 5 g\n3. Qayta ko'rik")).toBe("1. Yurish kuniga 30 daqiqa\n2. Parhez: tuz 5 g\n3. Qayta ko'rik");
+    expect(planOnItsOwn("2. Parhez\n3. Nazorat")).toBe("1. Parhez\n2. Nazorat");
+  });
+  it("keep plain text as written", () => {
+    expect(planOnItsOwn("Parhez, yurish.\nNazorat.")).toBe("Parhez, yurish.\nNazorat.");
   });
 });

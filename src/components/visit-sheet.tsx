@@ -1,6 +1,6 @@
 "use client";
 
-import { AArrowDown, AArrowUp, ArrowUpRight, CalendarClock, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardCopy, FileText, History, LayoutList, List, ListOrdered, MessageSquareText, Pill, Printer, RotateCcw, Save, Search, Sparkles, Stethoscope, Undo2 } from "lucide-react";
+import { AArrowDown, AArrowUp, ArrowUpRight, Plus, CalendarClock, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardCopy, FileText, History, LayoutList, List, ListOrdered, MessageSquareText, Pill, Printer, RotateCcw, Save, Search, Sparkles, Stethoscope, Undo2 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { openRailTab } from "@/components/work-rail";
 import { useLocale, useTranslations } from "next-intl";
@@ -159,6 +159,8 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
   const [restored, setRestored] = useState(false);
   const [dirty, setDirty] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
+  /** How many medicines the paper lists above the page (its numbered list goes on after them). */
+  const rxCountRef = useRef(paper?.rx.length ?? 0);
 
   // Unsaved text from this browser (e.g. the tab was closed) comes back once.
   useEffect(() => {
@@ -220,14 +222,21 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
   // Recommendations written together with the medicines (tests, diet) land in the plan, each line once.
   useEffect(() => {
     const on = (e: Event) => {
-      const lines = ((e as CustomEvent<string[]>).detail ?? []).map((l) => l.trim()).filter(Boolean);
+      const d = (e as CustomEvent<string[] | { lines: string[]; meds?: number }>).detail;
+      const lines = (Array.isArray(d) ? d : (d?.lines ?? [])).map((l) => l.trim()).filter(Boolean);
+      // Medicines sent together with these lines are not on the paper yet: they come first.
+      const medsComing = Array.isArray(d) ? 0 : (d?.meds ?? 0);
       if (!lines.length) return;
       setValues((old) => {
         const have = old.plan.split("\n").map((l) => l.trim().toLowerCase());
-        const add = lines.filter((l) => !have.includes(l.toLowerCase()));
+        const add = lines.filter((l) => !have.some((h) => h.replace(/^\d{1,2}[.)]\s*/, "") === l.toLowerCase()));
         if (!add.length) return old;
         const cur = old.plan.replace(/\s+$/, "");
-        const next = { ...old, plan: [cur, ...add].filter(Boolean).join("\n") };
+        // The paper is one numbered list: the new lines go on after the medicines and the page's own items.
+        const nums = [...cur.matchAll(/^\s*(\d{1,2})[.)]\s/gm)].map((m) => Number(m[1]));
+        let n = nums.length ? Math.max(...nums) : rxCountRef.current + medsComing;
+        const numbered = add.map((l) => (/^\d{1,2}[.)]\s/.test(l) ? l : `${++n}. ${l}`));
+        const next = { ...old, plan: [cur, ...numbered].filter(Boolean).join("\n") };
         try {
           localStorage.setItem(storeKey, JSON.stringify(next));
         } catch {
@@ -397,6 +406,19 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
   const L = (k: keyof PaperFrame["labels"]) => paper?.labels[k] ?? t(k === "next" ? "nextVisit" : (k as never)).replace(/[:：]\s*$/, "");
   const rxLines = paper?.rx ?? [];
   const rxCount = rxLines.length;
+  // A medicine added or cancelled: the page's list, numbered on from the medicines, follows.
+  useEffect(() => {
+    const prev = rxCountRef.current;
+    rxCountRef.current = rxCount;
+    if (prev === rxCount) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the page follows the medicines the server now lists
+    setValues((old) => {
+      const nums = [...old.plan.matchAll(/^\s*(\d{1,2})[.)]\s/gm)].map((m) => Number(m[1]));
+      if (!nums.length || Math.min(...nums) !== prev + 1) return old;
+      const shift = rxCount - prev;
+      return { ...old, plan: old.plan.replace(/^(\s*)(\d{1,2})([.)]\s)/gm, (_m, a: string, n: string, b: string) => `${a}${Math.max(1, Number(n) + shift)}${b}`) };
+    });
+  }, [rxCount]);
   const [railSlot, setRailSlot] = useState<HTMLElement | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the rail is outside this component: found once mounted
@@ -668,7 +690,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
             ) : null}
           </div>
 
-          <section aria-labelledby="sheet-plan-title" className="mt-4 flex flex-1 flex-col">
+          <section aria-labelledby="sheet-plan-title" className="relative mt-4 flex flex-1 flex-col before:absolute before:-left-3 before:bottom-0 before:top-7 before:w-0.5 before:rounded-full before:bg-accent before:opacity-0 before:transition-opacity focus-within:before:opacity-100">
             <h3 id="sheet-plan-title" className="font-bold">
               {L("plan")}:
             </h3>
@@ -766,7 +788,9 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
         ? createPortal(
             <TemplatesPanel
               mine={mine.map((k) => ({ key: k.dx, title: k.dx, uses: k.uses, lines: mineLines(k) }))}
-              clinic={pageTemplates.map((tpl) => ({ key: tpl.id, title: tpl.name, lines: tplLines(tpl), on: applied?.id === tpl.id }))}
+              clinic={pageTemplates.map((tpl) => ({ key: tpl.id, title: tpl.name, lines: tplLines(tpl), on: applied?.id === tpl.id && tplLines(tpl).length > 0 && values.plan.includes(tplLines(tpl)[0]!) }))}
+              blocks={(t.raw("blocks.items") as { label: string; line: string }[]).map((b) => ({ label: b.label, line: sc(b.line) }))}
+              onBlock={(line) => putOnPage([line])}
               onMine={(key) => {
                 const k = mine.find((x) => x.dx === key);
                 if (k) takeMine(k);
@@ -960,7 +984,7 @@ interface TemplateCard {
  * clinic's blanks, each with a preview of what lands on the paper; a search over both; and
  * "save the page as a template". The save field belongs to the sheet's form through `form=`.
  */
-function TemplatesPanel({ mine, clinic, onMine, onClinic, formId, canSave, pageHasText }: { mine: TemplateCard[]; clinic: TemplateCard[]; onMine: (key: string) => void; onClinic: (key: string) => void; formId?: string; canSave: boolean; pageHasText: boolean }) {
+function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onClinic, formId, canSave, pageHasText }: { blocks: { label: string; line: string }[]; onBlock: (line: string) => void; mine: TemplateCard[]; clinic: TemplateCard[]; onMine: (key: string) => void; onClinic: (key: string) => void; formId?: string; canSave: boolean; pageHasText: boolean }) {
   const t = useTranslations("visitSheet");
   const [q, setQ] = useState("");
   const [name, setName] = useState("");
@@ -968,6 +992,7 @@ function TemplatesPanel({ mine, clinic, onMine, onClinic, formId, canSave, pageH
     const s = q.trim().toLocaleLowerCase();
     return !s || c.title.toLocaleLowerCase().includes(s) || c.lines.some((l) => l.toLocaleLowerCase().includes(s));
   };
+  const b = blocks.filter((x) => !q.trim() || `${x.label} ${x.line}`.toLocaleLowerCase().includes(q.trim().toLocaleLowerCase()));
   const m = mine.filter(match);
   const c = clinic.filter(match);
   const card = (x: TemplateCard, kind: "mine" | "clinic") => (
@@ -1011,6 +1036,30 @@ function TemplatesPanel({ mine, clinic, onMine, onClinic, formId, canSave, pageH
           <input id="rail-tpl-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("tpl.search")} className="h-11 w-full rounded-[12px] border border-border-strong bg-surface-2 pl-9 pr-3 text-[0.9375rem] focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
         </div>
       ) : null}
+      {b.length ? (
+        <section aria-labelledby="rail-tpl-blocks" className="space-y-2">
+          <div>
+            <h3 id="rail-tpl-blocks" className="text-[0.75rem] font-semibold uppercase tracking-[0.05em] text-text-3">
+              {t("blocks.title")}
+            </h3>
+            <p className="text-[0.78125rem] text-text-3">{t("blocks.hint")}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {b.map((x) => (
+              <button
+                key={x.label}
+                type="button"
+                onClick={() => onBlock(x.line)}
+                title={x.line}
+                className="flex min-h-10 min-w-0 items-center gap-1.5 rounded-[12px] border border-border-strong bg-surface px-2.5 text-left text-[0.8125rem] font-medium transition-[border-color,transform] hover:border-accent hover:text-accent active:scale-[0.98]"
+              >
+                <Plus aria-hidden className="size-3.5 shrink-0 text-accent" />
+                <span className="min-w-0 truncate">{x.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
       {m.length ? (
         <section aria-labelledby="rail-tpl-mine" className="space-y-2">
           <div>
@@ -1030,7 +1079,7 @@ function TemplatesPanel({ mine, clinic, onMine, onClinic, formId, canSave, pageH
           <ul className="space-y-2">{c.map((x) => card(x, "clinic"))}</ul>
         </section>
       ) : null}
-      {!m.length && !c.length ? <p className="rounded-[14px] border border-dashed border-border-strong p-4 text-[0.875rem] text-text-2">{q ? t("tpl.noMatch") : t("tpl.none")}</p> : null}
+      {!m.length && !c.length && !b.length ? <p className="rounded-[14px] border border-dashed border-border-strong p-4 text-[0.875rem] text-text-2">{q ? t("tpl.noMatch") : t("tpl.none")}</p> : null}
       {canSave ? (
         <div className="space-y-1.5 rounded-[16px] bg-surface-2 p-3">
           <label htmlFor="sheet-tpl-name" className="block text-[0.8125rem] font-semibold">
@@ -1148,7 +1197,7 @@ function SheetArea({
         placeholder={placeholder}
         className={cx(
           "block w-full resize-none overflow-hidden rounded-[10px] border text-text transition-[background-color,border-color] placeholder:text-text-3 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]",
-          page ? "min-h-[14rem] rounded-[6px] border-transparent bg-transparent px-0 py-1 leading-[1.6] hover:border-transparent focus:border-transparent focus:bg-transparent focus:ring-0" : "border-border-strong bg-surface-2 px-3 py-2.5 text-[1rem] leading-[1.6]",
+          page ? "min-h-[14rem] rounded-[6px] border-transparent bg-transparent px-0 py-1 leading-[1.6] hover:!border-transparent focus:!border-transparent focus:!bg-transparent focus:!ring-0 focus-visible:!outline-none" : "border-border-strong bg-surface-2 px-3 py-2.5 text-[1rem] leading-[1.6]",
           strong && "font-semibold",
         )}
       />

@@ -4217,7 +4217,45 @@
       "history": "Tarix"
     },
     "paperRx": "Dorilar (varaqda shunday chiqadi)",
-    "paperRxEdit": "Dorini o'zgartirish"
+    "paperRxEdit": "Dorini o'zgartirish",
+    "blocks": {
+      "title": "Tez qatorlar",
+      "hint": "Qog'ozdagi qator turi: bo'sh joylarni Tab bilan to'ldiring",
+      "items": [
+        {
+          "label": "Tomchi",
+          "line": "Natriy xlorid 0,9% — ___ ml + ___ venaga tomchilab sekin № ___"
+        },
+        {
+          "label": "Ukol (m/i)",
+          "line": "___ ___ ml mushak ichiga kuniga ___ mahal № ___"
+        },
+        {
+          "label": "Ukol (v/i)",
+          "line": "___ ___ ml venaga sekin № ___"
+        },
+        {
+          "label": "Tabletka",
+          "line": "Tab. ___ ___ mg 1 tab ___ mahal ___da ___ kun."
+        },
+        {
+          "label": "Tahlillar",
+          "line": "Tahlillar: ___"
+        },
+        {
+          "label": "Parhez",
+          "line": "Parhez: osh tuzi ___ g/sutka, suyuqlik ___ l/sutka."
+        },
+        {
+          "label": "Bosim nazorati",
+          "line": "Qon bosimi va pulsni kuniga 2 mahal o'lchab, daftarga yozib borish."
+        },
+        {
+          "label": "Qayta ko'rik",
+          "line": "___ kundan keyin qayta ko'rik (tahlil natijalari bilan)."
+        }
+      ]
+    }
   },
   "reportEditor": {
     "freeTextLabel": "Xulosa matni (chop etilganidek)",

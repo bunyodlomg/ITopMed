@@ -4217,7 +4217,45 @@
       "history": "History"
     },
     "paperRx": "Medicines (as printed on the paper)",
-    "paperRxEdit": "Change the medicine"
+    "paperRxEdit": "Change the medicine",
+    "blocks": {
+      "title": "Quick lines",
+      "hint": "A line as on the paper: fill the blanks with Tab",
+      "items": [
+        {
+          "label": "IV drip",
+          "line": "Sodium chloride 0.9% — ___ ml + ___ IV drip slowly × ___"
+        },
+        {
+          "label": "IM injection",
+          "line": "___ ___ ml IM ___ times a day × ___"
+        },
+        {
+          "label": "IV injection",
+          "line": "___ ___ ml IV slowly × ___"
+        },
+        {
+          "label": "Tablet",
+          "line": "Tab. ___ ___ mg 1 tab ___ times a day at ___, ___ days."
+        },
+        {
+          "label": "Tests",
+          "line": "Tests: ___"
+        },
+        {
+          "label": "Diet",
+          "line": "Diet: salt ___ g/day, fluids ___ l/day."
+        },
+        {
+          "label": "BP control",
+          "line": "Measure blood pressure and pulse twice a day and keep a diary."
+        },
+        {
+          "label": "Follow-up",
+          "line": "Follow-up visit in ___ days (with the test results)."
+        }
+      ]
+    }
   },
   "reportEditor": {
     "freeTextLabel": "Report text (as it will print)",

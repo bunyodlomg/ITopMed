@@ -112,6 +112,17 @@ export function planLines(plan: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * The recommendations printed on their own (the medicines elsewhere on the paper): a numbered list
+ * starts at 1 again, though on the sheet it went on after the medicines. Plain text stays as written.
+ */
+export function planOnItsOwn(plan: string): string {
+  if (!/^\s*\d{1,2}\s*[.)]\s/m.test(plan)) return plan.trim();
+  return planLines(plan)
+    .map((l, i) => `${i + 1}. ${l}`)
+    .join("\n");
+}
+
 /** "08:00 — Veroshpiron 25 mg (spironolakton), 1/2 tabletka" lines, by time of day; medicines without times are not listed here. */
 export function intakeSchedule(rx: { drug: string; inn: string | null; dose: string; times: string | null }[]): string {
   const byTime = new Map<string, string[]>();
@@ -157,7 +168,7 @@ export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: s
     "note.history": d.note?.history ?? "",
     "note.examination": examinationWithVitals(d.note?.examination ?? "", latest, t),
     "note.assessment": d.note?.assessment ?? "",
-    "note.plan": d.note?.plan ?? "",
+    "note.plan": planOnItsOwn(d.note?.plan ?? ""),
     diagnoses: active.map((x) => (x.icd10Code ? `${x.icd10Code} — ${x.description}` : x.description)).join("\n"),
     "diagnoses.primary": dx("PRIMARY"),
     "diagnoses.secondary": dx("SECONDARY"),
