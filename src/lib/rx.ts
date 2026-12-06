@@ -24,6 +24,39 @@ export interface RxWords {
   total: (amount: string, unit: string) => string;
 }
 
+/** Words for the doctor's short line on a visit paper ("Таб. Брелор 90 мг 1 таб 2 маҳал 8:30-20:30да 3 ой."). */
+export interface RxPaperWords {
+  /** "Таб." before a tablet medicine. */
+  tabPrefix: string;
+  /** "таб": the short tablet word in the dose. */
+  tabShort: string;
+  perDay: (count: number) => string;
+  /** "8:30-20:30да". */
+  at: (times: string) => string;
+  days: (count: number) => string;
+  months?: (count: number) => string;
+}
+
+
+/**
+ * The medicine as the doctor writes it on his own papers: short, one line, times
+ * joined ("Таб. Брелор 90 мг 1 таб 2 маҳал 8:30-20:30да 3 ой."). No course total:
+ * that is on the prescription.
+ */
+export function rxPaperLine(p: { drug: string; inn?: string | null; dose: string; frequency?: string | null; times?: string | null; route?: string | null; durationDays?: number | null; instructions?: string | null }, w: RxPaperWords): string {
+  const slots = slotsOf(p.times);
+  // Unicode letters:  does not see Cyrillic, so a tablet dose is found by its own words.
+  const tablet = /(^|[\s\d½¼¾/])(?:tabletka|tablet|tab|таблетка|таблетки|табл|таб)/iu.test(p.dose);
+  const dose = p.dose.replace(/(tabletka(?:lar)?|tablets?|таблетка(?:лар)?|таблетки|табл)\.?/giu, w.tabShort).trim();
+  const times = slots.map((s) => s.time.replace(/^0(\d)/, "$1")).join("-");
+  const course = p.durationDays ? (w.months && p.durationDays >= 30 && p.durationDays % 30 === 0 ? w.months(p.durationDays / 30) : w.days(p.durationDays)) : null;
+  const line = [tablet ? w.tabPrefix : null, rxDrugLabel(p), dose, slots.length ? w.perDay(slots.length) : p.frequency, times ? w.at(times) : null, p.route, p.instructions, course]
+    .map((x) => x?.trim())
+    .filter(Boolean)
+    .join(" ");
+  return /[.!?]$/.test(line) ? line : `${line}.`;
+}
+
 /**
  * How to take it, in one line patients read correctly: the dose, then WHEN by the
  * time of day rather than "twice daily" ("½ tabletka — ertalab 08:00, kechqurun 20:00

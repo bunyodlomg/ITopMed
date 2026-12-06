@@ -1600,6 +1600,12 @@
         "add": "{count, plural, one {Add # medicine} other {Add # medicines}}",
         "ctrlEnter": "or Ctrl+Enter",
         "dripDose": "1 infusion"
+      },
+      "paper": {
+        "tabPrefix": "Tab.",
+        "tabShort": "tab",
+        "perDay": "{count} times a day",
+        "at": "at {times}"
       }
     },
     "telegram": {
@@ -2123,6 +2129,14 @@
       "none": "None of this order's analytes were found in the text.",
       "missing": "Not found: {names}",
       "check": "Check the values against the report, then press Save."
+    },
+    "paperVitals": {
+      "bp": "BP {v} mmHg.",
+      "pulse": "Pulse {v} bpm.",
+      "spo2": "SpO2 {v}%.",
+      "temp": "T {v} °C.",
+      "bmi": "BMI {v} kg/m².",
+      "decimal": "."
     }
   },
   "status": {
@@ -3263,7 +3277,9 @@
       "doctor_telegram": "Doctor's Telegram",
       "labs": "lab tests still to take (printed highlighted)",
       "care_since": "the patient's first visit to the clinic (e.g. \"treated from … to …\" on a certificate)",
-      "treatment": "Treatment: medicines and recommendations as one numbered list"
+      "treatment": "Treatment: medicines and recommendations as one numbered list",
+      "vitals_spo2": "SpO2 (%)",
+      "vitals_line": "Today's measurements in one line (BP, pulse, SpO2, BMI)"
     },
     "qrAlt": "Patient portal QR code",
     "qrHint": "Scan the QR code to see your results on your phone (patient portal).",

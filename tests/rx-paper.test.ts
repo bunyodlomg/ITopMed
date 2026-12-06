@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { rxPaperLine, type RxPaperWords } from "@/lib/rx";
+import { examinationWithVitals, vitalsSentence } from "@/server/papers/visit-values";
+
+const cyr: RxPaperWords = {
+  tabPrefix: "Таб.",
+  tabShort: "таб",
+  perDay: (n) => `${n} маҳал`,
+  at: (t) => `${t}да`,
+  days: (n) => `${n} кун`,
+  months: (n) => `${n} ой`,
+};
+const words: Record<string, string> = {
+  "clinic.paperVitals.bp": "А/Б {v} мм.сим.уст.",
+  "clinic.paperVitals.pulse": "Пульс {v} та/дақ.",
+  "clinic.paperVitals.spo2": "SpO2 {v}%.",
+  "clinic.paperVitals.temp": "Т {v} °C.",
+  "clinic.paperVitals.bmi": "ИМТ {v} кг/м².",
+  "clinic.paperVitals.decimal": ",",
+};
+const t = (k: string, v?: Record<string, string | number>) => (words[k] ?? k).replace("{v}", String(v?.v ?? ""));
+
+describe("medicines on the doctor's visit paper", () => {
+  it("are written the doctor's short way: Tab., dose, times a day, times, course", () => {
+    expect(rxPaperLine({ drug: "Брелор 90 мг", dose: "1 таблетка", times: "08:30,20:30", durationDays: 90 }, cyr)).toBe("Таб. Брелор 90 мг 1 таб 2 маҳал 8:30-20:30да 3 ой.");
+  });
+  it("keep a drip or injection without the tablet word", () => {
+    expect(rxPaperLine({ drug: "Тиотриазолин", dose: "4,0", route: "венага", durationDays: 5 }, cyr)).toBe("Тиотриазолин 4,0 венага 5 кун.");
+  });
+});
+
+describe("today's measurements on the paper", () => {
+  const vit: Record<string, string> = { SYSTOLIC_BP: "120", DIASTOLIC_BP: "80", HEART_RATE: "86", SPO2: "96", WEIGHT: "80", HEIGHT: "180" };
+  const get = (k: string) => vit[k];
+  it("make one line: pressure, pulse, SpO2, BMI", () => {
+    expect(vitalsSentence(get, t)).toBe("А/Б 120/80 мм.сим.уст. Пульс 86 та/дақ. SpO2 96%. ИМТ 24,7 кг/м².");
+  });
+  it("fill the pressure blank the doctor's text left, without repeating it", () => {
+    expect(examinationWithVitals("Юрак тонлари ритмик. А/Б __/__ мм.сим.уст.", get, t)).toBe("Юрак тонлари ритмик. А/Б 120/80 мм.сим.уст.");
+  });
+  it("are added when the examination has none", () => {
+    expect(examinationWithVitals("", get, t)).toBe("А/Б 120/80 мм.сим.уст. Пульс 86 та/дақ. SpO2 96%. ИМТ 24,7 кг/м².");
+    expect(examinationWithVitals("", () => undefined, t)).toBe("");
+  });
+});

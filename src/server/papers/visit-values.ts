@@ -1,4 +1,4 @@
-import { rxDrugLabel, rxHowText, type RxWords } from "@/lib/rx";
+import { rxDrugLabel, rxHowText, rxPaperLine, type RxPaperWords, type RxWords } from "@/lib/rx";
 import { SLOTS } from "@/lib/rx-schedule";
 import type { Placeholder } from "../clinic/templates";
 import { inScript } from "@/lib/uz-script";
@@ -47,6 +47,55 @@ export function rxWords(t: Tr): RxWords {
     months: (count) => t("clinic.rx.months", { count }),
     total: (amount, unit) => t("clinic.rx.totalShort", { amount, unit: unit || t("clinic.rx.tabletWord") }),
   };
+}
+
+/** The doctor's short way of writing a medicine on a visit paper, in the paper's language. */
+export function rxPaperWords(t: Tr): RxPaperWords {
+  return {
+    tabPrefix: t("clinic.rx.paper.tabPrefix"),
+    tabShort: t("clinic.rx.paper.tabShort"),
+    perDay: (count) => t("clinic.rx.paper.perDay", { count }),
+    at: (times) => t("clinic.rx.paper.at", { times }),
+    days: (count) => t("clinic.rx.days", { count }),
+    months: (count) => t("clinic.rx.months", { count }),
+  };
+}
+
+/**
+ * Today's measurements as the doctor writes them on the paper
+ * ("А/Б 120/80 мм.сим.уст. Пульс 86 та/дақ. SpO2 96%. ИМТ 24,6 кг/м²."). Empty when nothing was measured.
+ */
+export function vitalsSentence(get: (kind: string) => string | undefined, t: Tr): string {
+  const sys = get("SYSTOLIC_BP");
+  const dia = get("DIASTOLIC_BP");
+  const w = Number(get("WEIGHT"));
+  const h = Number(get("HEIGHT"));
+  const bmi = w > 0 && h > 0 ? (w / (h / 100) ** 2).toFixed(1) : "";
+  const decimal = (x: string) => (t("clinic.paperVitals.decimal") === "," ? x.replace(".", ",") : x);
+  return [
+    sys ? t("clinic.paperVitals.bp", { v: `${sys}/${dia ?? "—"}` }) : "",
+    get("HEART_RATE") ? t("clinic.paperVitals.pulse", { v: get("HEART_RATE")! }) : "",
+    get("SPO2") ? t("clinic.paperVitals.spo2", { v: get("SPO2")! }) : "",
+    get("TEMPERATURE") ? t("clinic.paperVitals.temp", { v: decimal(get("TEMPERATURE")!) }) : "",
+    bmi ? t("clinic.paperVitals.bmi", { v: decimal(bmi) }) : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * The examination as printed: blanks the doctor's text left for the pressure ("А/Б __/__") get
+ * today's measurement, and the measurements are added when the text does not have them.
+ */
+export function examinationWithVitals(text: string, get: (kind: string) => string | undefined, t: Tr): string {
+  const sys = get("SYSTOLIC_BP");
+  const dia = get("DIASTOLIC_BP");
+  let out = text.trim();
+  if (sys) out = out.replace(/_{1,}\s*\/\s*_{1,}/,`${sys}/${dia ?? "—"}`);
+  const marker = sys ? `${sys}/` : get("HEART_RATE") ?? "";
+  if (marker && out.includes(marker)) return out;
+  const line = vitalsSentence(get, t);
+  return [out, line].filter(Boolean).join(out && !/[.!?]$/.test(out) ? ". " : " ");
 }
 
 /** "1. Trombonet 75 mg (klopidogrel) — 1/2 tabletka — ertalab 08:00, kechqurun 20:00 · ovqatdan keyin · 14 kun · jami 14 tabletka" lines. */
@@ -106,7 +155,7 @@ export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: s
     "clinic.phone": d.tenant.contactPhone ?? "",
     "note.complaints": d.note?.complaints ?? "",
     "note.history": d.note?.history ?? "",
-    "note.examination": d.note?.examination ?? "",
+    "note.examination": examinationWithVitals(d.note?.examination ?? "", latest, t),
     "note.assessment": d.note?.assessment ?? "",
     "note.plan": d.note?.plan ?? "",
     diagnoses: active.map((x) => (x.icd10Code ? `${x.icd10Code} — ${x.description}` : x.description)).join("\n"),
@@ -117,10 +166,13 @@ export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: s
     "vitals.pulse": latest("HEART_RATE") ?? "",
     "vitals.weight": latest("WEIGHT") ?? "",
     "vitals.height": latest("HEIGHT") ?? "",
-    prescriptions: prescriptionLines(rx, t).join("\n"),
+    "vitals.spo2": latest("SPO2") ?? "",
+    "vitals.line": vitalsSentence(latest, t),
+    prescriptions: prescriptionLines(rx, t).map(sc).join("\n"),
     "prescriptions.schedule": intakeSchedule(rx),
     // The paper's "Tavsiya": medicines first, then the doctor's recommendations, numbered on as one list.
-    treatment: [...prescriptionLines(rx, t), ...planLines(d.note?.plan ?? "").map((l, i) => `${rx.length + i + 1}. ${l}`)].join("\n"),
+    // Medicines as the doctor writes them ("Таб. Брелор 90 мг 1 таб 2 маҳал 8:30-20:30да 3 ой."), in the paper's script.
+    treatment: [...rx.map((p, i) => `${i + 1}. ${sc(rxPaperLine(p, rxPaperWords(t)))}`),...planLines(d.note?.plan ?? "").map((l, i) => `${rx.length + i + 1}. ${l}`)].join("\n"),
     labs: d.labsToTake.map((name) => `!! ${name}`).join("\n"),
     "visit.nextVisit": e.nextVisitDate ? e.nextVisitDate.toISOString().slice(0, 10).split("-").reverse().join(".") : "",
     "doctor.phone": d.doctor?.contactPhone ?? "",

@@ -32,7 +32,11 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
   const r = d.result;
   // A blank written in Cyrillic (the doctor's own Word forms) gets Cyrillic labels around it, not a mix of scripts.
   const cyrillic = /[Ѐ-ӿ]/.test(`${JSON.stringify(r.templateSnapshot ?? "")}${r.conclusion}`);
-  const tp = cyrillic && (await getLocale()) === "uz-Latn" ? await getTranslations({ locale: "uz-Cyrl" }) : t;
+  const locale = await getLocale();
+  const tp = cyrillic && locale === "uz-Latn" ? await getTranslations({ locale: "uz-Cyrl" }) : t;
+  // Names follow the paper's script: a Cyrillic paper (blank or screen) never prints a Latin name.
+  const cyr = (cyrillic && locale.startsWith("uz")) || locale === "uz-Cyrl";
+  const nm = (x: string) => (cyr ? toUzCyrillic(x) : x);
   const fmt = tp === t ? format : await getFormatter({ locale: "uz-Cyrl" });
   const fields = DIAGNOSTIC_FIELDS[r.kind as DiagnosticKindKey].filter((f) => r.data[f.key] !== undefined);
   const images = r.files.filter((f) => f.mimeType.startsWith("image/"));
@@ -47,17 +51,17 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
       <div className="flex justify-end print:hidden">
         <PrintButton label={tp("clinic.rx.printNow")} editable />
       </div>
-      <article className="paper space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed print:border-0 print:p-0 print:text-[0.875rem]">
+      <article className="paper space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed print:space-y-2.5 print:border-0 print:p-0 print:text-[0.8125rem] print:leading-[1.38]">
         <Letterhead data={head} locationLabel={tp("clinic.settings.locationQrLabel")} />
         <h1 className="text-center text-[1.1875rem] font-bold uppercase tracking-[0.04em]">{r.title}</h1>
         {r.enteredInErrorAt ? <p className="text-center font-semibold text-danger">{tp("diagnostics.inError")}</p> : null}
         <p>
-          <span className="font-semibold">{tp("diagnostics.patient")}:</span> {tp !== t ? toUzCyrillic(patientName(d.patient)) : patientName(d.patient)}, {await formatBirthDate(d.patient.birthDate, d.patient.birthYearOnly)} · {d.patient.mrn}
+          <span className="font-semibold">{tp("diagnostics.patient")}:</span> {nm(patientName(d.patient))}, {await formatBirthDate(d.patient.birthDate, d.patient.birthYearOnly)} · {d.patient.mrn}
           <br />
           <span className="font-semibold">{tp("diagnostics.date")}:</span> {fmt.dateTime(r.performedAt, { dateStyle: "medium", timeStyle: "short", timeZone: ctx.tenant.timezone })}
         </p>
         {report ? (
-          <div className="space-y-1">
+          <div className="space-y-1 print:space-y-0.5">
             {report.parts.map((line, i) => (
               <p key={i} className="min-h-[1em]">
                 {line.map((p, j) => {
@@ -100,8 +104,8 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
             ))}
           </div>
         ) : null}
-        <p className="pt-4">
-          {tp("diagnostics.performedBy")}: {tp !== t ? toUzCyrillic(d.authorName) : d.authorName} ______________
+        <p className="pt-4 print:break-inside-avoid print:pt-2">
+          {tp("diagnostics.performedBy")}: {nm(d.authorName)} ______________
         </p>
         <PaperFooter data={head} />
       </article>

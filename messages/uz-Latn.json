@@ -1600,6 +1600,12 @@
         "add": "{count, plural, other {# ta dorini qoʻshish}}",
         "ctrlEnter": "yoki Ctrl+Enter",
         "dripDose": "1 tizim"
+      },
+      "paper": {
+        "tabPrefix": "Tab.",
+        "tabShort": "tab",
+        "perDay": "{count} mahal",
+        "at": "{times}da"
       }
     },
     "telegram": {
@@ -2123,6 +2129,14 @@
       "none": "Matnda buyurtmadagi koʻrsatkichlar topilmadi.",
       "missing": "Topilmadi: {names}",
       "check": "Qiymatlarni varaq bilan solishtiring, soʻng «Saqlash» ni bosing."
+    },
+    "paperVitals": {
+      "bp": "A/B {v} mm.sim.ust.",
+      "pulse": "Puls {v} ta/daq.",
+      "spo2": "SpO2 {v}%.",
+      "temp": "T {v} °C.",
+      "bmi": "IMT {v} kg/m².",
+      "decimal": ","
     }
   },
   "status": {
@@ -3263,7 +3277,9 @@
       "doctor_telegram": "Shifokor Telegrami",
       "labs": "topshirilishi kerak bo'lgan tahlillar (rangli ajratib chiqadi)",
       "care_since": "bemor klinikaga birinchi kelgan sana (masalan, maʼlumotnomada «… dan … gacha davolandi»)",
-      "treatment": "Davolash: dorilar va tavsiyalar bitta raqamlangan roʻyxatda"
+      "treatment": "Davolash: dorilar va tavsiyalar bitta raqamlangan roʻyxatda",
+      "vitals_spo2": "SpO2 (%)",
+      "vitals_line": "Bugungi oʻlchovlar bir qatorda (A/B, puls, SpO2, IMT)"
     },
     "qrAlt": "Bemor portali QR kodi",
     "qrHint": "Natijalaringizni telefonda koʻrish uchun QR kodni skanerlang (bemor portali).",

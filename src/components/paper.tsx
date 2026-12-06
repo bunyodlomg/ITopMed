@@ -12,7 +12,10 @@ export function paperFrom(v: string | undefined): PaperWidth {
 }
 
 export function PaperStyle({ width }: { width: PaperWidth }) {
-  if (width === "a4") return <style>{"@page { size: A4; margin: 14mm 14mm 16mm; }"}</style>;
+  // A page-margin box of our own (the page number) also keeps the browser's header and footer
+  // (date, tab title, web address) off the paper.
+  if (width === "a4")
+    return <style>{'@page { size: A4; margin: 11mm 13mm 12mm; @bottom-right { content: counter(page) " / " counter(pages); font: 8pt sans-serif; color: #777; } }'}</style>;
   const mm = Number(width);
   return (
     <style>{`@page { size: ${mm}mm auto; margin: 2mm; } @media print { html, body { width: ${mm - 4}mm; } body { font-size: ${mm === 58 ? 11 : 12}px; } }`}</style>

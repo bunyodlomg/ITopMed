@@ -48,6 +48,8 @@ export const PLACEHOLDERS = [
   "vitals.pulse",
   "vitals.weight",
   "vitals.height",
+  "vitals.spo2",
+  "vitals.line",
   "prescriptions",
   "prescriptions.schedule",
   "treatment",
