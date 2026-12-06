@@ -1,14 +1,14 @@
 "use client";
 
-import { Activity, CalendarClock, FlaskConical, Check, ClipboardCheck, ClipboardCopy, FileText, History, MessageSquareText, NotebookPen, PenLine, Pill, Printer, RotateCcw, Save, SlidersHorizontal, Sparkles, Stethoscope, Undo2, Zap } from "lucide-react";
+import { Activity, AArrowDown, AArrowUp, CalendarClock, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardCopy, FileText, FlaskConical, History, LayoutList, List, ListOrdered, MessageSquareText, NotebookPen, PenLine, Pill, Printer, Redo2, RotateCcw, Save, Sparkles, Stethoscope, Undo2, Zap } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { dateInWords } from "@/lib/local-date";
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { Form, useFormResult } from "@/components/ui/form";
-import { buttonClass, cx } from "@/components/ui/primitives";
+import { buttonClass, cx, moreItemClass } from "@/components/ui/primitives";
 import type { FormState } from "@/lib/form-state";
 import { appendLines, knowledgeFor, type DxKnowledge } from "@/lib/treatment-assist";
-import { DEFAULT_LAYOUT, useSheetLayout, type SheetBlock, type SheetLayout } from "@/lib/sheet-layout";
+import { readLayout, useSheetLayout, useSheetZoom, ZOOM_STEPS, type SheetBlock, type SheetLayout } from "@/lib/sheet-layout";
 
 /** The note fields each part of the sheet holds. */
 const BLOCK_FIELDS: Partial<Record<SheetBlock, SheetField[]>> = {
@@ -87,6 +87,8 @@ export function VisitSheet(props: {
   assist?: SheetAssist;
   /** Whose layout this is (the signed-in doctor): the parts of the page they keep on. */
   owner: string;
+  /** Papers of this visit the doctor may print (the sheet is saved first): path under the visit and name. */
+  papers?: { path: string; name: string }[];
   /** Help mode texts for the sheet's own buttons. */
   help?: { autofill: string; phrases: string; save: string; finish: string };
 }) {
@@ -97,7 +99,7 @@ export function VisitSheet(props: {
   );
 }
 
-function SheetBody({ slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, help }: Parameters<typeof VisitSheet>[0]) {
+function SheetBody({ slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, papers = [], help }: Parameters<typeof VisitSheet>[0]) {
   const t = useTranslations("visitSheet");
   const locale = useLocale();
   const result = useFormResult();
@@ -120,9 +122,9 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
   });
   const storeKey = `itm-sheet:${encounterId}`;
   const empty = FIELDS.every((f) => !initial[f].trim());
-  // The page on top always opens empty (the doctor writes there); the other parts the doctor keeps on
-  // open with the clinic's own text (its newest note template comes first), as the Word blank did.
-  const [values, setValues] = useState<SheetValues>(() => (empty && templates.length ? fillEmpty(initial, onlyVisible(templates[0]!.values, { ...DEFAULT_LAYOUT, page: false })) : initial));
+  // The page opens empty (the doctor writes there); parts the doctor keeps on get the clinic's own
+  // text (its newest note template comes first) once this doctor's layout is read, below.
+  const [values, setValues] = useState<SheetValues>(initial);
   const [applied, setApplied] = useState<SheetTemplate | null>(empty && templates.length ? templates[0]! : null);
   const [restored, setRestored] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -132,7 +134,11 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(storeKey);
-      if (!raw) return;
+      if (!raw) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- the blank for the parts this doctor keeps on (their layout is only known in the browser)
+        if (empty && applied) setValues((v) => fillEmpty(v, onlyVisible(applied.values, { ...readLayout(owner), page: false })));
+        return;
+      }
       const saved = JSON.parse(raw) as Partial<SheetValues>;
       const next = { ...values };
       let changed = false;
@@ -147,7 +153,9 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
         setValues(next);
         setRestored(true);
         setDirty(true);
+        return;
       }
+      if (empty && applied) setValues((v) => fillEmpty(v, onlyVisible(applied.values, { ...readLayout(owner), page: false })));
     } catch {
       /* storage unavailable: nothing to restore */
     }
@@ -342,20 +350,82 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
   };
   const hasText = (b: SheetBlock) => (BLOCK_FIELDS[b] ?? []).some((f) => values[f].trim() !== "") || (b === "next" && Boolean(values.nextVisitDate));
   const tAll = useTranslations();
-  const tools: { b: SheetBlock; icon: typeof FileText; label: string }[] = [
-    { b: "page", icon: NotebookPen, label: t("layout.page") },
-    { b: "complaints", icon: MessageSquareText, label: t("sectionComplaints") },
-    { b: "history", icon: History, label: t("history") },
-    { b: "examination", icon: Stethoscope, label: t("sectionExam") },
-    { b: "dx", icon: ClipboardCheck, label: t("sectionDx") },
-    { b: "next", icon: CalendarClock, label: t("nextVisit") },
-    { b: "studies", icon: Activity, label: t("layout.studies") },
-    { b: "rxQuick", icon: PenLine, label: tAll("clinic.rx.quick.title") },
-    { b: "rxAssist", icon: Zap, label: tAll("clinic.rx.quickTitle") },
-    { b: "rxManual", icon: Pill, label: t("layout.rxManual") },
-    { b: "lab", icon: FlaskConical, label: tAll("labRef.section") },
-    { b: "papers", icon: Printer, label: t("papers") },
+  const partGroups: { title: string; items: { b: SheetBlock; icon: typeof FileText; label: string }[] }[] = [
+    {
+      title: t("ribbon.groupNote"),
+      items: [
+        { b: "page", icon: NotebookPen, label: t("layout.page") },
+        { b: "complaints", icon: MessageSquareText, label: t("complaints") },
+        { b: "history", icon: History, label: t("history") },
+        { b: "examination", icon: Stethoscope, label: t("sectionExam") },
+        { b: "dx", icon: ClipboardCheck, label: t("sectionDx") },
+        { b: "next", icon: CalendarClock, label: t("nextVisit") },
+      ],
+    },
+    {
+      title: t("ribbon.groupRx"),
+      items: [
+        { b: "rxQuick", icon: PenLine, label: tAll("clinic.rx.quick.title") },
+        { b: "rxAssist", icon: Zap, label: tAll("clinic.rx.quickTitle") },
+        { b: "rxManual", icon: Pill, label: t("layout.rxManual") },
+      ],
+    },
+    {
+      title: t("ribbon.groupOther"),
+      items: [
+        { b: "studies", icon: Activity, label: t("layout.studies") },
+        { b: "lab", icon: FlaskConical, label: tAll("labRef.section") },
+        { b: "papers", icon: Printer, label: t("papers") },
+      ],
+    },
   ];
+  const partsOn = partGroups.flatMap((g) => g.items).filter((i) => layout[i.b] && i.b !== "page").length;
+
+  // Word-like editing of the page (the browser's own undo keeps working).
+  const [zoom, setZoom] = useSheetZoom();
+  const zi = (ZOOM_STEPS as readonly number[]).indexOf(zoom);
+  const pageEl = () => document.getElementById("sheet-plan") as HTMLTextAreaElement | null;
+  const keep = (e: ReactMouseEvent) => e.preventDefault(); // the page keeps its cursor and selection
+  const edit = (cmd: "undo" | "redo") => {
+    const el = pageEl();
+    if (!el) return;
+    el.focus();
+    exec(cmd);
+  };
+  const listify = (kind: "num" | "dot") => {
+    const el = pageEl();
+    if (!el) return;
+    const v = el.value;
+    const a = v.lastIndexOf("\n", el.selectionStart - 1) + 1;
+    let b = v.indexOf("\n", el.selectionEnd);
+    if (b < 0) b = v.length;
+    const lines = v.slice(a, b).split("\n");
+    const re = kind === "num" ? /^\s*\d+[.)]\s+/ : /^\s*[•\-–]\s+/;
+    const written = lines.filter((l) => l.trim());
+    const undo = written.length > 0 && written.every((l) => re.test(l));
+    let i = 0;
+    const out = written.length
+      ? lines
+          .map((l) => {
+            const bare = l.replace(/^\s*(\d+[.)]|[•\-–])\s+/, "");
+            if (undo || !l.trim()) return undo ? bare : l;
+            i++;
+            return (kind === "num" ? `${i}. ` : "• ") + bare;
+          })
+          .join("\n")
+      : kind === "num"
+        ? "1. "
+        : "• ";
+    typeInto(el, a, b, out, (nv) => set("plan", nv));
+  };
+  const insertDate = () => {
+    const el = pageEl();
+    if (!el) return;
+    const d = new Date();
+    const txt = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
+    typeInto(el, el.selectionStart, el.selectionEnd, txt, (nv) => set("plan", nv));
+  };
+  const words = values.plan.trim() ? values.plan.trim().split(/\s+/).length : 0;
 
   const submit = (op: "draft" | "finish") => {
     const btn = formRef.current?.querySelector<HTMLButtonElement>(`button[value="${op}"]`);
@@ -373,12 +443,6 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
 
   const err = (f: string) => (result.fieldErrors?.[f] ? <span className="mt-1 block text-[0.8125rem] font-medium text-danger">{t("fieldError")}</span> : null);
   const filled = (...f: SheetField[]) => f.some((k) => values[k].trim() !== "");
-  const sections = [
-    { key: "page", on: show.page, label: t("layout.page"), done: filled("plan") },
-    { key: "complaints", on: show.complaints || show.history, label: t("sectionComplaints"), done: filled("complaints", "history") },
-    { key: "examination", on: show.examination, label: t("sectionExam"), done: filled("examination") },
-    { key: "dx", on: show.dx, label: t("sectionDx"), done: filled("dxPrimary") },
-  ].filter((x) => x.on);
   let n = 0;
   const num = () => ++n;
   const quick = [
@@ -393,65 +457,103 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
       <input type="hidden" name="$slug" value={slug} />
       <input type="hidden" name="encounterId" value={encounterId} />
 
-      {/* The doctor's own page: each part on or off with one click, remembered for next time */}
-      <div role="group" aria-label={t("layout.title")} className="rounded-[16px] border border-border-strong bg-surface p-2 shadow-card">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="flex items-center gap-1.5 px-2 text-[0.8125rem] font-semibold text-text-2">
-            <SlidersHorizontal aria-hidden className="size-4" /> {t("layout.title")}
-          </span>
-          {tools.map(({ b, icon: Icon, label }) => (
-            <button
-              key={b}
-              type="button"
-              aria-pressed={layout[b]}
-              onClick={() => toggle(b)}
-              title={layout[b] ? t("layout.hide", { part: label }) : t("layout.show", { part: label })}
-              className={cx(
-                "relative inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border px-2.5 text-[0.84375rem] font-medium transition-colors",
-                layout[b] ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface-2 text-text-2 hover:border-accent hover:text-text",
-              )}
-            >
-              <Icon aria-hidden className="size-4 shrink-0" />
-              <span>{label}</span>
-              {!layout[b] && hasText(b) ? (
-                <>
-                  <span aria-hidden className="size-2 rounded-full bg-warning" />
-                  <span className="sr-only">{t("layout.hasText")}</span>
-                </>
-              ) : null}
+      {/* The toolbar, as in Word: edit · insert · view · print · save. Stays on top while writing. */}
+      <div className="sticky top-[4.5rem] z-20 lg:top-[5.5rem] xl:top-[5.75rem]">
+        <div role="group" aria-label={t("ribbon.title")} className="flex flex-wrap items-stretch gap-x-1 gap-y-1.5 rounded-[16px] border border-border-strong bg-surface px-2 py-1.5 shadow-card">
+          <RibbonGroup label={t("ribbon.edit")}>
+            <ToolButton label={t("ribbon.undo")} kbd="Ctrl+Z" onMouseDown={keep} onClick={() => edit("undo")} icon={Undo2} />
+            <ToolButton label={t("ribbon.redo")} kbd="Ctrl+Y" onMouseDown={keep} onClick={() => edit("redo")} icon={Redo2} />
+            <ToolButton label={t("ribbon.numbered")} onMouseDown={keep} onClick={() => listify("num")} icon={ListOrdered} />
+            <ToolButton label={t("ribbon.bullets")} onMouseDown={keep} onClick={() => listify("dot")} icon={List} />
+            <ToolButton label={t("ribbon.date")} onMouseDown={keep} onClick={insertDate} icon={CalendarDays} />
+          </RibbonGroup>
+          <RibbonSep />
+          <RibbonGroup label={t("ribbon.insert")}>
+            <RibbonMenu icon={LayoutList} label={t("ribbon.parts")} badge={partsOn || undefined}>
+              {partGroups.map((g) => (
+                <div key={g.title} role="group" aria-label={g.title} className="py-1 first:pt-0">
+                  <p className="px-3 pb-1 pt-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-text-3">{g.title}</p>
+                  {g.items.map(({ b, icon: Icon, label }) => (
+                    <button key={b} type="button" aria-pressed={layout[b]} onClick={() => toggle(b)} className={cx(moreItemClass, layout[b] && "text-accent")}>
+                      <span aria-hidden className={cx("grid size-5 shrink-0 place-items-center rounded-[6px] border", layout[b] ? "border-accent bg-accent-solid text-on-accent" : "border-border-strong")}>
+                        {layout[b] ? <Check className="size-3.5" /> : null}
+                      </span>
+                      <Icon aria-hidden className="size-4 shrink-0" />
+                      <span className="min-w-0 flex-1">{label}</span>
+                      {!layout[b] && hasText(b) ? (
+                        <>
+                          <span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />
+                          <span className="sr-only">{t("layout.hasText")}</span>
+                        </>
+                      ) : null}
+                    </button>
+                  ))}
+                </div>
+              ))}
+              <div className="border-t border-border pt-1">
+                <button type="button" onClick={resetLayout} title={t("layout.resetHint")} className={moreItemClass}>
+                  <RotateCcw aria-hidden className="size-4" /> {t("layout.reset")}
+                </button>
+              </div>
+            </RibbonMenu>
+            {templates.length ? (
+              <RibbonMenu icon={FileText} label={t("blank")}>
+                {templates.map((tpl) => (
+                  <button key={tpl.id} type="button" aria-pressed={applied?.id === tpl.id} onClick={() => applyTemplate(tpl)} className={cx(moreItemClass, applied?.id === tpl.id && "text-accent")}>
+                    {applied?.id === tpl.id ? <Check aria-hidden className="size-4 shrink-0" /> : <FileText aria-hidden className="size-4 shrink-0" />}
+                    <span className="min-w-0 flex-1">{tpl.name}</span>
+                  </button>
+                ))}
+              </RibbonMenu>
+            ) : null}
+            {previous ? <ToolButton label={t("copyPrevious", { date: previous.when })} onClick={copyPrevious} icon={ClipboardCopy} /> : null}
+            {assist ? <ToolButton label={t("autoFill")} hint={t("autoFillHint")} help={help?.autofill} onClick={() => runAutoFill(values, false)} icon={Sparkles} /> : null}
+          </RibbonGroup>
+          <RibbonSep />
+          <RibbonGroup label={t("ribbon.view")}>
+            <ToolButton label={t("ribbon.smaller")} disabled={zi <= 0} onClick={() => setZoom(ZOOM_STEPS[Math.max(0, zi - 1)]!)} icon={AArrowDown} />
+            <span className="min-w-[3.25rem] text-center text-[0.8125rem] font-semibold tabular-nums text-text-2" aria-live="polite">
+              <span className="sr-only">{t("ribbon.zoom")} </span>
+              {zoom}%
+            </span>
+            <ToolButton label={t("ribbon.bigger")} disabled={zi >= ZOOM_STEPS.length - 1} onClick={() => setZoom(ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, zi + 1)]!)} icon={AArrowUp} />
+          </RibbonGroup>
+          {papers.length ? (
+            <>
+              <RibbonSep />
+              <RibbonGroup label={t("ribbon.print")}>
+                <RibbonMenu icon={Printer} label={t("ribbon.printMenu")}>
+                  <p className="px-3 pb-1.5 pt-1 text-[0.75rem] text-text-3">{t("paperSaves")}</p>
+                  {papers.map((pp) => (
+                    <button key={pp.path} name="op" value={`paper:${pp.path}`} className={moreItemClass}>
+                      <Printer aria-hidden className="size-4 shrink-0" />
+                      <span className="min-w-0 flex-1">{pp.name}</span>
+                    </button>
+                  ))}
+                </RibbonMenu>
+              </RibbonGroup>
+            </>
+          ) : null}
+          <div className="ml-auto flex flex-wrap items-center gap-2 self-center max-sm:w-full max-sm:[&>button]:flex-1">
+            {dirty ? (
+              <span role="status" className="flex items-center gap-1.5 text-[0.8125rem] font-semibold text-warning">
+                <span aria-hidden className="size-2 rounded-full bg-warning" />
+                <span className="max-md:sr-only">{t("unsaved")}</span>
+              </span>
+            ) : null}
+            <button name="op" value="draft" title={`${t("save")} (Ctrl+S)`} data-help={help?.save} className={buttonClass("secondary", "md")}>
+              <Save aria-hidden className="size-4" /> {t("save")}
             </button>
-          ))}
-          <button type="button" onClick={resetLayout} title={t("layout.resetHint")} className={buttonClass("ghost", "sm", "ml-auto")}>
-            <RotateCcw aria-hidden className="size-4" /> {t("layout.reset")}
-          </button>
+            {canFinish ? (
+              <button name="op" value="finish" title={`${t("finish")} (Ctrl+Enter)`} data-help={help?.finish} className={buttonClass("primary", "md")}>
+                <Check aria-hidden className="size-4" /> {t("finish")}
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
 
-      {templates.length > 1 || previous || restored || assist ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {assist ? (
-            <button type="button" onClick={() => runAutoFill(values, false)} title={t("autoFillHint")} data-help={help?.autofill} className={buttonClass("ghost", "sm")}>
-              <Sparkles aria-hidden className="size-4" /> {t("autoFill")}
-            </button>
-          ) : null}
-          {templates.length > 1 ? (
-            <div role="group" aria-label={t("blank")} className="flex flex-wrap items-center gap-2">
-              <span className="text-[0.8125rem] font-semibold text-text-2">{t("blank")}</span>
-              {templates.map((tpl) => (
-                <button key={tpl.id} type="button" aria-pressed={applied?.id === tpl.id} onClick={() => applyTemplate(tpl)} className={buttonClass(applied?.id === tpl.id ? "primary" : "secondary", "sm")}>
-                  <FileText aria-hidden className="size-4" /> {tpl.name}
-                </button>
-              ))}
-            </div>
-          ) : null}
-          {previous ? (
-            <button type="button" onClick={copyPrevious} className={buttonClass("ghost", "sm", "sm:ml-auto")} title={t("copyPreviousHint")}>
-              <ClipboardCopy aria-hidden className="size-4" /> {t("copyPrevious", { date: previous.when })}
-            </button>
-          ) : null}
-          {restored ? <span className="text-[0.8125rem] font-medium text-warning">{t("restored")}</span> : null}
-        </div>
-      ) : null}
+      {restored ? <p className="px-1 text-[0.8125rem] font-medium text-warning">{t("restored")}</p> : null}
 
       {auto ? (
         <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-border bg-surface-2 px-4 py-1.5 text-[0.84375rem] text-text-2">
@@ -471,7 +573,7 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
       <div className="divide-y divide-border-strong overflow-hidden rounded-[18px] border border-border-strong bg-surface shadow-card">
         {show.page ? (
           <section aria-label={t("layout.page")} className="px-4 py-5 sm:px-8 sm:py-7">
-            <SheetArea name="plan" label={t("layout.page")} hideLabel page value={values.plan} onChange={set} rows={12} placeholder={t("layout.pagePlaceholder")} />
+            <SheetArea name="plan" label={t("layout.page")} hideLabel page zoom={zoom} value={values.plan} onChange={set} rows={12} placeholder={t("layout.pagePlaceholder")} />
             {err("plan")}
           </section>
         ) : null}
@@ -578,37 +680,96 @@ function SheetBody({ slug, encounterId, initial, templates, previous, frequent, 
       ) : null}
       {!show.next ? <input type="hidden" name="nextVisitDate" value={values.nextVisitDate} /> : null}
 
-      {/* Always in reach: what is filled, save and finish */}
-      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[18px] border border-border-strong bg-surface px-3 py-2.5 sm:px-4 sm:py-3 shadow-[0_8px_28px_rgb(0_0_0/0.18)] max-lg:bottom-[calc(64px+env(safe-area-inset-bottom))]">
-        <div className="min-w-0 flex-1 space-y-1">
-          <ol aria-label={t("progress")} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem]">
-            {sections.map((s, i) => (
-              <li key={s.key} className={cx("flex items-center gap-1.5", s.done ? "font-medium text-success" : "text-text-2")}>
-                <span aria-hidden className={cx("grid size-5 place-items-center rounded-full text-[0.6875rem] font-bold", s.done ? "bg-success-soft" : "border border-border-strong")}>
-                  {s.done ? <Check className="size-3.5" /> : i + 1}
-                </span>
-                <span className="max-sm:sr-only">{s.label}</span>
-                <span className="sr-only">{s.done ? t("filled") : t("empty")}</span>
-              </li>
-            ))}
-          </ol>
-          <p className={cx("text-[0.78125rem]", dirty ? "font-semibold text-warning" : "text-text-2 max-sm:sr-only")} role="status">
-            {dirty ? `● ${t("unsaved")}` : t("keys")}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
-          <button name="op" value="draft" data-help={help?.save} className={buttonClass("secondary", "lg")}>
-            <Save aria-hidden className="size-4" /> {t("save")}
-          </button>
-          {canFinish ? (
-            <button name="op" value="finish" data-help={help?.finish} className={buttonClass("primary", "lg")}>
-              <Check aria-hidden className="size-4" /> {t("finish")}
-            </button>
-          ) : null}
-        </div>
-      </div>
+      {/* Status line, as at the bottom of Word */}
+      <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-1 text-[0.78125rem] text-text-3">
+        <span>{t("ribbon.words", { count: words })}</span>
+        <span>{t("keys")}</span>
+      </p>
     </div>
   );
+}
+
+function RibbonGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-col items-center justify-center gap-0.5 px-0.5">
+      <div className="flex flex-wrap items-center gap-0.5">{children}</div>
+      <span aria-hidden className="hidden text-[0.6875rem] leading-none text-text-3 xl:block">
+        {label}
+      </span>
+    </div>
+  );
+}
+
+function RibbonSep() {
+  return <span aria-hidden className="mx-0.5 my-1 w-px self-stretch bg-border max-sm:hidden" />;
+}
+
+function ToolButton({ label, kbd, hint, help, icon: Icon, onClick, onMouseDown, disabled }: { label: string; kbd?: string; hint?: string; help?: string; icon: typeof FileText; onClick: () => void; onMouseDown?: (e: ReactMouseEvent) => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={[label, kbd ? `(${kbd})` : "", hint ? `— ${hint}` : ""].filter(Boolean).join(" ")}
+      data-help={help}
+      disabled={disabled}
+      onMouseDown={onMouseDown}
+      onClick={onClick}
+      className="grid size-10 place-items-center rounded-[10px] text-text-2 transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
+    >
+      <Icon aria-hidden className="size-[1.125rem]" />
+    </button>
+  );
+}
+
+/** A toolbar drop-down (a native <details>): closes on a click outside, Escape or a choice that leaves the page. */
+function RibbonMenu({ icon: Icon, label, badge, children }: { icon: typeof FileText; label: string; badge?: number; children: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (e: Event) => {
+      const el = ref.current;
+      if (!el?.open) return;
+      if (e instanceof globalThis.KeyboardEvent ? e.key === "Escape" : !el.contains(e.target as Node)) {
+        el.open = false;
+        if (e instanceof globalThis.KeyboardEvent) el.querySelector("summary")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, []);
+  return (
+    <details ref={ref} className="group/rm relative">
+      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-[10px] px-2.5 text-[0.875rem] font-medium text-text hover:bg-surface-2 group-open/rm:bg-accent-soft group-open/rm:text-accent [&::-webkit-details-marker]:hidden">
+        <Icon aria-hidden className="size-[1.125rem] shrink-0" />
+        <span>{label}</span>
+        {badge ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent-solid px-1 text-[0.6875rem] font-bold text-on-accent">{badge}</span> : null}
+        <ChevronDown aria-hidden className="size-4 shrink-0 transition-transform group-open/rm:rotate-180" />
+      </summary>
+      <div className="animate-drop absolute left-0 top-[calc(100%+6px)] z-40 max-h-[70vh] w-max min-w-64 max-w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-[16px] border border-border bg-surface p-1.5 shadow-pop [transform-origin:top_left]" tabIndex={-1}>
+        {children}
+      </div>
+    </details>
+  );
+}
+
+/** Types into a text box the way the keyboard does (so Ctrl+Z undoes it); falls back to setting the text. */
+function typeInto(el: HTMLTextAreaElement, start: number, end: number, text: string, fallback: (v: string) => void) {
+  el.focus();
+  el.setSelectionRange(start, end);
+  const done = text ? exec("insertText", text) : exec("delete");
+  if (!done) fallback(el.value.slice(0, start) + text + el.value.slice(end));
+}
+
+function exec(cmd: "insertText" | "delete" | "undo" | "redo", text?: string): boolean {
+  try {
+    // Still the only way to edit a text box and keep the browser's undo history.
+    return (document as unknown as { execCommand: (c: string, ui: boolean, v?: string) => boolean }).execCommand(cmd, false, text);
+  } catch {
+    return false;
+  }
 }
 
 /** One numbered part of the sheet; a tick once something is written in it. */
@@ -641,6 +802,7 @@ function SheetArea({
   placeholder,
   hideLabel,
   page,
+  zoom = 100,
 }: {
   name: SheetField;
   label: string;
@@ -658,6 +820,8 @@ function SheetArea({
   hideLabel?: boolean;
   /** The clean page on top: a large writing area like a Word page. */
   page?: boolean;
+  /** Size of the writing on the page, in per cent. */
+  zoom?: number;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [open, setOpen] = useState(false);
@@ -703,19 +867,42 @@ function SheetArea({
         name={name}
         value={value}
         onChange={(e) => onChange(name, e.target.value)}
+        onKeyDown={page ? (e) => continueList(e, (v) => onChange(name, v)) : undefined}
+        style={page ? { fontSize: `${(1.0625 * zoom) / 100}rem` } : undefined}
         rows={rows}
         maxLength={10_000}
         spellCheck={false}
         placeholder={placeholder}
         className={cx(
           "block w-full resize-none overflow-hidden rounded-[10px] border text-text transition-[background-color,border-color] placeholder:text-text-3 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]",
-          page ? "min-h-[45vh] border-border bg-surface px-5 py-4 text-[1.0625rem] leading-[1.7]" : "border-border-strong bg-surface-2 px-3 py-2.5 text-[1rem] leading-[1.6]",
+          page ? "min-h-[60vh] border-transparent bg-surface px-2 py-2 leading-[1.7] hover:border-transparent focus:border-transparent focus:ring-0 sm:px-4" : "border-border-strong bg-surface-2 px-3 py-2.5 text-[1rem] leading-[1.6]",
           strong && "font-semibold",
         )}
       />
       {hint ? <p className="mt-1 text-[0.8125rem] text-text-2">{hint}</p> : null}
     </div>
   );
+}
+
+/** Enter on a numbered or bulleted line starts the next item; Enter on an empty item ends the list (as in Word). */
+function continueList(e: KeyboardEvent<HTMLTextAreaElement>, fallback: (v: string) => void) {
+  if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.nativeEvent.isComposing) return;
+  const el = e.currentTarget;
+  const pos = el.selectionStart;
+  if (pos !== el.selectionEnd) return;
+  const v = el.value;
+  const start = v.lastIndexOf("\n", pos - 1) + 1;
+  const m = /^(\s*)(?:(\d+)([.)])|([•\-–]))\s+/.exec(v.slice(start, pos));
+  if (!m) return;
+  e.preventDefault();
+  let end = v.indexOf("\n", pos);
+  if (end < 0) end = v.length;
+  if (!v.slice(start + m[0].length, end).trim()) {
+    typeInto(el, start, pos, "", fallback);
+    return;
+  }
+  const marker = m[2] ? `${m[1]}${Number(m[2]) + 1}${m[3]} ` : `${m[1]}${m[4]} `;
+  typeInto(el, pos, pos, `\n${marker}`, fallback);
 }
 
 function fillEmpty<T extends Partial<Record<SheetField, string>>>(cur: SheetValues, from: T): SheetValues {

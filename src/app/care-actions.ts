@@ -294,7 +294,7 @@ export async function visitSheetAction(_: FormState, fd: FormData): Promise<Form
   const op = String(fd.get("op") ?? "");
   const finish = op === "finish";
   // "paper:<path>": save, then open that paper of this visit (it prints what was just written).
-  const paper = /^paper:(document\/[0-9a-f-]{36}|summary)$/.exec(op)?.[1] ?? null;
+  const paper = /^paper:(document\/[0-9a-f-]{36}|summary|prescription|lab-referral)$/.exec(op)?.[1] ?? null;
   try {
     await saveVisitSheet(ctx, encounterId, values, finish, await requestMeta());
   } catch (e) {

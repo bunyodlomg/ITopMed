@@ -4137,7 +4137,7 @@
     "layout": {
       "title": "On the sheet",
       "page": "Page",
-      "pagePlaceholder": "Write here — just like in Word. Add the parts you need with the buttons above.",
+      "pagePlaceholder": "Start writing…",
       "studies": "Today's studies",
       "rxManual": "Medicine (with search)",
       "hide": "Hide {part}",
@@ -4145,6 +4145,27 @@
       "hasText": "has text",
       "reset": "Default",
       "resetHint": "Put the parts back as they were (written text stays)"
+    },
+    "ribbon": {
+      "title": "Toolbar",
+      "edit": "Edit",
+      "insert": "Insert",
+      "view": "View",
+      "print": "Print",
+      "printMenu": "Print",
+      "undo": "Undo",
+      "redo": "Redo",
+      "numbered": "Numbered list",
+      "bullets": "Bulleted list",
+      "date": "Insert today's date",
+      "smaller": "Smaller text",
+      "bigger": "Larger text",
+      "zoom": "Text size",
+      "parts": "Parts",
+      "groupNote": "Note",
+      "groupRx": "Medicines",
+      "groupOther": "Other",
+      "words": "{count, plural, one {# word} other {# words}}"
     }
   },
   "reportEditor": {

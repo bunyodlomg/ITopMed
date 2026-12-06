@@ -4137,7 +4137,7 @@
     "layout": {
       "title": "Varaqda",
       "page": "Varaq",
-      "pagePlaceholder": "Bu yerga yozing — xuddi Word'dagidek. Kerakli boʻlimlarni tepadagi tugmalar bilan qoʻshing.",
+      "pagePlaceholder": "Yozishni boshlang…",
       "studies": "Bugungi tekshiruvlar",
       "rxManual": "Dori (qidiruv bilan)",
       "hide": "{part} — yashirish",
@@ -4145,6 +4145,27 @@
       "hasText": "ichida matn bor",
       "reset": "Boshlangʻich holat",
       "resetHint": "Boʻlimlarni boshlangʻich holatga qaytarish (yozilgan matn oʻchmaydi)"
+    },
+    "ribbon": {
+      "title": "Asboblar paneli",
+      "edit": "Tahrirlash",
+      "insert": "Qoʻshish",
+      "view": "Koʻrinish",
+      "print": "Chop etish",
+      "printMenu": "Chop etish",
+      "undo": "Bekor qilish",
+      "redo": "Qaytarish",
+      "numbered": "Raqamli roʻyxat",
+      "bullets": "Belgili roʻyxat",
+      "date": "Bugungi sanani qoʻyish",
+      "smaller": "Matnni kichiklashtirish",
+      "bigger": "Matnni kattalashtirish",
+      "zoom": "Matn oʻlchami",
+      "parts": "Boʻlimlar",
+      "groupNote": "Bayonnoma",
+      "groupRx": "Dorilar",
+      "groupOther": "Boshqa",
+      "words": "{count, plural, one {# soʻz} other {# soʻz}}"
     }
   },
   "reportEditor": {

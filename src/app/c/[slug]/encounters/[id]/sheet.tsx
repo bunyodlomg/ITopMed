@@ -335,6 +335,16 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
           minNextVisit={addDays(today, 1)}
           assist={assist}
           owner={ctx.principal.user.id}
+          papers={
+            canPrintHere
+              ? [
+                  ...docTemplates.map((d) => ({ path: `document/${d.id}`, name: d.name })),
+                  ...(showSummary ? [{ path: "summary", name: summaryTitle }] : []),
+                  ...(activeRx.length ? [{ path: "prescription", name: t("clinic.rx.paperTitle") }] : []),
+                  ...(referral?.items.length || referral?.note ? [{ path: "lab-referral", name: tl("title") }] : []),
+                ]
+              : []
+          }
           help={{ autofill: thp("sheet.autofill"), phrases: thp("sheet.phrases"), save: thp("sheet.save"), finish: thp("sheet.finish") }}
         />
       ) : (
@@ -378,6 +388,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
 
       {/* ⑤ Medicines: written here, printed on the prescription and the clinic's visit paper */}
       {canPrescribe || activeRx.length ? (
+        <SheetBlock owner={ctx.principal.user.id} block={["rxQuick", "rxAssist", "rxManual"]} always={activeRx.length > 0}>
         <section aria-labelledby="sheet-rx" className="overflow-hidden rounded-[18px] border border-border-strong bg-surface shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-5 sm:px-7">
             <h2 id="sheet-rx" data-help={thp("sheet.rx")} className="flex items-center gap-2.5 text-[1.0625rem] font-semibold tracking-[-0.01em]">
@@ -473,6 +484,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
           ) : null}
           <div className="h-5" />
         </section>
+        </SheetBlock>
       ) : null}
 
       {/* ⑥ Tests: the clinic's lab blank (DIATEST form), ticked here and printed as a referral */}
