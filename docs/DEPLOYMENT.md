@@ -85,3 +85,29 @@ The worker issues each ACTIVE clinic with an ACTIVE subscription one invoice per
 Every push to `main` (or "Run workflow" in the Actions tab): lint, typecheck, i18n, tests → `npm run package:linux` on GitHub's runner → the release is piped over SSH to the server. The deploy key's public half sits in root's `authorized_keys` with `command="/opt/itopmed/bin/itopmed-deploy"` (no shell, no forwarding): it can only hand over a release, which is size- and SHA-256-checked before the bundled installer runs. Repository secret needed: `DEPLOY_SSH_KEY` (private half). The installer puts `itopmed-deploy` in `/opt/itopmed/bin` (releases from 2026-11-20 on); on an older installation copy `scripts/deploy/itopmed-deploy.sh` there once by hand. Without it the workflow still checks and builds, and skips the deploy with a warning. The server's host key is pinned in the workflow.
 
 **One-line update from any device:** `ssh root@45.138.158.60 itopmed-update` (add `--force` to reinstall the same release). After its checks the workflow also publishes the built release to the GitHub release `main-latest` (assets `itopmed-linux.tar.gz` + `.sha256`; no settings or secrets inside — `stripPrivate` refuses to package any `.env`). `itopmed-update` (`scripts/deploy/itopmed-update.sh`, put in `/usr/local/bin` by the installer) downloads it, checks the SHA-256, skips if the server already runs that commit, and installs it through `itopmed-deploy` (same lock, backup before migrating). The server still never builds. From a Windows PC without pushing, `npm run deploy:vps` builds locally and installs over SSH instead.
+
+## 8. Clinic Windows app: automatic updates
+
+Every push to `main` that passes the checks and deploys (job `deploy`) is also built for Windows by the job `windows`
+(`npm run package:win` on GitHub's Windows runner) and published to the release `main-latest` as `ITopMed-Windows.zip`
+and the manifest `itopmed-windows.json` (build = commit time + commit, size, SHA-256, PostgreSQL major, Node version).
+The zip carries no settings or secrets.
+
+Each installed app (`scripts/lib/auto-update.ts`, run by `scripts/local.ts`):
+1. reads the manifest 3 minutes after start, then every 6 hours;
+2. downloads a newer build into `%LOCALAPPDATA%\ITopMed\updates`, checks size and SHA-256, unpacks it into
+   `%LOCALAPPDATA%\ITopMed\versions\<build>` (nothing running is touched);
+3. installs it at night (20:00–07:00) after 20 minutes without saves or page openings — background refreshes
+   (queue screens, TV) do not count — or at the next start of the app; the new "ITop Med.exe" waits for the old
+   server to stop, and the usual start takes an encrypted backup before any database migration;
+4. if the new version fails to start or does not answer within 6 minutes, it marks itself `.bad` and the previous
+   version starts again (it is never tried again; the next build is).
+
+"ITop Med.exe" in any folder (desktop shortcut, the folder the clinic unpacked) opens the newest good version.
+The server always runs on `%LOCALAPPDATA%\ITopMed\runtime\node.exe`, one fixed path, so the Windows Firewall rule
+for the clinic network keeps working after updates (if the rule names another path, the app asks once, when a
+person opens it). The running version and one previous are kept; older ones are removed.
+A build with another PostgreSQL major version is never installed automatically (its data folder would not open).
+Turn off on one computer: `ITM_AUTO_UPDATE=0` in `%LOCALAPPDATA%\ITopMed\.env`; another source: `ITM_UPDATE_URL`.
+Packages built before 2026-12-07 have no updater: install the new zip once by hand; from then on it updates itself.
+Trust: the download is checked against the manifest from the same GitHub release over HTTPS (no code signing yet).

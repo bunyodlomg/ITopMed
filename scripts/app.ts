@@ -94,7 +94,11 @@ function openWindow(page = "/") {
 
 const FIREWALL_ASKED = path.join(DATA, "firewall.asked");
 const FIREWALL_PS1 = PACKAGED ? path.join(ROOT, "tools", "firewall.ps1") : path.join(ROOT, "scripts", "windows", "firewall.ps1");
-const firewallRuleOn = () => powershell("Get-NetFirewallRule -DisplayName 'ITop Med (clinic network)' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Enabled") === "True";
+/** The clinic-network rule is on AND allows this very node.exe (the rule is bound to a program path). */
+const firewallRuleOn = () =>
+  powershell("Get-NetFirewallRule -DisplayName 'ITop Med (clinic network)' -ErrorAction SilentlyContinue | Where-Object { $_.Enabled -eq 'True' } | Get-NetFirewallApplicationFilter | Select-Object -ExpandProperty Program")
+    .split(/\r?\n/)
+    .some((p) => p.trim().toLowerCase() === process.execPath.toLowerCase());
 
 /**
  * Windows, when the person opens the app themselves: if phones cannot reach

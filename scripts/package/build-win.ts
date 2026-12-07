@@ -11,7 +11,9 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { stripPrivate } from "./strip-private";
+import { MANIFEST_FILE, VERSION_FILE, parseBuildInfo, parseManifest, type BuildInfo, type Manifest } from "../lib/auto-update";
 import { build } from "esbuild";
 
 const ROOT = process.cwd();
@@ -123,6 +125,12 @@ async function main() {
   copy(path.join(ROOT, "prisma", "migrations"), path.join(OUT, "migrations"));
   fs.mkdirSync(path.join(OUT, "runtime"), { recursive: true });
   fs.copyFileSync(process.execPath, path.join(OUT, "runtime", "node.exe"));
+  // Which build this is: automatic updates compare it with the published one (scripts/lib/auto-update.ts).
+  const [commit, commitTime] = execFileSync("git", ["log", "-1", "--format=%H %ct"], { cwd: ROOT, encoding: "utf8" }).trim().split(" ");
+  const pgVersion = JSON.parse(fs.readFileSync(path.join(ROOT, "node_modules", "@embedded-postgres", "windows-x64", "package.json"), "utf8")).version as string;
+  const info: BuildInfo = { build: `${commitTime}-${commit!.slice(0, 12)}`, commit: commit!, commitTime: Number(commitTime), pgMajor: Number(pgVersion.split(".")[0]), node: process.version };
+  if (!parseBuildInfo(info)) throw new Error(`Cannot describe this build: ${JSON.stringify(info)}`);
+  fs.writeFileSync(path.join(OUT, VERSION_FILE), JSON.stringify(info, null, 2));
   fs.mkdirSync(path.join(OUT, "tools"), { recursive: true });
   fs.copyFileSync(path.join(ROOT, "scripts", "windows", "firewall.ps1"), path.join(OUT, "tools", "firewall.ps1"));
 
@@ -175,7 +183,9 @@ async function main() {
       "",
       "Ish stolida \"ITop Med\", \"ITop Med Boshqaruv\" va \"ITop Med - to'xtatish\" yorliqlari o'zi paydo bo'ladi.",
       "Ma'lumotlar: %LOCALAPPDATA%\\ITopMed (har kuni shifrlangan zaxira: backups papkasi).",
-      "Yangilash: yangi papkani oching va \"ITop Med.exe\" ni bosing — ma'lumotlar saqlanib qoladi.",
+      "Yangilanish o'zi bo'ladi: dastur internet orqali yangi versiyani yuklab oladi va kechasi (yoki keyingi ishga tushishda) o'rnatadi;",
+      "  oldin ma'lumotlar zaxirasi olinadi, yangi versiya ishlamasa — eski versiya qaytadi.",
+      "Qo'lda yangilash ham mumkin: yangi papkani oching va \"ITop Med.exe\" ni bosing — ma'lumotlar saqlanib qoladi.",
       "Kerak: Windows 10 yoki 11 (64-bit). Bu papkani o'chirmang va boshqa joyga ko'chirmang.",
       "",
     ].join("\r\n"),
@@ -184,8 +194,12 @@ async function main() {
   step("Compressing…");
   fs.rmSync(ZIP, { force: true });
   execFileSync(path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe"), ["-a", "-c", "-f", ZIP, "-C", DIST, "ITopMed"], { stdio: "inherit" });
-  const mb = (fs.statSync(ZIP).size / 1024 / 1024).toFixed(0);
-  console.log(`\nReady: ${ZIP} (${mb} MB)`);
+  const size = fs.statSync(ZIP).size;
+  const sha256 = createHash("sha256").update(fs.readFileSync(ZIP)).digest("hex");
+  const manifest: Manifest = { ...info, file: path.basename(ZIP), size, sha256 };
+  if (!parseManifest(manifest)) throw new Error("The update manifest is not valid");
+  fs.writeFileSync(path.join(DIST, MANIFEST_FILE), JSON.stringify(manifest, null, 2));
+  console.log(`\nReady: ${ZIP} (${(size / 1024 / 1024).toFixed(0)} MB), build ${info.build}; manifest: dist/${MANIFEST_FILE}`);
 }
 
 main().catch((e) => {

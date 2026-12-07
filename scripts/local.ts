@@ -37,6 +37,7 @@ import { startEmbeddedDb } from "./lib/embedded-db";
 import { createEnvFile } from "./lib/env-file";
 import { applyMigrations, pendingMigrations } from "./lib/migrate";
 import { createBackup, backupKey } from "./lib/backup";
+import { BAD_MARK, EXE, installedVersions, pruneVersions, readBuildInfo, stageUpdate, UPDATE_BASE_URL } from "./lib/auto-update";
 import { lanAddresses } from "../src/server/local/lan";
 
 /**
@@ -319,7 +320,14 @@ process.on("SIGHUP", () => void shutdown(0));
 
 const agent = new http.Agent({ keepAlive: true, maxSockets: 256 });
 
+/**
+ * Last time someone did something: saved a form (any non-GET request) or opened a page.
+ * Background refreshes (queue screens, the TV board) do not count.
+ */
+let lastActivityAt = Date.now();
+
 function forward(req: http.IncomingMessage, res: http.ServerResponse, proto: "http" | "https") {
+  if ((req.method !== "GET" && req.method !== "HEAD") || req.headers["sec-fetch-mode"] === "navigate") lastActivityAt = Date.now();
   const headers = { ...req.headers, "x-forwarded-for": req.socket.remoteAddress ?? "", "x-forwarded-proto": proto, "x-forwarded-host": req.headers.host ?? "" };
   const upstream = http.request({ host: "127.0.0.1", port: APP_PORT, method: req.method, path: req.url, headers, agent }, (up) => {
     res.writeHead(up.statusCode ?? 502, up.headers);
@@ -487,6 +495,8 @@ async function main() {
   }
 
   if (PACKAGED) scheduleBackups();
+  if (PACKAGED) await afterUpdateCheck();
+  if (PACKAGED) scheduleUpdates();
   writeStatus(ips);
   console.log(`
 ITop Med is running.
@@ -523,12 +533,108 @@ function scheduleBackups() {
   setInterval(run, 60 * 60_000).unref();
 }
 
+/* ---------------------------------------------------------------- automatic updates (packaged app) */
+
+/** Set by "ITop Med.exe" when this start replaces an older version: the way back if this one fails. */
+const PREVIOUS_EXE = process.env.ITM_PREVIOUS_EXE ?? "";
+const UPDATE_IDLE_MS = 20 * 60_000;
+
+/** Starts another "ITop Med.exe" that waits for this process to end, then this one stops. */
+async function handOver(exe: string, extraEnv: Record<string, string>) {
+  const env = { ...process.env, ...extraEnv };
+  if (!extraEnv.ITM_PREVIOUS_EXE) delete env.ITM_PREVIOUS_EXE;
+  spawn(exe, [`--after-update=${process.pid}`, "--no-window"], { cwd: path.dirname(exe), detached: true, stdio: "ignore", windowsHide: true, env }).unref();
+  await shutdown(0);
+}
+
+/** This version came with an update and does not work: mark it bad and go back to the previous one. */
+async function rollBack(reason: string) {
+  if (!PACKAGED || !PREVIOUS_EXE || !fs.existsSync(PREVIOUS_EXE)) return false;
+  log(`The updated version does not work (${reason}); going back to the previous version.`);
+  try {
+    fs.writeFileSync(path.join(ROOT, BAD_MARK), `${new Date().toISOString()} ${reason}\n`);
+  } catch {
+    /* the folder may be read-only; the previous version still starts */
+  }
+  await handOver(PREVIOUS_EXE, {});
+  return true;
+}
+
+/** After an update: the app must answer within 6 minutes, or the previous version comes back. */
+async function afterUpdateCheck() {
+  if (!PREVIOUS_EXE) return;
+  for (let i = 0; i < 72; i++) {
+    const ok = await new Promise<boolean>((resolve) => {
+      const r = http.get({ host: "127.0.0.1", port: APP_PORT, path: "/api/health", timeout: 5000, agent }, (res) => (res.resume(), resolve(res.statusCode === 200)));
+      r.on("error", () => resolve(false));
+      r.on("timeout", () => (r.destroy(), resolve(false)));
+    });
+    if (ok) {
+      log(`Updated to ${readBuildInfo(ROOT)?.build ?? "a new version"}.`);
+      return;
+    }
+    await sleep(5000);
+  }
+  await rollBack("no answer after 6 minutes");
+}
+
+/**
+ * Packaged app: looks for a newer build 3 minutes after start and then every 6 hours,
+ * downloads and unpacks it (see scripts/lib/auto-update.ts) and installs it at night
+ * (20:00-07:00) once nobody has saved or opened anything for 20 minutes; otherwise it is
+ * used at the next start. ITM_AUTO_UPDATE=0 turns this off; ITM_UPDATE_URL points elsewhere.
+ */
+function scheduleUpdates() {
+  const current = readBuildInfo(ROOT);
+  if (!current) {
+    log("Automatic updates: this program folder has no version.json (built before automatic updates).");
+    return;
+  }
+  try {
+    pruneVersions(DATA, ROOT);
+  } catch {
+    /* cleaning is best effort */
+  }
+  if (process.env.ITM_AUTO_UPDATE === "0") {
+    log("Automatic updates are off (ITM_AUTO_UPDATE=0).");
+    return;
+  }
+  let ready: string | null = null;
+  let checking = false;
+  const check = async () => {
+    if (checking || stopping) return;
+    checking = true;
+    try {
+      ready = (await stageUpdate({ data: DATA, current, log, base: process.env.ITM_UPDATE_URL || UPDATE_BASE_URL })) ?? ready;
+    } catch (e) {
+      log(`Update check failed: ${e instanceof Error ? e.message : e}`);
+    } finally {
+      checking = false;
+    }
+  };
+  setTimeout(() => void check(), 3 * 60_000).unref();
+  setInterval(() => void check(), 6 * 3_600_000).unref();
+  setInterval(() => {
+    if (!ready || stopping || Date.now() - lastActivityAt < UPDATE_IDLE_MS) return;
+    const hour = new Date().getHours();
+    if (hour >= 7 && hour < 20) return;
+    const next = installedVersions(DATA).find((v) => path.resolve(v.dir) === path.resolve(ready!));
+    if (!next) return void (ready = null);
+    log(`Installing update ${next.info.build}…`);
+    void handOver(path.join(next.dir, EXE), { ITM_PREVIOUS_EXE: path.join(ROOT, EXE) });
+  }, 60_000).unref();
+}
+
 function writeStatus(ips: string[]) {
   fs.writeFileSync(STATUS_FILE, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), loopback: `http://127.0.0.1:${LOOPBACK_PORT}`, lan: ips.map((ip) => `https://${ip}:${PUBLIC_PORT}`), connect: ips.map((ip) => `http://${ip}:${PUBLIC_PORT}/connect`) }, null, 2));
 }
 
 
-main().catch((e) => {
+main().catch(async (e) => {
   console.error(e instanceof Error ? e.message : e);
+  // A new version that cannot even start (e.g. a migration fails): the previous one comes back.
+  // Not when another program holds our ports: the previous version would not start either.
+  const foreign = e instanceof ForeignDatabase || /already in use/.test(e instanceof Error ? e.message : "");
+  if (!foreign && (await rollBack(e instanceof Error ? e.message.split("\n")[0]! : "start failed").catch(() => false))) return;
   void shutdown(1);
 });
