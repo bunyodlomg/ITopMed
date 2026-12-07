@@ -336,12 +336,13 @@ async function main() {
     await owner.locator("form:has(input[name='target']) button").filter({ hasText: /Qalqonsimon/ }).first().click();
     await owner.waitForURL(/\/study/);
     await settle(owner);
-    const boxes = owner.locator("main input:visible:not([type=hidden]):not([name=title])");
+    const boxes = owner.locator("main input:visible:not([type=hidden]):not([type=checkbox]):not([name=title])");
     const vals = ["0,5", "6,8", "1,7", "1,6", "5,2", "1,7", "1,5", "19", "112"];
     for (let i = 0; i < Math.min(vals.length, await boxes.count()); i++) await boxes.nth(i).fill(vals[i]!, { timeout: 2000 }).catch(() => undefined);
     const c = owner.locator('textarea[name="conclusion"]');
     if (await c.count()) await c.fill(`Exobelgilar bo'yicha qalqonsimon bez I darajali giperplaziyasi (namuna).\n${await c.inputValue()} endokrinolog ko'rigi.`);
     await shot(owner, "22-utt-form", { full: true });
+    await owner.locator('input[name="reviewed"]').check(); // the doctor confirms the blank
     await owner.locator('main form button[type="submit"]').first().click();
     await owner.waitForURL(/my-queue/, { timeout: 30_000 });
     await settle(owner);
@@ -382,6 +383,83 @@ async function main() {
     await desk.goto(`${C}/queue?date=${d}`);
     await shot(desk, "15b-queue-return", { full: true });
   });
+  // ---------- The doctor's own sheets: drop-downs, children's norms, tables, 17 segments, FIGO ----------
+  const studyFrom = async (who: string, svc: RegExp) => {
+    await owner.goto(`${C}/my-queue`);
+    await settle(owner);
+    await owner.locator("main li").filter({ hasText: who }).first().locator("form button, a").filter({ hasText: svc }).first().click();
+    await owner.waitForURL(/\/study/);
+    await settle(owner);
+  };
+  const blank = async (key: string, v: string) => {
+    await owner.locator(`[data-blank="${key}"]`).click();
+    await owner.keyboard.press("Control+A");
+    await owner.keyboard.type(v);
+  };
+  const studyDone = async (conclusion: string) => {
+    await owner.locator('textarea[name="conclusion"]').first().fill(conclusion);
+    await owner.locator('input[name="reviewed"]').check(); // the doctor confirms the blank
+    await owner.getByRole("button", { name: /^Tayyor$/ }).click();
+    await owner.waitForURL((u) => !u.pathname.endsWith("/study"), { timeout: 30_000 });
+    await settle(owner);
+  };
+  const printStudy = async (who: string, svc: RegExp, name: string) => {
+    await studyFrom(who, svc);
+    const href = await owner.locator('a[href*="/diagnostics/"][href$="/print"]').first().getAttribute("href");
+    await owner.goto(`${BASE}${href}`);
+    await shot(owner, name, { full: true });
+  };
+  await step(desk, "desk: a child, an echo, a uterus", async () => {
+    await register({ last: "Sobirov", first: "Jasur", year: "15.03.2020", sex: "MALE", address: "Andijon (namuna)", services: [/Buyrak/], pay: "full", bp: ["", ""], pulse: "", w: "", h: "" });
+    await register({ last: "Toshmatov", first: "Ilhom", year: "1958", sex: "MALE", address: "Andijon (namuna)", services: [/EhoKG/], pay: "full", bp: ["160", "100"], pulse: "76", w: "90", h: "172" });
+    await register({ last: "Yusupova", first: "Malika", year: "1980", sex: "FEMALE", address: "Andijon (namuna)", services: [/Bachadon va ortiqlari/], pay: "full", bp: ["", ""], pulse: "", w: "", h: "" });
+    for (const n of ["Sobirov Jasur", "Toshmatov Ilhom", "Yusupova Malika"]) await payAt(n, /^\s*Hammasi\s*$/);
+  });
+  await step(owner, "child's kidneys: norm for his age, drop-down, the doctor's tables", async () => {
+    await studyFrom("Sobirov", /Buyrak/);
+    await blank("rkLength", "70");
+    await blank("rkWidth", "30");
+    await blank("rkParenchyma", "9");
+    await blank("lkLength", "64");
+    await owner.locator('[role="combobox"][data-blank="rkContour"]').click();
+    await owner.waitForTimeout(400);
+    await shot(owner, "42-choice-list");
+    await owner.keyboard.press("Escape");
+    await owner.locator("main").getByText(/jadvallari/).first().scrollIntoViewIfNeeded();
+    await shot(owner, "43-ref-tables");
+    await studyDone("Buyraklar exobelgilari yoshiga mos (namuna).");
+    await printStudy("Sobirov", /Buyrak/, "44-child-print");
+  });
+  await step(owner, "echo: the 17-segment map", async () => {
+    await studyFrom("Toshmatov", /EhoKG/);
+    const segs = owner.locator('svg [role="button"]');
+    await segs.nth(6).click();
+    await segs.nth(12).click();
+    await segs.nth(12).click();
+    await owner.locator("#wall-motion-title").scrollIntoViewIfNeeded();
+    await owner.waitForTimeout(400);
+    await shot(owner, "45-wall-motion");
+    await studyDone("Chap qorincha oldingi devorida mahalliy qisqaruvchanlik buzilgan (namuna).");
+    await printStudy("Toshmatov", /EhoKG/, "46-echo-print");
+  });
+  await step(owner, "uterus: FIGO type of a fibroid", async () => {
+    await studyFrom("Yusupova", /Bachadon/);
+    await owner.locator('[data-blank="myoma"]').click();
+    await owner.waitForTimeout(400);
+    await shot(owner, "47-figo");
+    await owner.locator('[role="listbox"] [role="option"]').nth(4).click();
+    await blank("myomaSize", "18");
+    await studyDone("Bachadon miomasi, FIGO 4 tip (namuna).");
+  });
+  await step(owner, "templates: import a newer version", async () => {
+    await owner.goto(`${C}/templates?panel=import`);
+    await settle(owner);
+    await owner.setInputFiles('input[name="file"]', path.join(process.cwd(), "docs", "klinikalar", "farhod-medservis-shablonlar.json"));
+    await owner.locator('input[name="replace"]').check();
+    await shot(owner, "48-template-import");
+    await owner.goto(`${C}/templates`);
+  });
+
   await step(owner, "patient card", async () => {
     await owner.goto(`${C}/patients?q=Aliyev`);
     await settle(owner);
