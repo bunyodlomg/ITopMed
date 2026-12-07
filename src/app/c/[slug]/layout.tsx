@@ -6,6 +6,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import type { NavItem } from "@/components/shell/nav-links";
 import { requireClinic } from "@/server/auth/guards";
 import type { Permission } from "@/server/authz/permissions";
+import { clinicLogoUrl } from "@/server/clinic/branding";
 import { DOCTOR_ROLE_KEYS } from "@/server/clinic/doctors";
 import { clinicLogoutAction } from "../../clinic-actions";
 import { moneyFormatter } from "@/components/money";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const ctx = await requireClinic(slug);
   const name = ctx.tenant.name;
   // itm-owner: whose saved copy this page is (the service worker keeps pages for offline use per user + clinic).
-  return { title: { absolute: name, template: `%s · ${name}` }, icons: { icon: `/c/${ctx.tenant.slug}/logo` }, appleWebApp: { title: name }, other: { "itm-owner": offlineOwnerOf(ctx) } };
+  return { title: { absolute: name, template: `%s · ${name}` }, icons: { icon: await clinicLogoUrl(ctx) }, appleWebApp: { title: name }, other: { "itm-owner": offlineOwnerOf(ctx) } };
 }
 
 export default async function ClinicLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
@@ -90,7 +91,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
   return (
     <AppShell
       context={ctx.tenant.name}
-      logo={`${base}/logo`}
+      logo={await clinicLogoUrl(ctx)}
       nav={nav}
       navGroups={[
         { id: "daily", label: t("nav.groupDaily"), icon: "dashboard" },

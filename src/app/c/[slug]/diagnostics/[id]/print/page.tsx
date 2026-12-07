@@ -7,7 +7,8 @@ import { formatBirthDate, patientName } from "@/components/patients";
 import { toUzCyrillic } from "@/lib/uz-script";
 import { AutoPrint, PrintButton } from "@/components/print-button";
 import { DIAGNOSTIC_FIELDS, unitKey, type DiagnosticKindKey } from "@/lib/diagnostics";
-import { flagOf, renderReport, type TemplateField } from "@/lib/diagnostic-template";
+import type { TemplateField } from "@/lib/diagnostic-template";
+import { cellValue, layoutReport } from "@/lib/report-layout";
 import { SEGMENTS_KEY, parseSegments } from "@/lib/wall-motion";
 import { BullsEyeLegend, BullsEyeSvg } from "@/components/bulls-eye-svg";
 import { requireClinic } from "@/server/auth/guards";
@@ -44,11 +45,14 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
   const fields = DIAGNOSTIC_FIELDS[r.kind as DiagnosticKindKey].filter((f) => r.data[f.key] !== undefined);
   const images = r.files.filter((f) => f.mimeType.startsWith("image/"));
   const snap = r.templateSnapshot as { fields: TemplateField[]; body: string } | null;
-  const report = snap ? renderReport(snap.body, r.data as Record<string, string>, snap.fields) : null;
+  // Laid out as the doctor's Word reports: headings, bold organ names, paired measures as a table, values out of range in red.
+  const report = snap ? layoutReport(snap.body, r.data as Record<string, string>, snap.fields) : null;
+  const arrow = (f: "HIGH" | "LOW" | null | undefined) => (f === "HIGH" ? " ↑" : f === "LOW" ? " ↓" : "");
+  // Black ruled cells, as in the doctor's Word table (a light grey line all but disappears on paper).
+  const cell = "border border-text px-1.5 py-0.5";
   // An echo blank with the 17-segment map: the marked segments are printed as the map itself.
   const segments = snap?.fields.some((f) => f.key === SEGMENTS_KEY) ? String((r.data as Record<string, unknown>)[SEGMENTS_KEY] ?? "") : "";
   const showMap = parseSegments(segments).size > 0;
-  const byKey = new Map((snap?.fields ?? []).map((f) => [f.key, f]));
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 print:max-w-none">
@@ -62,26 +66,59 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
         <h1 className="text-center text-[1.1875rem] font-bold uppercase tracking-[0.04em]">{r.title}</h1>
         {r.enteredInErrorAt ? <p className="text-center font-semibold text-danger">{tp("diagnostics.inError")}</p> : null}
         <p>
-          <span className="font-semibold">{tp("diagnostics.patient")}:</span> {nm(patientName(d.patient))}, {await formatBirthDate(d.patient.birthDate, d.patient.birthYearOnly)} · {d.patient.mrn}
+          <span className="font-semibold">{tp("diagnostics.patient")}:</span> {nm(patientName(d.patient))}, {await formatBirthDate(d.patient.birthDate, d.patient.birthYearOnly)}
+          {d.patient.sex !== "UNKNOWN" ? `, ${tp(`sex.${d.patient.sex}`).toLowerCase()}` : ""} · {d.patient.mrn}
           <br />
           <span className="font-semibold">{tp("diagnostics.date")}:</span> {fmt.dateTime(r.performedAt, { dateStyle: "medium", timeStyle: "short", timeZone: ctx.tenant.timezone })}
         </p>
         {report ? (
           <div className="space-y-1 print:space-y-0.5">
-            {report.parts.map((line, i) => (
-              <p key={i} className="min-h-[1em]">
-                {line.map((p, j) => {
-                  const flag = p.key ? flagOf(byKey.get(p.key)!, p.text) : null;
-                  return flag ? (
-                    <strong key={j} className="underline">{p.text} {flag === "HIGH" ? "↑" : "↓"}</strong>
-                  ) : p.key ? (
-                    <span key={j} className="font-semibold">{p.text}</span>
-                  ) : (
-                    <span key={j}>{p.text}</span>
-                  );
-                })}
-              </p>
-            ))}
+            {report.map((b, i) =>
+              b.t === "heading" ? (
+                <h2 key={i} className="pt-1 text-center text-[1em] font-bold">
+                  {b.text}
+                </h2>
+              ) : b.t === "table" ? (
+                <table key={i} className="my-1 w-full border-collapse text-[0.95em]">
+                  <tbody>
+                    {b.rows.map((row, k) => (
+                      <tr key={k}>
+                        {row.map((c, m) => [
+                          <th key={`l${m}`} scope="row" className={`${cell} text-left font-bold`}>
+                            {c.label}
+                          </th>,
+                          <td key={`v${m}`} className={c.flag ? `${cell} font-bold text-danger` : `${cell} font-semibold`}>
+                            {cellValue(c)}
+                          </td>,
+                          <td key={`n${m}`} className={cell}>
+                            {c.norm}
+                          </td>,
+                        ])}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <p key={i} className="min-h-[1em]">
+                  {b.parts.map((p, j) =>
+                    p.flag ? (
+                      <strong key={j} className="text-danger">
+                        {p.text}
+                        {arrow(p.flag)}
+                      </strong>
+                    ) : p.bold ? (
+                      <strong key={j}>{p.text}</strong>
+                    ) : p.key ? (
+                      <span key={j} className="font-semibold">
+                        {p.text}
+                      </span>
+                    ) : (
+                      <span key={j}>{p.text}</span>
+                    ),
+                  )}
+                </p>
+              ),
+            )}
           </div>
         ) : fields.length ? (
           <table className="w-full border-collapse text-[0.875rem]">

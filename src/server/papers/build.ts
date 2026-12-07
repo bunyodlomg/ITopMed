@@ -1,7 +1,8 @@
 import "server-only";
 import { createTranslator } from "use-intl/core";
 import { DIAGNOSTIC_FIELDS, unitKey, type DiagnosticKindKey } from "@/lib/diagnostics";
-import { flagOf, renderReport, type TemplateField } from "@/lib/diagnostic-template";
+import type { TemplateField } from "@/lib/diagnostic-template";
+import { cellValue, layoutReport } from "@/lib/report-layout";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
 import { paperLocale } from "@/lib/uz-script";
 import type { ClinicContext } from "../auth/clinic-auth";
@@ -150,19 +151,21 @@ export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta:
   ];
   const snap = r.templateSnapshot as { fields: TemplateField[]; body: string } | null;
   if (snap) {
-    const byKey = new Map(snap.fields.map((f) => [f.key, f]));
-    const report = renderReport(snap.body, r.data as Record<string, string>, snap.fields);
-    const text = report.parts
-      .map((line) =>
-        line
-          .map((p) => {
-            const flag = p.key && byKey.get(p.key) ? flagOf(byKey.get(p.key)!, p.text) : null;
-            return flag ? `${p.text} ${flag === "HIGH" ? "↑" : "↓"}` : p.text;
-          })
-          .join(""),
-      )
-      .join("\n");
-    blocks.push({ t: "text", text });
+    // The same layout as the printed report: its headings, and each measure with its arrow when out of range.
+    let buf: string[] = [];
+    const flush = () => {
+      if (buf.length) blocks.push({ t: "text", text: buf.join("\n") });
+      buf = [];
+    };
+    for (const b of layoutReport(snap.body, r.data as Record<string, string>, snap.fields)) {
+      if (b.t === "heading") {
+        flush();
+        blocks.push({ t: "heading", text: b.text });
+      } else if (b.t === "table") {
+        for (const row of b.rows) buf.push(row.map((c) => `${c.label} ${cellValue(c)}${c.norm ? ` (${c.norm})` : ""}`).join(" · "));
+      } else buf.push(b.parts.map((p) => (p.flag ? `${p.text} ${p.flag === "HIGH" ? "↑" : "↓"}` : p.text)).join(""));
+    }
+    flush();
   } else {
     const fields = DIAGNOSTIC_FIELDS[r.kind as DiagnosticKindKey].filter((f) => r.data[f.key] !== undefined);
     if (fields.length) {

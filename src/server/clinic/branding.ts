@@ -1,5 +1,6 @@
 import "server-only";
 import QRCode from "qrcode";
+import { cache } from "react";
 import { z } from "zod";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
@@ -71,6 +72,16 @@ export async function saveLetterhead(ctx: ClinicContext, raw: { licenseText?: un
     await auditClinic(tx, ctx, meta, { action: "clinic.letterhead_updated", entityType: "Tenant", entityId: ctx.tenant.id, metadata: { logo: logo === undefined ? "kept" : logo === null ? "removed" : "uploaded" } });
   });
 }
+
+/**
+ * Address of the clinic's logo for the app header and the browser tab. It carries a
+ * version (the clinic record's last change), so a new logo shows at once instead of the
+ * copy the browser and the service worker keep for an hour.
+ */
+export const clinicLogoUrl = cache(async (ctx: ClinicContext): Promise<string> => {
+  const t = await inClinic(ctx, (tx) => tx.tenant.findUniqueOrThrow({ where: { id: ctx.tenant.id }, select: { updatedAt: true } }));
+  return `/c/${ctx.tenant.slug}/logo?v=${t.updatedAt.getTime().toString(36)}`;
+});
 
 /** The clinic's logo as bytes (for the cached /c/<slug>/logo image), or null when it has none. */
 export async function clinicLogo(ctx: ClinicContext): Promise<{ mime: string; bytes: Buffer } | null> {

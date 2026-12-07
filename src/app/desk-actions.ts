@@ -123,7 +123,8 @@ export async function letterheadAction(_: FormState, fd: FormData): Promise<Form
   } catch (e) {
     return toFormState(e, fd);
   }
-  revalidatePath(`/c/${slug}/settings`);
+  // The whole workspace: its header and browser tab show the new logo at once.
+  revalidatePath(`/c/${slug}`, "layout");
   return { ok: true, message: "clinic.settings.letterheadSaved", nonce: Date.now() };
 }
 
