@@ -6,7 +6,7 @@ import { DiagnosticFields } from "@/components/diagnostic-fields";
 import { patientName } from "@/components/patients";
 import { Form, SubmitButton } from "@/components/ui/form";
 import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, EmptyState, PageHeader, STATUS_TONE, buttonClass } from "@/components/ui/primitives";
-import { parseTemplateContent } from "@/lib/diagnostic-template";
+import { ageInYears, parseTemplateContent } from "@/lib/diagnostic-template";
 import { DIAGNOSTIC_FIELDS, unitKey, type DiagnosticKindKey } from "@/lib/diagnostics";
 import { requireClinic } from "@/server/auth/guards";
 import { printOnlyAtDesk } from "@/server/clinic/policy";
@@ -169,7 +169,7 @@ export default async function StudiesPage({ params, searchParams }: { params: Pr
                     <input type="hidden" name="$slug" value={s} />
                     <input type="hidden" name="$back" value={back} />
                     <input type="hidden" name="patientId" value={current.patient.id} />
-                    <DiagnosticFields templates={templates} />
+                    <DiagnosticFields templates={templates} ageYears={ageInYears(current.patient.birthDate)} sex={current.patient.sex} />
                     <p className="text-[0.78125rem] text-text-3">{tdg("filesAfter")}</p>
                     <SubmitButton>{tdg("save")}</SubmitButton>
                   </Form>

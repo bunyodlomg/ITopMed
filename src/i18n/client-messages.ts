@@ -350,6 +350,8 @@ export const SERVER_ONLY_MESSAGES: readonly string[] = [
   "templates.printTitle",
   "templates.qrAlt",
   "templates.qrHint",
+  "templates.refs",
+  "templates.refsHint",
   "templates.reportText",
   "templates.reportTextHint",
   "templates.schemeLines",

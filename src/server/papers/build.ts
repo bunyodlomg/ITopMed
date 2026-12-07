@@ -151,7 +151,7 @@ export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta:
   const snap = r.templateSnapshot as { fields: TemplateField[]; body: string } | null;
   if (snap) {
     const byKey = new Map(snap.fields.map((f) => [f.key, f]));
-    const report = renderReport(snap.body, r.data as Record<string, string>);
+    const report = renderReport(snap.body, r.data as Record<string, string>, snap.fields);
     const text = report.parts
       .map((line) =>
         line

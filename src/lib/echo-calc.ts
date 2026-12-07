@@ -17,6 +17,9 @@ import type { TemplateField } from "./diagnostic-template";
  * Thyroid ultrasound (same mechanism, the clinic's thyroid blank):
  *   rl/ll Length, Thickness, Width -> volume = 0.479 * (L*T*W right + L*T*W left), cm³ (Brunn ellipsoid)
  *
+ * Prostate (abdominal / kidney blanks), the ellipsoid volume the machines use:
+ *   prLength, prThickness, prWidth -> prVolume = 0.52 * L * T * W, cm³
+ *
  * Lengths are read in the unit of the template field ("mm" or "sm"/"cm").
  * Synonyms: edd = lvedd, esd = lvesd, lvmi = lvMassIndex (the Cyrillic form file).
  */
@@ -52,10 +55,12 @@ const RULES: Rule[] = [
     digits: 1,
     calc: (v) => 0.479 * (v("rlLength") * v("rlThickness") * v("rlWidth") + v("llLength") * v("llThickness") * v("llWidth")),
   },
+  // Prostate: ellipsoid volume (0.52 = π/6).
+  { target: "prVolume", needs: ["prLength", "prThickness", "prWidth"], digits: 1, calc: (v) => 0.52 * v("prLength") * v("prThickness") * v("prWidth") },
 ];
 
 /** Other keys a template may use for the same value. */
-const ALIASES: Record<string, string[]> = { lvedd: ["edd"], lvesd: ["esd"], lvMassIndex: ["lvmi"] };
+const ALIASES: Record<string, string[]> = { lvedd: ["edd"], lvesd: ["esd"], lvMassIndex: ["lvmi"], prLength: ["prostLen"], prThickness: ["prostAp"], prWidth: ["prostWid"], prVolume: ["prostVol"] };
 
 /** The template's own key for a value (the canonical key or one of its synonyms), if it has one. */
 function keyIn(keys: ReadonlySet<string>, canonical: string): string | undefined {
@@ -63,7 +68,7 @@ function keyIn(keys: ReadonlySet<string>, canonical: string): string | undefined
 }
 
 /** Keys that hold a length: their value is converted to cm before a formula uses it. */
-const LENGTH_KEYS = new Set(["lvedd", "lvesd", "ivs", "lvpw", "rlLength", "rlThickness", "rlWidth", "llLength", "llThickness", "llWidth"]);
+const LENGTH_KEYS = new Set(["lvedd", "lvesd", "ivs", "lvpw", "rlLength", "rlThickness", "rlWidth", "llLength", "llThickness", "llWidth", "prLength", "prThickness", "prWidth"]);
 
 function toCm(value: number, unit: string | undefined): number {
   const u = (unit ?? "").trim().toLowerCase();

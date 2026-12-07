@@ -3,7 +3,9 @@
 import { CatalogName } from "@/components/catalog-name";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { flagOf, type TemplateField } from "@/lib/diagnostic-template";
+import { fieldsForAge, flagOf, type TemplateField } from "@/lib/diagnostic-template";
+import { SEGMENTS_KEY } from "@/lib/wall-motion";
+import { WallMotionEditor } from "@/components/wall-motion";
 import { applyEchoCalculations, echoCalculations } from "@/lib/echo-calc";
 import { DIAGNOSTIC_FIELDS, DIAGNOSTIC_KINDS, unitKey, type DiagnosticKindKey } from "@/lib/diagnostics";
 
@@ -23,7 +25,7 @@ export interface StudyTemplate {
  * templates (its fields with the clinic's normal ranges, "fill normal",
  * values outside the range marked at once) or the built-in fields of a study.
  */
-export function DiagnosticFields({ templates, initialTemplateId = "", initialKind = "ECG" }: { templates: StudyTemplate[]; initialTemplateId?: string; initialKind?: DiagnosticKindKey }) {
+export function DiagnosticFields({ templates, initialTemplateId = "", initialKind = "ECG", ageYears = null, sex = null }: { templates: StudyTemplate[]; initialTemplateId?: string; initialKind?: DiagnosticKindKey; ageYears?: number | null; sex?: string | null }) {
   const t = useTranslations("diagnostics");
   const locale = useLocale();
   /** Numbers of the clinic's ranges with a decimal comma, except in English. */
@@ -32,7 +34,9 @@ export function DiagnosticFields({ templates, initialTemplateId = "", initialKin
   // pregnancy ultrasound form) is picked on purpose, never pre-selected for every patient.
   // From the doctor's queue a paid service opens its own form (initialTemplateId / initialKind).
   const [templateId, setTemplateId] = useState<string>(templates.some((x) => x.id === initialTemplateId) ? initialTemplateId : "");
-  const tpl = templates.find((x) => x.id === templateId) ?? null;
+  const found = templates.find((x) => x.id === templateId) ?? null;
+  // The clinic's norms for the patient's age (children) replace the adult range.
+  const tpl = found ? { ...found, fields: fieldsForAge(found.fields, ageYears, sex) } : null;
   const [kind, setKind] = useState<DiagnosticKindKey>(initialKind);
   const [title, setTitle] = useState<string>(tpl?.name ?? t(`kind.${initialKind}`));
   const [values, setValues] = useState<Record<string, string>>({});
@@ -149,6 +153,13 @@ export function DiagnosticFields({ templates, initialTemplateId = "", initialKin
           <div className="grid gap-3 sm:grid-cols-3">
             {tpl.fields.map((f) => {
               const flag = flagOf(f, values[f.key]);
+              if (f.key === SEGMENTS_KEY)
+                return (
+                  <div key={`${tpl.id}-${f.key}`} className="min-w-0 sm:col-span-3">
+                    <input type="hidden" name={`f_${f.key}`} value={values[f.key] ?? ""} />
+                    <WallMotionEditor value={values[f.key] ?? ""} onChange={(v) => edit(f.key, v)} />
+                  </div>
+                );
               return (
                 <label key={`${tpl.id}-${f.key}`} className="block min-w-0">
                   <span className="mb-1 block text-[0.78125rem] font-medium text-text-2">
@@ -160,10 +171,18 @@ export function DiagnosticFields({ templates, initialTemplateId = "", initialKin
                     value={values[f.key] ?? ""}
                     onChange={(e) => edit(f.key, e.target.value)}
                     inputMode={f.min !== undefined ? "decimal" : undefined}
+                    list={f.options?.length ? `opts-${tpl.id}-${f.key}` : undefined}
                     maxLength={1000}
                     aria-invalid={flag ? true : undefined}
                     className={`${input} ${flag ? "border-danger font-semibold text-danger" : ""}`}
                   />
+                  {f.options?.length ? (
+                    <datalist id={`opts-${tpl.id}-${f.key}`}>
+                      {f.options.map((o) => (
+                        <option key={o} value={o} />
+                      ))}
+                    </datalist>
+                  ) : null}
                   {f.min !== undefined && f.max !== undefined ? (
                     <span className={`mt-0.5 block text-[0.71875rem] ${flag ? "font-semibold text-danger" : "text-text-3"}`}>
                       {flag ? t(flag === "HIGH" ? "high" : "low") + " · " : ""}

@@ -132,6 +132,8 @@ export const templateSchema = z
     study: z.enum(DIAGNOSTIC_KINDS).optional(),
     fieldsText: z.string().max(20_000, "validation.tooLong").default(""),
     conclusion: z.string().max(5_000, "validation.tooLong").default(""),
+    /** DIAGNOSTIC: the clinic's reference tables shown beside the blank ("# Title", header, rows; cells by "|"). */
+    refs: z.string().max(20_000, "validation.tooLong").default(""),
     /** PRESCRIPTION: one medicine per line, see src/lib/rx-scheme.ts. */
     schemeText: z.string().max(20_000, "validation.tooLong").default(""),
   })
@@ -171,7 +173,7 @@ export const templateSchema = z
         c.addIssue({ code: "custom", message: "validation.templateUnknownPlaceholders", path: ["body"] });
         return z.NEVER;
       }
-      const content: DiagnosticTemplateContent = { study: v.study ?? "OTHER", fields, body: v.body.trim(), ...(v.conclusion.trim() ? { conclusion: v.conclusion.trim() } : {}) };
+      const content: DiagnosticTemplateContent = { study: v.study ?? "OTHER", fields, body: v.body.trim(), ...(v.conclusion.trim() ? { conclusion: v.conclusion.trim() } : {}), ...(v.refs.trim() ? { refs: v.refs.trim() } : {}) };
       return { kind: "DIAGNOSTIC" as TemplateKind, name: v.name, specialty: v.specialty ?? null, serviceId: v.serviceId ?? null, content: JSON.stringify(content) };
     }
     const content = v.kind === "NOTE" ? JSON.stringify(v.note ?? {}) : v.body.trim();
@@ -380,6 +382,7 @@ const fileEntry = z.object({
   fields: lines,
   body: lines,
   conclusion: lines,
+  refs: lines,
   scheme: lines,
   note: z.record(z.string(), lines).optional(),
 });
@@ -388,6 +391,8 @@ export type TemplateFileEntry = z.input<typeof fileEntry>;
 
 export interface ImportResult {
   created: number;
+  /** Existing templates of the same name and kind given the file's text (only when asked to replace). */
+  updated: number;
   /** Names that already exist in the clinic (left untouched). */
   skipped: string[];
   /** Entries that are not valid templates (with the reason's message key). */
@@ -395,7 +400,12 @@ export interface ImportResult {
 }
 
 /** Adds the templates of a file; names that already exist are skipped, invalid entries reported. */
-export async function importTemplates(ctx: ClinicContext, json: string, meta: RequestMeta): Promise<ImportResult> {
+/**
+ * Adds the file's templates. A name the clinic already has is left as it is, unless `replace`:
+ * then a template of the same name and kind takes the file's text (a newer version of the same
+ * pack). It keeps its id and its service; results already written keep their own copy of the blank.
+ */
+export async function importTemplates(ctx: ClinicContext, json: string, meta: RequestMeta, opts: { replace?: boolean } = {}): Promise<ImportResult> {
   requirePermission(ctx, "clinic.settings.manage");
   if (json.length > 10_000_000) throw new DomainError("errors.fileTooLarge");
   let file: z.infer<typeof templateFile>;
@@ -404,7 +414,7 @@ export async function importTemplates(ctx: ClinicContext, json: string, meta: Re
   } catch {
     throw new DomainError("errors.templateFileInvalid");
   }
-  const result: ImportResult = { created: 0, skipped: [], invalid: [] };
+  const result: ImportResult = { created: 0, updated: 0, skipped: [], invalid: [] };
   const ready: { kind: TemplateKind; name: string; specialty: string | null; content: string }[] = [];
   const seen = new Set<string>();
   for (const raw of file.templates) {
@@ -422,6 +432,7 @@ export async function importTemplates(ctx: ClinicContext, json: string, meta: Re
       fieldsText: e.data.fields,
       body: e.data.body,
       conclusion: e.data.conclusion,
+      refs: e.data.refs,
       schemeText: e.data.scheme,
       ...(e.data.note ? { note: e.data.note } : {}),
     });
@@ -434,12 +445,20 @@ export async function importTemplates(ctx: ClinicContext, json: string, meta: Re
     ready.push(t.data);
   }
   return inClinic(ctx, async (tx) => {
-    const existing = new Set((await tx.clinicTemplate.findMany({ where: { tenantId: ctx.tenant.id, archivedAt: null }, select: { name: true } })).map((x) => x.name));
+    const rows = await tx.clinicTemplate.findMany({ where: { tenantId: ctx.tenant.id, archivedAt: null }, select: { id: true, name: true, kind: true, content: true } });
+    const existing = new Map(rows.map((x) => [x.name, x]));
     const fresh = ready.filter((d) => !existing.has(d.name));
-    result.skipped = ready.filter((d) => existing.has(d.name)).map((d) => d.name);
     if (fresh.length) await tx.clinicTemplate.createMany({ data: fresh.map((d) => ({ id: uuidv7(), tenantId: ctx.tenant.id, ...d, createdById: ctx.principal.user.id })) });
     result.created = fresh.length;
-    await auditClinic(tx, ctx, meta, { action: "template.imported", entityType: "Tenant", entityId: ctx.tenant.id, metadata: { created: fresh.length, skipped: result.skipped.length, invalid: result.invalid.length } });
+    for (const d of ready) {
+      const old = existing.get(d.name);
+      if (!old) continue;
+      if (opts.replace && old.kind === d.kind && old.content !== d.content) {
+        await tx.clinicTemplate.update({ where: { id: old.id }, data: { content: d.content } });
+        result.updated++;
+      } else result.skipped.push(d.name);
+    }
+    await auditClinic(tx, ctx, meta, { action: "template.imported", entityType: "Tenant", entityId: ctx.tenant.id, metadata: { created: fresh.length, updated: result.updated, skipped: result.skipped.length, invalid: result.invalid.length } });
     return result;
   });
 }
@@ -455,7 +474,7 @@ export async function exportTemplates(ctx: ClinicContext, meta: RequestMeta): Pr
       const base = { kind: r.kind, name: r.name, ...(r.specialty ? { specialty: r.specialty } : {}) };
       if (r.kind === "DIAGNOSTIC") {
         const c = parseTemplateContent(r.content);
-        return c ? { ...base, study: c.study, fields: split(fieldLines(c.fields)), body: split(c.body), ...(c.conclusion ? { conclusion: split(c.conclusion) } : {}) } : { ...base, body: split(r.content) };
+        return c ? { ...base, study: c.study, fields: split(fieldLines(c.fields)), body: split(c.body), ...(c.conclusion ? { conclusion: split(c.conclusion) } : {}), ...(c.refs ? { refs: split(c.refs) } : {}) } : { ...base, body: split(r.content) };
       }
       if (r.kind === "PRESCRIPTION") return { ...base, scheme: split(schemeLines(parseSchemeContent(r.content))) };
       if (r.kind === "NOTE") return { ...base, note: Object.fromEntries(Object.entries(parseNoteContent(r.content)).filter(([, v]) => v.trim()).map(([k, v]) => [k, split(v)])) };

@@ -82,6 +82,7 @@ export default async function TemplateEditPage({ params, searchParams }: { param
                   <TextAreaField name="fieldsText" label={t("templates.fields")} hint={t("templates.fieldsHint")} rows={12} defaultValue={study ? fieldLines(study.fields) : ""} placeholder={"fhr | Yurak urishi, 1 daqiqada | marta | 115-160 |\nmovements | Harakati |  |  | me'yorda"} />
                   <TextAreaField name="body" label={t("templates.reportText")} hint={t("templates.reportTextHint")} rows={16} defaultValue={study?.body ?? ""} />
                   <TextAreaField name="conclusion" label={t("templates.defaultConclusion")} rows={3} defaultValue={study?.conclusion ?? ""} optionalLabel={t("common.optional")} />
+                  <TextAreaField name="refs" label={t("templates.refs")} hint={t("templates.refsHint")} rows={8} defaultValue={study?.refs ?? ""} optionalLabel={t("common.optional")} />
                 </>
               ) : kind === "DOCUMENT" ? (
                 <>

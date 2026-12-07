@@ -1,11 +1,14 @@
 "use client";
 
-import { PenLine, RotateCcw } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
-import { flagOf, renderReport, type TemplateField } from "@/lib/diagnostic-template";
+import { ChevronDown, PenLine, RotateCcw, Table2 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useId, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import { ageCellMatches, fieldsForAge, flagOf, parseRefTables, renderReport, withNorms, type TemplateField } from "@/lib/diagnostic-template";
 import { applyEchoCalculations, echoCalculations } from "@/lib/echo-calc";
 import type { DiagnosticKindKey } from "@/lib/diagnostics";
+import { inScript, paperLocale } from "@/lib/uz-script";
+import { SEGMENTS_KEY, WALL_MOTION_KEY, parseSegments, wallMotionText } from "@/lib/wall-motion";
+import { WallMotionEditor } from "@/components/wall-motion";
 import { buttonClass, cx } from "@/components/ui/primitives";
 
 export interface ReportTemplate {
@@ -15,6 +18,7 @@ export interface ReportTemplate {
   fields: TemplateField[];
   body: string;
   conclusion?: string;
+  refs?: string;
 }
 
 type Values = Record<string, string>;
@@ -23,39 +27,80 @@ type Values = Record<string, string>;
  * A diagnostic report the way the doctor filled it in Word: the clinic's own
  * blank on a sheet of paper, its usual ("normal") wording already in place,
  * and every blank a spot inside the sentence. The doctor clicks a blank (or
- * presses Tab / Enter to go to the next one) and types; a number outside the
- * clinic's range turns red at once; echo values the program can compute fill
- * themselves. "Edit the whole text" turns the page into free text, exactly as
- * it will be printed, for anything the blank does not foresee.
+ * presses Tab / Enter to go to the next one) and types; a blank with choices
+ * opens its list (as Word's drop-down did); a number outside the clinic's range
+ * turns red at once - for a child against the clinic's norm for that age; echo
+ * and prostate values the program can compute fill themselves; an echo blank
+ * with the 17-segment map writes the wall-motion finding from the clicked
+ * segments. "Edit the whole text" turns the page into free text, exactly as it
+ * will be printed, for anything the blank does not foresee.
  */
-export function ReportEditor({ template }: { template: ReportTemplate }) {
+export function ReportEditor({ template, ageYears = null, sex = null, prefill }: { template: ReportTemplate; ageYears?: number | null; sex?: string | null; prefill?: Values }) {
   const t = useTranslations("reportEditor");
   const td = useTranslations("diagnostics");
-  const computable = useMemo(() => new Set(echoCalculations(template.fields)), [template.fields]);
-  const byKey = useMemo(() => new Map(template.fields.map((f) => [f.key, f])), [template.fields]);
-  const normals = useMemo(() => Object.fromEntries(template.fields.filter((f) => f.normal).map((f) => [f.key, f.normal!])), [template.fields]);
-  const [values, setValues] = useState<Values>(normals);
-  const [auto, setAuto] = useState<Set<string>>(new Set());
+  const tw = useTranslations("wallMotion");
+  const locale = useLocale();
+  const fields = useMemo(() => fieldsForAge(template.fields, ageYears, sex), [template.fields, ageYears, sex]);
+  /** Fields whose norm here is the clinic's norm for this age (not the adult one). */
+  const ageNormKeys = useMemo(
+    () => new Set(ageYears === null ? [] : template.fields.filter((f) => f.ages?.some((a) => !a.skip && ageYears >= a.from && ageYears <= a.to) && !(f.sex && sex && f.sex !== sex)).map((f) => f.key)),
+    [template.fields, ageYears, sex],
+  );
+  const body = useMemo(() => withNorms(template.body, fields), [template.body, fields]);
+  const computable = useMemo(() => new Set(echoCalculations(fields)), [fields]);
+  const byKey = useMemo(() => new Map(fields.map((f) => [f.key, f])), [fields]);
+  const hasSegments = byKey.has(SEGMENTS_KEY);
+  const hasWallText = byKey.has(WALL_MOTION_KEY);
+  const tables = useMemo(() => parseRefTables(template.refs), [template.refs]);
+
+  const [state, setState] = useState<{ values: Values; auto: Set<string> }>(() => {
+    const start: Values = Object.fromEntries(fields.filter((f) => f.normal).map((f) => [f.key, f.normal!]));
+    // Measured today at the front desk / by the nurse (pulse, body surface area): filled, the doctor may change it.
+    for (const [k, v] of Object.entries(prefill ?? {})) if (byKey.has(k) && v && !start[k]) start[k] = v;
+    return computable.size ? applyEchoCalculations(fields, start, new Set()) : { values: start, auto: new Set() };
+  });
+  const { values, auto } = state;
   const [title, setTitle] = useState(template.name);
   // "Тавсия: …" alone: an empty first line is left for the conclusion itself, as on the Word blank.
   const [conclusion, setConclusion] = useState(template.conclusion ? (/^(тавсия|tavsiya)/i.test(template.conclusion) ? `\n${template.conclusion}` : template.conclusion) : "");
   const [freeText, setFreeText] = useState<string | null>(null);
   const pageRef = useRef<HTMLDivElement>(null);
 
+  /** New values, with computed fields refreshed; `keepAuto` are the keys still filled by the program. */
+  const commit = (next: Values, keepAuto: Set<string>) => {
+    const wallAuto = keepAuto.has(WALL_MOTION_KEY);
+    const r = computable.size ? applyEchoCalculations(fields, next, keepAuto) : { values: next, auto: new Set(keepAuto) };
+    if (wallAuto) r.auto.add(WALL_MOTION_KEY);
+    setState(r);
+  };
+
   const edit = (key: string, value: string) => {
     const keepAuto = new Set(auto);
     keepAuto.delete(key); // typed by the doctor: never overwritten again
-    const next = { ...values, [key]: value };
-    if (computable.size) {
-      const r = applyEchoCalculations(template.fields, next, keepAuto);
-      setValues(r.values);
-      setAuto(r.auto);
-    } else setValues(next);
+    commit({ ...values, [key]: value }, keepAuto);
   };
 
-  const lines = useMemo(() => template.body.split(/\r?\n/), [template.body]);
-  const abnormal = template.fields.filter((f) => flagOf(f, values[f.key]));
-  const order = useMemo(() => [...template.body.matchAll(/\{\{\s*([a-zA-Z0-9]+)\s*\}\}/g)].map((m) => m[1]!), [template.body]);
+  /** The segments clicked on the map; their finding goes into the wall-motion blank unless the doctor wrote it. */
+  const editSegments = (value: string) => {
+    const next: Values = { ...values, [SEGMENTS_KEY]: value };
+    const keepAuto = new Set(auto);
+    if (hasWallText && (keepAuto.has(WALL_MOTION_KEY) || !(values[WALL_MOTION_KEY] ?? "").trim())) {
+      const pl = paperLocale(locale, template.body);
+      const text = wallMotionText(
+        parseSegments(value),
+        (seg) => inScript(pl, tw(`seg.${seg}` as never)),
+        (score) => inScript(pl, tw(`score.${score}` as never)),
+      );
+      next[WALL_MOTION_KEY] = text;
+      if (text) keepAuto.add(WALL_MOTION_KEY);
+      else keepAuto.delete(WALL_MOTION_KEY);
+    }
+    commit(next, keepAuto);
+  };
+
+  const lines = useMemo(() => body.split(/\r?\n/), [body]);
+  const abnormal = fields.filter((f) => flagOf(f, values[f.key]));
+  const order = useMemo(() => [...body.matchAll(/\{\{\s*([a-zA-Z0-9]+)\s*\}\}/g)].map((m) => m[1]!), [body]);
 
   /** Enter (or Tab) in a blank: the next blank. */
   const focusNext = (key: string, back = false) => {
@@ -68,13 +113,14 @@ export function ReportEditor({ template }: { template: ReportTemplate }) {
     } else if (!back) document.getElementById("report-conclusion")?.focus();
   };
 
-  const startFree = () => setFreeText(renderReport(template.body, values).text);
+  const startFree = () => setFreeText(renderReport(body, values).text);
+  const childTables = ageYears !== null && ageYears < 18 && tables.some((tb) => ageColumn(tb.head) >= 0 && tb.rows.some((r) => ageCellMatches(r[ageColumn(tb.head)] ?? "", ageYears)));
 
   return (
     <div className="space-y-4">
       <input type="hidden" name="templateId" value={template.id} />
       <input type="hidden" name="kind" value={template.study} />
-      {template.fields.map((f) => (
+      {fields.map((f) => (
         <input key={f.key} type="hidden" name={`f_${f.key}`} value={values[f.key] ?? ""} />
       ))}
       {freeText !== null ? <input type="hidden" name="reportText" value={freeText} /> : null}
@@ -100,7 +146,8 @@ export function ReportEditor({ template }: { template: ReportTemplate }) {
                       onNext={(back) => focusNext(part.key!, back)}
                       isLast={order[order.length - 1] === part.key}
                       flagLabel={(f) => td(f === "HIGH" ? "high" : "low")}
-                      rangeLabel={(min, max) => td("normalRange", { min: dec(min), max: dec(max) })}
+                      rangeLabel={(min, max) => td("normalRange", { min: dec(min), max: dec(max) }) + (ageNormKeys.has(part.key!) && ageYears !== null ? ` · ${t("ageNorm", { age: ageYears })}` : "")}
+                      choicesLabel={t("choices")}
                     />
                   ) : (
                     <span key={j}>{part.text}</span>
@@ -115,6 +162,8 @@ export function ReportEditor({ template }: { template: ReportTemplate }) {
             <textarea value={freeText} onChange={(e) => setFreeText(e.target.value)} rows={Math.min(40, freeText.split("\n").length + 2)} maxLength={20_000} className="block w-full rounded-[10px] border border-border-strong bg-surface px-3 py-2 font-[Georgia,'Times_New_Roman',serif] text-[1rem] leading-[1.8] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
           </label>
         )}
+
+        {hasSegments ? <WallMotionEditor value={values[SEGMENTS_KEY] ?? ""} onChange={editSegments} /> : null}
 
         <label className="mt-5 block">
           <span className="mb-1 block text-[1rem] font-bold">{td("conclusion")}</span>
@@ -137,6 +186,7 @@ export function ReportEditor({ template }: { template: ReportTemplate }) {
           {td("abnormalList", { list: abnormal.map((f) => `${f.label} ${values[f.key]}`).join(", ") })}
         </p>
       ) : null}
+      {ageNormKeys.size && ageYears !== null ? <p className="text-[0.8125rem] text-text-2">{t("ageNormsUsed", { age: ageYears })}</p> : null}
 
       <div className="flex flex-wrap items-center gap-2">
         {freeText === null ? (
@@ -150,7 +200,60 @@ export function ReportEditor({ template }: { template: ReportTemplate }) {
         )}
         <span className="text-[0.78125rem] text-text-3">{freeText === null ? t("keysHint") : t("freeTextHint")}</span>
       </div>
+
+      {tables.length ? <RefTables tables={tables} ageYears={ageYears} open={childTables} /> : null}
     </div>
+  );
+}
+
+/** Index of the age column of a reference table ("Возраст", "Ёши", "Yoshi", "Age"), or -1. */
+function ageColumn(head: string[]): number {
+  return head.findIndex((h) => /возраст|ёш|yosh|age/i.test(h));
+}
+
+/** The clinic's reference tables under the blank; the row for the patient's age stands out. */
+function RefTables({ tables, ageYears, open }: { tables: ReturnType<typeof parseRefTables>; ageYears: number | null; open: boolean }) {
+  const t = useTranslations("reportEditor");
+  return (
+    <details className="rounded-[14px] border border-border bg-surface px-4 py-3 shadow-card" open={open}>
+      <summary className="flex cursor-pointer items-center gap-2 text-[0.9375rem] font-semibold">
+        <Table2 aria-hidden className="size-4 text-accent" /> {t("refsTitle", { count: tables.length })}
+      </summary>
+      {ageYears !== null ? <p className="mt-2 text-[0.8125rem] text-text-2">{t("refsAgeRow", { age: ageYears })}</p> : null}
+      <div className="mt-3 space-y-4">
+        {tables.map((tb, i) => {
+          const ac = ageColumn(tb.head);
+          return (
+            <section key={i} className="min-w-0">
+              {tb.title ? <h3 className="mb-1.5 text-[0.875rem] font-semibold">{tb.title}</h3> : null}
+              <div className="overflow-x-auto rounded-[8px] border border-border" tabIndex={0} role="region" aria-label={t("refsTableLabel", { title: tb.title || String(i + 1) })}>
+                <table className="w-full border-collapse text-[0.8125rem]">
+                  <thead className="bg-sunken">
+                    <tr>
+                      {tb.head.map((h, j) => (
+                        <th key={j} scope="col" className="border-b border-border px-2 py-1.5 text-left font-semibold">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tb.rows.map((r, k) => {
+                      const mine = ac >= 0 && ageYears !== null && ageCellMatches(r[ac] ?? "", ageYears);
+                      return (
+                        <tr key={k} className={mine ? "bg-accent-soft font-semibold" : "odd:bg-surface even:bg-surface-2"} aria-current={mine ? "true" : undefined}>
+                          {tb.head.map((_, j) => (
+                            <td key={j} className="border-b border-border px-2 py-1 align-top">{r[j] ?? ""}</td>
+                          ))}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </details>
   );
 }
 
@@ -177,7 +280,7 @@ function selectAll(el: HTMLElement) {
   sel?.addRange(range);
 }
 
-/** One blank inside the sentence: wraps with the text like a word in Word. */
+/** One blank inside the sentence: wraps with the text like a word in Word; a blank with choices opens its list. */
 function Blank({
   field,
   value,
@@ -187,6 +290,7 @@ function Blank({
   isLast,
   flagLabel,
   rangeLabel,
+  choicesLabel,
 }: {
   field: TemplateField;
   value: string;
@@ -196,8 +300,13 @@ function Blank({
   isLast: boolean;
   flagLabel: (f: "HIGH" | "LOW") => string;
   rangeLabel: (min: number, max: number) => string;
+  choicesLabel: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
+  const listId = useId();
+  const options = field.options ?? [];
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
   const flag = flagOf(field, value);
   // Values set from outside (normal text, computed echo values) show up unless the doctor is typing here.
   useEffect(() => {
@@ -206,9 +315,28 @@ function Blank({
   }, [value]);
   const range = field.min !== undefined && field.max !== undefined ? rangeLabel(field.min, field.max) : "";
   const label = [field.label, field.unit, range, flag ? flagLabel(flag) : ""].filter(Boolean).join(" · ");
+  const pick = (option: string) => {
+    if (ref.current) ref.current.textContent = option;
+    onChange(option);
+    setOpen(false);
+    setActive(-1);
+  };
   const onKeyDown = (e: KeyboardEvent<HTMLSpanElement>) => {
+    if (options.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      setOpen(true);
+      setActive((i) => (e.key === "ArrowDown" ? (i + 1) % options.length : (i <= 0 ? options.length : i) - 1));
+      return;
+    }
+    if (e.key === "Escape" && open) {
+      e.preventDefault();
+      setOpen(false);
+      setActive(-1);
+      return;
+    }
     if (e.key === "Enter") {
       e.preventDefault();
+      if (open && active >= 0 && options[active] !== undefined) pick(options[active]!);
       onNext(e.shiftKey);
     }
   };
@@ -218,34 +346,63 @@ function Blank({
     document.execCommand("insertText", false, text);
   };
   return (
-    <span
-      ref={ref}
-      role="textbox"
-      tabIndex={0}
-      contentEditable
-      suppressContentEditableWarning
-      data-blank={field.key}
-      data-placeholder={field.unit ? "…" : "……"}
-      aria-label={label}
-      aria-invalid={flag ? true : undefined}
-      title={label}
-      enterKeyHint={isLast ? "done" : "next"}
-      inputMode={field.min !== undefined ? "decimal" : "text"}
-      onInput={(e) => onChange((e.currentTarget.textContent ?? "").replace(/ /g, " "))}
-      onKeyDown={onKeyDown}
-      onPaste={onPaste}
-      onFocus={(e) => {
-        if (field.min !== undefined) selectAll(e.currentTarget);
-      }}
-      className={cx(
-        "inline min-w-[2.5ch] rounded-[4px] border-b-2 px-1 py-0.5 font-sans text-[0.96875rem] font-semibold outline-none transition-colors [box-decoration-break:clone] [-webkit-box-decoration-break:clone] empty:before:content-[attr(data-placeholder)] focus:bg-accent-soft focus:ring-2 focus:ring-[var(--focus)]",
-        // An empty blank is the place to type: it stands out (accent) in light and dark alike.
-        flag
-          ? "border-danger bg-danger-soft text-danger"
-          : computed
-            ? "border-dotted border-accent bg-accent-soft/50 text-accent"
-            : "border-dotted border-text-3 bg-surface-2 text-text empty:border-solid empty:border-accent empty:bg-accent-soft empty:px-2.5 empty:before:font-bold empty:before:text-accent",
-      )}
-    />
+    <span className="relative">
+      <span
+        ref={ref}
+        role={options.length ? "combobox" : "textbox"}
+        tabIndex={0}
+        contentEditable
+        suppressContentEditableWarning
+        data-blank={field.key}
+        data-placeholder={field.unit ? "…" : "……"}
+        aria-label={label}
+        aria-invalid={flag ? true : undefined}
+        {...(options.length ? { "aria-haspopup": "listbox" as const, "aria-expanded": open, "aria-controls": listId, "aria-autocomplete": "list" as const, ...(open && active >= 0 ? { "aria-activedescendant": `${listId}-${active}` } : {}) } : {})}
+        title={label}
+        enterKeyHint={isLast ? "done" : "next"}
+        inputMode={field.min !== undefined ? "decimal" : "text"}
+        onInput={(e) => onChange((e.currentTarget.textContent ?? "").replace(/ /g, " "))}
+        onKeyDown={onKeyDown}
+        onPaste={onPaste}
+        onFocus={(e) => {
+          if (field.min !== undefined) selectAll(e.currentTarget);
+          if (options.length) setOpen(true);
+        }}
+        onBlur={() => {
+          setOpen(false);
+          setActive(-1);
+        }}
+        className={cx(
+          "inline min-w-[2.5ch] rounded-[4px] border-b-2 px-1 py-0.5 font-sans text-[0.96875rem] font-semibold outline-none transition-colors [box-decoration-break:clone] [-webkit-box-decoration-break:clone] empty:before:content-[attr(data-placeholder)] focus:bg-accent-soft focus:ring-2 focus:ring-[var(--focus)]",
+          // An empty blank is the place to type: it stands out (accent) in light and dark alike.
+          flag
+            ? "border-danger bg-danger-soft text-danger"
+            : computed
+              ? "border-dotted border-accent bg-accent-soft/50 text-accent"
+              : "border-dotted border-text-3 bg-surface-2 text-text empty:border-solid empty:border-accent empty:bg-accent-soft empty:px-2.5 empty:before:font-bold empty:before:text-accent",
+        )}
+      />
+      {options.length ? <ChevronDown aria-hidden className="ml-0.5 inline size-3.5 align-middle text-text-3" /> : null}
+      {options.length && open ? (
+        <span id={listId} role="listbox" aria-label={`${choicesLabel}: ${field.label}`} className="absolute left-0 top-full z-30 mt-1 block w-max min-w-[12rem] max-w-[min(26rem,80vw)] rounded-[10px] border border-border bg-surface py-1 font-sans text-[0.875rem] leading-snug shadow-card">
+          {options.map((o, i) => (
+            <span
+              key={o}
+              id={`${listId}-${i}`}
+              role="option"
+              aria-selected={o === value}
+              onMouseDown={(e) => {
+                e.preventDefault(); // keep the caret in the blank
+                pick(o);
+              }}
+              onMouseEnter={() => setActive(i)}
+              className={cx("block cursor-pointer whitespace-normal px-3 py-1.5", i === active ? "bg-accent-soft text-accent" : "", o === value ? "font-semibold" : "font-normal")}
+            >
+              {o}
+            </span>
+          ))}
+        </span>
+      ) : null}
+    </span>
   );
 }

@@ -55,6 +55,8 @@ export const clinicSpecSchema = z.object({
         fields: z.string(),
         body: z.string().min(1),
         conclusion: z.string().default(""),
+        /** The clinic's reference tables shown beside the blank (norms by age, Doppler values, FIGO types). */
+        refs: z.string().default(""),
         /** The paid service this form belongs to (exact name on the price list): the doctor clicks it and the form opens. */
         service: z.string().min(2).optional(),
       }),
@@ -273,7 +275,7 @@ export function specTemplates(spec: ClinicSpec): SpecTemplate[] {
     if (badLines.length || !fields.length) throw new Error(`Template "${t.name}": bad field lines ${badLines.join(", ")}`);
     const unknown = unknownPlaceholders(t.body, fields);
     if (unknown.length) throw new Error(`Template "${t.name}": unknown placeholders ${unknown.join(", ")}`);
-    const content: DiagnosticTemplateContent = { study: t.study, fields, body: t.body, ...(t.conclusion.trim() ? { conclusion: t.conclusion.trim() } : {}) };
+    const content: DiagnosticTemplateContent = { study: t.study, fields, body: t.body, ...(t.conclusion.trim() ? { conclusion: t.conclusion.trim() } : {}), ...(t.refs.trim() ? { refs: t.refs.trim() } : {}) };
     return { kind: "DIAGNOSTIC", name: t.name, specialty: null, content: JSON.stringify(content) };
   });
   const documents = spec.documentTemplates.map((t): SpecTemplate => {

@@ -8,6 +8,8 @@ import { toUzCyrillic } from "@/lib/uz-script";
 import { AutoPrint, PrintButton } from "@/components/print-button";
 import { DIAGNOSTIC_FIELDS, unitKey, type DiagnosticKindKey } from "@/lib/diagnostics";
 import { flagOf, renderReport, type TemplateField } from "@/lib/diagnostic-template";
+import { SEGMENTS_KEY, parseSegments } from "@/lib/wall-motion";
+import { BullsEyeLegend, BullsEyeSvg } from "@/components/bulls-eye-svg";
 import { requireClinic } from "@/server/auth/guards";
 import { getLetterhead } from "@/server/clinic/branding";
 import { diagnosticForPrint } from "@/server/emr/diagnostics";
@@ -42,7 +44,10 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
   const fields = DIAGNOSTIC_FIELDS[r.kind as DiagnosticKindKey].filter((f) => r.data[f.key] !== undefined);
   const images = r.files.filter((f) => f.mimeType.startsWith("image/"));
   const snap = r.templateSnapshot as { fields: TemplateField[]; body: string } | null;
-  const report = snap ? renderReport(snap.body, r.data as Record<string, string>) : null;
+  const report = snap ? renderReport(snap.body, r.data as Record<string, string>, snap.fields) : null;
+  // An echo blank with the 17-segment map: the marked segments are printed as the map itself.
+  const segments = snap?.fields.some((f) => f.key === SEGMENTS_KEY) ? String((r.data as Record<string, unknown>)[SEGMENTS_KEY] ?? "") : "";
+  const showMap = parseSegments(segments).size > 0;
   const byKey = new Map((snap?.fields ?? []).map((f) => [f.key, f]));
 
   return (
@@ -92,6 +97,23 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
               ))}
             </tbody>
           </table>
+        ) : null}
+        {showMap ? (
+          <div className="flex items-center gap-4 print:break-inside-avoid">
+            <BullsEyeSvg
+              value={segments}
+              className="size-[9rem] shrink-0 print:size-[7.5rem]"
+              text={{
+                title: tp("wallMotion.title"),
+                short: (sc) => tp(`wallMotion.short.${sc}` as never),
+                segment: (seg, sc) => tp("wallMotion.segmentAria", { n: seg, name: tp(`wallMotion.seg.${seg}` as never), state: tp(`wallMotion.score.${sc}` as never) }),
+              }}
+            />
+            <div className="min-w-0 space-y-1">
+              <p className="font-semibold">{tp("wallMotion.title")}</p>
+              <BullsEyeLegend value={segments} score={(sc) => tp(`wallMotion.score.${sc}` as never)} wmsiLabel={(v) => tp("wallMotion.wmsi", { value: v })} />
+            </div>
+          </div>
         ) : null}
         <div>
           <p className="font-semibold">{tp("diagnostics.conclusion")}:</p>

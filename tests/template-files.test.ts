@@ -32,6 +32,24 @@ describe("template files (export / import)", () => {
     expect(again.skipped).toHaveLength(14);
   });
 
+  it("a newer version of the same pack replaces the clinic's templates only when asked", async () => {
+    const { ctx } = await clinicWithOwner(await platformActor());
+    const older = JSON.parse(FARHOD) as { templates: { name: string; body: string[] }[] };
+    older.templates.find((t) => t.name === "УТТ: Ошқозон")!.body.push("Эски версия.");
+    await importTemplates(ctx, JSON.stringify(older), META);
+    const kept = await importTemplates(ctx, FARHOD, META);
+    expect(kept).toMatchObject({ created: 0, updated: 0 });
+    const stomach = async () => (await listTemplates(ctx)).find((t) => t.name === "УТТ: Ошқозон")!;
+    const before = await stomach();
+    expect(before.content).toContain("Эски версия.");
+    const r = await importTemplates(ctx, FARHOD, META, { replace: true });
+    expect(r).toMatchObject({ created: 0, updated: 1, invalid: [] });
+    expect(r.skipped).toHaveLength(13);
+    const after = await stomach();
+    expect(after.id).toBe(before.id);
+    expect(after.content).not.toContain("Эски версия.");
+  });
+
   it("export → import into another clinic gives the same templates", async () => {
     const a = await clinicWithOwner(await platformActor());
     await importTemplates(a.ctx, FARHOD, META);

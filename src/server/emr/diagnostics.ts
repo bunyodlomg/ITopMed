@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
-import { parseTemplateContent, parseTemplateValues, type TemplateField } from "@/lib/diagnostic-template";
+import { ageInYears, fieldsForAge, parseTemplateContent, parseTemplateValues, type TemplateField } from "@/lib/diagnostic-template";
 import { DIAGNOSTIC_FILE_MAX_BYTES, DIAGNOSTIC_KINDS, parseDiagnosticData, sniffFileType, type DiagnosticKindKey } from "@/lib/diagnostics";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
@@ -73,6 +73,11 @@ export async function addDiagnosticResult(ctx: ClinicContext, patientId: string,
     if (input.encounterId) {
       const e = await loadEncounter(tx, input.encounterId);
       if (e.patientId !== patientId) throw new DomainError("errors.notFound");
+    }
+    if (snapshot && snapshot.fields.some((f) => f.ages || f.sex)) {
+      // A child is measured against the clinic's norm for that age (a woman's paper has no prostate): the paper keeps the norm that applied.
+      const p = await tx.patient.findFirst({ where: { id: patientId }, select: { birthDate: true, sex: true } });
+      snapshot.fields = fieldsForAge(snapshot.fields, p ? ageInYears(p.birthDate) : null, p?.sex);
     }
     await tx.diagnosticResult.create({ data: { id, tenantId: ctx.tenant.id, patientId, encounterId: input.encounterId, kind, title: input.title, data, conclusion: input.conclusion, performedById: ctx.principal.user.id, ...(snapshot ? { templateSnapshot: JSON.parse(JSON.stringify(snapshot)) as Prisma.InputJsonObject } : {}) } });
     await auditClinic(tx, ctx, meta, { action: "diagnostic.recorded", entityType: "DiagnosticResult", entityId: id, metadata: { kind, template: Boolean(snapshot) } });

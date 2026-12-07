@@ -43,7 +43,7 @@ import { copyPreviousNoteAction, diagnosticAction, diagnosticErrorAction, histor
 import { DiagnosticFields } from "@/components/diagnostic-fields";
 import { DIAGNOSTIC_FIELDS, unitKey, type DiagnosticKindKey } from "@/lib/diagnostics";
 import { listDiagnosticResults } from "@/server/emr/diagnostics";
-import { parseTemplateContent } from "@/lib/diagnostic-template";
+import { ageInYears, parseTemplateContent } from "@/lib/diagnostic-template";
 import { VisitStepper, type VisitStep } from "@/components/visit-stepper";
 import { MedicinePicker } from "@/components/medicine-picker";
 import { DiagnosisPicker } from "@/components/diagnosis-picker";
@@ -407,7 +407,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                         <input type="hidden" name="$back" value={`/c/${s}/encounters/${e.id}`} />
                         <input type="hidden" name="patientId" value={e.patient.id} />
                         <input type="hidden" name="encounterId" value={e.id} />
-                        <DiagnosticFields templates={studyTemplates} />
+                        <DiagnosticFields templates={studyTemplates} ageYears={ageInYears(e.patient.birthDate)} sex={e.patient.sex} />
                         <p className="text-[0.78125rem] text-text-3">{tdg("filesAfter")}</p>
                         <SubmitButton variant="secondary">{tdg("save")}</SubmitButton>
                       </Form>

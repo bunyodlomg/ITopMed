@@ -92,7 +92,7 @@ export async function saveTemplateAction(_: FormState, fd: FormData): Promise<Fo
         serviceId: s("serviceId"),
         body: s("body"),
         note: kind === "NOTE" ? { complaints: s("complaints"), history: s("history"), examination: s("examination"), assessment: s("assessment"), plan: s("plan") } : undefined,
-        ...(kind === "DIAGNOSTIC" ? { study: s("study"), fieldsText: s("fieldsText"), conclusion: s("conclusion") } : {}),
+        ...(kind === "DIAGNOSTIC" ? { study: s("study"), fieldsText: s("fieldsText"), conclusion: s("conclusion"), refs: s("refs") } : {}),
         ...(kind === "PRESCRIPTION" ? { schemeText: s("schemeText") } : {}),
       },
       await requestMeta(),
@@ -139,12 +139,12 @@ export async function importTemplatesAction(_: FormState, fd: FormData): Promise
   if (file.size > 10 * 1024 * 1024) return { ok: false, message: "errors.fileTooLarge", nonce: Date.now() };
   let r;
   try {
-    r = await importTemplates(ctx, await file.text(), await requestMeta());
+    r = await importTemplates(ctx, await file.text(), await requestMeta(), { replace: fd.get("replace") === "on" });
   } catch (e) {
     return toFormState(e);
   }
   revalidatePath(`/c/${slug}/templates`);
   return r.invalid.length
-    ? { ok: true, message: "templates.importDoneInvalid", messageValues: { created: r.created, skipped: r.skipped.length, invalid: r.invalid.length, names: r.invalid.map((i) => i.name).join(", ") }, nonce: Date.now() }
-    : { ok: true, message: "templates.importDone", messageValues: { created: r.created, skipped: r.skipped.length }, nonce: Date.now() };
+    ? { ok: true, message: "templates.importDoneInvalid", messageValues: { created: r.created, updated: r.updated, skipped: r.skipped.length, invalid: r.invalid.length, names: r.invalid.map((i) => i.name).join(", ") }, nonce: Date.now() }
+    : { ok: true, message: "templates.importDone", messageValues: { created: r.created, updated: r.updated, skipped: r.skipped.length }, nonce: Date.now() };
 }

@@ -35,7 +35,7 @@ Bemor ma'lumotlari bu hujjatga kiritilmagan.
 | **21** | **14 ta UTT/EXO/kardiolog shabloni (o'z me'yorlari bilan) tizimda tayyor bo'lsin** | ❌ **yo'q** — mexanizm bor, Farhod akaning shablonlari kiritilmagan |
 | **22** | **EXO: o'lchovlar jadvali (KDR, KDO, KSR, KSO, FV Teicholz/Simpson, FU, UO, MO, E/A, TAPSE…)** | ✅ Farhod akaning EXOKG shabloni (45 maydon, o'z me'yorlari); 24.11: KDO, KSO, FV (Teyxolts), FU, UO, MO, E/A, ChQ massasi va indeksi **avtomatik hisoblanadi** |
 | **23** | **EXO: me'yordan tashqari qiymatlardan taxminiy xulosa (shifokor tahrirlaydi)** | ✅ 24.11: "Xulosa qoralamasi" tugmasi — barcha diagnostika shablonlarida |
-| **24** | **EXO: chap qorincha segmentlari sxemasi — akinetik/gipokinetik zonalar rangli** | ❌ yo'q (`wallMotion` — oddiy matn) |
+| **24** | **EXO: chap qorincha segmentlari sxemasi — akinetik/gipokinetik zonalar rangli** | ✅ 07.12: 17 segmentli xarita (bosish: me'yor → gipokineziya → akineziya → diskineziya), topilma va WMSI matnga o'zi yoziladi, xarita qog'ozga chiqadi |
 | **25** | **Hisobotlar: tashxislar statistikasi (MKB-10 bo'yicha), dorilar statistikasi (beta-blokator, antikoagulyant necha % bemorga), yangi / qayta kelgan bemorlar** | 🟡 qisman — yangi bemorlar bor; tashxis va dori statistikasi yo'q |
 | **26** | **Davolanishdan 5 kun keyin bemordan fikr so'rash (Telegram)** | ❌ yo'q |
 | **27** | **Navbat: "navbatingizga 1 soat qoldi" xabari; kechiksa ogohlantirish; vaqt avtomatik suriladi** | 🟡 tekshirilsin |
@@ -70,3 +70,14 @@ Bu aynan `key | Label | unit | min-max | normal` formatiga mos keladi.
 4. **Hisobotlar: tashxis va dori statistikasi** (#25).
 5. **Davolanishdan keyin fikr so'rash** (#26) va navbat xabarlarini tekshirish (#27).
 6. **EXO segmentlar sxemasi** (#24).
+
+## 07.12: shifokor qog'ozlari (D: diskdagi rasmlar) shablonlarga kiritildi
+- **Word'dagi tanlov ro'yxatlari** (masalan "меъёрда / кучайган / пасайган"): maydon qatorining 6-ustuni; blankda ↓ bilan ochiladi.
+- **Bolalar me'yori yoshga qarab** (buyrak uzunligi, eni, parenximasi — shifokor jadvalidan, mm): 7-ustun `0: 40-45; 2-5: 65-73`;
+  matnda `{{rkLen:N}}` bemor yoshidagi me'yorni blank uslubida yozadi ("(N — 65–74 мм)").
+- **Prostata faqat erkakda va 14 yoshdan**: 7-ustun `M; 0-13: x` — bola va ayol qog'oziga prostata qatorlari chiqmaydi.
+- **Me'yor jadvallari blank yonida**: buyrak, siydik tizimi, buyrak qon oqimi (M±m), oshqozon osti bezi, jigar, o't pufagi, taloq, FIGO; bemor yoshidagi qator ajratiladi.
+- **Miyoma FIGO bo'yicha turi** (0–8) bachadon blankalarida; **prostata hajmi** avtomatik (0,52 × L × T × W).
+- **EXO**: 17 segmentli xarita (#24); puls va BSA qabulxona o'lchovidan o'zi to'ladi.
+- Klinika shablonlarni yangilashi: Shablonlar → Import → fayl → "Bir xil nomdagi shablonlarni … almashtirish".
+- ⚠️ Jadvallar rasmlardan qo'lda ko'chirildi — shifokor tekshirib chiqishi kerak (Shablonlar sahifasida tahrirlanadi).

@@ -2210,7 +2210,8 @@
     "cashier": "Kassir",
     "accountant": "Buxgalter",
     "pharmacist": "Farmatsevt / ombor",
-    "hr_manager": "Kadrlar boʻyicha mutaxassis"
+    "hr_manager": "Kadrlar boʻyicha mutaxassis",
+    "diagnostics": "Diagnostika mutaxassisi (UTT, EKG)"
   },
   "modules": {
     "core": "Asosiy",
@@ -2487,7 +2488,8 @@
     "lab_manage": "Tahlillar va meʼyoriy qiymatlarni sozlash",
     "portal_manage": "Bemorlarning portalga kirishi (faollashtirish kodlari)",
     "billing_charge": "Xizmatni bemor hisobiga qo'shish (to'lanmagan)",
-    "medicines_manage": "Dori bazasini yuritish"
+    "medicines_manage": "Dori bazasini yuritish",
+    "diagnostics_record": "Tekshiruv natijalarini yozish (UTT, EKG, EhoKG)"
   },
   "specialties": {
     "general_practice": "Umumiy amaliyot",
@@ -3294,9 +3296,9 @@
     "newStudy": "Yangi diagnostika shabloni",
     "study": "Tekshiruv turi",
     "fields": "Maydonlar (har qatorda bittasi)",
-    "fieldsHint": "kalit | Nomi | birlik | min-max | meʼyordagi matn. Masalan: fhr | Yurak urishi, 1 daqiqada | marta | 115-160 |. Meʼyor oraligʻi va meʼyordagi matn ixtiyoriy.",
+    "fieldsHint": "kalit | Nomi | birlik | min-max | meʼyordagi matn | tanlovlar | yoshga qarab meʼyor. Masalan: fhr | Yurak urishi, 1 daqiqada | marta | 115-160 |. Tanlovlar «;» bilan (meʼyorda; kuchaygan; pasaygan) — shifokor roʻyxatdan tanlaydi. Yoshga qarab meʼyor: «0: 40-45; 2-5: 65-73» (yosh — toʻliq yil, 0 — bir yoshgacha, «—» — bu yoshda meʼyor yoʻq, «x» — bu yoshda tekshirilmaydi: qatori qogʻozga chiqmaydi; «M» yoki «F» — faqat erkak yoki faqat ayol uchun, masalan prostata: «M; 0-13: x»). Oxirgi ustunlar ixtiyoriy.",
     "reportText": "Hisobot matni",
-    "reportTextHint": "Qiymat oʻrniga '{{'kalit'}}' yozing. Barcha qiymatlari boʻsh qator chop etilmaydi.",
+    "reportTextHint": "Qiymat oʻrniga '{{'kalit'}}' yozing. '{{'kalit:N'}}' — bemor yoshiga mos meʼyor «(N-80-130 mm)». Barcha qiymatlari boʻsh qator chop etilmaydi.",
     "defaultConclusion": "Standart xulosa",
     "schemes": "Retsept sxemalari",
     "schemesHint": "Tez-tez yoziladigan davolash sxemalari: qabulda bir bosishda retseptga qo'shiladi. Dozalarni klinika shifokori o'zi yozadi.",
@@ -3307,14 +3309,18 @@
     "import": "Import",
     "export": "Eksport",
     "importTitle": "Shablonlarni fayldan yuklash",
-    "importHint": "ITop Med shablonlar fayli (.json). Nomi mavjud shablonlar o'zgartirilmaydi.",
+    "importHint": "ITop Med shablonlar fayli (.json). Nomi mavjud shablonlar oʻzgartirilmaydi — yangi versiyasini olish uchun pastdagi belgini qoʻying.",
     "importFile": "Fayl",
     "importSubmit": "Yuklash",
-    "importDone": "{created} ta shablon qo'shildi, {skipped} tasi avvaldan bor edi.",
-    "importDoneInvalid": "{created} ta shablon qo'shildi, {skipped} tasi avvaldan bor edi. {invalid} tasi qabul qilinmadi: {names}.",
+    "importDone": "{created} ta shablon qoʻshildi, {updated} tasi yangilandi, {skipped} tasi oʻzgarmadi.",
+    "importDoneInvalid": "{created} ta shablon qoʻshildi, {updated} tasi yangilandi, {skipped} tasi oʻzgarmadi. {invalid} tasi qabul qilinmadi: {names}.",
     "service": "Xizmat",
     "anyService": "Har qanday xizmat",
-    "serviceHint": "Xizmat tanlansa, shablon shu xizmat bor qabulda birinchi chiqadi va faqat shu xizmatni bajaradigan shifokorlarga ko'rinadi."
+    "serviceHint": "Xizmat tanlansa, shablon shu xizmat bor qabulda birinchi chiqadi va faqat shu xizmatni bajaradigan shifokorlarga ko'rinadi.",
+    "refs": "Meʼyor jadvallari",
+    "refsHint": "Blanka yonida koʻrinadi, chop etilmaydi. «# Sarlavha» — yangi jadval, keyingi qator — ustun nomlari, qolganlari — qatorlar; katakchalar «|» bilan. «Yosh» ustuni boʻlsa, bemor yoshiga mos qator ajratiladi.",
+    "importReplace": "Bir xil nomdagi shablonlarni fayldagi yangi matn bilan almashtirish",
+    "importReplaceHint": "Shablonni klinikada oʻzgartirgan boʻlsangiz, oʻzgarishlaringiz oʻrniga fayldagi matn yoziladi. Xizmatga bogʻlanishi saqlanadi; avval yozilgan natijalar oʻzgarmaydi."
   },
   "connect": {
     "title": "Qurilmani ulash",
@@ -4283,8 +4289,14 @@
     "conclusionHint": "Birinchi qatorga xulosani yozing; tavsiya pastda.",
     "freeText": "Butun matnni erkin tahrirlash",
     "backToBlank": "Blankaga qaytish",
-    "keysHint": "Bo'sh joyni bosing va yozing. Enter yoki Tab — keyingi bo'sh joy.",
-    "freeTextHint": "Matn aynan shu ko'rinishda chop etiladi. Blankaga qaytsangiz, bu tahrir bekor bo'ladi."
+    "keysHint": "Boʻsh joyni bosing va yozing. ↓ — tanlovlar roʻyxati. Enter yoki Tab — keyingi boʻsh joy.",
+    "freeTextHint": "Matn aynan shu ko'rinishda chop etiladi. Blankaga qaytsangiz, bu tahrir bekor bo'ladi.",
+    "choices": "Tanlovlar",
+    "ageNorm": "{age} yosh uchun meʼyor",
+    "ageNormsUsed": "Bemor {age} yoshda: oʻlchamlar klinikaning shu yosh uchun meʼyori bilan solishtirildi.",
+    "refsTitle": "Meʼyor jadvallari ({count})",
+    "refsAgeRow": "Bemor yoshiga ({age} yosh) mos qator ajratilgan.",
+    "refsTableLabel": "Jadval: {title}"
   },
   "studies": {
     "title": "Tekshiruvlar",
@@ -4888,5 +4900,42 @@
     "editDone": "Tayyor",
     "editHint": "Qogʻoz ustida yozing: oʻzgarish faqat shu chop etish uchun, kartada saqlanmaydi. Tab — keyingi boʻsh joy (___).",
     "twoSided": "Qogʻoz {pages} betga chiqadi. Printer oynasida «Ikki tomonlama chop etish»ni yoqing: varaqning oldi va orqasiga chiqadi."
+  },
+  "wallMotion": {
+    "title": "Chap qorincha segmentlari (17 segment)",
+    "hint": "Segmentni bosing: meʼyor → gipokineziya → akineziya → diskineziya. Topilma matnga oʻzi yoziladi.",
+    "clear": "Hammasi meʼyorda",
+    "segmentAria": "{n} — {name}: {state}",
+    "wmsi": "WMSI — {value}",
+    "score": {
+      "1": "Meʼyorda",
+      "2": "Gipokineziya",
+      "3": "Akineziya",
+      "4": "Diskineziya"
+    },
+    "short": {
+      "2": "G",
+      "3": "A",
+      "4": "D"
+    },
+    "seg": {
+      "1": "bazal oldingi",
+      "2": "bazal oldingi-toʻsiq",
+      "3": "bazal pastki-toʻsiq",
+      "4": "bazal pastki",
+      "5": "bazal pastki-yon",
+      "6": "bazal oldingi-yon",
+      "7": "oʻrta oldingi",
+      "8": "oʻrta oldingi-toʻsiq",
+      "9": "oʻrta pastki-toʻsiq",
+      "10": "oʻrta pastki",
+      "11": "oʻrta pastki-yon",
+      "12": "oʻrta oldingi-yon",
+      "13": "apikal oldingi",
+      "14": "apikal toʻsiq",
+      "15": "apikal pastki",
+      "16": "apikal yon",
+      "17": "choʻqqi (apeks)"
+    }
   }
 }

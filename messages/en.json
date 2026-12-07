@@ -2210,7 +2210,8 @@
     "cashier": "Cashier",
     "accountant": "Accountant",
     "pharmacist": "Pharmacist / inventory",
-    "hr_manager": "HR manager"
+    "hr_manager": "HR manager",
+    "diagnostics": "Diagnostics specialist (ultrasound, ECG)"
   },
   "modules": {
     "core": "Core",
@@ -2487,7 +2488,8 @@
     "lab_manage": "Set up lab tests and reference ranges",
     "portal_manage": "Patient portal access (activation codes)",
     "billing_charge": "Add services to the patient's bill (unpaid)",
-    "medicines_manage": "Maintain the medicine catalog"
+    "medicines_manage": "Maintain the medicine catalog",
+    "diagnostics_record": "Record study results (ultrasound, ECG, echo)"
   },
   "specialties": {
     "general_practice": "General practice",
@@ -3294,9 +3296,9 @@
     "newStudy": "New diagnostic template",
     "study": "Study",
     "fields": "Fields (one per line)",
-    "fieldsHint": "key | Label | unit | min-max | normal text. E.g. fhr | Fetal heart rate, per minute | bpm | 115-160 |. Range and normal text are optional.",
+    "fieldsHint": "key | Label | unit | min-max | normal text | choices | norms by age. E.g. fhr | Fetal heart rate, per minute | bpm | 115-160 |. Choices separated by \";\" (normal; increased; decreased) — the doctor picks from a list. Norms by age: \"0: 40-45; 2-5: 65-73\" (full years, 0 = under one, \"—\" = no norm at that age, \"x\" = not examined at this age, its line is left off the paper; \"M\" or \"F\" = men or women only, e.g. the prostate: \"M; 0-13: x\"). The last columns are optional.",
     "reportText": "Report text",
-    "reportTextHint": "Write '{{'key'}}' where a value goes. A line whose values are all empty is not printed.",
+    "reportTextHint": "Write '{{'key'}}' where a value goes. '{{'key:N'}}' prints the norm for the patient's age, \"(N-80-130 mm)\". A line whose values are all empty is not printed.",
     "defaultConclusion": "Default conclusion",
     "schemes": "Prescription schemes",
     "schemesHint": "Frequent treatment schemes, added to a visit's prescription in one step. Doses are written by the clinic's doctors.",
@@ -3307,14 +3309,18 @@
     "import": "Import",
     "export": "Export",
     "importTitle": "Load templates from a file",
-    "importHint": "An ITop Med template file (.json). Templates whose names already exist are left unchanged.",
+    "importHint": "An ITop Med template file (.json). Templates whose name already exists are left as they are — tick the box below to take the newer version.",
     "importFile": "File",
     "importSubmit": "Load",
-    "importDone": "{created} templates added, {skipped} already existed.",
-    "importDoneInvalid": "{created} templates added, {skipped} already existed. {invalid} not accepted: {names}.",
+    "importDone": "{created} templates added, {updated} updated, {skipped} unchanged.",
+    "importDoneInvalid": "{created} templates added, {updated} updated, {skipped} unchanged. {invalid} not accepted: {names}.",
     "service": "Service",
     "anyService": "Any service",
-    "serviceHint": "With a service chosen, the template comes first in visits with that service and is shown only to the doctors who provide it."
+    "serviceHint": "With a service chosen, the template comes first in visits with that service and is shown only to the doctors who provide it.",
+    "refs": "Reference tables",
+    "refsHint": "Shown beside the blank, never printed. \"# Title\" starts a table, the next line is its header, the others are rows; cells separated by \"|\". With an \"Age\" column the row for the patient's age is highlighted.",
+    "importReplace": "Replace templates of the same name with the file's newer text",
+    "importReplaceHint": "If you changed a template in the clinic, the file's text replaces your changes. Its service stays linked; results already written do not change."
   },
   "connect": {
     "title": "Connect this device",
@@ -4283,8 +4289,14 @@
     "conclusionHint": "Write the conclusion on the first line; the advice is below.",
     "freeText": "Edit the whole text",
     "backToBlank": "Back to the blank",
-    "keysHint": "Click a blank and type. Enter or Tab — next blank.",
-    "freeTextHint": "The text prints exactly like this. Going back to the blank drops this edit."
+    "keysHint": "Click a blank and type. ↓ — list of choices. Enter or Tab — next blank.",
+    "freeTextHint": "The text prints exactly like this. Going back to the blank drops this edit.",
+    "choices": "Choices",
+    "ageNorm": "norm for age {age}",
+    "ageNormsUsed": "The patient is {age}: measurements are compared with the clinic's norm for that age.",
+    "refsTitle": "Reference tables ({count})",
+    "refsAgeRow": "The row for the patient's age ({age}) is highlighted.",
+    "refsTableLabel": "Table: {title}"
   },
   "studies": {
     "title": "Studies",
@@ -4888,5 +4900,42 @@
     "editDone": "Done",
     "editHint": "Type right on the paper: the change is for this printout only and is not saved in the record. Tab — next blank (___).",
     "twoSided": "This paper takes {pages} pages. In the print dialog turn on “Print on both sides” to get it on the front and back of the sheet."
+  },
+  "wallMotion": {
+    "title": "Left ventricular segments (17-segment model)",
+    "hint": "Click a segment: normal → hypokinesia → akinesia → dyskinesia. The finding is written into the text.",
+    "clear": "All normal",
+    "segmentAria": "{n} — {name}: {state}",
+    "wmsi": "WMSI — {value}",
+    "score": {
+      "1": "Normal",
+      "2": "Hypokinesia",
+      "3": "Akinesia",
+      "4": "Dyskinesia"
+    },
+    "short": {
+      "2": "H",
+      "3": "A",
+      "4": "D"
+    },
+    "seg": {
+      "1": "basal anterior",
+      "2": "basal anteroseptal",
+      "3": "basal inferoseptal",
+      "4": "basal inferior",
+      "5": "basal inferolateral",
+      "6": "basal anterolateral",
+      "7": "mid anterior",
+      "8": "mid anteroseptal",
+      "9": "mid inferoseptal",
+      "10": "mid inferior",
+      "11": "mid inferolateral",
+      "12": "mid anterolateral",
+      "13": "apical anterior",
+      "14": "apical septal",
+      "15": "apical inferior",
+      "16": "apical lateral",
+      "17": "apex"
+    }
   }
 }

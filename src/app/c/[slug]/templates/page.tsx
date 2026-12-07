@@ -103,6 +103,13 @@ export default async function TemplatesPage({ params, searchParams }: { params: 
                 className="block w-full text-[0.875rem] file:mr-3 file:rounded-[var(--radius-control)] file:border file:border-border-strong file:bg-surface file:px-3 file:py-2 file:text-[0.875rem]"
               />
             </label>
+            <label className="flex items-start gap-2 text-[0.8125rem]">
+              <input type="checkbox" name="replace" className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
+              <span>
+                <span className="block font-medium">{t("templates.importReplace")}</span>
+                <span className="block text-text-2">{t("templates.importReplaceHint")}</span>
+              </span>
+            </label>
             <div className="flex justify-end">
               <SubmitButton>{t("templates.importSubmit")}</SubmitButton>
             </div>

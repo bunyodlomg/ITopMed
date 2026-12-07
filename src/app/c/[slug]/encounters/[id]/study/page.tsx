@@ -12,7 +12,8 @@ import { patientName } from "@/components/patients";
 import { ReportEditor } from "@/components/report-editor";
 import { Form, SubmitButton } from "@/components/ui/form";
 import { Alert, ButtonLink, Card, CardBody, CardHeader, buttonClass } from "@/components/ui/primitives";
-import { parseTemplateContent } from "@/lib/diagnostic-template";
+import { ageInYears, parseTemplateContent } from "@/lib/diagnostic-template";
+import { bodySurfaceArea } from "@/lib/calculators";
 import { DIAGNOSTIC_KINDS, type DiagnosticKindKey } from "@/lib/diagnostics";
 import { requireClinic } from "@/server/auth/guards";
 import { listTemplates } from "@/server/clinic/templates";
@@ -42,7 +43,7 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
   const s = ctx.tenant.slug;
   const templates = (await listTemplates(ctx, { kind: "DIAGNOSTIC" })).flatMap((x) => {
     const c = parseTemplateContent(x.content);
-    return c ? [{ id: x.id, name: x.name, study: c.study, fields: c.fields, body: c.body, conclusion: c.conclusion }] : [];
+    return c ? [{ id: x.id, name: x.name, study: c.study, fields: c.fields, body: c.body, conclusion: c.conclusion, refs: c.refs }] : [];
   });
   const template = templates.find((x) => x.id === sp.template) ?? null;
   const kind = (DIAGNOSTIC_KINDS as readonly string[]).includes(sp.kind ?? "") ? (sp.kind as DiagnosticKindKey) : null;
@@ -57,6 +58,14 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
   const sameBlank = template ? past.studies.filter((x) => x.group === `t:${template.name}`) : kind ? past.studies.filter((x) => x.group === `k:${kind}`) : [];
   const related = sameBlank.length ? sameBlank : studyKind ? past.studies.filter((x) => x.kind === studyKind) : past.studies;
   const canPrint = !deskOnly || ctx.permissions.has("documents.print");
+  // The clinic's norms for a child's age; pulse and body surface area measured today fill the echo blank.
+  const ageYears = ageInYears(e.patient.birthDate);
+  const latest = (kind: string) => e.vitals.find((v) => v.kind === kind);
+  const prefill: Record<string, string> = {};
+  const hr = latest("HEART_RATE");
+  if (hr) prefill.hr = String(Math.round(Number(hr.value)));
+  const bsa = bodySurfaceArea({ weightKg: latest("WEIGHT") ? Number(latest("WEIGHT")!.value) : undefined, heightCm: latest("HEIGHT") ? Number(latest("HEIGHT")!.value) : undefined });
+  if (bsa.ok) prefill.bsa = String(bsa.value.bsa).replace(".", ",");
 
   return (
     <div className={related.length ? "mx-auto w-full max-w-4xl xl:grid xl:max-w-[88rem] xl:grid-cols-[minmax(0,1fr)_25rem] xl:items-start xl:gap-6" : "mx-auto w-full max-w-4xl"}>
@@ -107,7 +116,7 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
           <input type="hidden" name="$next" value={`/c/${s}/my-queue?ready=1`} />
           <input type="hidden" name="patientId" value={e.patient.id} />
           <input type="hidden" name="encounterId" value={e.id} />
-          <ReportEditor key={template.id} template={template} />
+          <ReportEditor key={template.id} template={template} ageYears={ageYears} sex={e.patient.sex} prefill={prefill} />
           <SubmitButton full>{tdg("ready")}</SubmitButton>
         </Form>
       ) : kind ? (
