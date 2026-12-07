@@ -45,7 +45,8 @@
     "e2e:offline": "tsx scripts/e2e-offline.ts",
     "telegram:setup": "tsx --conditions=react-server scripts/telegram-setup.ts",
     "brand:assets": "tsx scripts/brand-assets.ts brand-src/logo-source.png",
-    "i18n:client": "tsx scripts/i18n-client.ts"
+    "i18n:client": "tsx scripts/i18n-client.ts",
+    "templates:upgrades": "tsx --conditions=react-server scripts/template-upgrades.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

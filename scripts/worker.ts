@@ -4,6 +4,9 @@
  *   npm run worker            (loops every 20 s; Ctrl+C to stop)
  *   npm run worker -- --once  (one pass, e.g. from cron)
  *
+ * Also, once at start: templates ITop Med ships, still exactly as shipped, take their newer
+ * version (src/server/clinic/template-upgrades.ts).
+ *
  * Each clinic's Telegram bot has its own loop (long polling), so patients get
  * an answer at once instead of at the next pass.
  *
@@ -17,6 +20,7 @@ import { processDueNotifications, scheduleMedicationReminders } from "../src/ser
 import { pollTelegram, runTelegramLoop } from "../src/server/telegram/updates";
 import { isLocalInstall, syncPatientFiles } from "../src/server/clinic/data-mode";
 import { generateMonthlyInvoices, suspendOverdueClinics } from "../src/server/platform/billing";
+import { upgradeShippedTemplates } from "../src/server/clinic/template-upgrades";
 
 // Short enough that a patient connecting Telegram sees the confirmation quickly.
 const INTERVAL_MS = 20_000;
@@ -110,6 +114,8 @@ async function main() {
   };
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
+  // After an update of the server or the local app: shipped blanks still as shipped get their new version.
+  await upgradeShippedTemplates().catch((e) => logger.error("worker.templates_upgrade_failed", { error: e instanceof Error ? e.name : "unknown" }));
   do {
     await pass(once);
     if (once) break;

@@ -399,14 +399,11 @@ export interface ImportResult {
   invalid: { name: string; message: string }[];
 }
 
-/** Adds the templates of a file; names that already exist are skipped, invalid entries reported. */
 /**
- * Adds the file's templates. A name the clinic already has is left as it is, unless `replace`:
- * then a template of the same name and kind takes the file's text (a newer version of the same
- * pack). It keeps its id and its service; results already written keep their own copy of the blank.
+ * A template file read the way the Templates page checks templates: what each entry would be
+ * stored as, and the entries that are not valid templates. Throws on a file that is not one.
  */
-export async function importTemplates(ctx: ClinicContext, json: string, meta: RequestMeta, opts: { replace?: boolean } = {}): Promise<ImportResult> {
-  requirePermission(ctx, "clinic.settings.manage");
+export function readTemplateFile(json: string): { ready: { kind: TemplateKind; name: string; specialty: string | null; content: string }[]; invalid: ImportResult["invalid"] } {
   if (json.length > 10_000_000) throw new DomainError("errors.fileTooLarge");
   let file: z.infer<typeof templateFile>;
   try {
@@ -414,7 +411,7 @@ export async function importTemplates(ctx: ClinicContext, json: string, meta: Re
   } catch {
     throw new DomainError("errors.templateFileInvalid");
   }
-  const result: ImportResult = { created: 0, updated: 0, skipped: [], invalid: [] };
+  const result: Pick<ImportResult, "invalid"> = { invalid: [] };
   const ready: { kind: TemplateKind; name: string; specialty: string | null; content: string }[] = [];
   const seen = new Set<string>();
   for (const raw of file.templates) {
@@ -442,8 +439,20 @@ export async function importTemplates(ctx: ClinicContext, json: string, meta: Re
     }
     if (seen.has(t.data.name)) continue;
     seen.add(t.data.name);
-    ready.push(t.data);
+    ready.push({ kind: t.data.kind, name: t.data.name, specialty: t.data.specialty, content: t.data.content });
   }
+  return { ready, invalid: result.invalid };
+}
+
+/**
+ * Adds the file's templates. A name the clinic already has is left as it is, unless `replace`:
+ * then a template of the same name and kind takes the file's text (a newer version of the same
+ * pack). It keeps its id and its service; results already written keep their own copy of the blank.
+ */
+export async function importTemplates(ctx: ClinicContext, json: string, meta: RequestMeta, opts: { replace?: boolean } = {}): Promise<ImportResult> {
+  requirePermission(ctx, "clinic.settings.manage");
+  const { ready, invalid } = readTemplateFile(json);
+  const result: ImportResult = { created: 0, updated: 0, skipped: [], invalid };
   return inClinic(ctx, async (tx) => {
     const rows = await tx.clinicTemplate.findMany({ where: { tenantId: ctx.tenant.id, archivedAt: null }, select: { id: true, name: true, kind: true, content: true } });
     const existing = new Map(rows.map((x) => [x.name, x]));
