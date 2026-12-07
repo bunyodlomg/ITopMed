@@ -167,7 +167,8 @@ export async function stageUpdate(o: StageOptions): Promise<string | null> {
   const updates = path.join(o.data, "updates");
   fs.mkdirSync(updates, { recursive: true });
   const zip = path.join(updates, `${m.build}.zip`);
-  const dl = await get(`${base}/${m.file}`, { cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(60 * 60_000) });
+  // Slow clinic connections (60 KB/s means ~40 min for this zip): up to 4 hours, then the next check tries again.
+  const dl = await get(`${base}/${m.file}`, { cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(4 * 3_600_000) });
   if (!dl.ok || !dl.body) throw new Error(`download: HTTP ${dl.status}`);
   const hash = createHash("sha256");
   let size = 0;
