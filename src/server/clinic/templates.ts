@@ -10,6 +10,7 @@ import { NOTE_SECTIONS } from "../emr/record";
 import { SPECIALTIES } from "../scheduling/specialties";
 import { uuidv7 } from "../security/crypto";
 import { DIAGNOSTIC_KINDS } from "@/lib/diagnostics";
+import { toUzLatin } from "@/lib/uz-script";
 import { fieldLines, parseFieldLines, parseTemplateContent, unknownPlaceholders, type DiagnosticTemplateContent } from "@/lib/diagnostic-template";
 import { parseSchemeContent, parseSchemeLines, schemeLines, type RxSchemeContent } from "@/lib/rx-scheme";
 import { prescriptionSchema } from "../emr/prescriptions";
@@ -506,8 +507,24 @@ export async function visitPapers<T extends { id: string; kind: TemplateKind; na
     return own.length ? own : list;
   };
   const allDocs = templates.filter((x) => x.kind === "DOCUMENT");
-  const docs = ownFirst(allDocs).sort((a, b) => visitPaperScore(b.content) - visitPaperScore(a.content) || +b.createdAt - +a.createdAt);
-  const visitDoc = docs.find((d) => visitPaperScore(d.content) >= 4) ?? null;
-  const showSummary = (allDocs.every((d) => starters.has(d.id)) || !visitDoc) && !allDocs.some((d) => d.name.trim().toLowerCase() === summaryTitle.trim().toLowerCase());
+  const sorted = ownFirst(allDocs).sort((a, b) => visitPaperScore(b.content) - visitPaperScore(a.content) || +b.createdAt - +a.createdAt);
+  const visitDoc = sorted.find((d) => visitPaperScore(d.content) >= 4) ?? null;
+  // One paper per name: "Ma'lumotnoma" and "Маълумотнома" (a ready-made blank and the doctor's own copy in
+  // the other script) are the same paper twice in the list; the one in the visit paper's script is kept.
+  const cyrillic = visitDoc ? CYRILLIC.test(visitDoc.name) : allDocs.some((d) => !starters.has(d.id) && CYRILLIC.test(d.name));
+  const docs: T[] = [];
+  for (const d of [...sorted].sort((a, b) => Number(CYRILLIC.test(b.name) === cyrillic) - Number(CYRILLIC.test(a.name) === cyrillic))) {
+    if (!docs.some((x) => samePaperName(x.name, d.name))) docs.push(d);
+  }
+  docs.sort((a, b) => sorted.indexOf(a) - sorted.indexOf(b));
+  const showSummary = (allDocs.every((d) => starters.has(d.id)) || !visitDoc) && !allDocs.some((d) => samePaperName(d.name, summaryTitle));
   return { starters, ownFirst, docs, visitDoc, showSummary };
+}
+
+const CYRILLIC = /[Ѐ-ӿ]/;
+
+/** The same paper name in either Uzbek script ("Qabul xulosasi" = "Қабул хулосаси"), case and apostrophes aside. */
+export function samePaperName(a: string, b: string): boolean {
+  const key = (s: string) => toUzLatin(s).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+|[ʻʼ]/gu, ""); // ʻ ʼ are letters to Unicode
+  return key(a) === key(b);
 }

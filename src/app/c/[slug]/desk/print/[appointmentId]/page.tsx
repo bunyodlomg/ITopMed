@@ -61,7 +61,8 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
       main: true,
     })),
     ...(p.encounterId ? papers.docs.filter((d) => d.id !== papers.visitDoc?.id).map((d) => doc(d, false)) : []),
-    ...(p.encounterId && papers.visitDoc ? summary(false) : []),
+    // The built-in summary as on the doctor's sheet: not when the clinic has its own paper for it.
+    ...(p.encounterId && papers.visitDoc && papers.showSummary ? summary(false) : []),
   ];
   const mainItems = items.filter((i) => i.main);
   const moreItems = items.filter((i) => !i.main);

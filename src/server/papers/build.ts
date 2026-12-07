@@ -186,7 +186,7 @@ export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta:
     if (mime) blocks.push({ t: "image", image: { bytes, mime } });
     else if (f.mimeType === "application/pdf") attachments.push({ bytes, mime: "application/pdf" });
   }
-  blocks.push({ t: "signature", text: `${t("diagnostics.performedBy")}: ${d.authorName}` });
+  blocks.push({ t: "signature", text: `${t("diagnostics.doctorSign")}: ______________ ${d.authorName}` });
   return { paper: mk("study", r.title, blocks), attachments, day: r.performedAt };
 }
 

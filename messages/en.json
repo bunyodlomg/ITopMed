@@ -3637,6 +3637,7 @@
     "patient": "Patient",
     "date": "Date",
     "performedBy": "Performed by",
+    "doctorSign": "Doctor",
     "upload": {
       "uploaded": "File attached.",
       "fileTooLarge": "File too large (up to 10 MB).",
@@ -4899,7 +4900,8 @@
     "edit": "Edit the text",
     "editDone": "Done",
     "editHint": "Type right on the paper: the change is for this printout only and is not saved in the record. Tab — next blank (___).",
-    "twoSided": "This paper takes {pages} pages. In the print dialog turn on “Print on both sides” to get it on the front and back of the sheet."
+    "twoSided": "This paper takes {pages} pages. In the print dialog turn on “Print on both sides” to get it on the front and back of the sheet.",
+    "headerFooter": "This browser adds the date and the web address to the margins. In the print dialog open “More settings” and untick “Headers and footers” (once is enough), or update Chrome."
   },
   "wallMotion": {
     "title": "Left ventricular segments (17-segment model)",

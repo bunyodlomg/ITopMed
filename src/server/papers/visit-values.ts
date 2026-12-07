@@ -66,36 +66,62 @@ export function rxPaperWords(t: Tr): RxPaperWords {
  * Today's measurements as the doctor writes them on the paper
  * ("А/Б 120/80 мм.сим.уст. Пульс 86 та/дақ. SpO2 96%. ИМТ 24,6 кг/м²."). Empty when nothing was measured.
  */
-export function vitalsSentence(get: (kind: string) => string | undefined, t: Tr): string {
+type VitalPart = "bp" | "pulse" | "spo2" | "temp" | "bmi";
+
+function vitalValues(get: (kind: string) => string | undefined, t: Tr): Record<VitalPart, string> {
   const sys = get("SYSTOLIC_BP");
   const dia = get("DIASTOLIC_BP");
   const w = Number(get("WEIGHT"));
   const h = Number(get("HEIGHT"));
   const bmi = w > 0 && h > 0 ? (w / (h / 100) ** 2).toFixed(1) : "";
   const decimal = (x: string) => (t("clinic.paperVitals.decimal") === "," ? x.replace(".", ",") : x);
-  return [
-    sys ? t("clinic.paperVitals.bp", { v: `${sys}/${dia ?? "—"}` }) : "",
-    get("HEART_RATE") ? t("clinic.paperVitals.pulse", { v: get("HEART_RATE")! }) : "",
-    get("SPO2") ? t("clinic.paperVitals.spo2", { v: get("SPO2")! }) : "",
-    get("TEMPERATURE") ? t("clinic.paperVitals.temp", { v: decimal(get("TEMPERATURE")!) }) : "",
-    bmi ? t("clinic.paperVitals.bmi", { v: decimal(bmi) }) : "",
-  ]
-    .filter(Boolean)
+  return {
+    bp: sys ? `${sys}/${dia ?? "—"}` : "",
+    pulse: get("HEART_RATE") ?? "",
+    spo2: get("SPO2") ?? "",
+    temp: get("TEMPERATURE") ? decimal(get("TEMPERATURE")!) : "",
+    bmi: bmi ? decimal(bmi) : "",
+  };
+}
+
+const VITAL_PARTS: VitalPart[] = ["bp", "pulse", "spo2", "temp", "bmi"];
+
+export function vitalsSentence(get: (kind: string) => string | undefined, t: Tr, skip: ReadonlySet<VitalPart> = new Set()): string {
+  const v = vitalValues(get, t);
+  return VITAL_PARTS.filter((k) => v[k] && !skip.has(k))
+    .map((k) => t(`clinic.paperVitals.${k}`, { v: v[k] }))
     .join(" ");
 }
 
+/** How the doctor's own text names each measurement (either script, Russian, English, short forms). */
+const VITAL_WORDS: Record<Exclude<VitalPart, "bp">, string> = {
+  pulse: "пульс|puls|pulse|ps|юқс|юкс|чсс|yuqs|hr",
+  spo2: "spo2|spo₂|сатурация|saturatsiya",
+  temp: "температура|ҳарорат|харорат|harorat|temp|t°|т°",
+  bmi: "имт|imt|bmi|итм",
+};
+
 /**
- * The examination as printed: blanks the doctor's text left for the pressure ("А/Б __/__") get
- * today's measurement, and the measurements are added when the text does not have them.
+ * The examination as printed: blanks the doctor's text left for a measurement ("А/Б __/__",
+ * "Пульс __") get today's value, and every measurement the text does not have yet (pulse, SpO2,
+ * BMI…) is added after it, so the doctor need not write them in by hand.
  */
 export function examinationWithVitals(text: string, get: (kind: string) => string | undefined, t: Tr): string {
-  const sys = get("SYSTOLIC_BP");
-  const dia = get("DIASTOLIC_BP");
+  const v = vitalValues(get, t);
   let out = text.trim();
-  if (sys) out = out.replace(/_{1,}\s*\/\s*_{1,}/,`${sys}/${dia ?? "—"}`);
-  const marker = sys ? `${sys}/` : get("HEART_RATE") ?? "";
-  if (marker && out.includes(marker)) return out;
-  const line = vitalsSentence(get, t);
+  const have = new Set<VitalPart>();
+  if (v.bp) out = out.replace(/_{1,}\s*\/\s*_{1,}/, v.bp);
+  // A pressure already written ("130/85"), the doctor's own or the filled blank.
+  if (/(^|\D)\d{2,3}\s*\/\s*\d{2,3}(\D|$)/.test(out)) have.add("bp");
+  for (const [k, words] of Object.entries(VITAL_WORDS) as [Exclude<VitalPart, "bp">, string][]) {
+    // A word for it followed by a blank gets the value; followed by a number, it is there already.
+    const blank = new RegExp(`(^|[^\\p{L}])((?:${words})\\s*[-:–—]?\\s*)(?:_{2,}|…+|\\.{3,})`, "iu");
+    if (v[k] && blank.test(out)) {
+      out = out.replace(blank, `$1$2${v[k]}`);
+      have.add(k);
+    } else if (new RegExp(`(^|[^\\p{L}])(?:${words})\\s*[-:–—]?\\s*\\d`, "iu").test(out)) have.add(k);
+  }
+  const line = vitalsSentence(get, t, have);
   return [out, line].filter(Boolean).join(out && !/[.!?]$/.test(out) ? ". " : " ");
 }
 

@@ -81,3 +81,12 @@ Bu aynan `key | Label | unit | min-max | normal` formatiga mos keladi.
 - **EXO**: 17 segmentli xarita (#24); puls va BSA qabulxona o'lchovidan o'zi to'ladi.
 - Klinika shablonlarni yangilashi: Shablonlar → Import → fayl → "Bir xil nomdagi shablonlarni … almashtirish".
 - ⚠️ Jadvallar rasmlardan qo'lda ko'chirildi — shifokor tekshirib chiqishi kerak (Shablonlar sahifasida tahrirlanadi).
+
+## 07.12: 05.12 chop etilgan qog'ozlardagi izohlar
+- **Brauzer yozuvlari** (sana, sahifa nomi, manzil): 06.12 dan qog'ozning o'z chet bloki ularni yopadi (Chrome/Edge 131+).
+  Eski brauzerda ekranda ko'rsatma chiqadi: «Kolontitullar» belgisini bir marta olib tashlash.
+- **А/Б, puls, SpO₂, ИМТ** (shifokor qo'lda yozgan): bo'sh joy («А/Б __/__», «Ps __») bugungi o'lchov bilan to'ladi;
+  matnda yo'q o'lchovlar (puls, SpO₂, harorat, ИМТ bo'y-vazndan) qatordan keyin qo'shiladi; yozilgani takrorlanmaydi.
+- **Chop etish ro'yxati**: bir qog'oz ikki yozuvda («Ma'lumotnoma» / «Маълумотнома») endi bir marta, ko'rik varag'i yozuvida;
+  klinikaning o'z «Қабул хулосаси» bo'lsa, ichki «Qabul xulosasi» chiqmaydi.
+- **Diagnostika imzosi** Word'dagidek: «Врач: ________ Ism» (o'ngda ism, o'rtada imzo joyi).

@@ -36,8 +36,11 @@ describe("today's measurements on the paper", () => {
   it("make one line: pressure, pulse, SpO2, BMI", () => {
     expect(vitalsSentence(get, t)).toBe("А/Б 120/80 мм.сим.уст. Пульс 86 та/дақ. SpO2 96%. ИМТ 24,7 кг/м².");
   });
-  it("fill the pressure blank the doctor's text left, without repeating it", () => {
-    expect(examinationWithVitals("Юрак тонлари ритмик. А/Б __/__ мм.сим.уст.", get, t)).toBe("Юрак тонлари ритмик. А/Б 120/80 мм.сим.уст.");
+  it("fill the pressure blank the doctor's text left, without repeating it, and add the rest (he wrote them in by hand)", () => {
+    expect(examinationWithVitals("Юрак тонлари ритмик. А/Б __/__ мм.сим.уст.", get, t)).toBe("Юрак тонлари ритмик. А/Б 120/80 мм.сим.уст. Пульс 86 та/дақ. SpO2 96%. ИМТ 24,7 кг/м².");
+  });
+  it("fill a measurement's own blank and never repeat one the doctor wrote", () => {
+    expect(examinationWithVitals("А/Б 130/85 мм.сим.уст. Ps- __ та. SpO2 97%.", get, t)).toBe("А/Б 130/85 мм.сим.уст. Ps- 86 та. SpO2 97%. ИМТ 24,7 кг/м².");
   });
   it("are added when the examination has none", () => {
     expect(examinationWithVitals("", get, t)).toBe("А/Б 120/80 мм.сим.уст. Пульс 86 та/дақ. SpO2 96%. ИМТ 24,7 кг/м².");

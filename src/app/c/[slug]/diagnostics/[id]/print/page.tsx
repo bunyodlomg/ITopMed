@@ -164,8 +164,11 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
             ))}
           </div>
         ) : null}
-        <p className="pt-4 print:break-inside-avoid print:pt-2">
-          {tp("diagnostics.performedBy")}: {nm(d.authorName)} ______________
+        {/* Signed as on the doctor's Word blanks: "Врач:", room for the signature, the name on the right. */}
+        <p className="flex flex-wrap items-end gap-x-3 gap-y-1 pt-6 print:break-inside-avoid print:pt-5">
+          <span className="font-bold">{tp("diagnostics.doctorSign")}:</span>
+          <span aria-hidden className="min-w-[8rem] flex-1 border-b border-text" />
+          <span className="font-bold">{nm(d.authorName)}</span>
         </p>
       </article>
     </div>

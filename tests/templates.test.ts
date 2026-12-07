@@ -4,7 +4,7 @@ import { addStaffMember, listBranches, listStaff } from "@/server/clinic/admin";
 import { saveDoctorProfile } from "@/server/clinic/doctors";
 import { createService } from "@/server/clinic/resources";
 import { cancelLabOrder, createLabOrder } from "@/server/lab/lab";
-import { addStandardTemplates, archiveTemplate, listTemplates, parseNoteContent, renderDocument, saveTemplate, untouchedStarterIds } from "@/server/clinic/templates";
+import { addStandardTemplates, archiveTemplate, listTemplates, parseNoteContent, renderDocument, samePaperName, saveTemplate, untouchedStarterIds, visitPapers } from "@/server/clinic/templates";
 import { platformDb } from "@/server/db";
 import { applyNoteTemplate, documentForVisit } from "@/server/emr/documents";
 import { addDiagnosis, getEncounter, saveDraft, startVisit } from "@/server/emr/record";
@@ -56,6 +56,27 @@ describe("clinic templates", () => {
     expect(await untouchedStarterIds([{ id: "x", kind: "DOCUMENT", name: "Qabul xulosasi", content: "Qabul sanasi: {{visit.date}}\n\nShikoyatlar:\n{{note.complaints}}" }])).toEqual(new Set(["x"]));
     // A starter the clinic edited is its own.
     expect(await untouchedStarterIds([{ id: "y", kind: "DOCUMENT", name: "Yo'llanma", content: "Mening matnim {{patient.fullName}}" }])).toEqual(new Set());
+  });
+
+  it("a visit's paper list names each paper once, in the visit paper's script", async () => {
+    const at = new Date("2026-12-01T00:00:00Z");
+    const doc = (id: string, name: string, content: string) => ({ id, kind: "DOCUMENT" as const, name, content, createdAt: at });
+    const visit = "{{patient.fullName}} {{visit.date}} {{note.complaints}} {{note.examination}} {{diagnoses.primary}} {{prescriptions}}";
+    const p = await visitPapers(
+      [
+        doc("v", "Кардиолог кўруви", visit),
+        doc("l1", "Ma'lumotnoma", "Mening ma'lumotnomam {{patient.fullName}}"),
+        doc("c1", "Маълумотнома", "Менинг маълумотномам {{patient.fullName}}"),
+        doc("l2", "Qabul xulosasi", "Mening xulosam {{patient.fullName}}"),
+      ],
+      "Қабул хулосаси",
+    );
+    expect(p.visitDoc?.id).toBe("v");
+    expect(p.docs.map((d) => d.id)).toEqual(expect.arrayContaining(["v", "c1", "l2"]));
+    expect(p.docs.map((d) => d.id)).not.toContain("l1");
+    expect(p.showSummary).toBe(false); // the clinic has its own paper of that name (other script)
+    expect(samePaperName("Kardiolog ko'ruvi", "Кардиолог кўруви")).toBe(true);
+    expect(samePaperName("Yo'llanma", "Маълумотнома")).toBe(false);
   });
 
   it("placeholders are filled; unknown ones stay visible", () => {

@@ -1,5 +1,5 @@
 import { Alert } from "@/components/ui/primitives";
-import { PrintFit } from "./print-button";
+import { HeaderFooterHint, PrintFit } from "./print-button";
 
 /**
  * Paper size for printing: A4/A5 pages, or the 80 mm / 58 mm rolls of receipt
@@ -22,6 +22,7 @@ export function PaperStyle({ width }: { width: PaperWidth }) {
       <>
         <style>{'@page { size: A4; margin: 11mm 13mm 12mm; @bottom-right { content: "\\00a0"; font: 8pt sans-serif; color: #777; } } @media print { article.paper { zoom: var(--fit, 1); } article.paper p, article.paper li, article.paper tr, article.paper img { break-inside: avoid; } article.paper h1, article.paper h2, article.paper h3 { break-after: avoid; } }'}</style>
         <PrintFit />
+        <HeaderFooterHint />
       </>
     );
   const mm = Number(width);

@@ -3637,6 +3637,7 @@
     "patient": "Bemor",
     "date": "Sana",
     "performedBy": "Tekshiruvni oʻtkazdi",
+    "doctorSign": "Shifokor",
     "upload": {
       "uploaded": "Fayl biriktirildi.",
       "fileTooLarge": "Fayl juda katta (10 MB gacha).",
@@ -4899,7 +4900,8 @@
     "edit": "Matnni oʻzgartirish",
     "editDone": "Tayyor",
     "editHint": "Qogʻoz ustida yozing: oʻzgarish faqat shu chop etish uchun, kartada saqlanmaydi. Tab — keyingi boʻsh joy (___).",
-    "twoSided": "Qogʻoz {pages} betga chiqadi. Printer oynasida «Ikki tomonlama chop etish»ni yoqing: varaqning oldi va orqasiga chiqadi."
+    "twoSided": "Qogʻoz {pages} betga chiqadi. Printer oynasida «Ikki tomonlama chop etish»ni yoqing: varaqning oldi va orqasiga chiqadi.",
+    "headerFooter": "Bu brauzer qogʻoz chetiga sana va sayt manzilini qoʻshib qoʻyadi. Printer oynasida «Qoʻshimcha sozlamalar»ni oching va «Kolontitullar» belgisini olib tashlang (bir marta yetadi) yoki Chrome brauzerini yangilang."
   },
   "wallMotion": {
     "title": "Chap qorincha segmentlari (17 segment)",

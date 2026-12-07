@@ -2,7 +2,9 @@
 
 import { Check, PencilLine, Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+const noSubscribe = () => () => {};
 import { buttonClass } from "./ui/primitives";
 
 /**
@@ -83,6 +85,29 @@ export function AutoPrint() {
     return () => window.clearTimeout(id);
   }, []);
   return null;
+}
+
+/**
+ * The paper's own page-margin box keeps the browser's header and footer (date, tab title, web address)
+ * off the sheet, but only browsers that print page-margin boxes (Chrome / Edge 131 and later) honour it.
+ * Elsewhere the page says how to switch them off once in the print dialog. Screen only.
+ */
+export function HeaderFooterHint() {
+  const t = useTranslations("papers");
+  const show = useSyncExternalStore(
+    noSubscribe,
+    () => {
+      const chromium = /(?:Chrome|Chromium|Edg)\/(\d+)/.exec(navigator.userAgent);
+      return !chromium || Number(chromium[1]) < 131;
+    },
+    () => false,
+  );
+  if (!show) return null;
+  return (
+    <p role="note" className="mx-auto max-w-2xl rounded-[12px] bg-warning-soft px-3 py-2 text-[0.8125rem] text-text print:hidden">
+      {t("headerFooter")}
+    </p>
+  );
 }
 
 /** A4 with the paper's margins (11 mm top, 12 mm bottom, 13 mm sides): the space the text has. */
