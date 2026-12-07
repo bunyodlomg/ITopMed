@@ -119,6 +119,33 @@ const PX_PER_MM = 96 / 25.4;
 
 /** How tall the paper prints (mm), measured on a hidden copy laid out like the printout. */
 function printedHeight(paper: HTMLElement): number {
+  return onPrintedCopy(paper, (copy) => copy.getBoundingClientRect().height / PX_PER_MM);
+}
+
+/** What one side of the sheet may hold (mm): the room left after the page number line. */
+const SIDE_MM = PAGE_H_MM - 4;
+
+/**
+ * Where the front side of the sheet ends (mm from the paper's top, before the print scale `fit`):
+ * after the last line, row, heading or picture that still fits whole, so the back starts with the next.
+ */
+function frontSideEnd(paper: HTMLElement, fit: number): number {
+  const room = SIDE_MM / fit;
+  return onPrintedCopy(paper, (copy) => {
+    const top = copy.getBoundingClientRect().top;
+    let cut = 0;
+    copy.querySelectorAll("p, li, tr, h1, h2, h3, img, svg, hr, header, table, figure").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (!r.height) return;
+      const bottom = (r.bottom - top) / PX_PER_MM;
+      if (bottom <= room && bottom > cut) cut = bottom;
+    });
+    return cut || room;
+  });
+}
+
+/** Runs `measure` on a hidden copy of the paper laid out as it prints (A4 text width, print type size). */
+function onPrintedCopy<T>(paper: HTMLElement, measure: (copy: HTMLElement) => T): T {
   const root = document.documentElement;
   const before = root.style.fontSize;
   root.style.fontSize = "100%"; // printing ignores the text-size setting
@@ -140,11 +167,22 @@ function printedHeight(paper: HTMLElement): number {
     ...(leading ? { lineHeight: leading } : {}),
   });
   copy.removeAttribute("id");
+  // The gap between the paper's blocks as printed (print:space-y-N), not the roomier one on screen.
+  const gap = /print:space-y-([\d.]+)/.exec(cls)?.[1];
+  if (gap) {
+    const kids = [...copy.children] as HTMLElement[];
+    kids.forEach((k, i) => {
+      k.style.marginBlockStart = "0";
+      k.style.marginBlockEnd = i < kids.length - 1 ? `${Number(gap) * 0.25}rem` : "0";
+    });
+  }
   document.body.appendChild(copy);
-  const h = copy.getBoundingClientRect().height / PX_PER_MM;
-  copy.remove();
-  root.style.fontSize = before;
-  return h;
+  try {
+    return measure(copy);
+  } finally {
+    copy.remove();
+    root.style.fontSize = before;
+  }
 }
 
 /**
@@ -155,9 +193,12 @@ function printedHeight(paper: HTMLElement): number {
 export function PrintFit() {
   const t = useTranslations("papers");
   const [pages, setPages] = useState(1);
+  // Side by side printing is offered when the paper, at full size, fills no more than the two sides.
+  const [twoSides, setTwoSides] = useState(false);
   useEffect(() => {
     const fit = () => {
       let most = 1;
+      let tallest = 0;
       document.querySelectorAll<HTMLElement>("article.paper").forEach((paper) => {
         const h = printedHeight(paper);
         let scale = 1;
@@ -169,9 +210,12 @@ export function PrintFit() {
           if (scale < MIN_FIT) scale = MIN_FIT;
         }
         paper.style.setProperty("--fit", scale.toFixed(3));
+        tallest = Math.max(tallest, h * scale);
         most = Math.max(most, n);
       });
       setPages(most);
+      // At the print scale the paper fills two sides at most (a little room lost where the sides meet).
+      setTwoSides(most === 2 && tallest <= 2 * SIDE_MM - 12);
     };
     fit();
     let timer = 0;
@@ -189,13 +233,60 @@ export function PrintFit() {
       window.removeEventListener("resize", later);
     };
   }, []);
+  // One side at a time (printers that cannot print both sides by themselves): the front holds what fits,
+  // the user turns the sheet over and puts it back, the back holds the rest.
+  const [side, setSide] = useState<1 | 2 | null>(null);
+  useEffect(() => {
+    if (!side) return;
+    const root = document.documentElement;
+    document.querySelectorAll<HTMLElement>("article.paper").forEach((paper) => {
+      const fit = Number(paper.style.getPropertyValue("--fit")) || 1;
+      paper.style.setProperty("--front", `${frontSideEnd(paper, fit).toFixed(1)}mm`);
+    });
+    root.dataset.side = String(side);
+    const done = () => {
+      delete root.dataset.side;
+      setSide(null);
+    };
+    window.addEventListener("afterprint", done, { once: true });
+    const id = window.setTimeout(() => window.print(), 50);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener("afterprint", done);
+    };
+  }, [side]);
   if (pages < 2) return null;
   return (
     <>
-    <style>{'@page { @bottom-right { content: counter(page) " / " counter(pages); } }'}</style>
-    <p role="note" className="mx-auto max-w-2xl rounded-[12px] bg-accent-soft px-3 py-2 text-[0.8125rem] text-text print:hidden">
-      {t("twoSided", { pages })}
-    </p>
+      <style>{side ? `@page { @bottom-right { content: "${side} / 2"; } }` : '@page { @bottom-right { content: counter(page) " / " counter(pages); } }'}</style>
+      <style>{SIDE_CSS}</style>
+      <div role="note" className="mx-auto max-w-2xl space-y-2 rounded-[12px] bg-accent-soft px-3 py-2 text-[0.8125rem] text-text print:hidden">
+        <p>{t("twoSided", { pages })}</p>
+        {twoSides ? (
+          <>
+            <p>{t("bySide")}</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setSide(1)} className={buttonClass("secondary", "sm")}>
+                <Printer aria-hidden className="size-4" />
+                {t("sideFront")}
+              </button>
+              <button type="button" onClick={() => setSide(2)} className={buttonClass("secondary", "sm")}>
+                <Printer aria-hidden className="size-4" />
+                {t("sideBack")}
+              </button>
+            </div>
+          </>
+        ) : null}
+      </div>
     </>
   );
 }
+
+/**
+ * Printing one side, at the paper's print scale: the front stops after the last whole line that fits,
+ * the back starts with the next one (the front's part moved up and cut away).
+ */
+const SIDE_CSS =
+  "@media print { " +
+  'html[data-side="1"] article.paper { height: var(--front); overflow: hidden; } ' +
+  'html[data-side="2"] article.paper { margin-top: calc(-1 * var(--front)) !important; clip-path: inset(var(--front) 0 0 0); } }';

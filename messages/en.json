@@ -4901,7 +4901,10 @@
     "editDone": "Done",
     "editHint": "Type right on the paper: the change is for this printout only and is not saved in the record. Tab — next blank (___).",
     "twoSided": "This paper takes {pages} pages. In the print dialog turn on “Print on both sides” to get it on the front and back of the sheet.",
-    "headerFooter": "This browser adds the date and the web address to the margins. In the print dialog open “More settings” and untick “Headers and footers” (once is enough), or update Chrome."
+    "headerFooter": "This browser adds the date and the web address to the margins. In the print dialog open “More settings” and untick “Headers and footers” (once is enough), or update Chrome.",
+    "bySide": "If the printer cannot print both sides by itself: press “Side 1” first. Turn the sheet over, put it back into the printer, then press “Side 2 (back)”. Try once how the sheet goes in on your printer.",
+    "sideFront": "Side 1",
+    "sideBack": "Side 2 (back)"
   },
   "wallMotion": {
     "title": "Left ventricular segments (17-segment model)",

@@ -4901,7 +4901,10 @@
     "editDone": "Tayyor",
     "editHint": "Qogʻoz ustida yozing: oʻzgarish faqat shu chop etish uchun, kartada saqlanmaydi. Tab — keyingi boʻsh joy (___).",
     "twoSided": "Qogʻoz {pages} betga chiqadi. Printer oynasida «Ikki tomonlama chop etish»ni yoqing: varaqning oldi va orqasiga chiqadi.",
-    "headerFooter": "Bu brauzer qogʻoz chetiga sana va sayt manzilini qoʻshib qoʻyadi. Printer oynasida «Qoʻshimcha sozlamalar»ni oching va «Kolontitullar» belgisini olib tashlang (bir marta yetadi) yoki Chrome brauzerini yangilang."
+    "headerFooter": "Bu brauzer qogʻoz chetiga sana va sayt manzilini qoʻshib qoʻyadi. Printer oynasida «Qoʻshimcha sozlamalar»ni oching va «Kolontitullar» belgisini olib tashlang (bir marta yetadi) yoki Chrome brauzerini yangilang.",
+    "bySide": "Printer oʻzi ikki tomonga chop eta olmasa: avval «1-tomon»ni bosing. Chiqqan varaqni agʻdaring va printerga qayta soling, keyin «2-tomon (orqasi)»ni bosing. Varaqni qaysi tomoni bilan solishni bir marta sinab koʻring.",
+    "sideFront": "1-tomon",
+    "sideBack": "2-tomon (orqasi)"
   },
   "wallMotion": {
     "title": "Chap qorincha segmentlari (17 segment)",
