@@ -28,7 +28,7 @@ describe("server task: open a clinic ready to work", () => {
     expect(services.find((s) => s.name === "EhoKG (transtorakal)")?.priceMinor).toBe(12_000_000n);
     expect(services.find((s) => s.name === "Yorg'oq UTT")?.kind).toBe("IMAGING");
     expect(r.extras.letterhead).toEqual(expect.arrayContaining(["logoDataUrl", "doctorPhone"]));
-    expect(r.extras.templatesAdded).toBe(15);
+    expect(r.extras.templatesAdded).toBe(16);
     // The owner's session used by the task is signed out again; the owner still signs in normally.
     expect(ctx.tenant.status).toBe("ACTIVE");
   });

@@ -4297,7 +4297,21 @@
     "ageNormsUsed": "Bemor {age} yoshda: oʻlchamlar klinikaning shu yosh uchun meʼyori bilan solishtirildi.",
     "refsTitle": "Meʼyor jadvallari ({count})",
     "refsAgeRow": "Bemor yoshiga ({age} yosh) mos qator ajratilgan.",
-    "refsTableLabel": "Jadval: {title}"
+    "refsTableLabel": "Jadval: {title}",
+    "criticalTitle": "Diqqat: xavfli belgi",
+    "criticalHint": "Dastur faqat ogohlantiradi — qaror shifokorniki. Qiymatni tekshiring va zarur bo'lsa shoshilinch yordamni tashkil qiling.",
+    "critical": {
+      "bradycardia": "Yaqqol bradikardiya: YuQS {value} / daqiqa (40 dan kam).",
+      "tachycardia": "Yaqqol taxikardiya: YuQS {value} / daqiqa (150 dan ko'p).",
+      "longQtc": "QTc {value} ms — 500 ms va undan ko'p: qorinchalar aritmiyasi (torsade de pointes) xavfi.",
+      "lowEf": "Chap qorincha otish fraksiyasi {value}% — 30% dan past (keskin pasaygan).",
+      "stElevation": "ST segmenti elevatsiyasi qayd etildi: «{value}». O'tkir koronar sindromni istisno qiling.",
+      "avBlock3": "III darajali (to'liq) AV blokada qayd etildi: «{value}».",
+      "ventricular": "Qorinchalar taxikardiyasi yoki fibrillyatsiyasi qayd etildi: «{value}»."
+    },
+    "reviewed": "Blankani, hisoblangan qiymatlarni va xulosani tekshirdim — tasdiqlayman",
+    "reviewedComputed": "{count, plural, other {# ta qiymat dastur tomonidan hisoblandi}} — ular faqat taklif, tekshirib chiqing.",
+    "notReviewed": "Saqlashdan oldin blankani tekshirganingizni belgilang."
   },
   "studies": {
     "title": "Tekshiruvlar",

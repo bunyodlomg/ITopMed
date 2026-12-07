@@ -4297,7 +4297,21 @@
     "ageNormsUsed": "The patient is {age}: measurements are compared with the clinic's norm for that age.",
     "refsTitle": "Reference tables ({count})",
     "refsAgeRow": "The row for the patient's age ({age}) is highlighted.",
-    "refsTableLabel": "Table: {title}"
+    "refsTableLabel": "Table: {title}",
+    "criticalTitle": "Warning: dangerous finding",
+    "criticalHint": "The program only warns — the decision is the doctor's. Check the value and arrange urgent care if needed.",
+    "critical": {
+      "bradycardia": "Marked bradycardia: heart rate {value} per minute (under 40).",
+      "tachycardia": "Marked tachycardia: heart rate {value} per minute (over 150).",
+      "longQtc": "QTc {value} ms — 500 ms or more: risk of ventricular arrhythmia (torsade de pointes).",
+      "lowEf": "LV ejection fraction {value}% — under 30% (severely reduced).",
+      "stElevation": "ST-segment elevation recorded: “{value}”. Rule out an acute coronary syndrome.",
+      "avBlock3": "Third-degree (complete) AV block recorded: “{value}”.",
+      "ventricular": "Ventricular tachycardia or fibrillation recorded: “{value}”."
+    },
+    "reviewed": "I have checked the blank, the computed values and the conclusion — I confirm",
+    "reviewedComputed": "{count, plural, one {# value was computed by the program} other {# values were computed by the program}} — a suggestion only, please check.",
+    "notReviewed": "Before saving, confirm that you have checked the blank."
   },
   "studies": {
     "title": "Studies",

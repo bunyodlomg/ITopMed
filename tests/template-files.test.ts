@@ -9,13 +9,13 @@ import { META, PASSWORD, clinicContext, clinicWithOwner, platformActor, uniq } f
 const FARHOD = fs.readFileSync(path.join(process.cwd(), "docs", "klinikalar", "farhod-medservis-shablonlar.json"), "utf8");
 
 describe("template files (export / import)", () => {
-  it("the Farhod MedServis file is valid as a whole: 14 templates, nothing rejected", async () => {
+  it("the Farhod MedServis file is valid as a whole: 15 templates, nothing rejected", async () => {
     const { ctx } = await clinicWithOwner(await platformActor());
     const r = await importTemplates(ctx, FARHOD, META);
     expect(r.invalid).toEqual([]);
-    expect(r.created).toBe(14);
+    expect(r.created).toBe(15);
     const list = await listTemplates(ctx);
-    expect(list.filter((t) => t.kind === "DIAGNOSTIC")).toHaveLength(12);
+    expect(list.filter((t) => t.kind === "DIAGNOSTIC")).toHaveLength(13);
     expect(list.filter((t) => t.kind === "DOCUMENT").map((t) => t.name).sort()).toEqual(["Кардиолог кўруви", "Маълумотнома"]);
 
     // A report keeps the doctor's wording; lines whose measurements were left empty drop out.
@@ -29,7 +29,7 @@ describe("template files (export / import)", () => {
     // Importing again changes nothing.
     const again = await importTemplates(ctx, FARHOD, META);
     expect(again.created).toBe(0);
-    expect(again.skipped).toHaveLength(14);
+    expect(again.skipped).toHaveLength(15);
   });
 
   it("a newer version of the same pack replaces the clinic's templates only when asked", async () => {
@@ -44,7 +44,7 @@ describe("template files (export / import)", () => {
     expect(before.content).toContain("Эски версия.");
     const r = await importTemplates(ctx, FARHOD, META, { replace: true });
     expect(r).toMatchObject({ created: 0, updated: 1, invalid: [] });
-    expect(r.skipped).toHaveLength(13);
+    expect(r.skipped).toHaveLength(14);
     const after = await stomach();
     expect(after.id).toBe(before.id);
     expect(after.content).not.toContain("Эски версия.");
@@ -57,7 +57,7 @@ describe("template files (export / import)", () => {
     expect(file.format).toBe(TEMPLATE_FILE_FORMAT);
     const b = await clinicWithOwner(await platformActor());
     const r = await importTemplates(b.ctx, JSON.stringify(file), META);
-    expect(r).toMatchObject({ created: 14, skipped: [], invalid: [] });
+    expect(r).toMatchObject({ created: 15, skipped: [], invalid: [] });
     const norm = (l: Awaited<ReturnType<typeof listTemplates>>) => l.map((t) => [t.kind, t.name, t.specialty, t.content]).sort();
     expect(norm(await listTemplates(b.ctx))).toEqual(norm(await listTemplates(a.ctx)));
   });

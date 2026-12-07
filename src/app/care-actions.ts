@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ConsentPurpose } from "@/generated/prisma/client";
 import type { FormState } from "@/lib/form-state";
-import { toFormState } from "@/server/actions-util";
+import { formValues, toFormState } from "@/server/actions-util";
 import { bookAppointment, cancelAppointment, checkIn, markNoShow, registerWalkIn, rescheduleAppointment } from "@/server/appointments/appointments";
 import { isLocalDate, localToInstant } from "@/server/scheduling/time";
 import { requireClinic } from "@/server/auth/guards";
@@ -492,6 +492,8 @@ export async function nextVisitAction(_: FormState, fd: FormData): Promise<FormS
 export async function diagnosticAction(_: FormState, fd: FormData): Promise<FormState> {
   const { slug, ctx } = await clinicFrom(fd);
   const raw = Object.fromEntries([...fd.entries()].filter(([k, v]) => !k.startsWith("$") && typeof v === "string").map(([k, v]) => [k, String(v)]));
+  // The clinic's blank (usual wording, computed values, draft conclusion) is saved only once the doctor confirmed reading it.
+  if (str(fd, "$confirm") === "1" && str(fd, "reviewed") !== "on") return { message: "reportEditor.notReviewed", values: formValues(fd), nonce: Date.now() };
   try {
     await addDiagnosticResult(ctx, str(fd, "patientId"), raw, await requestMeta());
   } catch (e) {

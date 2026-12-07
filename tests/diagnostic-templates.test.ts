@@ -49,7 +49,7 @@ describe("diagnostic template format", () => {
   it("every template from the doctor's Word forms is valid: fields, placeholders, the forms' own ranges", () => {
     const spec = clinicSpecSchema.parse(SPEC);
     const all = specTemplates(spec);
-    expect(all.filter((t) => t.kind === "DIAGNOSTIC")).toHaveLength(12);
+    expect(all.filter((t) => t.kind === "DIAGNOSTIC")).toHaveLength(13);
     expect(all.filter((t) => t.kind === "DOCUMENT").map((t) => t.name)).toEqual(["Кардиолог кўруви", "Маълумотнома"]);
     expect(all.filter((t) => t.kind === "NOTE")).toHaveLength(1);
     expect(new Set(all.map((t) => `${t.kind}:${t.name}`)).size).toBe(all.length);
@@ -87,7 +87,7 @@ describe("clinic templates in use", () => {
     await importPriceList(o.ctx, { text: "Moyaklar UZI — 70 000\nUmumiy erkaklar UZI — 100 000" }, META);
     const before = await listServices(o.ctx);
     const first = await applyClinicExtras(spec, "scripts/deploy/clinics");
-    expect(first.templatesAdded).toBe(15);
+    expect(first.templatesAdded).toBe(16);
     expect(first.letterhead).toEqual(expect.arrayContaining(["legalName", "licenseText", "logoDataUrl"]));
     expect(first.services).toMatchObject({ renamed: 1, retired: 1 });
     const after = await listServices(o.ctx, { includeArchived: true });

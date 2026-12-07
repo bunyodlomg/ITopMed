@@ -19,6 +19,15 @@ import type { TemplateField } from "./diagnostic-template";
  *
  * Prostate (abdominal / kidney blanks), the ellipsoid volume the machines use:
  *   prLength, prThickness, prWidth -> prVolume = 0.52 * L * T * W, cm³
+ * Testes (scrotal blank), the same ellipsoid:
+ *   rtLength, rtThickness, rtWidth -> rtVolume (and lt* -> ltVolume) = 0.52 * L * T * W, cm³
+ *
+ * ECG / echo: qt, hr -> qtc = QT / sqrt(RR), RR = 60 / HR s (Bazett), ms.
+ *
+ * Pregnancy blanks (dates written "dd.mm.yyyy", the study date is today):
+ *   lmp -> edd = LMP + 280 days (Naegele), ga = weeks+days since the LMP ("12+3")
+ *   bpd, hc, ac, fl (mm) -> efw, g (Hadlock 1985, four parameters:
+ *     log10 EFW = 1.3596 - 0.00386 AC*FL + 0.0064 HC + 0.00061 BPD*AC + 0.0424 AC + 0.174 FL, cm)
  *
  * Lengths are read in the unit of the template field ("mm" or "sm"/"cm").
  * Synonyms: edd = lvedd, esd = lvesd, lvmi = lvMassIndex (the Cyrillic form file).
@@ -30,7 +39,30 @@ interface Rule {
   target: string;
   needs: string[];
   digits: number;
-  calc: (v: (key: string) => number) => number | null;
+  /** A number (formatted with `digits`) or ready text (dates, "12+3"). */
+  calc: (v: (key: string) => number, raw: (key: string) => string, today: Date) => number | string | null;
+}
+
+const DAY = 86_400_000;
+
+/** "dd.mm.yyyy" (also "/" or "-", two-digit year = 20yy) as a UTC date, or null. */
+export function parsePaperDate(s: string): Date | null {
+  const m = /^\s*(\d{1,2})[./-](\d{1,2})[./-](\d{2}|\d{4})\s*$/.exec(s);
+  if (!m) return null;
+  const y = m[3]!.length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+  const d = new Date(Date.UTC(y, Number(m[2]) - 1, Number(m[1])));
+  return d.getUTCDate() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 ? d : null;
+}
+
+const paperDate = (d: Date) => `${String(d.getUTCDate()).padStart(2, "0")}.${String(d.getUTCMonth() + 1).padStart(2, "0")}.${d.getUTCFullYear()}`;
+
+/** Days from the LMP to today (local calendar date), when it is a plausible pregnancy (up to 44 weeks). */
+function daysSinceLmp(lmp: string, today: Date): number | null {
+  const d = parsePaperDate(lmp);
+  if (!d) return null;
+  const t = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const days = Math.round((t - d.getTime()) / DAY);
+  return days >= 0 && days <= 44 * 7 ? days : null;
 }
 
 const toNumber = (s: string | undefined) => (s === undefined ? NaN : Number(s.trim().replace(",", ".")));
@@ -57,10 +89,40 @@ const RULES: Rule[] = [
   },
   // Prostate: ellipsoid volume (0.52 = π/6).
   { target: "prVolume", needs: ["prLength", "prThickness", "prWidth"], digits: 1, calc: (v) => 0.52 * v("prLength") * v("prThickness") * v("prWidth") },
+  // Testes: the same ellipsoid.
+  { target: "rtVolume", needs: ["rtLength", "rtThickness", "rtWidth"], digits: 1, calc: (v) => 0.52 * v("rtLength") * v("rtThickness") * v("rtWidth") },
+  { target: "ltVolume", needs: ["ltLength", "ltThickness", "ltWidth"], digits: 1, calc: (v) => 0.52 * v("ltLength") * v("ltThickness") * v("ltWidth") },
+  // QT corrected for heart rate (Bazett).
+  { target: "qtc", needs: ["qt", "hr"], digits: 0, calc: (v) => (v("hr") > 0 && v("qt") > 0 ? v("qt") / Math.sqrt(60 / v("hr")) : null) },
+  // Pregnancy: due date and gestational age from the first day of the last period.
+  { target: "edd", needs: ["lmp"], digits: 0, calc: (_v, raw, today) => (daysSinceLmp(raw("lmp"), today) === null ? null : paperDate(new Date(parsePaperDate(raw("lmp"))!.getTime() + 280 * DAY))) },
+  { target: "ga", needs: ["lmp"], digits: 0, calc: (_v, raw, today) => { const d = daysSinceLmp(raw("lmp"), today); return d === null ? null : `${Math.floor(d / 7)}+${d % 7}`; } },
+  // Estimated fetal weight, Hadlock (BPD, HC, AC, FL in cm).
+  {
+    target: "efw",
+    needs: ["bpd", "hc", "ac", "fl"],
+    digits: 0,
+    calc: (v) => {
+      const [bpd, hc, ac, fl] = [v("bpd"), v("hc"), v("ac"), v("fl")];
+      if (!(bpd > 0 && hc > 0 && ac > 0 && fl > 0)) return null;
+      return 10 ** (1.3596 - 0.00386 * ac * fl + 0.0064 * hc + 0.00061 * bpd * ac + 0.0424 * ac + 0.174 * fl);
+    },
+  },
 ];
 
+/** Inputs read as text (dates), not as numbers. */
+const TEXT_INPUTS = new Set(["lmp"]);
+
 /** Other keys a template may use for the same value. */
-const ALIASES: Record<string, string[]> = { lvedd: ["edd"], lvesd: ["esd"], lvMassIndex: ["lvmi"], prLength: ["prostLen"], prThickness: ["prostAp"], prWidth: ["prostWid"], prVolume: ["prostVol"] };
+const ALIASES: Record<string, string[]> = {
+  lvedd: ["edd"], lvesd: ["esd"], lvMassIndex: ["lvmi"],
+  prLength: ["prostLen"], prThickness: ["prostAp"], prWidth: ["prostWid"], prVolume: ["prostVol"],
+  // The importable pack (docs/klinikalar) names the thyroid lobes and the testes its own way.
+  rlLength: ["rightLen"], rlThickness: ["rightThick"], rlWidth: ["rightWid"],
+  llLength: ["leftLen"], llThickness: ["leftThick"], llWidth: ["leftWid"],
+  rtLength: ["rLen"], rtThickness: ["rThick"], rtWidth: ["rWid"], rtVolume: ["rVol"],
+  ltLength: ["lLen"], ltThickness: ["lThick"], ltWidth: ["lWid"], ltVolume: ["lVol"],
+};
 
 /** The template's own key for a value (the canonical key or one of its synonyms), if it has one. */
 function keyIn(keys: ReadonlySet<string>, canonical: string): string | undefined {
@@ -68,11 +130,19 @@ function keyIn(keys: ReadonlySet<string>, canonical: string): string | undefined
 }
 
 /** Keys that hold a length: their value is converted to cm before a formula uses it. */
-const LENGTH_KEYS = new Set(["lvedd", "lvesd", "ivs", "lvpw", "rlLength", "rlThickness", "rlWidth", "llLength", "llThickness", "llWidth", "prLength", "prThickness", "prWidth"]);
+const LENGTH_KEYS = new Set([
+  "lvedd", "lvesd", "ivs", "lvpw", "rlLength", "rlThickness", "rlWidth", "llLength", "llThickness", "llWidth", "prLength", "prThickness", "prWidth",
+  "rtLength", "rtThickness", "rtWidth", "ltLength", "ltThickness", "ltWidth", "bpd", "hc", "ac", "fl",
+]);
 
 function toCm(value: number, unit: string | undefined): number {
   const u = (unit ?? "").trim().toLowerCase();
   return u === "mm" || u === "мм" ? value / 10 : value;
+}
+
+/** A length typed without a unit in the blank (fetometry) is read as mm, as on every pregnancy blank. */
+function lengthUnit(canonical: string, unit: string | undefined): string | undefined {
+  return unit?.trim() ? unit : ["bpd", "hc", "ac", "fl"].includes(canonical) ? "mm" : unit;
 }
 
 /** Decimal comma, as the clinics write numbers on medical paper ("5,4"). */
@@ -92,7 +162,7 @@ export function echoCalculations(fields: TemplateField[]): string[] {
  * Rules run in order, so a computed EDV feeds EF and SV, SV feeds CO, and so on.
  * Returns the new values and the set of keys that are now computed.
  */
-export function applyEchoCalculations(fields: TemplateField[], values: Values, auto: ReadonlySet<string>): { values: Values; auto: Set<string> } {
+export function applyEchoCalculations(fields: TemplateField[], values: Values, auto: ReadonlySet<string>, today: Date = new Date()): { values: Values; auto: Set<string> } {
   const byKey = new Map(fields.map((f) => [f.key, f]));
   const keys = new Set(byKey.keys());
   const out: Values = { ...values };
@@ -106,15 +176,16 @@ export function applyEchoCalculations(fields: TemplateField[], values: Values, a
     const read = (canonical: string) => {
       const key = keyIn(keys, canonical)!;
       const n = toNumber(out[key]);
-      return LENGTH_KEYS.has(canonical) ? toCm(n, byKey.get(key)!.unit) : n;
+      return LENGTH_KEYS.has(canonical) ? toCm(n, lengthUnit(canonical, byKey.get(key)!.unit)) : n;
     };
-    const ready = needs.every((k) => Number.isFinite(toNumber(out[k!])) && (out[k!] ?? "").trim() !== "");
-    const result = ready ? rule.calc(read) : null;
-    if (result === null || !Number.isFinite(result) || result < 0) {
+    const raw = (canonical: string) => out[keyIn(keys, canonical)!] ?? "";
+    const ready = rule.needs.every((c, i) => (out[needs[i]!] ?? "").trim() !== "" && (TEXT_INPUTS.has(c) || Number.isFinite(toNumber(out[needs[i]!]))));
+    const result = ready ? rule.calc(read, raw, today) : null;
+    if (result === null || (typeof result === "number" && (!Number.isFinite(result) || result < 0))) {
       if (auto.has(target)) out[target] = ""; // inputs gone: clear what the program had filled
       continue;
     }
-    out[target] = format(result, rule.digits);
+    out[target] = typeof result === "string" ? result : format(result, rule.digits);
     nextAuto.add(target);
   }
   return { values: out, auto: nextAuto };

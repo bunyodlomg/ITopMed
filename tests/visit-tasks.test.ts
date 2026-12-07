@@ -25,7 +25,7 @@ describe("doctor's queue: one button per paid service, the study's own form", ()
     fs.copyFileSync(path.join("scripts/deploy/clinics", spec.logoFile), path.join(path.dirname(file), spec.logoFile));
     const owner = uniq("owner");
     const r = await createClinicFromSpec(file, owner, "Synthetic Owner Doctor", PASSWORD);
-    expect(r.extras.templatesBound).toBe(10);
+    expect(r.extras.templatesBound).toBe(11); // ECG blank bound to the EKG service too
     expect(r.extras.medicinesAdded).toBe(spec.medicines.length);
     const doc = await clinicContext(owner, slug);
 

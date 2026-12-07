@@ -1,15 +1,16 @@
 "use client";
 
-import { ChevronDown, PenLine, RotateCcw, Table2 } from "lucide-react";
+import { ChevronDown, PenLine, RotateCcw, Sparkles, Table2, TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { ageCellMatches, fieldsForAge, flagOf, parseRefTables, renderReport, withNorms, type TemplateField } from "@/lib/diagnostic-template";
 import { applyEchoCalculations, echoCalculations } from "@/lib/echo-calc";
+import { criticalFindings, draftConclusion } from "@/lib/critical-findings";
 import type { DiagnosticKindKey } from "@/lib/diagnostics";
 import { inScript, paperLocale } from "@/lib/uz-script";
 import { SEGMENTS_KEY, WALL_MOTION_KEY, parseSegments, wallMotionText } from "@/lib/wall-motion";
 import { WallMotionEditor } from "@/components/wall-motion";
-import { buttonClass, cx } from "@/components/ui/primitives";
+import { Alert, buttonClass, cx } from "@/components/ui/primitives";
 
 export interface ReportTemplate {
   id: string;
@@ -100,6 +101,21 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill }:
 
   const lines = useMemo(() => body.split(/\r?\n/), [body]);
   const abnormal = fields.filter((f) => flagOf(f, values[f.key]));
+  const critical = useMemo(() => criticalFindings(template.study, fields, values, ageYears), [template.study, fields, values, ageYears]);
+
+  /** The draft conclusion from the filled blank, in the paper's script; the doctor edits it and confirms. */
+  const writeDraft = () => {
+    const pl = paperLocale(locale, template.body);
+    const draft = draftConclusion(template.study, fields, values, {
+      line: (label, value, flag, min, max) => inScript(pl, td("draftLine", { label, value, flag: td(flag === "HIGH" ? "high" : "low"), min: dec(min), max: dec(max) })),
+      allNormal: inScript(pl, td("draftAllNormal")),
+    });
+    const current = conclusion.trim();
+    const shipped = (template.conclusion ?? "").trim();
+    // Empty or still the blank's own text ("Тавсия: …"): the draft goes first; otherwise below what the doctor wrote.
+    setConclusion(!current || current === shipped ? `${draft}\n${shipped}`.trim() : `${current}\n${draft}`);
+    document.getElementById("report-conclusion")?.focus();
+  };
   const order = useMemo(() => [...body.matchAll(/\{\{\s*([a-zA-Z0-9]+)\s*\}\}/g)].map((m) => m[1]!), [body]);
 
   /** Enter (or Tab) in a blank: the next blank. */
@@ -120,10 +136,22 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill }:
     <div className="space-y-4">
       <input type="hidden" name="templateId" value={template.id} />
       <input type="hidden" name="kind" value={template.study} />
+      <input type="hidden" name="$confirm" value="1" />
       {fields.map((f) => (
         <input key={f.key} type="hidden" name={`f_${f.key}`} value={values[f.key] ?? ""} />
       ))}
       {freeText !== null ? <input type="hidden" name="reportText" value={freeText} /> : null}
+
+      {critical.length ? (
+        <Alert tone="danger" title={<span className="inline-flex items-center gap-1.5"><TriangleAlert aria-hidden className="size-4" /> {t("criticalTitle")}</span>}>
+          <ul className="list-disc space-y-0.5 pl-5">
+            {critical.map((c) => (
+              <li key={c.code}>{t(`critical.${c.code}`, { value: c.value })}</li>
+            ))}
+          </ul>
+          <p className="mt-1 text-[0.8125rem]">{t("criticalHint")}</p>
+        </Alert>
+      ) : null}
 
       <div className="rounded-[18px] border border-border bg-surface px-4 py-6 text-text shadow-card sm:px-10 sm:py-8">
         <label className="mb-4 block text-center">
@@ -179,6 +207,9 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill }:
           />
           <span className="mt-1 block text-[0.78125rem] text-text-3">{t("conclusionHint")}</span>
         </label>
+        <button type="button" onClick={writeDraft} className={buttonClass("secondary", "sm", "mt-2")}>
+          <Sparkles aria-hidden className="size-4" /> {td("draftConclusion")}
+        </button>
       </div>
 
       {abnormal.length ? (
@@ -187,6 +218,16 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill }:
         </p>
       ) : null}
       {ageNormKeys.size && ageYears !== null ? <p className="text-[0.8125rem] text-text-2">{t("ageNormsUsed", { age: ageYears })}</p> : null}
+
+      {/* Nothing the program filled in is final until the doctor has read it: the blank's usual wording,
+          computed values and a draft conclusion are confirmed here before the report is saved. */}
+      <label className="flex items-start gap-2.5 rounded-[12px] border border-border bg-surface-2 px-3 py-2.5 text-[0.875rem]">
+        <input type="checkbox" name="reviewed" value="on" required className="mt-0.5 size-[1.125rem] shrink-0 accent-[var(--accent)]" />
+        <span>
+          <span className="font-medium">{t("reviewed")}</span>
+          {auto.size ? <span className="block text-[0.8125rem] text-text-2">{t("reviewedComputed", { count: auto.size })}</span> : null}
+        </span>
+      </label>
 
       <div className="flex flex-wrap items-center gap-2">
         {freeText === null ? (

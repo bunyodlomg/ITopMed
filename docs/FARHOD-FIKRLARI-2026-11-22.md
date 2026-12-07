@@ -90,3 +90,25 @@ Bu aynan `key | Label | unit | min-max | normal` formatiga mos keladi.
 - **Chop etish ro'yxati**: bir qog'oz ikki yozuvda («Ma'lumotnoma» / «Маълумотнома») endi bir marta, ko'rik varag'i yozuvida;
   klinikaning o'z «Қабул хулосаси» bo'lsa, ichki «Qabul xulosasi» chiqmaydi.
 - **Diagnostika imzosi** Word'dagidek: «Врач: ________ Ism» (o'ngda ism, o'rtada imzo joyi).
+
+## 07.12: D: diskdagi 16 ta Word fayl qayta tekshirildi — kardiologik avtomatlashtirish
+Tekshirilgan fayllar: 1 триместр, 2-3 триместр, Ёрғоқ, Бачадон ва ортиқлари, Буйраклар, Қалқонсимон без, кардиолог кўруви (2 ta),
+Маълумотнома, Нархнома, Ошқозон, Умумий аёллар/эркаклар, Ҳазм системаси, ЭХО, Юза аъзолар. Ularning barcha matni, o'lchovlari, me'yorlari
+va Word tanlov ro'yxatlari tizimdagi shablonlar bilan solishtirildi: 14 ta blanka allaqachon tizimda. Topilgan kamchiliklar va qilingan ish:
+- **EKG blankasi yo'q edi** (narxnomada EKG — 30 000). Endi «ЭКГ (электрокардиография)» blankasi: ritm, ritmiklik, YuQS, elektr o'qi, P, PQ, QRS,
+  QT, **QTc (Bazett, avtomatik)**, ST (va qaysi tarmoqlarda), T, o'tkazuvchanlik (AV va Gis tutami blokadalari), ekstrasistoliya, gipertrofiya —
+  hammasi tanlov ro'yxati bilan; EKG xizmatiga o'zi bog'lanadi. ⚠️ EKG me'yorlari shifokorning Word fayllarida yo'q edi — umumqabul qilingan
+  kattalar me'yorlari qo'yildi (YuQS 60–90, PQ 120–200, QRS 60–100, QTc 340–450) va blanka yonidagi jadvalda «kardiolog tasdiqlashi kerak» deb yozilgan;
+  18 yoshgacha YuQS/PQ/QRS uchun kattalar me'yori qo'llanmaydi (bolalar jadvali shifokordan kerak).
+- **Yangi avtomatik hisoblar**: tuxum hajmi (0,52 × U × Q × E — prostata bilan bir xil formula; shifokorning 10–20 sm³ me'yoriga mos),
+  homiladorlikda **taxminiy tug'ruq sanasi** (OM + 280 kun) va **homiladorlik muddati** («27+0» hafta, ikkala blankaga yangi qator),
+  **homila taxminiy vazni** (Hadlock: BPR, HC, AC, FL). Import faylidagi qalqonsimon bez hajmi ham endi hisoblanadi (maydon nomlari mos emas edi).
+- **Shoshilinch ogohlantirish** (EKG va EXO blankasida, darhol qizil): YuQS < 40 yoki > 150 (kattalarda), QTc ≥ 500 ms, FV < 30%, ST elevatsiyasi,
+  III darajali AV blokada, qorinchalar taxikardiyasi/fibrillyatsiyasi. Faqat ogohlantiradi — qarorni shifokor qiladi.
+- **Xulosa qoralamasi** Word ko'rinishidagi blankada ham: EKG — ritm, YuQS, o'q, QTc; EXO — FV va mahalliy qisqaruvchanlik; keyin me'yordan
+  tashqari qiymatlar va odatiy so'zdan o'zgartirilgan topilmalar. Shifokor tahrirlaydi.
+- **Tasdiqlash shart**: har bir blanka «Blankani, hisoblangan qiymatlarni va xulosani tekshirdim» belgisisiz saqlanmaydi (server ham tekshiradi);
+  dastur nechta qiymatni o'zi hisoblaganini ko'rsatadi. Normal natija o'z-o'zidan tasdiqlanmaydi.
+- Yangilangan blankalar klinikaga worker ishga tushganda o'zi keladi (klinika o'zgartirmagan bo'lsa); yangi EKG blankasi — `update-clinic`
+  yoki Shablonlar → Import orqali.
+- «юю Кардиолог куруви» faylida bemorning haqiqiy biokimyo tahlili rasmi bor — u hech qayerga ko'chirilmadi.
