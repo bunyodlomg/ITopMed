@@ -1573,7 +1573,7 @@
       "quick": {
         "title": "Write the medicines",
         "hint": "One medicine per line, as on paper. It is read for you: check below, then add.",
-        "placeholder": "Tab. Brelor 90 1 tab 2 times a day 8:30-20:30 3 months\nTivortin 100.0 IV 5 days\nFlenox (enoxaparin) 0.6 SC 5 days",
+        "placeholder": "Tab. Brelor 90 1 tab 2 times a day 8:30-20:30 3 months\nTivortin 100.0 IV 5 days",
         "chipsTime": "Time",
         "chipsRoute": "Route",
         "chipsDays": "Course",

@@ -29,6 +29,25 @@ export interface RailTab {
 export function WorkRail({ tabs, initial, label, className }: { tabs: RailTab[]; initial: RailTab["key"]; label: string; className?: string }) {
   const [active, setActive] = useState<RailTab["key"]>(tabs.some((x) => x.key === initial) ? initial : tabs[0]!.key);
   const ref = useRef<HTMLElement>(null);
+  // The app's top bar is as tall as its contents (text size, a wrapping menu): measure it, so the
+  // rail (and the sheet's toolbar) stick right under it instead of sliding beneath it.
+  useEffect(() => {
+    const root = document.documentElement;
+    const bars = [...document.querySelectorAll<HTMLElement>("[data-chrome]")].filter((el) => el.tagName !== "ASIDE");
+    const measure = () => {
+      const bar = bars.find((el) => el.offsetParent !== null && getComputedStyle(el).position === "sticky");
+      if (bar) root.style.setProperty("--chrome-h", `${Math.ceil(bar.getBoundingClientRect().height)}px`);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    bars.forEach((el) => ro.observe(el));
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+      root.style.removeProperty("--chrome-h");
+    };
+  }, []);
   useEffect(() => {
     const on = (e: Event) => {
       const key = (e as CustomEvent<string>).detail as RailTab["key"];
@@ -53,7 +72,7 @@ export function WorkRail({ tabs, initial, label, className }: { tabs: RailTab[];
     <aside
       ref={ref}
       aria-label={label}
-      className={cx(className, "flex min-w-0 scroll-mt-24 flex-col overflow-hidden rounded-[22px] border border-border-strong bg-surface shadow-card lg:sticky lg:top-[5.5rem] lg:h-[calc(100dvh-6.5rem)] xl:top-[5.75rem] xl:h-[calc(100dvh-6.75rem)]")}
+      className={cx(className, "flex min-w-0 scroll-mt-24 flex-col overflow-hidden rounded-[22px] border border-border-strong bg-surface shadow-card lg:sticky lg:top-[var(--chrome-h,5.5rem)] lg:h-[calc(100dvh-var(--chrome-h,5.5rem)-1rem)]")}
     >
       <div role="tablist" aria-label={label} className="grid shrink-0 gap-1 border-b border-border bg-surface-2 p-1.5" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map((tab) => {

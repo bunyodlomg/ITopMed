@@ -598,7 +598,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
       <input type="hidden" name="encounterId" value={encounterId} />
 
       {/* The toolbar, as in Word: edit · insert · view · print · save. Stays on top while writing. */}
-      <div className="sticky top-[4.5rem] z-20 lg:top-[5.5rem] xl:top-[5.75rem]">
+      <div className="sticky top-[var(--chrome-h,4.5rem)] z-20">
         <div role="group" aria-label={t("ribbon.title")} className="flex flex-wrap items-stretch gap-x-0.5 gap-y-1.5 rounded-[16px] border border-border-strong bg-surface/95 px-1.5 py-1.5 shadow-card backdrop-blur supports-[backdrop-filter]:bg-surface/85">
           <RibbonGroup label={t("ribbon.edit")}>
             <ToolButton label={t("ribbon.undo")} kbd="Ctrl+Z" onMouseDown={keep} onClick={() => edit("undo")} icon={Undo2} />

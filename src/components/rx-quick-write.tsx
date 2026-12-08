@@ -145,10 +145,10 @@ function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
             e.currentTarget.form?.requestSubmit();
           }
         }}
-        rows={3}
+        rows={2}
         spellCheck={false}
         placeholder={t("quick.placeholder")}
-        className="block min-h-[6rem] w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-4 py-3 text-[1rem] leading-relaxed text-text placeholder:text-text-3 focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+        className="block min-h-[5.75rem] w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 py-2.5 text-[0.9375rem] leading-relaxed text-text placeholder:text-text-3 focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
       />
       {/* The word buttons come once there is a line to add them to: an empty box stays a plain box. */}
       {text.trim() ? (

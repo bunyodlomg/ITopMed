@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, FileText, FolderHeart, LayoutGrid, ListChecks, Plus, Printer, Stethoscope } from "lucide-react";
+import { ArrowLeft, Check, FileText, FolderHeart, LayoutGrid, ListChecks, Plus, Printer, Stethoscope, X } from "lucide-react";
 import { Letterhead } from "@/components/letterhead";
 import { WorkRail, type RailTab } from "@/components/work-rail";
 import { getLetterhead } from "@/server/clinic/branding";
@@ -268,23 +268,24 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             </h3>
             <ol className="divide-y divide-border overflow-hidden rounded-[14px] border border-border">
               {activeRx.map((p, i) => (
-                <li key={p.id} className="flex items-start justify-between gap-2 px-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="text-[0.9375rem] font-semibold leading-snug">
+                <li key={p.id} className="group/rx flex items-start gap-2 px-3 py-2">
+                  <TabletFractionPicture dose={p.dose} wholeToo />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[0.875rem] font-semibold leading-snug">
                       <span className="mr-1 tabular-nums text-text-3">{i + 1}.</span>
                       {rxDrugLabel(p)}
                     </p>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-text-2">
-                      <TabletFractionPicture dose={p.dose} wholeToo />
-                      {rxHowText(p, words)}
-                    </p>
+                    <p className="text-[0.78125rem] leading-snug text-text-2">{rxHowText(p, words)}</p>
                   </div>
                   {p.prescribedById === ctx.principal.user.id && canPrescribe ? (
-                    <Form action={cancelPrescriptionAction} className="shrink-0 space-y-0">
+                    // One small cross, shown under the pointer (always on a touch screen and when reached with Tab).
+                    <Form action={cancelPrescriptionAction} className="-mr-1 shrink-0 space-y-0">
                       <input type="hidden" name="$slug" value={s} />
                       <input type="hidden" name="encounterId" value={e.id} />
                       <input type="hidden" name="prescriptionId" value={p.id} />
-                      <button className="min-h-9 rounded-[8px] px-2 text-[0.8125rem] font-medium text-text-2 hover:bg-danger-soft hover:text-danger">{t("clinic.rx.cancel")}</button>
+                      <button aria-label={`${rxDrugLabel(p)}: ${t("clinic.rx.cancel")}`} title={t("clinic.rx.cancel")} className="grid size-8 place-items-center rounded-full text-text-3 opacity-0 transition-[opacity,background-color,color] hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-hover/rx:opacity-100 [@media(hover:none)]:opacity-100">
+                        <X aria-hidden className="size-4" />
+                      </button>
                     </Form>
                   ) : null}
                 </li>
