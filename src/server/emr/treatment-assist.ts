@@ -1,7 +1,10 @@
 import "server-only";
 import type { ClinicContext } from "../auth/clinic-auth";
-import { inClinic } from "../clinic/context";
+import type { RequestMeta } from "../auth/platform-auth";
+import { auditClinic, inClinic } from "../clinic/context";
 import { sequential } from "../db";
+import { DomainError } from "../errors";
+import { uuidv7 } from "../security/crypto";
 import { buildKnowledge, favoriteMeds, type DxKnowledge, type RxLine } from "@/lib/treatment-assist";
 
 /**
@@ -51,7 +54,32 @@ export async function doctorTreatmentKnowledge(ctx: ClinicContext): Promise<{ kb
       meds: (rxBy.get(n.encounterId) ?? []).map(toLine),
     };
   });
-  return { kb: buildKnowledge(visits), favorites: favoriteMeds(visits) };
+  // What the doctor took off these lists stays off (one click on the card, see hideSuggestion).
+  const hidden = await inClinic(ctx, (tx) => tx.hiddenSuggestion.findMany({ where: { tenantId: ctx.tenant.id, userId: me }, select: { kind: true, key: true } }));
+  const off = (kind: SuggestionKind, text: string) => hidden.some((h) => h.kind === kind && h.key === suggestionKey(text));
+  return { kb: buildKnowledge(visits).filter((k) => !off("treatment", k.dx)), favorites: favoriteMeds(visits).filter((f) => !off("medicine", f.drug)) };
+}
+
+export type SuggestionKind = "treatment" | "medicine";
+/** The same diagnosis or medicine however it was capitalised or spaced. */
+export const suggestionKey = (text: string) => text.trim().replace(/\s+/g, " ").toLocaleLowerCase().slice(0, 300);
+
+/**
+ * The doctor takes one of their own learned treatments ("My treatments") or medicines ("Your most
+ * prescribed") off the list for good. Only their own list changes; the visits it was learned from stay.
+ * The audit says which list, never the wording (it is clinical text).
+ */
+export async function hideSuggestion(ctx: ClinicContext, kind: string, text: string, meta: RequestMeta) {
+  if (!ctx.permissions.has("emr.write") && !ctx.permissions.has("prescriptions.write")) throw new DomainError("errors.forbidden");
+  if (kind !== "treatment" && kind !== "medicine") throw new DomainError("errors.invalidInput");
+  const key = suggestionKey(text);
+  if (!key) throw new DomainError("errors.invalidInput");
+  await inClinic(ctx, async (tx) => {
+    const where = { tenantId_userId_kind_key: { tenantId: ctx.tenant.id, userId: ctx.principal.user.id, kind, key } };
+    if (await tx.hiddenSuggestion.findUnique({ where, select: { id: true } })) return;
+    await tx.hiddenSuggestion.create({ data: { id: uuidv7(), tenantId: ctx.tenant.id, userId: ctx.principal.user.id, kind, key }, select: { id: true } });
+    await auditClinic(tx, ctx, meta, { action: "assist.suggestion_hidden", entityType: "User", entityId: ctx.principal.user.id, metadata: { kind } });
+  });
 }
 
 /** The patient's treatment from their last earlier visit (any doctor of the clinic), for "Continue the previous treatment". */

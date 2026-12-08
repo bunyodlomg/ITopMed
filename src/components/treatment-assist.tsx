@@ -1,7 +1,7 @@
 "use client";
 
 import { CatalogName } from "@/components/catalog-name";
-import { History, Plus, Sparkles, Star, Zap } from "lucide-react";
+import { History, Plus, Sparkles, Star, X, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Form } from "@/components/ui/form";
@@ -33,8 +33,11 @@ export function TreatmentAssist({
   initialDx,
   allergies,
   tabletWord,
+  hideAction,
 }: {
   action: (s: FormState, fd: FormData) => Promise<FormState>;
+  /** Takes a medicine off "Your most prescribed" for good. */
+  hideAction?: (s: FormState, fd: FormData) => Promise<FormState>;
   slug: string;
   encounterId: string;
   kb: DxKnowledge[];
@@ -70,7 +73,18 @@ export function TreatmentAssist({
   // A returning patient: their previous treatment comes first; the usual medicines add only what it lacks.
   const prevLines = useMemo(() => (previous?.lines ?? []).filter((l) => !has.has(l.drug.trim().toLocaleLowerCase())), [previous, has]);
   const byDx = useMemo(() => suggestedMeds(found, [...active, ...prevLines]), [found, active, prevLines]);
-  const favs = favorites.filter((l) => !has.has(l.drug.trim().toLocaleLowerCase()) && !byDx.some((b) => b.drug === l.drug) && !prevLines.some((p) => p.drug === l.drug)).slice(0, 10);
+  // Medicines the doctor just took off the list (saved on the server; gone here at once).
+  const [gone, setGone] = useState<string[]>([]);
+  const hideFav = (drug: string) => {
+    setGone((g) => [...g, drug]);
+    if (!hideAction) return;
+    const fd = new FormData();
+    fd.set("$slug", slug);
+    fd.set("kind", "medicine");
+    fd.set("key", drug);
+    void hideAction({ nonce: 0 }, fd);
+  };
+  const favs = favorites.filter((l) => !gone.includes(l.drug) && !has.has(l.drug.trim().toLocaleLowerCase()) && !byDx.some((b) => b.drug === l.drug) && !prevLines.some((p) => p.drug === l.drug)).slice(0, 10);
 
   const linesRef = useRef<HTMLInputElement>(null);
   const send = (lines: RxLine[]) => {
@@ -133,11 +147,25 @@ export function TreatmentAssist({
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {favs.map((l) => (
-                  <button key={l.drug} type="submit" onClick={() => send([l])} title={rxHowText({ ...l, durationDays: Number(l.durationDays) || null }, words)} className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-border-strong bg-surface-2 px-3 text-[0.84375rem] font-medium text-text hover:border-accent hover:text-accent">
-                    <Plus aria-hidden className="size-3.5 shrink-0" />
-                    <span className="truncate">{rxDrugLabel(l)}</span>
-                    <span className="shrink-0 text-text-3">· {l.dose}</span>
-                  </button>
+                  <span key={l.drug} className="group/fav relative inline-flex max-w-full">
+                    <button type="submit" onClick={() => send([l])} title={rxHowText({ ...l, durationDays: Number(l.durationDays) || null }, words)} className={cx("inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-border-strong bg-surface-2 px-3 text-[0.84375rem] font-medium text-text hover:border-accent hover:text-accent", hideAction && "pr-8")}>
+                      <Plus aria-hidden className="size-3.5 shrink-0" />
+                      <span className="truncate">{rxDrugLabel(l)}</span>
+                      <span className="shrink-0 text-text-3">· {l.dose}</span>
+                    </button>
+                    {hideAction ? (
+                      // Shown under the pointer (always on a touch screen, and when reached with Tab).
+                      <button
+                        type="button"
+                        onClick={() => hideFav(l.drug)}
+                        aria-label={t("hideFav", { name: rxDrugLabel(l) })}
+                        title={t("hideFavHint")}
+                        className="absolute right-1 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-text-3 opacity-0 transition-[opacity,background-color,color] hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-hover/fav:opacity-100 [@media(hover:none)]:opacity-100"
+                      >
+                        <X aria-hidden className="size-3.5" />
+                      </button>
+                    ) : null}
+                  </span>
                 ))}
               </div>
             </>

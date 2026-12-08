@@ -1608,7 +1608,10 @@
         "perDay": "{count} times a day",
         "at": "at {times}"
       },
-      "onSheet": "On the paper"
+      "onSheet": "On the paper",
+      "hideFav": "{name}: remove from the list",
+      "hideFavHint": "Remove from the list: it will not be offered again",
+      "hidden": "Removed from the list"
     },
     "telegram": {
       "title": "Telegram bot",
@@ -4215,7 +4218,9 @@
       "showAll": "Show all ({count})",
       "intro": "Click one and it goes onto the paper.",
       "search": "Search templates",
-      "noMatch": "Nothing found"
+      "noMatch": "Nothing found",
+      "hide": "{name}: remove from the list",
+      "hideHint": "Remove from the list: it will not be offered again"
     },
     "paper": {
       "patient": "Patient",

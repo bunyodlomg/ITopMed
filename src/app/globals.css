@@ -684,6 +684,249 @@ html {
   }
 }
 
+/* ──────────────────────────────────────────────────────────────────────────
+   Form controls, one modern look on every screen (2026-12-08).
+   Applied here once instead of in each of the ~450 fields: checkboxes and radios
+   drawn by us (not the browser's grey boxes), one chevron for every select, quiet
+   date / number / search / file parts, the same rounded edge, hover and focus
+   ring for every field. Unlayered on purpose: it wins over a field's own utility
+   classes for these few properties only (no size, margin or display here, so no
+   layout changes). Left alone: fields drawn as part of a paper (.paper), fields
+   that are deliberately bare (transparent, borderless, underlined, joined to a
+   button) and the screen-reader-only inputs behind custom toggles.
+   ────────────────────────────────────────────────────────────────────────── */
+:root {
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2362656d' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] {
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23c9cbd1' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23c9cbd1' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+}
+/* Papers stay light in a dark theme: their ticks are ink on white. */
+.paper {
+  --accent-solid: #111214;
+  --on-accent: #ffffff;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2362656d' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Sizes and spacing a utility class may change (layered, so the classes win). */
+@layer base {
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    display: inline-grid;
+    place-content: center;
+    flex-shrink: 0;
+    vertical-align: middle;
+  }
+}
+
+/* Checkboxes and radios */
+input:is([type="checkbox"], [type="radio"]):not(.sr-only) {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 0.3125rem;
+  background-color: var(--surface);
+  box-shadow: var(--shadow-control);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-quick) var(--ease-out),
+    border-color var(--dur-quick) var(--ease-out),
+    box-shadow var(--dur-quick) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+input[type="radio"]:not(.sr-only) {
+  border-radius: 9999px;
+}
+input:is([type="checkbox"], [type="radio"]):not(.sr-only)::before {
+  content: "";
+  width: 0.75em;
+  height: 0.75em;
+  background-color: var(--on-accent);
+  transform: scale(0);
+  transition: transform var(--dur-quick) var(--ease-spring);
+}
+input[type="checkbox"]:not(.sr-only)::before {
+  /* A check mark cut out of a square (mask: it takes the colour above). */
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+input[type="radio"]:not(.sr-only)::before {
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 9999px;
+}
+input:is([type="checkbox"], [type="radio"]):not(.sr-only):hover:not(:disabled) {
+  border-color: var(--text-3);
+}
+input:is([type="checkbox"], [type="radio"]):not(.sr-only):active:not(:disabled) {
+  transform: scale(0.92);
+}
+input:is([type="checkbox"], [type="radio"]):not(.sr-only):is(:checked, :indeterminate) {
+  border-color: var(--accent-solid);
+  background-color: var(--accent-solid);
+}
+input:is([type="checkbox"], [type="radio"]):not(.sr-only):is(:checked, :indeterminate)::before {
+  transform: scale(1);
+}
+input[type="checkbox"]:not(.sr-only):indeterminate::before {
+  -webkit-mask: none;
+  mask: none;
+  height: 0.125em;
+  border-radius: 9999px;
+}
+input:is([type="checkbox"], [type="radio"]):not(.sr-only):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--focus);
+}
+input:is([type="checkbox"], [type="radio"]):not(.sr-only):disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+input:is([type="checkbox"], [type="radio"])[aria-invalid="true"]:not(:checked) {
+  border-color: var(--danger);
+}
+
+/* Text fields, selects and text areas: one edge, hover and focus ring. */
+:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea):not(.paper *, .sr-only, [class*="bg-transparent"], [class*="border-transparent"], [class~="border-0"], [class~="border-b"], [class~="border-b-2"], [class*="rounded-l-"], [class*="rounded-r-"], [class*="rounded-full"], [class~="rounded-none"], [data-bare]) {
+  border-radius: var(--radius-control);
+  transition:
+    background-color var(--dur-quick) var(--ease-out),
+    border-color var(--dur-quick) var(--ease-out),
+    box-shadow var(--dur-quick) var(--ease-out);
+}
+:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea):not(.paper *, .sr-only, [class*="bg-transparent"], [class*="border-transparent"], [class~="border-0"], [data-bare]):hover:not(:focus, :disabled, [readonly]) {
+  border-color: var(--text-3);
+}
+:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea):not(.paper *, .sr-only, [class*="bg-transparent"], [class*="border-transparent"], [class~="border-0"], [data-bare]):focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--focus);
+}
+:is(input, select, textarea)[aria-invalid="true"]:not(.paper *) {
+  border-color: var(--danger);
+}
+:is(input, select, textarea):disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+::placeholder {
+  color: var(--text-3);
+  opacity: 1;
+}
+
+/* Selects: our chevron, the same on every screen and in both themes. */
+select:not([multiple], [size]):not([class*="bg-transparent"], [data-bare]) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+  background-size: 1rem;
+  padding-right: 2.125rem;
+  cursor: pointer;
+}
+
+/* Number fields without the tiny arrows (type the number; the keyboard's arrows still work). */
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Date and time: a quiet calendar / clock button that lights up under the pointer. */
+input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"])::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.55;
+  border-radius: 6px;
+  padding: 2px;
+  transition: opacity var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out);
+}
+input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"])::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+  background-color: var(--chip);
+}
+
+/* Search: a round clear button instead of the browser's small cross. */
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 9999px;
+  cursor: pointer;
+  background-color: var(--text-3);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm3.5 12.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1-2.1-2.1 1.4-1.4 2.1 2.1 2.1-2.1 1.4 1.4-2.1 2.1 2.1 2.1Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm3.5 12.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1-2.1-2.1 1.4-1.4 2.1 2.1 2.1-2.1 1.4 1.4-2.1 2.1 2.1 2.1Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+input[type="search"]::-webkit-search-cancel-button:hover {
+  background-color: var(--text);
+}
+
+/* File pickers: a pill button like the rest of the app. */
+input[type="file"] {
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+input[type="file"]::file-selector-button {
+  margin-right: 0.75rem;
+  border: 0;
+  border-radius: 9999px;
+  background-color: var(--chip);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  transition: background-color var(--dur-quick) var(--ease-out);
+}
+input[type="file"]::file-selector-button:hover {
+  background-color: var(--chip-hover);
+}
+
+/* Sliders take the accent; long text areas get the quiet scrollbar. */
+input[type="range"] {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+textarea {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+/* The browser's yellow autofill wash is kept off: the field keeps its own colours. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+  transition: background-color 600000s 0s, color 600000s 0s;
+}
+
+/* Windows contrast themes: the system draws the controls again. */
+@media (forced-colors: active) {
+  input:is([type="checkbox"], [type="radio"]),
+  select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+  }
+  input:is([type="checkbox"], [type="radio"])::before {
+    content: none;
+  }
+}
+
 /* Windows contrast themes (forced colours): backgrounds are removed, so every
    control and card keeps a visible edge, the focus ring uses the system
    highlight, and the active place in a menu stays recognisable. */

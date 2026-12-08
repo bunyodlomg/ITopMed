@@ -15,6 +15,7 @@ import { addDiagnosticResult, markDiagnosticError } from "@/server/emr/diagnosti
 import { requestMeta } from "@/server/http";
 import { addPrescription, addPrescriptions, applyPrescriptionScheme, cancelPrescription } from "@/server/emr/prescriptions";
 import { applyNoteTemplate } from "@/server/emr/documents";
+import { hideSuggestion } from "@/server/emr/treatment-assist";
 import { saveVisitSheet } from "@/server/emr/visit-sheet";
 import { saveTemplate } from "@/server/clinic/templates";
 import { copyPreviousNote } from "@/server/emr/assist";
@@ -383,6 +384,17 @@ export async function quickRxAction(_: FormState, fd: FormData): Promise<FormSta
     const r = await addPrescriptions(ctx, encounterId, { lines, allergyOverride: fd.get("allergyOverride") === "on" }, await requestMeta());
     revalidatePath(`/c/${slug}/encounters/${encounterId}`);
     return ok(r.allergyOverride ? "clinic.rx.addedDespiteAllergy" : "clinic.rx.quickAdded", { count: r.count });
+  } catch (e) {
+    return toFormState(e);
+  }
+}
+
+/** One click on a card of the doctor's own learned lists: that treatment / medicine is not offered again. */
+export async function hideSuggestionAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { ctx } = await clinicFrom(fd);
+  try {
+    await hideSuggestion(ctx, str(fd, "kind"), str(fd, "key"), await requestMeta());
+    return ok("clinic.rx.hidden");
   } catch (e) {
     return toFormState(e);
   }

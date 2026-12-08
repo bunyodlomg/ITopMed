@@ -4,7 +4,8 @@ import { addStaffMember, listBranches, listStaff } from "@/server/clinic/admin";
 import { saveDoctorProfile } from "@/server/clinic/doctors";
 import { addAllergy, getEncounter, startVisit } from "@/server/emr/record";
 import { addPrescriptions } from "@/server/emr/prescriptions";
-import { doctorTreatmentKnowledge, previousTreatment } from "@/server/emr/treatment-assist";
+import { doctorTreatmentKnowledge, hideSuggestion, previousTreatment } from "@/server/emr/treatment-assist";
+import { withAppContext } from "@/server/db";
 import { saveVisitSheet } from "@/server/emr/visit-sheet";
 import { registerPatient } from "@/server/patients/patients";
 import { addDays, instantToLocalDate } from "@/server/scheduling/time";
@@ -135,5 +136,38 @@ describe("quick treatment and the doctor's own knowledge (database)", () => {
     await addPrescriptions(c.doctor.ctx, v3, { lines: [rx("Atorvastatin 20 mg", { durationDays: "", times: "20:00", instructions: "doimiy qabul qilinadi" })], allergyOverride: false }, META);
     e = (await getEncounter(c.doctor.ctx, v3, META)).encounter;
     expect(e.prescriptions.find((p) => p.drug === "Atorvastatin 20 mg")).toMatchObject({ durationDays: null, instructions: "doimiy qabul qilinadi" });
+  });
+
+  it("a doctor takes a learned treatment or medicine off their own lists for good; nobody else's list changes", async () => {
+    const c = await setup();
+    for (const name of ["Uchinchi", "Tortinchi"]) {
+      const v = await c.visit(await c.patient(name));
+      await addPrescriptions(c.doctor.ctx, v, { lines: [rx("Bisoprolol 5 mg"), rx("Atorvastatin 20 mg")], allergyOverride: false }, META);
+      await saveVisitSheet(c.doctor.ctx, v, sheet({ dxPrimary: "Yurak ishemik kasalligi", plan: "Yurish" }), true, META);
+    }
+    let k = await doctorTreatmentKnowledge(c.doctor.ctx);
+    expect(k.kb.map((x) => x.dx)).toEqual(["Yurak ishemik kasalligi"]);
+    expect(k.favorites.map((f) => f.drug).sort()).toEqual(["Atorvastatin 20 mg", "Bisoprolol 5 mg"]);
+
+    // Bad input and a role without the right are refused.
+    await expect(hideSuggestion(c.doctor.ctx, "patient", "x", META)).rejects.toThrow("errors.invalidInput");
+    await expect(hideSuggestion(c.doctor.ctx, "medicine", "   ", META)).rejects.toThrow("errors.invalidInput");
+    await expect(hideSuggestion(c.o.ctx, "medicine", "x", META)).rejects.toThrow("errors.forbidden"); // the clinic owner writes no records
+
+    // Spelling and spacing do not matter; hiding twice is harmless.
+    await hideSuggestion(c.doctor.ctx, "treatment", "  yurak  ISHEMIK kasalligi ", META);
+    await hideSuggestion(c.doctor.ctx, "medicine", "bisoprolol 5 MG", META);
+    await hideSuggestion(c.doctor.ctx, "medicine", "Bisoprolol 5 mg", META);
+    k = await doctorTreatmentKnowledge(c.doctor.ctx);
+    expect(k.kb).toEqual([]);
+    expect(k.favorites.map((f) => f.drug)).toEqual(["Atorvastatin 20 mg"]);
+
+    // Each doctor sees only their own hidden rows; the audit names the list, never the wording.
+    const rows = (ctx: typeof c.doctor.ctx) => withAppContext({ tenantId: ctx.tenant.id, userId: ctx.principal.user.id }, (tx) => tx.hiddenSuggestion.findMany({ select: { kind: true, key: true } }));
+    expect((await rows(c.doctor.ctx)).length).toBe(2);
+    expect(await rows(c.other.ctx)).toEqual([]);
+    const audits = await withAppContext({ tenantId: c.o.ctx.tenant.id, userId: c.o.ctx.principal.user.id }, (tx) => tx.auditEvent.findMany({ where: { tenantId: c.o.ctx.tenant.id, action: "assist.suggestion_hidden", actorId: c.doctor.ctx.principal.user.id }, select: { metadata: true } }));
+    expect(audits.map((a) => a.metadata)).toEqual([{ kind: "treatment" }, { kind: "medicine" }]);
+    expect(JSON.stringify(audits)).not.toMatch(/ishemik|bisoprolol/i);
   });
 });

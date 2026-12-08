@@ -1,6 +1,6 @@
 "use client";
 
-import { AArrowDown, AArrowUp, Plus, CalendarClock, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardCopy, FileText, History, LayoutList, List, ListOrdered, MessageSquareText, Pill, Printer, RotateCcw, Save, Search, Sparkles, Stethoscope, Undo2 } from "lucide-react";
+import { AArrowDown, AArrowUp, Plus, X, CalendarClock, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardCopy, FileText, History, LayoutList, List, ListOrdered, MessageSquareText, Pill, Printer, RotateCcw, Save, Search, Sparkles, Stethoscope, Undo2 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { openRailTab } from "@/components/work-rail";
 import { useLocale, useTranslations } from "next-intl";
@@ -125,6 +125,8 @@ export function VisitSheet(props: {
   booked?: { date: string; time: string; turn: number } | null;
   /** The doctor may put a service on today's bill (an ECG, an echo…): the toolbar opens that form in the rail. */
   canAddService?: boolean;
+  /** Takes one of the doctor's own learned treatments off "My treatments" for good. */
+  hideAction?: (s: FormState, fd: FormData) => Promise<FormState>;
 }) {
   return (
     <Form id={props.formId} action={props.action} className="space-y-0">
@@ -133,7 +135,7 @@ export function VisitSheet(props: {
   );
 }
 
-function SheetBody({ formId, slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, papers = [], canSaveTemplate, help, paper, railSlot: railSlotId, booked, canAddService }: Parameters<typeof VisitSheet>[0]) {
+function SheetBody({ formId, slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, papers = [], canSaveTemplate, help, paper, railSlot: railSlotId, booked, canAddService, hideAction }: Parameters<typeof VisitSheet>[0]) {
   const t = useTranslations("visitSheet");
   const locale = useLocale();
   const result = useFormResult();
@@ -519,7 +521,18 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
     months: (count) => tRx("months", { count }),
   };
   const pageTemplates = templates.filter((x) => Object.values(x.values).some((v) => v?.trim()));
-  const mine = [...(assist?.kb ?? [])].filter((k) => k.meds.length || k.planLines.length).sort((a, b) => b.uses - a.uses).slice(0, 12);
+  // Treatments the doctor just took off the list (saved on the server; gone here at once).
+  const [gone, setGone] = useState<string[]>([]);
+  const hideMine = (dx: string) => {
+    setGone((g) => [...g, dx]);
+    if (!hideAction) return;
+    const fd = new FormData();
+    fd.set("$slug", slug);
+    fd.set("kind", "treatment");
+    fd.set("key", dx);
+    void hideAction({ nonce: 0 }, fd);
+  };
+  const mine = [...(assist?.kb ?? [])].filter((k) => (k.meds.length || k.planLines.length) && !gone.includes(k.dx)).sort((a, b) => b.uses - a.uses).slice(0, 12);
   /** What a template puts on the page, for its preview in the rail. */
   const sc = (x: string) => (paper?.locale ? inScript(paper.locale, x) : x);
   const mineLines = (k: DxKnowledge) => [...k.meds.map((m) => rxPaperLine({ ...m, durationDays: Number(m.durationDays) || null }, paperWords)), ...k.planLines].map(sc);
@@ -884,6 +897,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
               clinic={pageTemplates.map((tpl) => ({ key: tpl.id, title: tpl.name, lines: tplLines(tpl), on: applied?.id === tpl.id && tplLines(tpl).length > 0 && values.plan.includes(tplLines(tpl)[0]!) }))}
               blocks={(t.raw("blocks.items") as { label: string; line: string }[]).map((b) => ({ label: b.label, line: sc(b.line) }))}
               onBlock={(line) => putOnPage([line])}
+              onHideMine={hideAction ? hideMine : undefined}
               onMine={(key) => {
                 const k = mine.find((x) => x.dx === key);
                 if (k) takeMine(k);
@@ -1093,7 +1107,7 @@ interface TemplateCard {
  * until asked. The save field belongs to the sheet's form through `form=`.
  */
 const TPL_FIRST = 5;
-function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onClinic, formId, canSave, pageHasText }: { blocks: { label: string; line: string }[]; onBlock: (line: string) => void; mine: TemplateCard[]; clinic: TemplateCard[]; onMine: (key: string) => void; onClinic: (key: string) => void; formId?: string; canSave: boolean; pageHasText: boolean }) {
+function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onHideMine, onClinic, formId, canSave, pageHasText }: { blocks: { label: string; line: string }[]; onBlock: (line: string) => void; mine: TemplateCard[]; clinic: TemplateCard[]; onMine: (key: string) => void; onHideMine?: (key: string) => void; onClinic: (key: string) => void; formId?: string; canSave: boolean; pageHasText: boolean }) {
   const t = useTranslations("visitSheet");
   const [q, setQ] = useState("");
   const [name, setName] = useState("");
@@ -1109,8 +1123,9 @@ function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onClinic, formI
       <span className="text-[0.8125rem] font-normal tabular-nums text-text-3">{count}</span>
     </h3>
   );
+  const removable = (kind: "mine" | "clinic") => kind === "mine" && Boolean(onHideMine);
   const card = (x: TemplateCard, kind: "mine" | "clinic") => (
-    <li key={x.key}>
+    <li key={x.key} className="group/card relative">
       <button
         type="button"
         onClick={() => (kind === "mine" ? onMine(x.key) : onClinic(x.key))}
@@ -1120,7 +1135,7 @@ function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onClinic, formI
           x.on ? "border-accent bg-accent-soft" : "border-border-strong",
         )}
       >
-        <span className="flex items-start gap-2">
+        <span className={cx("flex items-start gap-2", removable(kind) && "pr-7")}>
           <span className="line-clamp-2 min-w-0 flex-1 text-[0.9375rem] font-semibold leading-snug">{x.title}</span>
           {x.on ? <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" /> : null}
           {x.uses ? <span className="mt-0.5 shrink-0 text-[0.75rem] tabular-nums text-text-3">{t("tpl.uses", { count: x.uses })}</span> : null}
@@ -1136,6 +1151,18 @@ function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onClinic, formI
           </span>
         ) : null}
       </button>
+      {removable(kind) ? (
+        // Shown under the pointer (always on a touch screen, and when reached with Tab).
+        <button
+          type="button"
+          onClick={() => onHideMine!(x.key)}
+          aria-label={t("tpl.hide", { name: x.title })}
+          title={t("tpl.hideHint")}
+          className="absolute right-1.5 top-1.5 grid size-8 place-items-center rounded-full text-text-3 opacity-0 transition-[opacity,background-color,color] hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-hover/card:opacity-100 [@media(hover:none)]:opacity-100"
+        >
+          <X aria-hidden className="size-4" />
+        </button>
+      ) : null}
     </li>
   );
   const list = (items: TemplateCard[], kind: "mine" | "clinic") => {

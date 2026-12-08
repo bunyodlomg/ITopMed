@@ -1608,7 +1608,10 @@
         "perDay": "{count} mahal",
         "at": "{times}da"
       },
-      "onSheet": "Varaqda"
+      "onSheet": "Varaqda",
+      "hideFav": "{name} — roʻyxatdan olib tashlash",
+      "hideFavHint": "Roʻyxatdan olib tashlash: boshqa taklif qilinmaydi",
+      "hidden": "Roʻyxatdan olib tashlandi"
     },
     "telegram": {
       "title": "Telegram bot",
@@ -4215,7 +4218,9 @@
       "showAll": "Hammasini koʻrsatish ({count})",
       "intro": "Kerakligini bosing — varaqqa tushadi.",
       "search": "Shablon qidirish",
-      "noMatch": "Topilmadi"
+      "noMatch": "Topilmadi",
+      "hide": "{name} — roʻyxatdan olib tashlash",
+      "hideHint": "Roʻyxatdan olib tashlash: boshqa taklif qilinmaydi"
     },
     "paper": {
       "patient": "Bemor",

@@ -214,6 +214,7 @@ model Tenant {
   labAnalytes          LabAnalyte[]
   labOrders            LabOrder[]
   labReferrals         LabReferral[]
+  hiddenSuggestions    HiddenSuggestion[]
   labOrderItems        LabOrderItem[]
   labResults           LabResult[]
   patientAccounts      PatientAccount[]
@@ -370,9 +371,10 @@ model User {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  sessions       Session[]
-  memberships    Membership[]
-  passwordResets PasswordReset[]
+  sessions          Session[]
+  memberships       Membership[]
+  passwordResets    PasswordReset[]
+  hiddenSuggestions HiddenSuggestion[]
 }
 
 /// Single-use password reset (link sent by the clinic's Telegram bot). Only the SHA-256 of the token is stored.
@@ -2531,4 +2533,20 @@ model LabReferral {
   encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, patientId])
+}
+
+/// A treatment or medicine a doctor took off their own learned lists on the visit sheet (key lower-cased).
+model HiddenSuggestion {
+  id        String   @id @db.Uuid
+  tenantId  String   @db.Uuid
+  userId    String   @db.Uuid
+  /// "treatment" (key = diagnosis wording) or "medicine" (key = medicine name)
+  kind      String
+  key       String
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId, kind, key])
 }

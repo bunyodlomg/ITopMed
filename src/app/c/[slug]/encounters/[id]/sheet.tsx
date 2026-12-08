@@ -36,7 +36,7 @@ import { doctorQueueTasks } from "@/server/emr/visit-tasks";
 import type { RequestMeta } from "@/server/auth/platform-auth";
 import { historyBefore, patientVisitSummaries } from "@/server/patients/overview";
 import { addDays, instantToLocalDate } from "@/server/scheduling/time";
-import { cancelPrescriptionAction, openTaskAction, prescriptionAction, quickRxAction, visitSheetAction } from "../../../../care-actions";
+import { cancelPrescriptionAction, hideSuggestionAction, openTaskAction, prescriptionAction, quickRxAction, visitSheetAction } from "../../../../care-actions";
 import { labReferralAction } from "../../../../lab-actions";
 import { extraServicesAction } from "../../../../desk-actions";
 import { ServicePicker, type PickerService } from "@/components/service-picker";
@@ -306,6 +306,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             initialDx={[initial.dxPrimary, initial.dxSecondary].join("\n")}
             allergies={allergies.map((a) => a.substance)}
             tabletWord={t("clinic.rx.tabletWord")}
+            hideAction={hideSuggestionAction}
           />
         ) : null}
         {canPrescribe ? <RxQuickWrite action={quickRxAction} slug={s} encounterId={e.id} allergies={allergies.map((a) => a.substance)} tabletWord={t("clinic.rx.tabletWord")} /> : null}
@@ -519,6 +520,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             canAddService={addable.length > 0}
             booked={returnVisit ? { date: returnVisit.date, time: hm(returnVisit.startsAt, tz), turn: returnVisit.turn } : null}
             railSlot="rail-templates-slot"
+            hideAction={hideSuggestionAction}
             papers={
               canPrintHere
                 ? [
