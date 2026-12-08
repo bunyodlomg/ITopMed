@@ -1,6 +1,6 @@
 "use client";
 
-import { AArrowDown, AArrowUp, ArrowUpRight, Plus, CalendarClock, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardCopy, FileText, History, LayoutList, List, ListOrdered, MessageSquareText, Pill, Printer, RotateCcw, Save, Search, Sparkles, Stethoscope, Undo2 } from "lucide-react";
+import { AArrowDown, AArrowUp, Plus, CalendarClock, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardCopy, FileText, History, LayoutList, List, ListOrdered, MessageSquareText, Pill, Printer, RotateCcw, Save, Search, Sparkles, Stethoscope, Undo2 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { openRailTab } from "@/components/work-rail";
 import { useLocale, useTranslations } from "next-intl";
@@ -1087,21 +1087,28 @@ interface TemplateCard {
 }
 
 /**
- * The rail's templates: this doctor's own treatments (learned from the visits they signed) and the
- * clinic's blanks, each with a preview of what lands on the paper; a search over both; and
- * "save the page as a template". The save field belongs to the sheet's form through `form=`.
+ * The rail's templates, kept as plain as a paper folder: one line saying what a click does, a search,
+ * this doctor's own treatments (learned from the visits they signed), the clinic's blanks, then single
+ * lines to add; "save the page as a template" folds away at the bottom. Long lists show the first few
+ * until asked. The save field belongs to the sheet's form through `form=`.
  */
+const TPL_FIRST = 5;
 function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onClinic, formId, canSave, pageHasText }: { blocks: { label: string; line: string }[]; onBlock: (line: string) => void; mine: TemplateCard[]; clinic: TemplateCard[]; onMine: (key: string) => void; onClinic: (key: string) => void; formId?: string; canSave: boolean; pageHasText: boolean }) {
   const t = useTranslations("visitSheet");
   const [q, setQ] = useState("");
   const [name, setName] = useState("");
-  const match = (c: TemplateCard) => {
-    const s = q.trim().toLocaleLowerCase();
-    return !s || c.title.toLocaleLowerCase().includes(s) || c.lines.some((l) => l.toLocaleLowerCase().includes(s));
-  };
-  const b = blocks.filter((x) => !q.trim() || `${x.label} ${x.line}`.toLocaleLowerCase().includes(q.trim().toLocaleLowerCase()));
+  const [all, setAll] = useState({ mine: false, clinic: false });
+  const s = q.trim().toLocaleLowerCase();
+  const match = (c: TemplateCard) => !s || c.title.toLocaleLowerCase().includes(s) || c.lines.some((l) => l.toLocaleLowerCase().includes(s));
+  const b = blocks.filter((x) => !s || `${x.label} ${x.line}`.toLocaleLowerCase().includes(s));
   const m = mine.filter(match);
   const c = clinic.filter(match);
+  const heading = (id: string, text: string, count: number) => (
+    <h3 id={id} className="flex items-baseline gap-2 text-[0.9375rem] font-semibold">
+      {text}
+      <span className="text-[0.8125rem] font-normal tabular-nums text-text-3">{count}</span>
+    </h3>
+  );
   const card = (x: TemplateCard, kind: "mine" | "clinic") => (
     <li key={x.key}>
       <button
@@ -1109,56 +1116,83 @@ function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onClinic, formI
         onClick={() => (kind === "mine" ? onMine(x.key) : onClinic(x.key))}
         aria-pressed={kind === "clinic" ? Boolean(x.on) : undefined}
         className={cx(
-          "group/tpl block w-full rounded-[16px] border bg-surface p-3 text-left transition-[border-color,box-shadow,transform] hover:border-accent hover:shadow-card active:scale-[0.99]",
-          x.on ? "border-accent ring-2 ring-accent/20" : "border-border-strong",
+          "block w-full rounded-[14px] border bg-surface px-3 py-2.5 text-left transition-[border-color,background-color] hover:border-accent hover:bg-accent-soft",
+          x.on ? "border-accent bg-accent-soft" : "border-border-strong",
         )}
       >
         <span className="flex items-start gap-2">
-          {kind === "mine" ? <Sparkles aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" /> : <FileText aria-hidden className="mt-0.5 size-4 shrink-0 text-text-2" />}
-          <span className="min-w-0 flex-1 text-[0.9375rem] font-semibold leading-snug">{x.title}</span>
-          {x.uses ? <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[0.6875rem] font-semibold tabular-nums text-text-2">{t("tpl.uses", { count: x.uses })}</span> : null}
-          <ArrowUpRight aria-hidden className="size-4 shrink-0 text-text-3 transition-colors group-hover/tpl:text-accent" />
+          <span className="line-clamp-2 min-w-0 flex-1 text-[0.9375rem] font-semibold leading-snug">{x.title}</span>
+          {x.on ? <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" /> : null}
+          {x.uses ? <span className="mt-0.5 shrink-0 text-[0.75rem] tabular-nums text-text-3">{t("tpl.uses", { count: x.uses })}</span> : null}
         </span>
         {x.lines.length ? (
-          <span className="mt-2 block space-y-0.5 border-l-2 border-border pl-2.5 text-[0.78125rem] leading-snug text-text-2">
-            {x.lines.slice(0, 3).map((l, i) => (
+          <span className="mt-1 block text-[0.8125rem] leading-snug text-text-2">
+            {x.lines.slice(0, 2).map((l, i) => (
               <span key={i} className="block truncate">
                 {l}
               </span>
             ))}
-            {x.lines.length > 3 ? <span className="block text-text-3">{t("tpl.more", { count: x.lines.length - 3 })}</span> : null}
+            {x.lines.length > 2 ? <span className="block text-text-3">{t("tpl.more", { count: x.lines.length - 2 })}</span> : null}
           </span>
         ) : null}
       </button>
     </li>
   );
+  const list = (items: TemplateCard[], kind: "mine" | "clinic") => {
+    const open = all[kind] || Boolean(s);
+    return (
+      <>
+        <ul className="space-y-2">{(open ? items : items.slice(0, TPL_FIRST)).map((x) => card(x, kind))}</ul>
+        {!open && items.length > TPL_FIRST ? (
+          <button type="button" onClick={() => setAll((v) => ({ ...v, [kind]: true }))} className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-[12px] text-[0.875rem] font-medium text-accent hover:bg-accent-soft">
+            <ChevronDown aria-hidden className="size-4" /> {t("tpl.showAll", { count: items.length })}
+          </button>
+        ) : null}
+      </>
+    );
+  };
   return (
     <div className="space-y-5">
-      {mine.length + clinic.length > 4 ? (
-        <div className="relative">
-          <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-3" />
-          <label htmlFor="rail-tpl-search" className="sr-only">
-            {t("tpl.search")}
-          </label>
-          <input id="rail-tpl-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("tpl.search")} className="h-11 w-full rounded-[12px] border border-border-strong bg-surface-2 pl-9 pr-3 text-[0.9375rem] focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
-        </div>
+      <div className="space-y-2">
+        <p className="text-[0.875rem] text-text-2">{t("tpl.intro")}</p>
+        {mine.length + clinic.length > 4 ? (
+          <div className="relative">
+            <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-3" />
+            <label htmlFor="rail-tpl-search" className="sr-only">
+              {t("tpl.search")}
+            </label>
+            <input id="rail-tpl-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("tpl.search")} className="h-10 w-full rounded-[12px] border border-border-strong bg-surface-2 pl-9 pr-3 text-[0.9375rem] focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
+          </div>
+        ) : null}
+      </div>
+      {m.length ? (
+        <section aria-labelledby="rail-tpl-mine" className="space-y-2">
+          {heading("rail-tpl-mine", t("tpl.mine"), m.length)}
+          {list(m, "mine")}
+        </section>
+      ) : null}
+      {c.length ? (
+        <section aria-labelledby="rail-tpl-clinic" className="space-y-2">
+          {heading("rail-tpl-clinic", t("tpl.clinic"), c.length)}
+          {list(c, "clinic")}
+        </section>
       ) : null}
       {b.length ? (
         <section aria-labelledby="rail-tpl-blocks" className="space-y-2">
           <div>
-            <h3 id="rail-tpl-blocks" className="text-[0.75rem] font-semibold uppercase tracking-[0.05em] text-text-3">
+            <h3 id="rail-tpl-blocks" className="text-[0.9375rem] font-semibold">
               {t("blocks.title")}
             </h3>
-            <p className="text-[0.78125rem] text-text-3">{t("blocks.hint")}</p>
+            <p className="text-[0.8125rem] text-text-3">{t("blocks.hint")}</p>
           </div>
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {b.map((x) => (
               <button
                 key={x.label}
                 type="button"
                 onClick={() => onBlock(x.line)}
                 title={x.line}
-                className="flex min-h-10 min-w-0 items-center gap-1.5 rounded-[12px] border border-border-strong bg-surface px-2.5 text-left text-[0.8125rem] font-medium transition-[border-color,transform] hover:border-accent hover:text-accent active:scale-[0.98]"
+                className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-full border border-border-strong bg-surface px-3 text-[0.8125rem] font-medium transition-colors hover:border-accent hover:text-accent"
               >
                 <Plus aria-hidden className="size-3.5 shrink-0 text-accent" />
                 <span className="min-w-0 truncate">{x.label}</span>
@@ -1167,54 +1201,42 @@ function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onClinic, formI
           </div>
         </section>
       ) : null}
-      {m.length ? (
-        <section aria-labelledby="rail-tpl-mine" className="space-y-2">
-          <div>
-            <h3 id="rail-tpl-mine" className="text-[0.75rem] font-semibold uppercase tracking-[0.05em] text-text-3">
-              {t("tpl.mine")}
-            </h3>
-            <p className="text-[0.78125rem] text-text-3">{t("tpl.mineHint")}</p>
-          </div>
-          <ul className="space-y-2">{m.map((x) => card(x, "mine"))}</ul>
-        </section>
-      ) : null}
-      {c.length ? (
-        <section aria-labelledby="rail-tpl-clinic" className="space-y-2">
-          <h3 id="rail-tpl-clinic" className="text-[0.75rem] font-semibold uppercase tracking-[0.05em] text-text-3">
-            {t("tpl.clinic")}
-          </h3>
-          <ul className="space-y-2">{c.map((x) => card(x, "clinic"))}</ul>
-        </section>
-      ) : null}
       {!m.length && !c.length && !b.length ? <p className="rounded-[14px] border border-dashed border-border-strong p-4 text-[0.875rem] text-text-2">{q ? t("tpl.noMatch") : t("tpl.none")}</p> : null}
       {canSave ? (
-        <div className="space-y-1.5 rounded-[16px] bg-surface-2 p-3">
-          <label htmlFor="sheet-tpl-name" className="block text-[0.8125rem] font-semibold">
-            {t("tpl.saveTitle")}
-          </label>
-          <div className="flex gap-1.5">
-            <input
-              id="sheet-tpl-name"
-              form={formId}
-              name="templateName"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  (e.currentTarget.parentElement?.querySelector("button") as HTMLButtonElement | null)?.click();
-                }
-              }}
-              placeholder={t("tpl.namePlaceholder")}
-              maxLength={120}
-              className="h-10 min-w-0 flex-1 rounded-[10px] border border-border-strong bg-surface px-3 text-[0.875rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
-            />
-            <button form={formId} name="op" value="template" disabled={name.trim().length < 2 || !pageHasText} className={buttonClass("primary", "sm")}>
-              <Save aria-hidden className="size-4" /> {t("tpl.save")}
-            </button>
+        <details className="group rounded-[14px] border border-border">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-[0.875rem] font-medium text-text-2 hover:text-text [&::-webkit-details-marker]:hidden">
+            <Save aria-hidden className="size-4 shrink-0" />
+            <span className="min-w-0 flex-1">{t("tpl.saveTitle")}</span>
+            <ChevronDown aria-hidden className="size-4 shrink-0 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="space-y-1.5 border-t border-border p-3">
+            <label htmlFor="sheet-tpl-name" className="sr-only">
+              {t("tpl.saveTitle")}
+            </label>
+            <div className="flex gap-1.5">
+              <input
+                id="sheet-tpl-name"
+                form={formId}
+                name="templateName"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    (e.currentTarget.parentElement?.querySelector("button") as HTMLButtonElement | null)?.click();
+                  }
+                }}
+                placeholder={t("tpl.namePlaceholder")}
+                maxLength={120}
+                className="h-10 min-w-0 flex-1 rounded-[10px] border border-border-strong bg-surface px-3 text-[0.875rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+              />
+              <button form={formId} name="op" value="template" disabled={name.trim().length < 2 || !pageHasText} className={buttonClass("primary", "sm")}>
+                {t("tpl.save")}
+              </button>
+            </div>
+            <p className="text-[0.75rem] text-text-3">{t("tpl.saveHint")}</p>
           </div>
-          <p className="text-[0.75rem] text-text-3">{t("tpl.saveHint")}</p>
-        </div>
+        </details>
       ) : null}
     </div>
   );

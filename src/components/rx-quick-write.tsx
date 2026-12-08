@@ -29,7 +29,7 @@ type Props = { slug: string; encounterId: string; allergies: string[]; tabletWor
 
 export function RxQuickWrite({ action, ...props }: Props & { action: (s: FormState, fd: FormData) => Promise<FormState> }) {
   return (
-    <Form action={action} className="space-y-3 rounded-[14px] border border-accent/50 bg-accent-soft/40 p-4">
+    <Form action={action} className="space-y-3 rounded-[14px] border border-border-strong p-3">
       <QuickWrite {...props} />
     </Form>
   );
@@ -112,7 +112,7 @@ function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
     "inline-flex min-h-9 items-center rounded-full border border-border-strong bg-surface px-3 text-[0.8125rem] font-medium text-text hover:border-accent hover:text-accent";
   const group = (label: string, items: string[]) => (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="w-full text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-text-3 sm:w-24">{label}</span>
+      <span className="w-full text-[0.8125rem] font-medium text-text-3">{label}</span>
       {items.map((x) => (
         <button key={x} type="button" onClick={() => add(x)} className={chip}>
           {x}
@@ -148,14 +148,17 @@ function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
         rows={3}
         spellCheck={false}
         placeholder={t("quick.placeholder")}
-        className="block min-h-[7.5rem] w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-4 py-3 text-[1rem] leading-relaxed text-text placeholder:text-text-3 focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+        className="block min-h-[6rem] w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-4 py-3 text-[1rem] leading-relaxed text-text placeholder:text-text-3 focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
       />
-      <div className="space-y-1.5">
-        {group(t("quick.chipsTime"), TIME_CHIPS)}
-        {group(t("quick.chipsRoute"), t.raw("quick.routeChips") as string[])}
-        {group(t("quick.chipsDays"), [...DAY_CHIPS.map((n) => t("days", { count: n })), ...MONTH_CHIPS.map((n) => t("months", { count: n })), t("quick.longTerm")])}
-        {group(t("quick.chipsNote"), t.raw("quick.noteChips") as string[])}
-      </div>
+      {/* The word buttons come once there is a line to add them to: an empty box stays a plain box. */}
+      {text.trim() ? (
+        <div className="space-y-1.5">
+          {group(t("quick.chipsTime"), TIME_CHIPS)}
+          {group(t("quick.chipsRoute"), t.raw("quick.routeChips") as string[])}
+          {group(t("quick.chipsDays"), [...DAY_CHIPS.map((n) => t("days", { count: n })), ...MONTH_CHIPS.map((n) => t("months", { count: n })), t("quick.longTerm")])}
+          {group(t("quick.chipsNote"), t.raw("quick.noteChips") as string[])}
+        </div>
+      ) : null}
 
       {meds.length || advice.length ? (
         <div className="space-y-2" aria-live="polite">

@@ -1546,15 +1546,15 @@
       "addToSheet": "Add medicine",
       "sheetTitle": "Medicines (prescription)",
       "sheetHint": "Find the medicine, tap the dose and the times — it goes on the prescription and the visit paper.",
-      "quickTitle": "Quick treatment",
-      "quickHint": "Added in one click; any line can be cancelled afterwards.",
+      "quickTitle": "Add in one click",
+      "quickHint": "Each can be cancelled afterwards.",
       "byDx": "What you usually prescribe for “{dx}”",
       "previous": "Continue the previous treatment ({date})",
-      "favorites": "Your most prescribed: added in one click",
+      "favorites": "Your most prescribed",
       "schemesQuick": "Clinic schemes",
       "addChecked": "Add the ticked ones ({count})",
       "quickAdded": "{count} medicines added.",
-      "manualTitle": "Another medicine (search)",
+      "manualTitle": "Find in the list and add",
       "daysLongTerm": "Long-term",
       "daysLongTermNote": "take long-term",
       "daysNone": "No end",
@@ -1571,8 +1571,8 @@
         "topical": "on the skin"
       },
       "quick": {
-        "title": "Write the treatment as on paper",
-        "hint": "One medicine per line, the way you write it on paper. The name, dose, route, times and days are split for you; check them below and add them with one button. Lines that are not medicines (tests, diet) go to the recommendations. The buttons add to the line the cursor is on.",
+        "title": "Write the medicines",
+        "hint": "One medicine per line, as on paper. It is read for you: check below, then add.",
         "placeholder": "Tab. Brelor 90 1 tab 2 times a day 8:30-20:30 3 months\nTivortin 100.0 IV 5 days\nFlenox (enoxaparin) 0.6 SC 5 days",
         "chipsTime": "Time",
         "chipsRoute": "Route",
@@ -1607,7 +1607,8 @@
         "tabShort": "tab",
         "perDay": "{count} times a day",
         "at": "at {times}"
-      }
+      },
+      "onSheet": "On the paper"
     },
     "telegram": {
       "title": "Telegram bot",
@@ -4211,8 +4212,9 @@
       "blanksHint": "Tab — next blank (___)",
       "saved": "Template saved",
       "more": "{count} more lines",
-      "mineHint": "From the visits you signed: one click puts it on the paper",
-      "search": "Search templates or medicines",
+      "showAll": "Show all ({count})",
+      "intro": "Click one and it goes onto the paper.",
+      "search": "Search templates",
       "noMatch": "Nothing found"
     },
     "paper": {
@@ -4232,8 +4234,8 @@
     "paperRx": "Medicines (as printed on the paper)",
     "paperRxEdit": "Change the medicine",
     "blocks": {
-      "title": "Quick lines",
-      "hint": "A line as on the paper: fill the blanks with Tab",
+      "title": "Add one line",
+      "hint": "Tab moves between the blanks (___)",
       "items": [
         {
           "label": "IV drip",

@@ -76,15 +76,17 @@ export function WorkRail({ tabs, initial, label, className }: { tabs: RailTab[];
                 }
               }}
               className={cx(
-                "relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[14px] px-1 text-[0.75rem] font-semibold leading-tight transition-colors",
+                "flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[14px] px-1 text-[0.75rem] font-semibold leading-tight transition-colors",
                 on ? "bg-surface text-text shadow-card" : "text-text-2 hover:bg-surface/60 hover:text-text",
               )}
             >
-              <Icon aria-hidden className={cx("size-[1.125rem] shrink-0", on && "text-accent")} />
+              <span className="relative">
+                <Icon aria-hidden className={cx("size-[1.125rem] shrink-0", on && "text-accent")} />
+                {tab.count ? (
+                  <span className="absolute -right-3 -top-1.5 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-accent-solid px-1 text-[0.625rem] font-bold tabular-nums text-on-accent">{tab.count}</span>
+                ) : null}
+              </span>
               <span className="max-w-full truncate">{tab.label}</span>
-              {tab.count ? (
-                <span className="absolute right-1 top-1 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-accent-solid px-1 text-[0.625rem] font-bold tabular-nums text-on-accent">{tab.count}</span>
-              ) : null}
             </button>
           );
         })}

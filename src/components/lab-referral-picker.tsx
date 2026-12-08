@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, FlaskConical, Printer, Search, X } from "lucide-react";
+import { Check, FlaskConical, Plus, Printer, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Form } from "@/components/ui/form";
@@ -62,18 +62,6 @@ export function LabReferralPicker({
         <input key={k} type="hidden" name="items" value={k} />
       ))}
 
-      {/* One line that never changes height: ticking a test does not move the blank under the pointer */}
-      <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 rounded-[12px] border border-border-strong bg-surface-2 px-3">
-        <p className="text-[0.875rem] font-semibold" role="status">
-          {chosen.length ? t("chosen", { count: chosen.length }) : t("none")}
-        </p>
-        {chosen.length ? (
-          <button type="button" onClick={() => setChosen([])} className="min-h-9 px-2 text-[0.8125rem] font-medium text-text-2 hover:text-danger">
-            {t("clear")}
-          </button>
-        ) : null}
-      </div>
-
       <label className="relative block">
         <span className="sr-only">{t("search")}</span>
         <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-3" />
@@ -88,7 +76,7 @@ export function LabReferralPicker({
 
       {/* The blank: groups in the order of the paper, in columns on a wide screen */}
       {shown.length ? (
-        <div className="gap-4 md:columns-2 2xl:columns-3 [&>*]:mb-4 [&>*]:break-inside-avoid">
+        <div className="space-y-3">
           {shown.map((g) => (
             <fieldset key={g.key} className="rounded-[14px] border border-border-strong bg-surface">
               <legend className="sr-only">{g.label}</legend>
@@ -136,9 +124,9 @@ export function LabReferralPicker({
         <p className="text-[0.875rem] text-text-2">{t("nothingFound")}</p>
       )}
 
-      {/* The whole referral at a glance, next to the buttons that save and print it */}
+      {/* The whole referral at a glance, under the blank (ticking never moves the blank under the pointer): a tap removes a test */}
       {chosen.length ? (
-        <ul aria-label={t("chosen", { count: chosen.length })} className="flex flex-wrap gap-1.5 rounded-[14px] border border-accent/40 bg-accent-soft/40 p-3">
+        <ul aria-label={t("chosen", { count: chosen.length })} className="flex flex-wrap gap-1.5 rounded-[14px] border border-accent/40 bg-accent-soft p-2.5">
           {chosen.map((k) => (
             <li key={k}>
               <button type="button" onClick={() => toggle(k)} aria-label={t("remove", { name: names[k] ?? k })} className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-accent/50 bg-surface px-3 text-left text-[0.8125rem] font-medium text-text hover:border-danger">
@@ -150,18 +138,40 @@ export function LabReferralPicker({
         </ul>
       ) : null}
 
-      <label className="block">
-        <span className="mb-1.5 block text-[0.875rem] font-semibold">{t("note")}</span>
-        <textarea name="note" defaultValue={initialNote} rows={2} maxLength={1000} className="block w-full rounded-[10px] border border-border-strong bg-surface-2 px-3 py-2 text-[0.9375rem] text-text focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
-      </label>
+      {/* Tests not on the blank: rarely needed, folded away (open when there already is one). */}
+      <details open={Boolean(initialNote)} className="group rounded-[14px] border border-border">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-[0.875rem] font-medium text-text-2 hover:text-text [&::-webkit-details-marker]:hidden">
+          <Plus aria-hidden className="size-4 shrink-0 text-accent transition-transform group-open:rotate-45" />
+          <span className="min-w-0 flex-1">{t("note")}</span>
+        </summary>
+        <div className="border-t border-border p-3">
+          <label className="block">
+            <span className="sr-only">{t("note")}</span>
+            <textarea name="note" defaultValue={initialNote} rows={2} maxLength={1000} className="block w-full rounded-[10px] border border-border-strong bg-surface-2 px-3 py-2 text-[0.9375rem] text-text focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
+          </label>
+        </div>
+      </details>
 
-      <div className="flex flex-wrap gap-2">
-        <button name="op" value="print" className={buttonClass("primary", "md")}>
-          <Printer aria-hidden className="size-4" /> {t("saveAndPrint")}
-        </button>
-        <button name="op" value="save" className={buttonClass("secondary", "md")}>
-          <FlaskConical aria-hidden className="size-4" /> {t("save")}
-        </button>
+      {/* Always in reach at the foot of the rail: how many are ticked, save, save and print. */}
+      <div className="space-y-2 border-t border-border bg-surface pt-3 lg:sticky lg:bottom-0 lg:-mx-4 lg:-mb-4 lg:px-4 lg:pb-4">
+        <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
+          <p className="text-[0.875rem] font-semibold" role="status">
+            {chosen.length ? t("chosen", { count: chosen.length }) : t("none")}
+          </p>
+          {chosen.length ? (
+            <button type="button" onClick={() => setChosen([])} className="min-h-9 px-2 text-[0.8125rem] font-medium text-text-2 hover:text-danger">
+              {t("clear")}
+            </button>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button name="op" value="print" className={buttonClass("primary", "md")}>
+            <Printer aria-hidden className="size-4" /> {t("saveAndPrint")}
+          </button>
+          <button name="op" value="save" className={buttonClass("secondary", "md")}>
+            <FlaskConical aria-hidden className="size-4" /> {t("save")}
+          </button>
+        </div>
       </div>
     </Form>
   );

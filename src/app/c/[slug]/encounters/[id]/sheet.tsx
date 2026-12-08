@@ -261,32 +261,38 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
           ) : null}
         </div>
         {activeRx.length ? (
-          <ol className="divide-y divide-border overflow-hidden rounded-[14px] border border-border">
-            {activeRx.map((p, i) => (
-              <li key={p.id} className="flex items-start justify-between gap-2 px-3 py-2.5">
-                <div className="min-w-0">
-                  <p className="text-[0.9375rem] font-semibold leading-snug">
-                    <span className="mr-1 tabular-nums text-text-3">{i + 1}.</span>
-                    {rxDrugLabel(p)}
-                  </p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-text-2">
-                    <TabletFractionPicture dose={p.dose} wholeToo />
-                    {rxHowText(p, words)}
-                  </p>
-                </div>
-                {p.prescribedById === ctx.principal.user.id && canPrescribe ? (
-                  <Form action={cancelPrescriptionAction} className="shrink-0 space-y-0">
-                    <input type="hidden" name="$slug" value={s} />
-                    <input type="hidden" name="encounterId" value={e.id} />
-                    <input type="hidden" name="prescriptionId" value={p.id} />
-                    <button className="min-h-9 rounded-[8px] px-2 text-[0.8125rem] font-medium text-text-2 hover:bg-danger-soft hover:text-danger">{t("clinic.rx.cancel")}</button>
-                  </Form>
-                ) : null}
-              </li>
-            ))}
-          </ol>
+          <section aria-labelledby="rail-rx-on" className="space-y-1.5">
+            <h3 id="rail-rx-on" className="flex items-baseline gap-2 text-[0.9375rem] font-semibold">
+              {t("clinic.rx.onSheet")}
+              <span className="text-[0.8125rem] font-normal tabular-nums text-text-3">{activeRx.length}</span>
+            </h3>
+            <ol className="divide-y divide-border overflow-hidden rounded-[14px] border border-border">
+              {activeRx.map((p, i) => (
+                <li key={p.id} className="flex items-start justify-between gap-2 px-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-[0.9375rem] font-semibold leading-snug">
+                      <span className="mr-1 tabular-nums text-text-3">{i + 1}.</span>
+                      {rxDrugLabel(p)}
+                    </p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-text-2">
+                      <TabletFractionPicture dose={p.dose} wholeToo />
+                      {rxHowText(p, words)}
+                    </p>
+                  </div>
+                  {p.prescribedById === ctx.principal.user.id && canPrescribe ? (
+                    <Form action={cancelPrescriptionAction} className="shrink-0 space-y-0">
+                      <input type="hidden" name="$slug" value={s} />
+                      <input type="hidden" name="encounterId" value={e.id} />
+                      <input type="hidden" name="prescriptionId" value={p.id} />
+                      <button className="min-h-9 rounded-[8px] px-2 text-[0.8125rem] font-medium text-text-2 hover:bg-danger-soft hover:text-danger">{t("clinic.rx.cancel")}</button>
+                    </Form>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+          </section>
         ) : null}
-        {canPrescribe ? <RxQuickWrite action={quickRxAction} slug={s} encounterId={e.id} allergies={allergies.map((a) => a.substance)} tabletWord={t("clinic.rx.tabletWord")} /> : null}
+        {/* One click first (the previous treatment, the usual for the diagnosis), then writing, then the catalogue. */}
         {canPrescribe && hasQuick ? (
           <TreatmentAssist
             action={quickRxAction}
@@ -302,6 +308,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             tabletWord={t("clinic.rx.tabletWord")}
           />
         ) : null}
+        {canPrescribe ? <RxQuickWrite action={quickRxAction} slug={s} encounterId={e.id} allergies={allergies.map((a) => a.substance)} tabletWord={t("clinic.rx.tabletWord")} /> : null}
         {canPrescribe ? (
           <details className="group rounded-[14px] border border-border-strong">
             <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-[0.875rem] font-semibold [&::-webkit-details-marker]:hidden">

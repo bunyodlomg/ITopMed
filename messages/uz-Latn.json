@@ -1546,15 +1546,15 @@
       "addToSheet": "Dori qo'shish",
       "sheetTitle": "Dorilar (retsept)",
       "sheetHint": "Dorini qidiring, dozani va vaqtni bosing — retseptga va ko'rik varag'iga o'zi tushadi.",
-      "quickTitle": "Tez davolash",
-      "quickHint": "Bir bosishda qoʻshiladi, keyin har birini bekor qilish mumkin.",
+      "quickTitle": "Bir bosishda qoʻshish",
+      "quickHint": "Keyin har birini bekor qilish mumkin.",
       "byDx": "«{dx}» uchun odatda yozadiganlaringiz",
       "previous": "Oldingi davolashni davom ettirish ({date})",
-      "favorites": "Koʻp yozadiganlaringiz: bir bosishda qoʻshiladi",
+      "favorites": "Koʻp yozadiganlaringiz",
       "schemesQuick": "Klinika sxemalari",
       "addChecked": "Belgilanganlarni qoʻshish ({count})",
       "quickAdded": "{count} ta dori qoʻshildi.",
-      "manualTitle": "Boshqa dori yozish (qidiruv bilan)",
+      "manualTitle": "Roʻyxatdan qidirib qoʻshish",
       "daysLongTerm": "Doimiy",
       "daysLongTermNote": "doimiy qabul qilinadi",
       "daysNone": "Kunsiz",
@@ -1571,8 +1571,8 @@
         "topical": "sirtdan"
       },
       "quick": {
-        "title": "Davolashni qogʻozdagidek yozing",
-        "hint": "Har bir dori — bitta qator, xuddi qogʻozda yozganingizdek. Dastur nomi, dozasi, yoʻli, soatlari va kunini oʻzi ajratadi; pastda tekshirib, bitta tugma bilan qoʻshasiz. Dori boʻlmagan qatorlar (tahlillar, parhez) tavsiyaga tushadi. Tugmalar kursor turgan qatorga qoʻshadi.",
+        "title": "Dori yozing",
+        "hint": "Har bir dori — bitta qator, qogʻozdagidek. Dastur oʻzi ajratadi: pastda tekshirib, qoʻshasiz.",
         "placeholder": "Tab. Brelor 90 1 tab 2 mahal 8:30-20:30 3 oy\nTivortin 100,0 venaga 5 kun\nFleneks (enoksaparin) 0,6 teri ostiga 5 kun",
         "chipsTime": "Soat",
         "chipsRoute": "Yoʻli",
@@ -1607,7 +1607,8 @@
         "tabShort": "tab",
         "perDay": "{count} mahal",
         "at": "{times}da"
-      }
+      },
+      "onSheet": "Varaqda"
     },
     "telegram": {
       "title": "Telegram bot",
@@ -4211,8 +4212,9 @@
       "blanksHint": "Tab — keyingi boʻsh joy (___)",
       "saved": "Shablon saqlandi",
       "more": "yana {count} qator",
-      "mineHint": "Siz imzolagan tashriflardan: bir bosishda varaqqa tushadi",
-      "search": "Shablon yoki dori qidirish",
+      "showAll": "Hammasini koʻrsatish ({count})",
+      "intro": "Kerakligini bosing — varaqqa tushadi.",
+      "search": "Shablon qidirish",
       "noMatch": "Topilmadi"
     },
     "paper": {
@@ -4232,8 +4234,8 @@
     "paperRx": "Dorilar (varaqda shunday chiqadi)",
     "paperRxEdit": "Dorini o'zgartirish",
     "blocks": {
-      "title": "Tez qatorlar",
-      "hint": "Qog'ozdagi qator turi: bo'sh joylarni Tab bilan to'ldiring",
+      "title": "Bitta qator qoʻshish",
+      "hint": "Boʻsh joylar (___) orasida Tab bilan oʻtasiz",
       "items": [
         {
           "label": "Tomchi",
