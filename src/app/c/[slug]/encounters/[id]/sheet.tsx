@@ -200,8 +200,6 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   const thp = await getTranslations("help");
   // The main diagnosis of the latest earlier visit (the doctor's latest picture of this patient).
   const mainDx = past.activeDx.filter((d) => d.current && d.kind === "PRIMARY").slice(0, 2);
-  // A first visit has no past to show: the sheet keeps the page to itself.
-  const hasPast = past.visitCount > 0 || past.studies.length > 0;
   const sheetOpen = Boolean(canWrite && note);
   // The lab blank in the screen's language (the printed referral picks its own language).
   const tl = await getTranslations("labRef");
@@ -435,7 +433,8 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     ...(rxPanel ? [{ key: "rx" as const, label: tv("rail.rx"), count: activeRx.length || undefined, content: rxPanel }] : []),
     ...(labPanel ? [{ key: "lab" as const, label: tv("rail.lab"), count: referral?.items.length || undefined, content: labPanel }] : []),
     ...(todayPanel ? [{ key: "today" as const, label: tv("rail.today"), count: todayTasks.filter((x) => !x.done).length || undefined, content: todayPanel }] : []),
-    ...(hasPast ? [{ key: "history" as const, label: tv("rail.history"), count: past.visitCount || undefined, content: <PatientHistory data={past} slug={s} patientId={e.patient.id} timeZone={tz} canPrint={canPrintHere} /> }] : []),
+    // Always there (a first visit says so), so the doctor never wonders where the history went.
+    ...([{ key: "history" as const, label: tv("rail.history"), count: past.visitCount || undefined, content: <PatientHistory data={past} slug={s} patientId={e.patient.id} timeZone={tz} canPrint={canPrintHere} /> }]),
   ];
   const firstTab: RailTab["key"] = sheetOpen && !initial.plan.trim() && !activeRx.length ? "templates" : sheetOpen ? "rx" : "history";
 

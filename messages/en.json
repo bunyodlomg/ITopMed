@@ -981,7 +981,8 @@
       "fhirExport": "Export (FHIR)",
       "fhirHint": "Download this record as an HL7 FHIR R4 bundle. The export is recorded in the audit log.",
       "excelExport": "Excel",
-      "excelHint": "Download the whole patient record as an Excel file"
+      "excelHint": "Download the whole patient record as an Excel file",
+      "backToVisit": "Back to the visit"
     },
     "billing": {
       "title": "Billing",
@@ -4517,7 +4518,7 @@
     "title": "Patient history",
     "open": "Patient history",
     "openCount": "Patient history · {count} visits",
-    "firstVisit": "First visit — no earlier data.",
+    "firstVisit": "First visit: the patient has not been to this clinic before, nothing earlier to show.",
     "summary": "{count} visits · first: {date}",
     "fullRecord": "Full record",
     "dxTitle": "Standing diagnoses",
@@ -4541,7 +4542,8 @@
     "rx": "Medicines",
     "mainDx": "Main diagnosis",
     "previousOfKind": "This patient's earlier results",
-    "earlierDx": "Set earlier, still open: {count}"
+    "earlierDx": "Set earlier, still open: {count}",
+    "medsCount": "{count, plural, one {# medicine} other {# medicines}}"
   },
   "analysis": {
     "title": "Analysis",

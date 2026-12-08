@@ -981,7 +981,8 @@
       "fhirExport": "Eksport (FHIR)",
       "fhirHint": "Kartani HL7 FHIR R4 formatida yuklab olish. Eksport audit jurnalida qayd etiladi.",
       "excelExport": "Excel",
-      "excelHint": "Bemorning butun kartasini Excel faylda yuklab olish"
+      "excelHint": "Bemorning butun kartasini Excel faylda yuklab olish",
+      "backToVisit": "Qabulga qaytish"
     },
     "billing": {
       "title": "Hisob va toʻlovlar",
@@ -4517,7 +4518,7 @@
     "title": "Bemor tarixi",
     "open": "Bemor tarixi",
     "openCount": "Bemor tarixi · {count} ta tashrif",
-    "firstVisit": "Birinchi tashrif — oldingi maʼlumot yoʻq.",
+    "firstVisit": "Birinchi tashrif: bemor bu klinikaga avval kelmagan, oldingi maʼlumot yoʻq.",
     "summary": "{count} ta tashrif · birinchi: {date}",
     "fullRecord": "Toʻliq karta",
     "dxTitle": "Doimiy tashxislar",
@@ -4541,7 +4542,8 @@
     "rx": "Dorilar",
     "mainDx": "Asosiy tashxis",
     "previousOfKind": "Shu bemorning oldingi natijalari",
-    "earlierDx": "Ilgari qoʻyilgan, yopilmagan: {count} ta"
+    "earlierDx": "Ilgari qoʻyilgan, yopilmagan: {count} ta",
+    "medsCount": "{count, plural, one {# ta dori} other {# ta dori}}"
   },
   "analysis": {
     "title": "Tahlil",

@@ -1,4 +1,4 @@
-import { ChevronRight, Printer, ShieldAlert } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, Printer, ShieldAlert } from "lucide-react";
 import { summarizeDiagnoses } from "@/lib/dx-summary";
 import { rxDrugLabel } from "@/lib/rx";
 import Link from "next/link";
@@ -101,42 +101,63 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
   const date = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeZone: tz });
   const age = ageOn(patient.birthDate, todayIn(tz));
   const recordHref = `/c/${s}/patients/${patient.id}/record`;
+  // The doctor came here from the visit they are running: the way back is the first button.
+  const openVisit = encounters.find((e) => e.status === "OPEN" && e.doctorProfileId === access.doctorProfileId);
   // Studies tab: each kind's latest with its numbers against the previous one, and a comparison
   // table (same record rules; a break-the-glass view keeps the plain list).
   const studyTimeline = tab === "results" && access.mode !== "break_glass" && studies.length ? (await patientTimeline(ctx, patient.id, await requestMeta())).studies : null;
   const canPrintStudies = studyTimeline ? !(await printOnlyAtDesk(ctx)) || ctx.permissions.has("documents.print") : false;
 
-  const visitRow = (e: (typeof encounters)[number], full: boolean) => (
-    <li key={e.id} className="space-y-3 px-6 py-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-[0.9375rem] font-semibold">
-            {format.dateTime(e.startedAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}
-          </p>
-          <p className="text-[0.8125rem] text-text-2">
-            {e.doctor.membership.user.fullName} · {t(`specialties.${e.doctor.specialty}` as never)}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge tone={STATUS_TONE[e.status]}>{t(`status.${e.status}`)}</Badge>
-          {e.status === "OPEN" && e.doctorProfileId === access.doctorProfileId ? (
-            <Link href={`/c/${s}/encounters/${e.id}`} className={buttonClass("secondary", "sm")}>{t("clinic.visit.continue")}</Link>
-          ) : null}
-        </div>
+  const visitHead = (e: (typeof encounters)[number]) => (
+    <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-2">
+      <div className="min-w-0">
+        <p className="text-[0.9375rem] font-semibold">
+          {format.dateTime(e.startedAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}
+        </p>
+        <p className="text-[0.8125rem] text-text-2">
+          {e.doctor.membership.user.fullName} · {t(`specialties.${e.doctor.specialty}` as never)}
+        </p>
       </div>
+      <Badge tone={STATUS_TONE[e.status]}>{t(`status.${e.status}`)}</Badge>
+    </div>
+  );
+  const visitFacts = (e: (typeof encounters)[number]) => (
+    <>
       {dxByVisit.get(e.id)?.length ? (
-        <p className="text-[0.875rem]"><span className="text-text-3">{t("clinic.profile.visitDx")}: </span>{dxByVisit.get(e.id)!.join("; ")}</p>
+        <p className="text-[0.875rem]"><span className="text-text-3">{t("clinic.profile.visitDx")}: </span><span className="font-medium">{dxByVisit.get(e.id)!.join("; ")}</span></p>
       ) : null}
       {rxByVisit.get(e.id)?.length ? (
         <p className="text-[0.875rem]"><span className="text-text-3">{t("clinic.patientNav.medsGiven")}: </span>{[...new Set(rxByVisit.get(e.id))].join(", ")}</p>
       ) : null}
-      {full
-        ? e.notes
+      {e.status === "OPEN" && e.doctorProfileId === access.doctorProfileId ? (
+        <Link href={`/c/${s}/encounters/${e.id}`} className={buttonClass("secondary", "sm")}>{t("clinic.visit.continue")}</Link>
+      ) : null}
+    </>
+  );
+  // Summary: the visit in a few lines.
+  const visitRow = (e: (typeof encounters)[number]) => (
+    <li key={e.id} className="space-y-2 px-6 py-4">
+      {visitHead(e)}
+      {visitFacts(e)}
+    </li>
+  );
+  // All visits: each folds away (the newest open), so a long history is a short list to scan.
+  const visitFold = (e: (typeof encounters)[number], open: boolean) => (
+    <li key={e.id}>
+      <details open={open} className="group">
+        <summary className="flex cursor-pointer list-none items-start gap-3 px-6 py-4 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
+          {visitHead(e)}
+          <ChevronDown aria-hidden className="mt-1 size-4 shrink-0 text-text-3 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="space-y-3 px-6 pb-5">
+          {visitFacts(e)}
+          {e.notes
             .filter((n) => n.status === "SIGNED")
             .map((n) => (
               <SignedNote key={n.id} note={n} timeZone={tz} amendAction={amendAction} slug={s} canAmend={ctx.permissions.has("emr.amend") && (n.authorId === ctx.principal.user.id || ctx.permissions.has("emr.read_all"))} />
-            ))
-        : null}
+            ))}
+        </div>
+      </details>
     </li>
   );
 
@@ -154,6 +175,11 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
         description={`${t("clinic.desk.age", { age })} · ${await formatBirthDate(patient.birthDate, patient.birthYearOnly)} · ${t(`sex.${patient.sex}`)}`}
         action={
           <div className="flex flex-wrap items-center gap-2">
+            {openVisit ? (
+              <Link href={`/c/${s}/encounters/${openVisit.id}`} className={buttonClass("primary", "sm")}>
+                <ArrowLeft aria-hidden className="size-4" /> {t("clinic.record.backToVisit")}
+              </Link>
+            ) : null}
             {canExtract ? (
               <Link href={`/c/${s}/patients/${patient.id}/record/print`} className={buttonClass("secondary", "sm")}>
                 <Printer aria-hidden className="size-4" /> {t("clinic.profile.print")}
@@ -183,12 +209,6 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
 
       {tab === "summary" ? (
         <>
-          <Card>
-            <CardHeader title={t("clinic.trend.title")} action={moreLink(`${recordHref}?tab=vitals`, t("clinic.patientNav.all"))} />
-            <CardBody>
-              <VitalTrends vitals={vitals} timeZone={tz} compact />
-            </CardBody>
-          </Card>
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader title={t("clinic.patientNav.activeProblems")} action={moreLink(`${recordHref}?tab=problems`, t("clinic.patientNav.all"))} />
@@ -230,7 +250,7 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
             {encounters.length === 0 ? (
               <CardBody><p className="text-[0.875rem] text-text-2">{t("clinic.record.noEncounters")}</p></CardBody>
             ) : (
-              <ul className="divide-y divide-border">{encounters.slice(0, 3).map((e) => visitRow(e, false))}</ul>
+              <ul className="divide-y divide-border">{encounters.slice(0, 3).map((e) => visitRow(e))}</ul>
             )}
           </Card>
           {studies.length > 0 || labCount > 0 ? (
@@ -247,6 +267,12 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
               </ul>
             </Card>
           ) : null}
+          <Card>
+            <CardHeader title={t("clinic.trend.title")} action={moreLink(`${recordHref}?tab=vitals`, t("clinic.patientNav.all"))} />
+            <CardBody>
+              <VitalTrends vitals={vitals} timeZone={tz} compact />
+            </CardBody>
+          </Card>
         </>
       ) : null}
 
@@ -256,7 +282,7 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
           {encounters.length === 0 ? (
             <CardBody><p className="text-[0.875rem] text-text-2">{t("clinic.record.noEncounters")}</p></CardBody>
           ) : (
-            <ul className="divide-y divide-border">{encounters.map((e) => visitRow(e, true))}</ul>
+            <ul className="divide-y divide-border">{encounters.map((e, i) => visitFold(e, i === 0))}</ul>
           )}
         </Card>
       ) : null}

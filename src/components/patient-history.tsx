@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Activity, ClipboardList, FileHeart, HeartPulse, Pill, Stethoscope } from "lucide-react";
+import { ArrowDown, ArrowUp, Activity, ChevronDown, ClipboardList, FileHeart, HeartPulse, Pill, Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
@@ -25,11 +25,8 @@ export async function PatientHistory({ data, slug, patientId, timeZone, canPrint
 
   return (
     <div className="space-y-3 text-[0.875rem]">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[18px] bg-surface px-4 py-3 shadow-card">
-        <div className="min-w-0">
-          <p className="text-[1rem] font-semibold tracking-[-0.01em]">{t("title")}</p>
-          <p className="text-[0.8125rem] text-text-2">{first ? t("firstVisit") : t("summary", { count: data.visitCount, date: data.firstAt ? date(data.firstAt) : "—" })}</p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <p className="min-w-0 text-[0.8125rem] text-text-2">{first ? t("firstVisit") : t("summary", { count: data.visitCount, date: data.firstAt ? date(data.firstAt) : "—" })}</p>
         <Link href={`/c/${slug}/patients/${patientId}/record`} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold text-accent hover:bg-accent-soft">
           <FileHeart aria-hidden className="size-4" /> {t("fullRecord")}
         </Link>
@@ -94,24 +91,32 @@ export async function PatientHistory({ data, slug, patientId, timeZone, canPrint
         </Block>
       ) : null}
 
-      <Block icon={<Activity aria-hidden className="size-4" />} title={t("studiesTitle")}>
-        <StudiesList studies={data.studies} slug={slug} canPrint={canPrint} timeZone={timeZone} />
-      </Block>
+      {data.studies.length ? (
+        <Block icon={<Activity aria-hidden className="size-4" />} title={t("studiesTitle")}>
+          <StudiesList studies={data.studies} slug={slug} canPrint={canPrint} timeZone={timeZone} />
+        </Block>
+      ) : null}
 
       {data.visits.length ? (
         <Block icon={<ClipboardList aria-hidden className="size-4" />} title={t("visitsTitle")}>
           <ul className="space-y-1.5">
-            {data.visits.map((v) => {
+            {data.visits.map((v, vi) => {
               const main = v.dx.find((d) => d.kind === "PRIMARY") ?? v.dx[0];
+              const meds = v.rx.filter((r) => !r.cancelled).length;
               return (
                 <li key={v.id}>
-                  <details className="group rounded-[12px] border border-border open:bg-surface-2">
+                  {/* The last visit is open: what was found and given then is what the doctor compares with today. */}
+                  <details open={vi === 0} className="group rounded-[12px] border border-border open:bg-surface-2">
                     <summary className="flex cursor-pointer list-none items-start gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
                       <span className="w-[4.5rem] shrink-0 pt-px text-[0.78125rem] tabular-nums text-text-3">{short(v.at)}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium leading-snug">{main?.text ?? t("noDx")}</span>
-                        <span className="block truncate text-[0.75rem] text-text-3">{v.doctor}</span>
+                        <span className="block truncate font-medium leading-snug group-open:whitespace-normal">{main?.text ?? t("noDx")}</span>
+                        <span className="block truncate text-[0.75rem] text-text-3">
+                          {v.doctor}
+                          {meds ? ` · ${t("medsCount", { count: meds })}` : ""}
+                        </span>
                       </span>
+                      <ChevronDown aria-hidden className="mt-0.5 size-4 shrink-0 text-text-3 transition-transform group-open:rotate-180" />
                     </summary>
                     <dl className="space-y-2 border-t border-border px-3 pb-3 pt-2">
                       {v.complaints.trim() ? <Item label={tv("complaints")}>{v.complaints}</Item> : null}
@@ -293,10 +298,10 @@ function DxList({ items, since }: { items: PatientTimeline["activeDx"]; since: (
 function Block({ icon, title, aside, children }: { icon: ReactNode; title: string; aside?: string; children: ReactNode }) {
   return (
     <section className="rounded-[18px] bg-surface px-4 py-3 shadow-card">
-      <h3 className="mb-2 flex items-center gap-2 text-[0.8125rem] font-semibold uppercase tracking-[0.04em] text-text-2">
+      <h3 className="mb-2 flex items-center gap-2 text-[0.9375rem] font-semibold text-text">
         <span className="text-accent">{icon}</span>
         <span className="min-w-0 flex-1">{title}</span>
-        {aside ? <span className="text-[0.75rem] font-medium normal-case tracking-normal text-text-3">{aside}</span> : null}
+        {aside ? <span className="text-[0.75rem] font-normal text-text-3">{aside}</span> : null}
       </h3>
       {children}
     </section>
