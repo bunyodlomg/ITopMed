@@ -1,10 +1,11 @@
-import { CalendarPlus, Stethoscope } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { PButtonLink, PCard, PEmpty, PLinkCard, PNote, PTitle, pButtonClass } from "@/components/patient/ui";
 import { PSubmit } from "@/components/patient/submit";
 import { Form } from "@/components/ui/form";
 import { Alert, cx } from "@/components/ui/primitives";
+import { groupByDayPart } from "@/lib/day-parts";
 import { DomainError } from "@/server/errors";
 import { availableDays, bookableDoctors } from "@/server/portal/booking";
 import { requirePatient } from "@/server/portal/guards";
@@ -13,7 +14,7 @@ import { portalBookAction } from "../../../../portal-actions";
 const UUID = /^[0-9a-f-]{36}$/;
 
 /** Online booking in three steps: doctor → day and time → confirm. Big buttons, one step per screen. */
-export default async function PortalBookPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ doctor?: string; from?: string; slot?: string }> }) {
+export default async function PortalBookPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ doctor?: string; from?: string; day?: string; slot?: string }> }) {
   const { slug } = await params;
   const p = await requirePatient(slug);
   const sp = await searchParams;
@@ -73,7 +74,10 @@ export default async function PortalBookPage({ params, searchParams }: { params:
   const day = (d: string) => format.dateTime(new Date(`${d}T12:00:00Z`), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   const full = data.rules.activeCount >= data.rules.maxActive;
   const slot = sp.slot && data.days.some((d) => d.slots.includes(sp.slot!)) ? sp.slot : null;
-  const here = `${base}?doctor=${doctorId}${sp.from ? `&from=${sp.from}` : ""}`;
+  // One day is open at a time: the chosen one, else the nearest day with a free time.
+  const open = data.days.find((d) => (slot ? d.slots.includes(slot) : d.date === sp.day)) ?? data.days[0];
+  const week = `${base}?doctor=${doctorId}${sp.from ? `&from=${encodeURIComponent(sp.from)}` : ""}`;
+  const here = open ? `${week}&day=${open.date}` : week;
 
   if (slot && !full) {
     // Step 3: one card, the chosen time in large type, one button.
@@ -82,7 +86,7 @@ export default async function PortalBookPage({ params, searchParams }: { params:
         <PTitle back={{ href: here, label: t("patientApp.back") }} title={t("portal.book.confirmTitle")} />
         <PCard className="space-y-4">
           <div>
-            <p className="text-[1.125rem] font-semibold first-letter:uppercase">{day(data.days.find((d) => d.slots.includes(slot))!.date)}</p>
+            <p className="text-[1.125rem] font-semibold first-letter:uppercase">{day(open!.date)}</p>
             <p className="text-[2.75rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{time(slot)}</p>
           </div>
           <p className="text-[1.0625rem]">
@@ -105,34 +109,75 @@ export default async function PortalBookPage({ params, searchParams }: { params:
     );
   }
 
-  // Step 2: the free times, day by day, as big buttons.
+  // Step 2: a row of days on top, below it the free times of the open day only.
+  const short = (d: string, opts: "weekday" | "day") => format.dateTime(new Date(`${d}T12:00:00Z`), opts === "weekday" ? { weekday: "short", timeZone: "UTC" } : { day: "numeric", timeZone: "UTC" });
+  const pager = "inline-flex min-h-11 items-center gap-1 rounded-full text-[1rem] font-semibold text-pa-brand";
+  const otherDays = sp.from || data.next ? (
+    <div className="flex flex-wrap items-center justify-between gap-x-4">
+      {sp.from ? (
+        <Link href={`${base}?doctor=${doctorId}`} replace className={pager}>
+          <ChevronLeft aria-hidden className="size-5" />
+          {t("portal.book.nearest")}
+        </Link>
+      ) : null}
+      {data.next ? (
+        <Link href={`${base}?doctor=${doctorId}&from=${data.next}`} replace className={cx(pager, "ml-auto")}>
+          {t("portal.book.later")}
+          <ChevronRight aria-hidden className="size-5" />
+        </Link>
+      ) : null}
+    </div>
+  ) : null;
   return (
     <>
       <PTitle back={{ href: base, label: t("portal.book.otherDoctor") }} title={data.doctor.fullName} subtitle={t(`specialties.${data.doctor.specialty}` as never)} />
       {full ? <Alert tone="warning">{t("errors.bookingTooMany")}</Alert> : null}
-      {data.days.length === 0 ? <PEmpty icon={<CalendarPlus aria-hidden />} text={t("portal.book.noSlots")} /> : null}
-      {data.days.map((d) => (
-        <PCard key={d.date} className="space-y-3">
-          <h2 className="text-[1.125rem] font-bold first-letter:uppercase">{day(d.date)}</h2>
-          <div className="grid grid-cols-3 gap-2">
-            {d.slots.map((s) => (
-              <Link
-                key={s}
-                href={`${here}&slot=${encodeURIComponent(s)}`}
-                aria-disabled={full ? "true" : undefined}
-                className={cx("grid min-h-14 place-items-center rounded-[16px] bg-pa-brand-soft text-[1.1875rem] font-bold tabular-nums text-pa-brand active:scale-[0.98]", full && "pointer-events-none opacity-50")}
-              >
-                {time(s)}
-              </Link>
-            ))}
-          </div>
+      {open ? (
+        <PCard className="space-y-4 p-4">
+          <nav aria-label={t("portal.book.chooseDay")} className="grid grid-cols-7 gap-1">
+            {data.days.map((d) => {
+              const on = d.date === open.date;
+              return (
+                <Link
+                  key={d.date}
+                  href={`${week}&day=${d.date}`}
+                  replace
+                  scroll={false}
+                  aria-label={day(d.date)}
+                  aria-current={on ? "date" : undefined}
+                  className={cx("flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[14px] active:scale-[0.98]", on ? "bg-pa-brand-solid text-pa-on-brand" : "text-pa-ink")}
+                >
+                  <span className={cx("text-[0.75rem] font-medium first-letter:uppercase", !on && "text-pa-ink-2")}>{short(d.date, "weekday")}</span>
+                  <span className="text-[1.125rem] font-bold leading-tight tabular-nums">{short(d.date, "day")}</span>
+                </Link>
+              );
+            })}
+          </nav>
+          {otherDays}
+          <h2 className="border-t border-pa-line pt-4 text-[1.125rem] font-bold first-letter:uppercase">{day(open.date)}</h2>
+          {groupByDayPart(open.slots, tz).map((g) => (
+            <section key={g.part} className="space-y-2">
+              <h3 className="text-[0.9375rem] font-medium text-pa-ink-2">{t(`portal.book.part.${g.part}`)}</h3>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2">
+                {g.slots.map((s) => {
+                  const cls = "grid min-h-11 min-w-0 place-items-center rounded-[12px] bg-pa-brand-soft text-[1rem] font-semibold tabular-nums text-pa-brand";
+                  return full ? (
+                    <span key={s} className={cx(cls, "opacity-50")}>
+                      {time(s)}
+                    </span>
+                  ) : (
+                    <Link key={s} href={`${here}&slot=${encodeURIComponent(s)}`} className={cx(cls, "active:scale-[0.98]")}>
+                      {time(s)}
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </PCard>
-      ))}
-      {data.next ? (
-        <PButtonLink href={`${base}?doctor=${doctorId}&from=${data.next}`} variant="soft">
-          {t("portal.book.later")}
-        </PButtonLink>
-      ) : null}
+      ) : (
+        <PEmpty icon={<CalendarPlus aria-hidden />} text={t("portal.book.noSlots")} action={otherDays} />
+      )}
       <PNote>{t("portal.book.rules", { days: data.rules.days, active: data.rules.activeCount, max: data.rules.maxActive })}</PNote>
     </>
   );

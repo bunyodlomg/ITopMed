@@ -2817,6 +2817,13 @@
       "confirmTitle": "Qabulni tasdiqlang",
       "confirm": "Shu vaqtga yozilish",
       "noSlots": "Bu davrda bo'sh vaqt yo'q. Keyingi kunlarni yoki boshqa shifokorni tanlang.",
+      "chooseDay": "Kunni tanlang",
+      "nearest": "Eng yaqin kunlar",
+      "part": {
+        "morning": "Ertalab",
+        "afternoon": "Tushdan keyin",
+        "evening": "Kechqurun"
+      },
       "later": "Keyingi kunlar",
       "booked": "Qabulga yozildingiz. Tasdiqlash va eslatma xabari keladi."
     },

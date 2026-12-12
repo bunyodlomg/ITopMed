@@ -2817,6 +2817,13 @@
       "confirmTitle": "Confirm your visit",
       "confirm": "Book this time",
       "noSlots": "No free times in this period. Try later dates or another doctor.",
+      "chooseDay": "Choose a day",
+      "nearest": "Nearest dates",
+      "part": {
+        "morning": "Morning",
+        "afternoon": "Afternoon",
+        "evening": "Evening"
+      },
       "later": "Later dates",
       "booked": "Your visit is booked. You will receive a confirmation and a reminder."
     },
