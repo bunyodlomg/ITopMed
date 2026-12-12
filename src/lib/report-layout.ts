@@ -1,4 +1,5 @@
 import { flagOf, withNorms, type Flag, type TemplateField } from "./diagnostic-template";
+import { withOrganNames, withoutEmptyClauses } from "./report-organs";
 
 /**
  * A study report laid out the way the doctor's own Word reports are printed
@@ -10,7 +11,8 @@ import { flagOf, withNorms, type Flag, type TemplateField } from "./diagnostic-t
  * - the organ or measure that opens a line ("Жигар:", "Ўт пуфаги: шакли:",
  *   "Ўнг қоринча – …") is bold;
  * - a value outside the clinic's range is flagged (printed red, with its arrow).
- * Lines whose blanks were all left empty are dropped, and {{key:N}} prints the
+ * Lines whose blanks were all left empty are dropped, a measure left empty inside a
+ * line goes with its own words, and {{key:N}} prints the
  * norm that applies to this patient, as in renderReport().
  */
 
@@ -82,7 +84,7 @@ export function layoutReport(body: string, values: Record<string, string>, field
   const val = (k: string) => (values[k] ?? "").trim();
   const flag = (k: string, v: string): Flag => (byKey.get(k) ? flagOf(byKey.get(k)!, v) : null);
   const blocks: ReportBlock[] = [];
-  const lines = withNorms(body, fields).split(/\r?\n/);
+  const lines = withOrganNames(withNorms(body, fields), values).split(/\r?\n/);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
@@ -114,15 +116,16 @@ export function layoutReport(body: string, values: Record<string, string>, field
       continue;
     }
 
+    const shown = withoutEmptyClauses(line, values);
     const parts: ReportPart[] = [];
     let last = 0;
-    for (const m of line.matchAll(PLACEHOLDER)) {
-      parts.push({ text: line.slice(last, m.index) });
+    for (const m of shown.matchAll(PLACEHOLDER)) {
+      parts.push({ text: shown.slice(last, m.index) });
       const v = values[m[1]!] ?? "";
       parts.push({ text: v, key: m[1]!, flag: flag(m[1]!, v) });
       last = m.index! + m[0].length;
     }
-    parts.push({ text: line.slice(last) });
+    parts.push({ text: shown.slice(last) });
     const kept = parts.filter((p) => p.text !== "");
     // The opening label of the line, bold.
     const head = kept[0];

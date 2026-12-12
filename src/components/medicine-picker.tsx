@@ -6,7 +6,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useFormResult } from "@/components/ui/form";
 import { medicineLabel, type MedicineOption } from "@/lib/medicines";
 import { rxHowText, type RxWords } from "@/lib/rx";
-import { SLOT_TIME, SLOTS, slotsOf, type Slot } from "@/lib/rx-schedule";
+import { parseTimes, SLOT_TIME, SLOTS, slotOf, slotsOf, type Slot } from "@/lib/rx-schedule";
+import { TimesField } from "@/components/rx-times";
 import { TabletFractionPicture } from "@/components/tablet-fraction";
 
 const SLOT_ICON = { morning: Sunrise, noon: Sun, evening: Sunset, bedtime: Moon } as const;
@@ -106,12 +107,15 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
   const chosen = slotsOf(f.times);
   const [autoFreq, setAutoFreq] = useState(true);
   const toggleSlot = (slot: Slot) => {
-    const has = chosen.some((c) => c.slot === slot);
-    const next = has ? chosen.filter((c) => c.slot !== slot) : [...chosen, { slot, time: SLOT_TIME[slot] }];
-    const ordered = SLOTS.flatMap((s) => next.filter((c) => c.slot === s));
+    const now = parseTimes(f.times);
+    const rest = now.filter((x) => slotOf(x) !== slot);
+    setTimes(rest.length < now.length ? rest : [...now, SLOT_TIME[slot]]);
+  };
+  const setTimes = (list: string[]) => {
+    const ordered = SLOTS.flatMap((s) => list.filter((x) => slotOf(x) === s));
     setF((p) => ({
       ...p,
-      times: ordered.map((c) => c.time).join(", "),
+      times: ordered.join(", "),
       // "kuniga 2 mahal" follows the ticks until the doctor writes the frequency by hand.
       frequency: autoFreq || !p.frequency.trim() ? (ordered.length ? t("perDay", { count: ordered.length }) : "") : p.frequency,
     }));
@@ -328,6 +332,11 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
           })}
         </div>
         <p className="mt-1.5 text-[0.78125rem] text-text-3">{chosen.length ? <strong className="font-semibold text-text">{f.frequency || t("perDay", { count: chosen.length })}</strong> : t("whenHint")}</p>
+        {chosen.length ? (
+          <div className="mt-2">
+            <TimesField value={f.times} onChange={(v) => setTimes(parseTimes(v))} name={f.drug.trim() || t("drug")} />
+          </div>
+        ) : null}
         <input type="hidden" name="frequency" value={f.frequency || (chosen.length ? t("perDay", { count: chosen.length }) : "")} />
         <input type="hidden" name="times" value={f.times} />
         {err("frequency") ? <p className="mt-1.5 text-[0.8125rem] text-danger">{tErr(err("frequency") as never)}</p> : null}

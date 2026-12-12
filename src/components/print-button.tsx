@@ -117,10 +117,20 @@ const PAGE_H_MM = 272;
 const MIN_FIT = 0.8;
 const PX_PER_MM = 96 / 25.4;
 
-/** How tall the paper prints (mm), measured on a hidden copy laid out like the printout. */
-function printedHeight(paper: HTMLElement): number {
-  return onPrintedCopy(paper, (copy) => copy.getBoundingClientRect().height / PX_PER_MM);
+/**
+ * How tall the paper is (mm, before scaling) when printed at each of these scales, measured on a hidden
+ * copy laid out like the printout: printed smaller, a line holds more, so the paper is shorter than at full size.
+ */
+function printedHeights(paper: HTMLElement, scales: number[]): number[] {
+  return onPrintedCopy(paper, (copy) =>
+    scales.map((s) => {
+      copy.style.width = `${PAGE_W_MM / s}mm`;
+      return copy.getBoundingClientRect().height / PX_PER_MM;
+    }),
+  );
 }
+/** Full size first, then smaller in small steps down to the limit. */
+const SCALES = [1, 0.97, 0.94, 0.91, 0.88, 0.85, 0.82, MIN_FIT];
 
 /** What one side of the sheet may hold (mm): the room left after the page number line. */
 const SIDE_MM = PAGE_H_MM - 4;
@@ -132,6 +142,7 @@ const SIDE_MM = PAGE_H_MM - 4;
 function frontSideEnd(paper: HTMLElement, fit: number): number {
   const room = SIDE_MM / fit;
   return onPrintedCopy(paper, (copy) => {
+    copy.style.width = `${PAGE_W_MM / fit}mm`;
     const top = copy.getBoundingClientRect().top;
     let cut = 0;
     copy.querySelectorAll("p, li, tr, h1, h2, h3, img, svg, hr, header, table, figure").forEach((el) => {
@@ -142,6 +153,33 @@ function frontSideEnd(paper: HTMLElement, fit: number): number {
     });
     return cut || room;
   });
+}
+
+let printCss: string | null = null;
+/** The `print:` utilities as plain rules, so the measured copy has the paper's own (closer) spacing. */
+function printUtilities(): string {
+  if (printCss !== null) return printCss;
+  const out: string[] = [];
+  const walk = (rules: CSSRuleList, printing: boolean, outer: string) => {
+    for (const r of rules) {
+      if (r instanceof CSSMediaRule) {
+        if (printing || r.conditionText === "print") walk(r.cssRules, true, outer);
+      } else if (r instanceof CSSStyleRule) {
+        if (printing && r.selectorText.includes("print\\:")) out.push(r.cssText);
+        else if (r.selectorText.includes("print\\:")) walk(r.cssRules, printing, r.selectorText);
+      } else if ("cssRules" in r) walk((r as CSSGroupingRule).cssRules, printing, outer);
+      // Declarations written straight inside a nested "@media print".
+      else if (printing && outer) out.push(`${outer}{${r.cssText}}`);
+    }
+  };
+  for (const sheet of document.styleSheets) {
+    try {
+      walk(sheet.cssRules, false, "");
+    } catch {
+      // A style sheet of a browser extension: not readable, not ours.
+    }
+  }
+  return (printCss = out.join("\n"));
 }
 
 /** Runs `measure` on a hidden copy of the paper laid out as it prints (A4 text width, print type size). */
@@ -176,11 +214,15 @@ function onPrintedCopy<T>(paper: HTMLElement, measure: (copy: HTMLElement) => T)
       k.style.marginBlockEnd = i < kids.length - 1 ? `${Number(gap) * 0.25}rem` : "0";
     });
   }
+  const style = document.createElement("style");
+  style.textContent = printUtilities();
+  document.head.appendChild(style);
   document.body.appendChild(copy);
   try {
     return measure(copy);
   } finally {
     copy.remove();
+    style.remove();
     root.style.fontSize = before;
   }
 }
@@ -200,11 +242,14 @@ export function PrintFit() {
       let most = 1;
       let tallest = 0;
       document.querySelectorAll<HTMLElement>("article.paper").forEach((paper) => {
-        const h = printedHeight(paper);
-        let scale = 1;
+        const heights = printedHeights(paper, SCALES);
+        // The largest print that fits on one sheet.
+        const one = SCALES.findIndex((s, i) => heights[i]! * s <= PAGE_H_MM - 1);
+        const h = heights[Math.max(0, one)]!;
+        let scale = SCALES[Math.max(0, one)]!;
         let n = 1;
-        if (h > PAGE_H_MM) {
-          n = Math.ceil((h * MIN_FIT) / PAGE_H_MM);
+        if (one < 0) {
+          n = Math.max(2, Math.ceil((h * MIN_FIT) / PAGE_H_MM));
           // On two sheets and more, page breaks leave a little room unused.
           scale = Math.min(1, (n * PAGE_H_MM * (n > 1 ? 0.95 : 1)) / h);
           if (scale < MIN_FIT) scale = MIN_FIT;

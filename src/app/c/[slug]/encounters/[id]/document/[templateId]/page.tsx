@@ -8,7 +8,7 @@ import { formatBirthDate } from "@/components/patients";
 import { AutoPrint, PrintButton } from "@/components/print-button";
 import { requireClinic } from "@/server/auth/guards";
 import { getLetterhead } from "@/server/clinic/branding";
-import { renderDocument } from "@/server/clinic/templates";
+import { renderDocument, withVisitLines } from "@/server/clinic/templates";
 import { documentForVisit } from "@/server/emr/documents";
 import { DomainError } from "@/server/errors";
 import { requestMeta } from "@/server/http";
@@ -37,7 +37,7 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
   // The words the paper adds itself (sex, specialty, medicine doses) and the names follow the blank's script.
   const pl = paperLocale(await getLocale(), d.template.content);
   const tp = await getTranslations({ locale: pl });
-  const text = renderDocument(d.template.content, visitDocumentValues(d, tp as unknown as Tr, ctx.tenant.timezone, await formatBirthDate(e.patient.birthDate, e.patient.birthYearOnly), pl));
+  const text = renderDocument(withVisitLines(d.template.content, { labs: tp("clinic.rx.labsToTake"), next: tp("clinic.rx.nextVisitLine") }), visitDocumentValues(d, tp as unknown as Tr, ctx.tenant.timezone, await formatBirthDate(e.patient.birthDate, e.patient.birthYearOnly), pl));
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 print:max-w-none">

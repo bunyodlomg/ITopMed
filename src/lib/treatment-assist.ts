@@ -165,7 +165,7 @@ export function buildKnowledge(
 }
 
 /** The doctor's most prescribed medicines overall (one-click list), latest parameters of each. */
-export function favoriteMeds(visits: { meds: RxLine[] }[], max = 12): (RxLine & { uses: number })[] {
+export function favoriteMeds(visits: { meds: RxLine[] }[], max = 12, minUses = 2): (RxLine & { uses: number })[] {
   const m = new Map<string, { line: RxLine; n: number }>();
   for (const v of visits)
     for (const r of v.meds) {
@@ -176,7 +176,7 @@ export function favoriteMeds(visits: { meds: RxLine[] }[], max = 12): (RxLine & 
       else m.set(k, { line: r, n: 1 });
     }
   return [...m.values()]
-    .filter((x) => x.n >= 2)
+    .filter((x) => x.n >= minUses)
     .sort((a, b) => b.n - a.n)
     .slice(0, max)
     .map((x) => ({ ...x.line, uses: x.n }));

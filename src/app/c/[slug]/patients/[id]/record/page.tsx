@@ -17,7 +17,9 @@ import { BREAK_GLASS_REASONS, type BreakGlassReason } from "@/server/emr/access"
 import { getMedicalRecord } from "@/server/emr/record";
 import { requestMeta } from "@/server/http";
 import { DomainError } from "@/server/tenancy/provisioning";
-import { amendAction, breakGlassAction, clinicalStatusAction } from "../../../../../care-actions";
+import { PatientFiles } from "@/components/patient-files";
+import { canAddPatientFile, listPatientFiles } from "@/server/patients/files";
+import { amendAction, removePatientFileAction, breakGlassAction, clinicalStatusAction } from "../../../../../care-actions";
 import { cookies } from "next/headers";
 import { LabResultsList } from "@/components/lab";
 import { DentalChart, DentalHistory } from "@/components/dental";
@@ -105,6 +107,7 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
   const openVisit = encounters.find((e) => e.status === "OPEN" && e.doctorProfileId === access.doctorProfileId);
   // Studies tab: each kind's latest with its numbers against the previous one, and a comparison
   // table (same record rules; a break-the-glass view keeps the plain list).
+  const files = tab === "results" ? await listPatientFiles(ctx, patient.id) : [];
   const studyTimeline = tab === "results" && access.mode !== "break_glass" && studies.length ? (await patientTimeline(ctx, patient.id, await requestMeta())).studies : null;
   const canPrintStudies = studyTimeline ? !(await printOnlyAtDesk(ctx)) || ctx.permissions.has("documents.print") : false;
 
@@ -289,6 +292,11 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
 
       {tab === "results" ? (
         <>
+          <Card>
+            <CardBody>
+              <PatientFiles slug={s} patientId={id} canAdd={canAddPatientFile(ctx) && canExtract} removeAction={removePatientFileAction} items={files.map((f) => ({ id: f.id, kind: f.kind, title: f.title, pdf: f.mimeType === "application/pdf", telegram: f.source === "TELEGRAM", when: format.dateTime(f.createdAt, { dateStyle: "medium", timeZone: tz }), canRemove: f.mine || (canExtract && ctx.permissions.has("emr.write")) }))} />
+            </CardBody>
+          </Card>
           <Card>
             <CardHeader title={t("clinic.labOrder.results")} />
             <CardBody>

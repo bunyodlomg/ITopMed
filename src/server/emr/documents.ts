@@ -47,11 +47,11 @@ export async function documentForVisit(ctx: ClinicContext, encounterId: string, 
       ? await tx.doctorProfile.findUnique({ where: { id: e.doctorProfileId }, select: { specialty: true, contactPhone: true, contactTelegram: true, membership: { select: { user: { select: { fullName: true } } } } } })
       : null;
     // Lab tests ordered in this visit and not yet taken: printed highlighted so the patient does not skip them.
-    const labsToTake = await labsToTakeIn(tx, e.id);
+    const labs = await labsToTakeIn(tx, e.id);
     // The patient's first visit here: a certificate says "treated from … to …".
     const careSince = (await tx.encounter.findFirst({ where: { patientId: e.patientId }, orderBy: { startedAt: "asc" }, select: { startedAt: true } }))?.startedAt ?? null;
     await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "document.sent_telegram" : desk ? "document.printed_at_desk" : "document.printed", entityType: "Encounter", entityId: e.id, metadata: { templateId } });
-    return { tenant, doctor, labsToTake, careSince };
+    return { tenant, doctor, ...labs, careSince };
   });
   const note = [...e.notes].reverse().find((n) => n.status === "SIGNED") ?? e.notes[e.notes.length - 1] ?? null;
   return { template, encounter: e, note, ...extra };
@@ -74,14 +74,14 @@ export async function visitSummaryForPrint(ctx: ClinicContext, encounterId: stri
     const doctor = e.doctorProfileId
       ? await tx.doctorProfile.findUnique({ where: { id: e.doctorProfileId }, select: { specialty: true, licenseNumber: true, contactPhone: true, contactTelegram: true, membership: { select: { user: { select: { fullName: true } } } } } })
       : null;
-    const labsToTake = await labsToTakeIn(tx, e.id);
+    const labs = await labsToTakeIn(tx, e.id);
     const studies = await tx.diagnosticResult.findMany({
       where: { patientId: e.patientId, enteredInErrorAt: null, OR: [{ encounterId: e.id }, { performedAt: { gte: localToInstant(day, 0, tz), lt: localToInstant(addDays(day, 1), 0, tz) } }] },
       select: { id: true, title: true, conclusion: true, performedAt: true },
       orderBy: { performedAt: "asc" },
     });
     await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "document.sent_telegram" : desk ? "document.printed_at_desk" : "document.printed", entityType: "Encounter", entityId: e.id, metadata: { paper: "visit_summary" } });
-    return { doctor, labsToTake, studies };
+    return { doctor, ...labs, studies };
   });
   const note = [...e.notes].reverse().find((n) => n.status === "SIGNED") ?? e.notes[e.notes.length - 1] ?? null;
   return { encounter: e, note, ...extra };
@@ -102,10 +102,30 @@ export async function deskPrintGate(ctx: ClinicContext, encounterId: string): Pr
   });
 }
 
-/** Lab tests ordered in a visit and not yet taken (printed highlighted so the patient does not skip them). */
-async function labsToTakeIn(tx: Tx, encounterId: string): Promise<string[]> {
+/** What the patient still has to do after the visit, as its papers say it (names of `labItems` / `bring` come from the lab catalogue, in the paper's language). */
+export interface AfterVisit {
+  /** Tests ordered in the clinic's laboratory and not yet taken. */
+  labsToTake: string[];
+  /** Tests the doctor ticked on the referral (catalogue keys) and wrote beside them. */
+  labItems: string[];
+  labNote: string;
+  /** What the next-visit plan asks to bring. */
+  bring: string[];
+  nextNote: string;
+}
+
+async function labsToTakeIn(tx: Tx, encounterId: string): Promise<AfterVisit> {
   const rows = await tx.labOrderItem.findMany({ where: { order: { encounterId, status: "ORDERED" } }, select: { name: true }, orderBy: { name: "asc" } });
-  return [...new Set(rows.map((x) => x.name))];
+  const referral = await tx.labReferral.findUnique({ where: { encounterId }, select: { items: true, note: true } });
+  const plan = await tx.nextVisitPlan.findUnique({ where: { encounterId }, select: { labItems: true, note: true, status: true } });
+  const planned = plan && plan.status !== "CANCELLED" ? plan : null;
+  return {
+    labsToTake: [...new Set(rows.map((x) => x.name))],
+    labItems: referral?.items ?? [],
+    labNote: referral?.note?.trim() ?? "",
+    bring: planned?.labItems ?? [],
+    nextNote: planned?.note?.trim() ?? "",
+  };
 }
 
 /**
@@ -117,17 +137,17 @@ export async function prescriptionForPrint(ctx: ClinicContext, encounterId: stri
   if (!ctx.permissions.has("emr.read") && !ctx.permissions.has("documents.print")) throw new DomainError("errors.forbidden");
   if (!(await printsAtDesk(ctx, ctx.permissions.has("emr.read")))) {
     const data = await getEncounter(ctx, encounterId, meta);
-    return { encounter: data.encounter, labsToTake: [...new Set(data.labOrders.filter((o) => o.status === "ORDERED").flatMap((o) => o.items.map((i) => i.name)))] };
+    return { encounter: data.encounter, ...(await inClinic(ctx, (tx) => labsToTakeIn(tx, encounterId))) };
   }
   const encounter = await deskEncounter(ctx, encounterId);
-  const labsToTake = await inClinic(ctx, async (tx) => {
+  const labs = await inClinic(ctx, async (tx) => {
     await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "prescription.sent_telegram" : "prescription.printed_at_desk", entityType: "Encounter", entityId: encounter.id });
     return labsToTakeIn(tx, encounter.id);
   });
-  return { encounter, labsToTake };
+  return { encounter, ...labs };
 }
 
-/** Desk rules for one diagnostic report (ultrasound, echo, ECG…): performed today, the patient's bills settled. */
+/** Desk rules for one diagnostic report (ultrasound, echo, ECG…): the patient's bills settled. */
 export async function deskDiagnosticGate(ctx: ClinicContext, patientId: string, performedAt: Date): Promise<DeskPrintGate> {
   if (!ctx.permissions.has("documents.print")) throw new DomainError("errors.forbidden");
   return inClinic(ctx, (tx) => paidGate(tx, ctx, patientId, performedAt));

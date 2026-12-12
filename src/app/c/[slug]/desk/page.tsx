@@ -8,6 +8,7 @@ import { minorToDecimalString } from "@/lib/money";
 import { PatientPicker, formatBirthDate, patientName } from "@/components/patients";
 import { ageOn, patientVisitSummaries } from "@/server/patients/overview";
 import { ServicePicker } from "@/components/service-picker";
+import { labItemName } from "@/lib/lab-catalog";
 import { deskSuggestions } from "@/server/reception/suggest";
 import { DoctorCodeInput } from "@/components/doctor-code";
 import { DuplicateConfirm } from "@/components/duplicate-confirm";
@@ -126,6 +127,18 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
   const was = (k: string, fallback: string) => (lastVitals.get(k) ? t("clinic.desk.suggest.was", { value: lastVitals.get(k)! }) : fallback);
   const lastDoctor = suggestions.lastDoctorId && doctorOptions.some((o) => o.value === suggestions.lastDoctorId) ? suggestions.lastDoctorId : null;
 
+  // What the doctor planned for this return: their services come ticked, the doctor chosen, the tests named.
+  const plan = suggestions.plan;
+  const planServices = (plan?.serviceIds ?? []).filter((id) => priced.some((x) => x.id === id));
+  const planDoctor = plan && doctorOptions.some((o) => o.value === plan.doctorProfileId) ? plan.doctorProfileId : null;
+  const planNote = plan ? (
+    <Alert tone="success" title={t("clinic.desk.plan.title", { date: format.dateTime(plan.madeAt, { dateStyle: "medium", timeZone: tz }) })}>
+      {plan.dueDate ? <p>{t("clinic.desk.plan.due", { date: format.dateTime(plan.dueDate, { dateStyle: "medium", timeZone: "UTC" }) })}</p> : null}
+      {planServices.length ? <p>{t("clinic.desk.plan.ticked", { count: planServices.length })}</p> : null}
+      {plan.labItems.length ? <p>{t("clinic.desk.plan.bring", { list: plan.labItems.map((k) => labItemName(k, t as unknown as (key: string) => string)).join(", ") })}</p> : null}
+    </Alert>
+  ) : null;
+
   const wizardSteps: DeskWizardStep[] = [
     { key: "patient", label: t("clinic.desk.wizard.patient") },
     ...(canBill ? [{ key: "services" as const, label: t("clinic.desk.wizard.services") }] : []),
@@ -160,6 +173,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
           {m?.services.length ? <p className="truncate text-[0.78125rem] text-text-3">{m.services.join(", ")}</p> : null}
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {group === "booked" ? <Badge tone="neutral">{t("clinic.desk.expectedTurn", { turn: turn.get(a.id) ?? "—" })}</Badge> : null}
+            {group === "booked" && a.patientConfirmedAt ? <Badge tone="success">{t("clinic.desk.willCome")}</Badge> : null}
             {a.source === "FOLLOW_UP" && group !== "done" ? <Badge tone="accent">{t("clinic.desk.returnVisit")}</Badge> : null}
             {group === "inRoom" ? <Badge tone="accent">{a.status === "IN_PROGRESS" ? t("status.IN_PROGRESS") : t("clinic.call.calledBadge")}</Badge> : null}
             {group === "other" ? <Badge tone={STATUS_TONE[a.status]}>{t(`status.${a.status}`)}</Badge> : null}
@@ -366,7 +380,9 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                 action={ctx.permissions.has("services.manage") ? <ButtonLink href={`${base}/services`} variant="ghost" size="sm">{t("clinic.desk.editPrices")}</ButtonLink> : undefined}
               />
               <CardBody className="space-y-3">
+                {planNote}
                 {priced.length ? <ServicePicker
+                    initial={planServices}
                     services={priced}
                     withPayment={canPay && canInvoice}
                     dense
@@ -412,9 +428,10 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
           <Card>
             <CardHeader title={t("clinic.desk.step4")} />
             <CardBody className="grid gap-4 sm:grid-cols-2">
+              {!canBill && planNote ? <div className="sm:col-span-2">{planNote}</div> : null}
               {doctorOptions.length ? <DoctorCodeInput doctors={doctorCodes} /> : null}
               {doctorOptions.length ? (
-                <SelectField name="doctorProfileId" label={t("clinic.desk.doctor")} options={doctorOptions} defaultValue={sp.doctor ?? lastDoctor ?? doctorOptions[0]!.value} hint={!sp.doctor && lastDoctor ? t("clinic.desk.suggest.lastDoctor") : undefined} />
+                <SelectField name="doctorProfileId" label={t("clinic.desk.doctor")} options={doctorOptions} defaultValue={sp.doctor ?? planDoctor ?? lastDoctor ?? doctorOptions[0]!.value} hint={!sp.doctor && planDoctor ? t("clinic.desk.plan.doctor") : !sp.doctor && lastDoctor ? t("clinic.desk.suggest.lastDoctor") : undefined} />
               ) : (
                 <Alert tone="warning">{t("clinic.desk.noDoctors")}</Alert>
               )}

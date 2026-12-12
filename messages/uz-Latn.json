@@ -773,7 +773,9 @@
       "returning": "Qayta kelgan: {count} ta tashrif, oxirgisi {date} · {doctor}",
       "firstVisit": "Birinchi marta kelmoqda",
       "alreadyToday": "Diqqat: bu bemor bugun navbatda bor — ikkinchi marta qoʻshmang.",
-      "addService": "Yana xizmat qo'shish"
+      "addService": "Yana xizmat qo'shish",
+      "reprint": "Qogʻozlar",
+      "reprintOf": "{date} dagi qabul qogʻozlarini chop etish"
     },
     "booking": {
       "title": "Qabulga yozish",
@@ -1612,7 +1614,20 @@
       "onSheet": "Varaqda",
       "hideFav": "{name} — roʻyxatdan olib tashlash",
       "hideFavHint": "Roʻyxatdan olib tashlash: boshqa taklif qilinmaydi",
-      "hidden": "Roʻyxatdan olib tashlandi"
+      "hidden": "Roʻyxatdan olib tashlandi",
+      "timesOf": "{name} — ichish soatlari",
+      "timeN": "{n}-vaqt",
+      "timeRemove": "{time} — olib tashlash",
+      "timeAdd": "Vaqt qoʻshish",
+      "timeSet": "Vaqtini belgilash",
+      "editOf": "{name} — oʻzgartirish",
+      "edit": "Oʻzgartirish",
+      "editSave": "Saqlash",
+      "mineSearch": "Dorilarim ichidan qidirish…",
+      "mineNone": "Bunday dori oldin yozilmagan. Pastdagi qidiruvdan qoʻshing.",
+      "changed": "Dori oʻzgartirildi.",
+      "nextVisitLine": "Keyingi koʻrik:",
+      "bring": "Olib keling: {list}"
     },
     "telegram": {
       "title": "Telegram bot",
@@ -1768,7 +1783,15 @@
         "was": "oldin {value}"
       },
       "expectedTurn": "Taxminan {turn}-oʻrinda",
-      "returnVisit": "Doktor qaytishga chaqirgan"
+      "returnVisit": "Doktor qaytishga chaqirgan",
+      "plan": {
+        "title": "Shifokor {date} kuni reja qoldirgan",
+        "due": "Kelish kuni: {date}",
+        "ticked": "Rejadagi xizmatlar belgilandi: {count} ta. Keraksizini olib tashlang.",
+        "bring": "Natijasini soʻrang: {list}",
+        "doctor": "Reja qoldirgan shifokor"
+      },
+      "willCome": "Kelaman degan"
     },
     "data": {
       "title": "Maʼlumotlar qayerda saqlanadi",
@@ -2402,7 +2425,7 @@
     "noDebt": "Bu bemorning qarzi yoʻq.",
     "deskPrint": {
       "notFinished": "Shifokor qabulni hali yakunlamagan.",
-      "notToday": "Registratura faqat bugungi qabul hujjatini chop etadi. Eski hujjatlar uchun shifokorga murojaat qiling.",
+      "notToday": "Bu qabul kuni hali kelmagan.",
       "unpaid": "Kassir toʻlovni hali tasdiqlamagan: hisob toʻlanishi yoki kassir «Qarzga ruxsat» berishi kerak.",
       "atDesk": "Bu klinikada hujjatlar faqat registraturada, toʻlovdan keyin chop etiladi.",
       "labNotVerified": "Tahlil natijasi hali tasdiqlanmagan."
@@ -2425,7 +2448,8 @@
     "doctorCodeTaken": "Bu kod boshqa shifokorga berilgan.",
     "medicineExists": "Bu nom va dozadagi dori bazada bor.",
     "photoTooLarge": "Rasm 2 MB dan katta.",
-    "photoType": "Faqat JPG, PNG yoki WebP rasm."
+    "photoType": "Faqat JPG, PNG yoki WebP rasm.",
+    "planServicePaid": "Bu xizmat puli toʻlangan yoki chegirma berilgan. Uni kassir qaytaradi."
   },
   "supportScope": {
     "CONFIGURATION": "Sozlamalar",
@@ -2960,7 +2984,7 @@
     "APPOINTMENT_REMINDER": {
       "sms": "{clinic}: eslatma — qabulingiz {date}, soat {time} da, {branch}.",
       "subject": "{clinic}: {date} dagi qabul eslatmasi",
-      "body": "{clinic} klinikasidagi qabulingiz haqida eslatma: {date}, soat {time} ({branch})."
+      "body": "{clinic} klinikasidagi qabulingiz haqida eslatma: {date}, soat {time} ({branch}). Yangi tahlil natijalaringiz boʻlsa, olib keling."
     },
     "APPOINTMENT_CANCELLED": {
       "sms": "{clinic}: {date}, soat {time} dagi yozilishingiz bekor qilindi.",
@@ -2998,7 +3022,9 @@
       "S": "😐 Oʻzgarmadi",
       "W": "😟 Yomonroq",
       "medicines": "💊 Dorilarim",
-      "stop": "🔕 Eslatmalarni toʻxtatish"
+      "stop": "🔕 Eslatmalarni toʻxtatish",
+      "come": "✅ Kelaman",
+      "cannotCome": "❌ Kela olmayman"
     }
   },
   "moduleHint": {
@@ -3776,7 +3802,7 @@
     "menuMedicines": "💊 Dorilarim",
     "chooseSection": "Kerakli tugmani bosing:",
     "menuBook": "📅 Qabulga yozilish",
-    "menuAppointments": "🗓 Qabullarim",
+    "menuAppointments": "🗓 Qabullarim va navbatim",
     "menuResults": "🔬 Tahlil natijalari",
     "menuInvoices": "🧾 Toʻlovlar",
     "menuContacts": "📞 Klinika telefoni",
@@ -3785,7 +3811,7 @@
     "contactsTitle": "{clinic} — manzil va telefon",
     "contactsNone": "Klinika manzili va telefoni hali kiritilmagan. Registraturadan soʻrang.",
     "notUnderstood": "Bu bot savollarga javob bera olmaydi.\nSavolingiz boʻlsa, klinikaga qoʻngʻiroq qiling: «📞 Klinika telefoni» tugmasini bosing.",
-    "help": "Bot nimalar qiladi:\n• qabul vaqti va tahlil natijalari tayyorligini eslatadi;\n• dori ichish vaqtini eslatadi;\n• qabulga yozilish, qabullar, natijalar, dorilar va toʻlovlarni kabinetda ochadi.\n\n/menu — menyu\n/contact — manzil va telefon\n/start — boshidan boshlash",
+    "help": "Bot nimalar qiladi:\n• qabul vaqtingiz va navbatingizni koʻrsatadi, qabulni eslatadi;\n• tahlil natijangiz rasmini yuborsangiz, kartangizga qoʻshadi, shifokor qabulda koʻradi;\n• natijalaringiz tayyor boʻlganini va dori ichish vaqtini eslatadi;\n• yozilish, natijalar va dorilarni kabinetda ochadi.\n\n/menu — menyu\n/visits — qabullarim va navbatim\n/contact — manzil va telefon\n/language — til",
     "cmdStart": "Boshlash",
     "cmdMenu": "Menyu",
     "cmdContact": "Manzil va telefon",
@@ -3793,7 +3819,33 @@
     "legacyButtons": {
       "contacts": "📍 Manzil va telefon",
       "pressure": "❤️ Bosimni yuborish"
-    }
+    },
+    "fileSaved": "✅ Rahmat, qabul qilindi. Shifokor qabulda koʻradi.\nSavolingiz boʻlsa, klinikaga qoʻngʻiroq qiling.",
+    "fileWrongType": "Faqat rasm (JPG, PNG) yoki PDF yuboring.",
+    "fileFailed": "Fayl olinmadi. U 10 MB dan kichik boʻlsin va qayta yuboring.",
+    "fileTooMany": "Hozircha yetarli. Qolganini qabulga olib keling.",
+    "fileWhose": "Bu kimning hujjati? Ismini bosing.",
+    "cmdVisits": "Qabullarim va navbatim",
+    "cmdLanguage": "Tilni tanlash",
+    "menuLanguage": "🌐 Til / Language",
+    "visitsNone": "Sizda yaqin kunlarga yozilgan qabul yoʻq.",
+    "visitAt": "{date}, soat {time}",
+    "visitNow": "🔔 Navbatingiz keldi. Shifokor xonasiga kiring.",
+    "visitQueue": "Navbat raqamingiz: {number}. Oldingizda {ahead} kishi bor, taxminan soat {time} da kirasiz.",
+    "visitNext": "Navbatda birinchisiz, yaqin joyda turing.",
+    "visitWaiting": "Siz navbatdasiz. Vaqtini registraturadan soʻrang.",
+    "visitConfirmed": "✅ Kelishingizni bildirgansiz.",
+    "visitCome": "✅ Kelaman",
+    "visitCannot": "❌ Kela olmayman",
+    "visitRefresh": "🔄 Navbatni yangilash",
+    "visitThanks": "✅ Rahmat, sizni kutamiz. Yangi tahlil natijalaringiz boʻlsa, olib keling yoki rasmini shu yerga yuboring.",
+    "visitGone": "Bu qabul endi amalda emas. «🗓 Qabullarim va navbatim» tugmasini bosib tekshiring.",
+    "visitCancelAsk": "Qabulni bekor qilamizmi? Vaqtingiz boshqa bemorga beriladi.",
+    "visitCancelYes": "Ha, bekor qilinsin",
+    "visitCancelled": "Qabul bekor qilindi. Boshqa kunga yozilishingiz mumkin.",
+    "visitTooLate": "Qabulgacha 2 soatdan kam qoldi. Bekor qilish uchun klinikaga qoʻngʻiroq qiling.",
+    "languageAsk": "Xabarlar qaysi tilda kelsin?",
+    "languageSet": "Xabarlar endi oʻzbek tilida keladi."
   },
   "homeReadings": {
     "title": "Bemor yuborgan bosim va puls",
@@ -4285,12 +4337,24 @@
       "take": "Oʻtgan qogʻozni olish",
       "blank": "Yangi varaq",
       "taken": "{date} dagi qogʻoz qoʻyildi: oʻzgargan joylarini tuzating.",
-      "close": "Yopish"
+      "close": "Yopish",
+      "withMeds": "Dorilar ham koʻchadi ({count} ta).",
+      "medsAdded": "Dorilar ham yozildi.",
+      "medsFailed": "Dorilar koʻchmadi: ularni «Dorilar» boʻlimidan qoʻshing."
     },
     "addService": {
       "title": "Xizmat qoʻshish (EKG, EXO…)",
       "hint": "Tanlangan xizmat bemor hisobiga qoʻshiladi (toʻlanmagan): kassir pulini oladi. Xizmat «Bugun» boʻlimida paydo boʻladi.",
       "hintPay": "Tanlangan xizmat bemor hisobiga qoʻshiladi va «Bugun» boʻlimida paydo boʻladi."
+    },
+    "suggest": {
+      "label": "{field}: oldin yozganlaringizdan",
+      "keys": "↓ — tanlash · Enter — qoʻyish"
+    },
+    "pending": {
+      "title": "Bugungi ishlar tugallanmagan:",
+      "open": "Toʻldirish",
+      "anyway": "Baribir yakunlash"
     }
   },
   "reportEditor": {
@@ -4319,7 +4383,13 @@
     },
     "reviewed": "Blankani, hisoblangan qiymatlarni va xulosani tekshirdim — tasdiqlayman",
     "reviewedComputed": "{count, plural, other {# ta qiymat dastur tomonidan hisoblandi}} — ular faqat taklif, tekshirib chiqing.",
-    "notReviewed": "Saqlashdan oldin blankani tekshirganingizni belgilang."
+    "notReviewed": "Saqlashdan oldin blankani tekshirganingizni belgilang.",
+    "organsHint": "Toʻldirilmagan aʼzo qogʻozga chiqmaydi. Koʻz belgisi bilan chiqarish yoki olib tashlash mumkin.",
+    "organOff": "chop etilmaydi",
+    "organOffLabel": "{organ}: qogʻozga chiqarish",
+    "organOnLabel": "{organ}: qogʻozga chiqmasin",
+    "organNote": "{organ}: izoh qoʻshish",
+    "organNotePlaceholder": "{organ}: qoʻshimcha maʼlumot (tosh oʻlchami, joyi…)"
   },
   "studies": {
     "title": "Tekshiruvlar",
@@ -4858,7 +4928,8 @@
     "variantOf": "{name}: {variant}",
     "tab": "Yoʻllanmalar (bugun)",
     "todayEmpty": "Bugun tahlilga yoʻllanma yoʻq",
-    "testsCount": "{count} ta tahlil"
+    "testsCount": "{count} ta tahlil",
+    "onlyChosen": "Faqat tanlanganlar"
   },
   "help": {
     "nav": {
@@ -4965,5 +5036,57 @@
       "16": "apikal yon",
       "17": "choʻqqi (apeks)"
     }
+  },
+  "physio": {
+    "title": "Fizioterapiya",
+    "field": "Muolaja: nomi, sohasi, necha seans",
+    "placeholder": "Masalan: magnitoterapiya, boʻyin sohasiga, 10 seans",
+    "put": "Tavsiyaga qoʻyish",
+    "add": "Roʻyxatimga saqlash",
+    "failed": "Saqlanmadi. Qayta urinib koʻring.",
+    "remove": "{name} — roʻyxatdan olish",
+    "removeHint": "Yozilgan varaqlar oʻzgarmaydi.",
+    "notFound": "Topilmadi. Yozib, roʻyxatingizga saqlang.",
+    "empty": "Koʻp yozadigan muolajalaringizni bir marta saqlang, keyin bir bosishda qoʻyasiz.",
+    "showAll": "Hammasi ({count})"
+  },
+  "nextPlan": {
+    "title": "Keyingi safar nima qilinadi",
+    "hint": "Bemor kelganda qabulxonada shu xizmatlar belgilangan holda chiqadi.",
+    "services": "Xizmatlar",
+    "servicesFind": "Xizmat qidirish: EKG, EXO…",
+    "labs": "Tahlil natijasini olib kelsin",
+    "labsFind": "Tahlil qidirish…",
+    "note": "Izoh (qogʻozda chiqadi)",
+    "remove": "{name} — olib tashlash"
+  },
+  "returnPlan": {
+    "title": "{date} kuni rejalashtirilgan",
+    "billed": "hisobga qoʻshilgan",
+    "notNeeded": "Kerak emas",
+    "accept": "Bugungi ishga qoʻshish",
+    "bring": "Olib kelishi kerak boʻlgan tahlillar:",
+    "accepted": "Rejadagi xizmatlar bugungi ishga qoʻshildi.",
+    "declined": "Xizmat olib tashlandi, hisob qayta hisoblandi."
+  },
+  "patientFiles": {
+    "title": "Rasm va fayllar",
+    "fromTelegram": "Telegramdan",
+    "kind": {
+      "LAB": "Tahlil natijasi",
+      "IMAGE": "Tekshiruv rasmi",
+      "OTHER": "Boshqa hujjat"
+    },
+    "kindLabel": "Fayl turi",
+    "name": "Nomi (ixtiyoriy)",
+    "remove": "{name} — kartadan olish",
+    "removeHint": "Fayl roʻyxatdan olinadi, tarixda qoladi.",
+    "empty": "Hali fayl yoʻq. Bemor natijani klinika botiga rasm qilib yuborishi ham mumkin.",
+    "showAll": "Hammasi ({count})",
+    "sending": "Yuklanmoqda…",
+    "add": "Rasm yoki PDF qoʻshish",
+    "added": "Fayl qoʻshildi.",
+    "limits": "JPG, PNG, WebP yoki PDF, 10 MB gacha",
+    "failed": "Fayl yuklanmadi. Qayta urinib koʻring."
   }
 }

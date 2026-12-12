@@ -83,7 +83,7 @@ export async function hideSuggestion(ctx: ClinicContext, kind: string, text: str
 }
 
 /** The patient's treatment from their last earlier visit (any doctor of the clinic), for "Continue the previous treatment". */
-export async function previousTreatment(ctx: ClinicContext, encounter: { id: string; patientId: string; startedAt: Date }): Promise<{ at: Date; lines: RxLine[] } | null> {
+export async function previousTreatment(ctx: ClinicContext, encounter: { id: string; patientId: string; startedAt: Date }): Promise<{ encounterId: string; at: Date; lines: RxLine[] } | null> {
   if (!ctx.permissions.has("prescriptions.write")) return null;
   return inClinic(ctx, async (tx) => {
     const last = await tx.encounter.findFirst({
@@ -97,7 +97,7 @@ export async function previousTreatment(ctx: ClinicContext, encounter: { id: str
       orderBy: { createdAt: "asc" },
       select: { drug: true, inn: true, dose: true, frequency: true, route: true, durationDays: true, times: true, instructions: true, medicineId: true },
     });
-    return { at: last.startedAt, lines: rx.map(toLine) };
+    return { encounterId: last.id, at: last.startedAt, lines: rx.map(toLine) };
   });
 }
 

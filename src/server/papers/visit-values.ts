@@ -3,6 +3,7 @@ import { SLOTS } from "@/lib/rx-schedule";
 import type { Placeholder } from "../clinic/templates";
 import { inScript } from "@/lib/uz-script";
 import { planLineText } from "@/lib/plan-number";
+import { labItemName } from "@/lib/lab-catalog";
 import { instantToLocalDate, zoneOffsetMs } from "../scheduling/time";
 
 /**
@@ -33,8 +34,25 @@ interface VisitDoc {
   tenant: { name: string; legalName: string | null; address: string | null; contactPhone: string | null };
   doctor: { specialty: string; contactPhone: string | null; contactTelegram: string | null; membership: { user: { fullName: string } } } | null;
   labsToTake: string[];
+  labItems?: string[];
+  labNote?: string;
+  bring?: string[];
+  nextNote?: string;
   /** The patient's first visit to the clinic ("treated from … to …" on a certificate). */
   careSince?: Date | null;
+}
+
+/** Every test to take, named in the paper's language: the laboratory's orders, the referral's ticks and what the doctor wrote beside them. */
+export function labNames(d: Pick<VisitDoc, "labsToTake" | "labItems" | "labNote">, t: Tr): string[] {
+  const written = (d.labNote ?? "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  return [...new Set([...d.labsToTake, ...(d.labItems ?? []).map((k) => labItemName(k, t)), ...written])];
+}
+
+/** "15.12.2026. Olib keling: …": the day and what the plan asks for. */
+export function nextVisitText(d: Pick<VisitDoc, "bring" | "nextNote"> & { encounter: { nextVisitDate: Date | null } }, t: Tr): string {
+  const day = d.encounter.nextVisitDate ? d.encounter.nextVisitDate.toISOString().slice(0, 10).split("-").reverse().join(".") : "";
+  const bring = (d.bring ?? []).map((k) => labItemName(k, t)).join(", ");
+  return [day, bring ? t("clinic.rx.bring", { list: bring }) : "", (d.nextNote ?? "").replace(/\s+/g, " ").trim()].filter(Boolean).join(". ");
 }
 
 export const fullName = (p: { lastName: string; firstName: string; middleName?: string | null }) => [p.lastName, p.firstName, p.middleName].filter(Boolean).join(" ");
@@ -208,8 +226,8 @@ export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: s
     // The paper's "Tavsiya": medicines first, then the doctor's recommendations, numbered on as one list.
     // Medicines as the doctor writes them ("Таб. Брелор 90 мг 1 таб 2 маҳал 8:30-20:30да 3 ой."), in the paper's script.
     treatment: [...rx.map((p, i) => `${i + 1}. ${sc(rxPaperLine(p, rxPaperWords(t)))}`),...planLines(d.note?.plan ?? "").map((l, i) => `${rx.length + i + 1}. ${l}`)].join("\n"),
-    labs: d.labsToTake.map((name) => `!! ${name}`).join("\n"),
-    "visit.nextVisit": e.nextVisitDate ? e.nextVisitDate.toISOString().slice(0, 10).split("-").reverse().join(".") : "",
+    labs: labNames(d, t).map((name) => `!! ${name}`).join("\n"),
+    "visit.nextVisit": nextVisitText(d, t),
     "doctor.phone": d.doctor?.contactPhone ?? "",
     "doctor.telegram": d.doctor?.contactTelegram ?? "",
     today: dmy(new Date(), tz),

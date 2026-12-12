@@ -4,6 +4,15 @@ import { MoreHorizontal } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { cx } from "./primitives";
 
+/** Keeps an opened drop-down inside the screen (a phone, a button near either edge). */
+export function keepOnScreen(pane: HTMLElement | null) {
+  if (!pane) return;
+  pane.style.translate = "";
+  const r = pane.getBoundingClientRect();
+  const shift = r.left < 8 ? 8 - r.left : r.right > window.innerWidth - 8 ? window.innerWidth - 8 - r.right : 0;
+  if (shift) pane.style.translate = `${shift}px 0`;
+}
+
 /**
  * "More" — the rarely used actions of a page header in one small menu, so the
  * buttons the work needs stay alone in view. A native <details> (opens without
@@ -29,7 +38,7 @@ export function MoreMenu({ label, children, className }: { label: string; childr
     };
   }, []);
   return (
-    <details ref={ref} className={cx("group/more relative", className)}>
+    <details ref={ref} className={cx("group/more relative", className)} onToggle={(e) => e.currentTarget.open && keepOnScreen(e.currentTarget.lastElementChild as HTMLElement | null)}>
       <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3.5 text-[0.875rem] font-medium text-text hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
         <MoreHorizontal aria-hidden className="size-4" />
         {label}

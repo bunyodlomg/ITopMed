@@ -1,15 +1,17 @@
 "use client";
 
 import { CatalogName } from "@/components/catalog-name";
-import { History, Plus, Sparkles, Star, X, Zap } from "lucide-react";
+import { Clock, History, Plus, Search, Sparkles, Star, X, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Form } from "@/components/ui/form";
 import { buttonClass, cx } from "@/components/ui/primitives";
+import { TimesField } from "@/components/rx-times";
 import { TabletFractionPicture } from "@/components/tablet-fraction";
 import type { FormState } from "@/lib/form-state";
 import { rxDrugLabel, rxHowText, type RxWords } from "@/lib/rx";
-import { SLOTS } from "@/lib/rx-schedule";
+import { parseTimes, SLOTS } from "@/lib/rx-schedule";
+import { matchesSearch } from "@/lib/search-text";
 import { knowledgeFor, suggestedMeds, type DxKnowledge, type RxLine } from "@/lib/treatment-assist";
 import { SHEET_DX_EVENT } from "@/components/visit-sheet";
 
@@ -34,6 +36,7 @@ export function TreatmentAssist({
   allergies,
   tabletWord,
   hideAction,
+  mine = [],
 }: {
   action: (s: FormState, fd: FormData) => Promise<FormState>;
   /** Takes a medicine off "Your most prescribed" for good. */
@@ -42,6 +45,8 @@ export function TreatmentAssist({
   encounterId: string;
   kb: DxKnowledge[];
   favorites: (RxLine & { uses: number })[];
+  /** Every medicine this doctor ever prescribed, the way they last wrote it: found by a few letters. */
+  mine?: RxLine[];
   previous: { when: string; lines: RxLine[] } | null;
   schemes: { id: string; name: string; lines: RxLine[] }[];
   /** Medicines already prescribed in this visit (not offered again). */
@@ -92,7 +97,7 @@ export function TreatmentAssist({
   };
 
   // Nothing to offer right now (everything usual is already prescribed): no empty panel.
-  if (!byDx.length && !prevLines.length && !favs.length && !schemes.length) return null;
+  if (!byDx.length && !prevLines.length && !favs.length && !schemes.length && !mine.length) return null;
 
   return (
     <Form action={action} className="space-y-4">
@@ -105,6 +110,8 @@ export function TreatmentAssist({
         </p>
         <p className="text-[0.78125rem] text-text-2">{t("quickHint")}</p>
       </div>
+
+      {mine.length ? <MyMedicines lines={mine.filter((l) => !has.has(l.drug.trim().toLocaleLowerCase()))} words={words} onSend={send} /> : null}
 
       {/* The patient's previous treatment */}
       {prevLines.length ? (
@@ -198,6 +205,60 @@ export function TreatmentAssist({
   );
 }
 
+/** A few letters of a medicine the doctor has written before: one click puts it on with the same dose, hours and note. */
+function MyMedicines({ lines, words, onSend }: { lines: RxLine[]; words: RxWords; onSend: (lines: RxLine[]) => void }) {
+  const t = useTranslations("clinic.rx");
+  const [q, setQ] = useState("");
+  const found = q.trim() ? lines.filter((l) => matchesSearch(`${l.drug} ${l.inn}`, q)).slice(0, 8) : [];
+  const first = useRef<HTMLButtonElement>(null);
+  return (
+    <div className="space-y-1.5">
+      <div className="relative">
+        <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-3" />
+        <input
+          type="search"
+          value={q}
+          aria-label={t("mineSearch")}
+          placeholder={t("mineSearch")}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter goes to the first match, it never sends the form by itself.
+            if (e.key !== "Enter" && e.key !== "ArrowDown") return;
+            e.preventDefault();
+            first.current?.focus();
+          }}
+          className="h-10 w-full rounded-[12px] border border-border-strong bg-surface-2 pl-9 pr-3 text-[0.9375rem] focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+        />
+      </div>
+      {found.length ? (
+        <ul className="space-y-1">
+          {found.map((l, i) => (
+            <li key={l.drug}>
+              <button
+                ref={i === 0 ? first : undefined}
+                type="submit"
+                onClick={() => {
+                  onSend([l]);
+                  setTimeout(() => setQ(""), 0);
+                }}
+                className="flex w-full items-start gap-2 rounded-[10px] border border-border px-2.5 py-2 text-left hover:border-accent hover:bg-accent-soft"
+              >
+                <Plus aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
+                <span className="min-w-0">
+                  <span className="block break-words text-[0.875rem] font-semibold">{rxDrugLabel(l)}</span>
+                  <span className="block text-[0.78125rem] text-text-2">{rxHowText({ ...l, durationDays: Number(l.durationDays) || null }, words)}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : q.trim() ? (
+        <p className="text-[0.8125rem] text-text-2">{t("mineNone")}</p>
+      ) : null}
+    </div>
+  );
+}
+
 /** A ticked list of medicine lines with one "add" button. */
 function Pick({
   icon,
@@ -227,7 +288,14 @@ function Pick({
   const [open, setOpen] = useState(!collapsed);
   // Days are optional and can be changed per line before adding ("" = no number of days).
   const [days, setDays] = useState<string[]>(() => lines.map((l) => l.durationDays));
-  const final = lines.map((l, i) => ({ ...l, durationDays: days[i] ?? l.durationDays }));
+  // The hours too: another patient takes the same tablet at another time.
+  const [times, setTimes] = useState<string[]>(() => lines.map((l) => l.times));
+  const [timing, setTiming] = useState<number | null>(null);
+  const final = lines.map((l, i) => {
+    const at = times[i] ?? l.times;
+    const n = parseTimes(at).length;
+    return { ...l, durationDays: days[i] ?? l.durationDays, times: at, frequency: n && n !== parseTimes(l.times).length ? t("perDay", { count: n }) : l.frequency };
+  });
   const chosen = final.filter((_, i) => on[i]);
   const dayOptions = (cur: string) => [...new Set(["", "3", "5", "7", "10", "14", "21", "30", "60", "90", ...(cur ? [cur] : [])])].sort((a, b) => Number(a || 0) - Number(b || 0));
   return (
@@ -242,7 +310,7 @@ function Pick({
           <ul className="space-y-1.5">
             {final.map((l, i) => (
               <li key={`${l.drug}-${i}`} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5 rounded-[10px] px-1 py-1 hover:bg-surface-2">
+                <label className="flex min-w-0 basis-full cursor-pointer items-start gap-2.5 rounded-[10px] px-1 py-1 hover:bg-surface-2">
                   <input type="checkbox" checked={on[i] ?? false} onChange={(e) => setOn((o) => o.map((x, j) => (j === i ? e.target.checked : x)))} className="mt-1 size-4 shrink-0 accent-[var(--accent)]" />
                   <span className="min-w-0">
                     <span className="block text-[0.90625rem] font-semibold">{rxDrugLabel(l)}</span>
@@ -253,7 +321,10 @@ function Pick({
                     </span>
                   </span>
                 </label>
-                <label className="flex shrink-0 items-center gap-1.5 pl-7 text-[0.78125rem] text-text-2 sm:pl-0">
+                <button type="button" aria-expanded={timing === i} onClick={() => setTiming(timing === i ? null : i)} className="ml-6 inline-flex min-h-9 items-center gap-1 rounded-full px-1.5 text-[0.78125rem] font-medium tabular-nums text-accent hover:bg-accent-soft">
+                  <Clock aria-hidden className="size-3.5" /> {l.times || t("timeSet")}
+                </button>
+                <label className="flex shrink-0 items-center gap-1.5 text-[0.78125rem] text-text-2">
                   {t("daysLabel")}
                   <select
                     value={days[i] ?? ""}
@@ -267,6 +338,11 @@ function Pick({
                     ))}
                   </select>
                 </label>
+                {timing === i ? (
+                  <div className="basis-full pl-7">
+                    <TimesField value={l.times} onChange={(v) => setTimes((x) => x.map((y, j) => (j === i ? v : y)))} name={rxDrugLabel(l)} />
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

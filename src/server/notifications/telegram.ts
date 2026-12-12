@@ -50,6 +50,24 @@ export async function api<T>(token: string, method: string, body: Record<string,
 }
 
 /**
+ * The bytes of a file a patient sent to the bot, or null (too large, gone, no answer). The address
+ * holds the bot's token: it is never logged, and errors say nothing of it.
+ */
+export async function downloadBotFile(token: string, fileId: string, maxBytes: number): Promise<Uint8Array | null> {
+  if (telegramTransport() !== "api") return null;
+  try {
+    const f = await api<{ file_path?: string; file_size?: number }>(token, "getFile", { file_id: fileId });
+    if (!f.file_path || !/^[\w./-]+$/.test(f.file_path) || f.file_path.includes("..") || (f.file_size ?? 0) > maxBytes) return null;
+    const res = await fetch(`https://api.telegram.org/file/bot${token}/${f.file_path}`, { signal: AbortSignal.timeout(60_000), redirect: "error" });
+    if (!res.ok || Number(res.headers.get("content-length") ?? 0) > maxBytes) return null;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    return bytes.length > maxBytes ? null : bytes;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Outbox file names sort in sending order and never collide: two messages sent
  * in the same millisecond (the reply and its keyboard) would otherwise overwrite each other.
  */

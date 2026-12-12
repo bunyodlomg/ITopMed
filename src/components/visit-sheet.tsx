@@ -1,8 +1,12 @@
 "use client";
 
+import { keepOnScreen } from "@/components/ui/more-menu";
 import { AArrowDown, AArrowUp, Plus, X, CalendarClock, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardCopy, FileText, History, LayoutList, List, ListOrdered, MessageSquareText, Pill, Printer, RotateCcw, Save, Search, Sparkles, Stethoscope, Undo2 } from "lucide-react";
 import { createPortal } from "react-dom";
+import { exec, typeInto, useLineSuggest } from "@/components/line-suggest";
+import { NextPlan, type PlanOption } from "@/components/next-plan";
 import { openRailTab } from "@/components/work-rail";
+import type { LearnedLine } from "@/lib/line-suggest";
 import { useLocale, useTranslations } from "next-intl";
 import { dateInWords } from "@/lib/local-date";
 import { numberPlan } from "@/lib/plan-number";
@@ -10,7 +14,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent as Rea
 import { Form, useFormResult } from "@/components/ui/form";
 import { buttonClass, cx, moreItemClass } from "@/components/ui/primitives";
 import type { FormState } from "@/lib/form-state";
-import { appendLines, knowledgeFor, type DxKnowledge } from "@/lib/treatment-assist";
+import { appendLines, knowledgeFor, type DxKnowledge, type RxLine } from "@/lib/treatment-assist";
 import { rxPaperLine, type RxPaperWords } from "@/lib/rx";
 import { inScript } from "@/lib/uz-script";
 import { readLayout, useSheetLayout, useSheetZoom, ZOOM_STEPS, type SheetBlock, type SheetLayout } from "@/lib/sheet-layout";
@@ -55,6 +59,10 @@ export const SHEET_PLAN_EVENT = "itm-sheet-plan";
 export type SheetField = "complaints" | "history" | "examination" | "dxPrimary" | "dxSecondary" | "dxComplication" | "plan";
 export type SheetValues = Record<SheetField, string> & {
   nextVisitDate: string;
+  /** What is planned for the next visit: service ids and lab keys (comma separated), and a note. */
+  nextServices: string;
+  nextLabs: string;
+  nextNote: string;
 };
 
 export interface SheetTemplate {
@@ -83,6 +91,8 @@ export interface PaperFrame {
   rx: string[];
 }
 
+/** Everything of the sheet kept in this browser until it is saved. */
+const NEXT_FIELDS = ["nextVisitDate", "nextServices", "nextLabs", "nextNote"] as const;
 const FIELDS: SheetField[] = ["complaints", "history", "examination", "dxPrimary", "dxSecondary", "dxComplication", "plan"];
 
 /**
@@ -127,6 +137,14 @@ export function VisitSheet(props: {
   canAddService?: boolean;
   /** Takes one of the doctor's own learned treatments off "My treatments" for good. */
   hideAction?: (s: FormState, fd: FormData) => Promise<FormState>;
+  /** The doctor's own earlier wording, offered while they write (see useLineSuggest). */
+  learned?: Partial<Record<SheetField, LearnedLine[]>>;
+  /** For "next time we will do …": the clinic's services and the lab blank's tests. */
+  planOptions?: { services: PlanOption[]; labs: PlanOption[] };
+  /** The last visit's medicines: "Take last time's paper" brings them too. */
+  previousMeds?: { lines: RxLine[]; action: (s: FormState, fd: FormData) => Promise<FormState> } | null;
+  /** Today's studies still without a result: finishing asks once. */
+  pendingToday?: string[];
 }) {
   return (
     <Form id={props.formId} action={props.action} className="space-y-0">
@@ -135,7 +153,7 @@ export function VisitSheet(props: {
   );
 }
 
-function SheetBody({ formId, slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, papers = [], canSaveTemplate, help, paper, railSlot: railSlotId, booked, canAddService, hideAction }: Parameters<typeof VisitSheet>[0]) {
+function SheetBody({ formId, slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, papers = [], canSaveTemplate, help, paper, railSlot: railSlotId, booked, canAddService, hideAction, learned, planOptions, previousMeds, pendingToday = [] }: Parameters<typeof VisitSheet>[0]) {
   const t = useTranslations("visitSheet");
   const locale = useLocale();
   const result = useFormResult();
@@ -183,7 +201,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
       const saved = JSON.parse(raw) as Partial<SheetValues>;
       const next = { ...values };
       let changed = false;
-      for (const f of [...FIELDS, "nextVisitDate"] as const) {
+      for (const f of [...FIELDS, ...NEXT_FIELDS] as const) {
         if (typeof saved[f] === "string" && saved[f] !== next[f]) {
           next[f] = saved[f]!;
           changed = true;
@@ -300,7 +318,20 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
       return next;
     });
     setDirty(true);
+    // The medicines go through the normal prescription checks (an allergy stops them, and says so).
+    if (previousMeds?.lines.length) {
+      const fd = new FormData();
+      fd.set("$slug", slug);
+      fd.set("encounterId", encounterId);
+      fd.set("lines", JSON.stringify(previousMeds.lines));
+      setMedsTaken("sending");
+      previousMeds.action({ nonce: 0 }, fd).then(
+        (r) => setMedsTaken(r.ok ? "added" : "failed"),
+        () => setMedsTaken("failed"),
+      );
+    }
   };
+  const [medsTaken, setMedsTaken] = useState<"sending" | "added" | "failed" | null>(null);
   const undoPrevious = () => {
     if (prevTaken) setValues(prevTaken);
     setPrevTaken(null);
@@ -570,6 +601,13 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
     requestAnimationFrame(() => pageEl()?.focus());
   };
 
+  // A study the patient came for has no result yet: said once, the doctor decides.
+  const [asked, setAsked] = useState(false);
+  const askPending = (e: ReactMouseEvent) => {
+    if (!pendingToday.length || asked) return;
+    e.preventDefault();
+    setAsked(true);
+  };
   const submit = (op: "draft" | "finish") => {
     const btn = formRef.current?.querySelector<HTMLButtonElement>(`button[value="${op}"]`);
     btn?.click();
@@ -691,13 +729,27 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
               <span className="sm:hidden">{t("save")}</span>
             </button>
             {canFinish ? (
-              <button name="op" value="finish" title={`${t("finish")} (Ctrl+Enter)`} data-help={help?.finish} className={buttonClass("primary", "md")}>
+              <button name="op" value="finish" onClick={askPending} title={`${t("finish")} (Ctrl+Enter)`} data-help={help?.finish} className={buttonClass("primary", "md")}>
                 <Check aria-hidden className="size-4" /> {t("finish")}
               </button>
             ) : null}
           </div>
         </div>
       </div>
+
+      {asked && pendingToday.length ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-[16px] border border-warning bg-warning-soft px-4 py-3 text-[0.875rem]">
+          <p className="min-w-0 flex-1">
+            <strong className="font-semibold">{t("pending.title")}</strong> {pendingToday.join(", ")}
+          </p>
+          <button type="button" onClick={() => openRailTab("today")} className={buttonClass("secondary", "sm")}>
+            {t("pending.open")}
+          </button>
+          <button name="op" value="finish" className={buttonClass("primary", "sm")}>
+            {t("pending.anyway")}
+          </button>
+        </div>
+      ) : null}
 
       {restored ? <p className="px-1 text-[0.8125rem] font-medium text-warning">{t("restored")}</p> : null}
 
@@ -721,7 +773,10 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
           <History aria-hidden className="size-6 shrink-0 text-accent" />
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{t("prevOffer.title")}</p>
-            <p className="text-[0.875rem] text-text-2">{t("prevOffer.text", { date: previous.when })}</p>
+            <p className="text-[0.875rem] text-text-2">
+              {t("prevOffer.text", { date: previous.when })}
+              {previousMeds?.lines.length ? ` ${t("prevOffer.withMeds", { count: previousMeds.lines.length })}` : ""}
+            </p>
           </div>
           <button type="button" onClick={takePrevious} className={buttonClass("primary", "md")}>
             <ClipboardCopy aria-hidden className="size-4" /> {t("prevOffer.take")}
@@ -734,7 +789,11 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
       {prevTaken ? (
         <div role="status" className="flex flex-wrap items-center gap-2 rounded-[16px] border border-border bg-surface px-4 py-2.5 text-[0.875rem]">
           <Check aria-hidden className="size-4 shrink-0 text-success" />
-          <span className="min-w-0 flex-1">{t("prevOffer.taken", { date: previous?.when ?? "" })}</span>
+          <span className="min-w-0 flex-1">
+            {t("prevOffer.taken", { date: previous?.when ?? "" })}
+            {medsTaken === "added" ? ` ${t("prevOffer.medsAdded")}` : null}
+            {medsTaken === "failed" ? <strong className="ml-1 font-semibold text-danger">{t("prevOffer.medsFailed")}</strong> : null}
+          </span>
           <button type="button" onClick={undoPrevious} className={buttonClass("ghost", "sm")}>
             <Undo2 aria-hidden className="size-4" /> {t("autoUndo")}
           </button>
@@ -771,7 +830,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
             {show.examination ? <PaperLine name="examination" label={L("examination")} value={values.examination} onChange={set} chips={phrases.examination} onChip={addPhrase} chipsLabel={t("phrases")} placeholder={t("phExam")} /> : null}
             {show.dx ? (
               <>
-                <PaperLine name="dxPrimary" label={L("dxPrimary")} value={values.dxPrimary} onChange={set} strong placeholder={t("phDx")} error={err("dxPrimary")} />
+                <PaperLine name="dxPrimary" label={L("dxPrimary")} value={values.dxPrimary} onChange={set} strong placeholder={t("phDx")} error={err("dxPrimary")} pool={learned?.dxPrimary} />
                 {!values.dxPrimary.trim() && frequent.length ? (
                   <div className="flex flex-wrap gap-1.5 pb-1 pl-1">
                     {frequent.slice(0, 6).map((d) => (
@@ -781,8 +840,8 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
                     ))}
                   </div>
                 ) : null}
-                <PaperLine name="dxSecondary" label={L("dxSecondary")} value={values.dxSecondary} onChange={set} error={err("dxSecondary")} />
-                <PaperLine name="dxComplication" label={L("dxComplication")} value={values.dxComplication} onChange={set} error={err("dxComplication")} />
+                <PaperLine name="dxSecondary" label={L("dxSecondary")} value={values.dxSecondary} onChange={set} error={err("dxSecondary")} pool={learned?.dxSecondary} />
+                <PaperLine name="dxComplication" label={L("dxComplication")} value={values.dxComplication} onChange={set} error={err("dxComplication")} pool={learned?.dxComplication} />
               </>
             ) : null}
           </div>
@@ -806,7 +865,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
             ) : null}
             {/* Leaving the page: its lines are numbered on after the medicines, as the paper prints them. */}
             <div className="contents" onBlur={() => { const plan = numberPlan(values.plan, rxCount); if (plan !== values.plan) set("plan", plan); }}>
-              <SheetArea name="plan" label={t("layout.page")} hideLabel page value={values.plan} onChange={set} rows={8} placeholder={rxLines.length ? t("layout.pageMore", { n: rxLines.length + 1 }) : t("layout.pagePlaceholder")} />
+              <SheetArea name="plan" label={t("layout.page")} hideLabel page value={values.plan} onChange={set} rows={8} placeholder={rxLines.length ? t("layout.pageMore", { n: rxLines.length + 1 }) : t("layout.pagePlaceholder")} pool={learned?.plan} />
             </div>
             {err("plan")}
           </section>
@@ -851,6 +910,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
                 </p>
               ) : null}
               {err("nextVisitDate")}
+              {planOptions && (values.nextVisitDate || values.nextServices || values.nextLabs || values.nextNote) ? <NextPlan services={planOptions.services} labs={planOptions.labs} value={values} onChange={set} /> : planOptions ? <NoPlan /> : null}
             </div>
           ) : null}
 
@@ -877,6 +937,8 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
         </>
       ) : null}
       {!show.next ? <input type="hidden" name="nextVisitDate" value={values.nextVisitDate} /> : null}
+      {/* The plan for the next visit is only touched when its fields were on the sheet. */}
+      {planOptions && show.next ? <input type="hidden" name="nextPlan" value="1" /> : null}
 
       {/* Status line, as at the bottom of Word */}
       <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-1 text-[0.78125rem] text-text-3">
@@ -915,6 +977,11 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
         : null}
     </div>
   );
+}
+
+/** Nothing planned for the next visit. */
+function NoPlan() {
+  return (["nextServices", "nextLabs", "nextNote"] as const).map((n) => <input key={n} type="hidden" name={n} value="" />);
 }
 
 function RibbonGroup({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
@@ -973,15 +1040,8 @@ function RibbonMenu({ icon: Icon, label, badge, iconOnly, children }: { icon: ty
       ref={ref}
       className="group/rm relative"
       onToggle={(e) => {
-        // Near the right edge (the print menu, a phone): the menu opens leftwards, inside the screen.
-        const pane = e.currentTarget.lastElementChild as HTMLElement | null;
-        if (!e.currentTarget.open || !pane) return;
-        pane.style.left = "";
-        pane.style.right = "";
-        if (pane.getBoundingClientRect().right > window.innerWidth - 8) {
-          pane.style.left = "auto";
-          pane.style.right = "0";
-        }
+        // Near the right edge (the print menu, a phone): the menu moves inside the screen.
+        if (e.currentTarget.open) keepOnScreen(e.currentTarget.lastElementChild as HTMLElement | null);
       }}
     >
       <summary title={label} className="flex min-h-9 cursor-pointer list-none items-center gap-1 rounded-[10px] px-2 text-[0.875rem] font-medium text-text hover:bg-surface-2 group-open/rm:bg-accent-soft group-open/rm:text-accent [&::-webkit-details-marker]:hidden">
@@ -995,23 +1055,6 @@ function RibbonMenu({ icon: Icon, label, badge, iconOnly, children }: { icon: ty
       </div>
     </details>
   );
-}
-
-/** Types into a text box the way the keyboard does (so Ctrl+Z undoes it); falls back to setting the text. */
-function typeInto(el: HTMLTextAreaElement, start: number, end: number, text: string, fallback: (v: string) => void) {
-  el.focus();
-  el.setSelectionRange(start, end);
-  const done = text ? exec("insertText", text) : exec("delete");
-  if (!done) fallback(el.value.slice(0, start) + text + el.value.slice(end));
-}
-
-function exec(cmd: "insertText" | "delete" | "undo" | "redo", text?: string): boolean {
-  try {
-    // Still the only way to edit a text box and keep the browser's undo history.
-    return (document as unknown as { execCommand: (c: string, ui: boolean, v?: string) => boolean }).execCommand(cmd, false, text);
-  } catch {
-    return false;
-  }
 }
 
 /**
@@ -1029,6 +1072,7 @@ function PaperLine({
   onChip,
   chipsLabel,
   error,
+  pool,
 }: {
   name: SheetField;
   label: string;
@@ -1040,8 +1084,10 @@ function PaperLine({
   onChip?: (f: SheetField, p: string) => void;
   chipsLabel?: string;
   error?: ReactNode;
+  pool?: LearnedLine[];
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const suggest = useLineSuggest({ el: ref, pool, label, onText: (v) => onChange(name, v) });
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const el = ref.current;
@@ -1056,6 +1102,7 @@ function PaperLine({
         <label htmlFor={id} className="shrink-0 pt-[0.1875rem] font-bold">
           {label}:
         </label>
+        <div className="relative min-w-0 flex-1">
         <textarea
           ref={ref}
           id={id}
@@ -1065,12 +1112,20 @@ function PaperLine({
           maxLength={10_000}
           spellCheck={false}
           placeholder={placeholder}
-          onChange={(e) => onChange(name, e.target.value)}
+          onChange={(e) => {
+            onChange(name, e.target.value);
+            suggest.onTyped();
+          }}
+          onKeyDown={suggest.onKeyDown}
+          onBlur={suggest.onBlur}
+          {...suggest.aria}
           className={cx(
-            "block min-w-0 flex-1 resize-none overflow-hidden rounded-none border-0 border-b border-dashed border-border-strong bg-transparent px-1 py-[0.1875rem] leading-[1.6] text-text transition-colors placeholder:font-normal placeholder:text-text-3 hover:border-text-3 focus:border-solid focus:border-accent focus:bg-accent-soft/30 focus:outline-none",
+            "block w-full resize-none overflow-hidden rounded-none border-0 border-b border-dashed border-border-strong bg-transparent px-1 py-[0.1875rem] leading-[1.6] text-text transition-colors placeholder:font-normal placeholder:text-text-3 hover:border-text-3 focus:border-solid focus:border-accent focus:bg-accent-soft/30 focus:outline-none",
             strong && "font-semibold",
           )}
         />
+        {suggest.list}
+        </div>
         {chips?.length && onChip ? (
           <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={`${id}-chips`} title={chipsLabel} className={cx("grid size-8 shrink-0 place-items-center rounded-full text-text-3 hover:bg-accent-soft hover:text-accent", open && "bg-accent-soft text-accent")}>
             <Sparkles aria-hidden className="size-4" />
@@ -1284,6 +1339,7 @@ function SheetArea({
   placeholder,
   hideLabel,
   page,
+  pool,
 }: {
   name: SheetField;
   label: string;
@@ -1301,8 +1357,10 @@ function SheetArea({
   hideLabel?: boolean;
   /** The clean page on top: a large writing area like a Word page. */
   page?: boolean;
+  pool?: LearnedLine[];
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const suggest = useLineSuggest({ el: ref, pool, label, min: 2, onText: (v) => onChange(name, v) });
   const [open, setOpen] = useState(false);
   // Grows with the text, like a page: no inner scrollbars.
   useEffect(() => {
@@ -1340,13 +1398,19 @@ function SheetArea({
           ))}
         </div>
       ) : null}
+      <div className="relative">
       <textarea
         ref={ref}
         id={id}
         name={name}
         value={value}
-        onChange={(e) => onChange(name, e.target.value)}
-        onKeyDown={page ? (e) => jumpBlank(e) || continueList(e, (v) => onChange(name, v)) : undefined}
+        onChange={(e) => {
+          onChange(name, e.target.value);
+          suggest.onTyped();
+        }}
+        onBlur={suggest.onBlur}
+        {...suggest.aria}
+        onKeyDown={page ? (e) => suggest.onKeyDown(e) || jumpBlank(e) || continueList(e, (v) => onChange(name, v)) : undefined}
         rows={rows}
         maxLength={10_000}
         spellCheck={false}
@@ -1357,6 +1421,8 @@ function SheetArea({
           strong && "font-semibold",
         )}
       />
+      {suggest.list}
+      </div>
       {hint ? <p className="mt-1 text-[0.8125rem] text-text-2">{hint}</p> : null}
     </div>
   );

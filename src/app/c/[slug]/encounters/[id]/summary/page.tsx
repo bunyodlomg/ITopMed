@@ -1,3 +1,4 @@
+import { labNames, nextVisitText, type Tr } from "@/server/papers/visit-values";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import QRCode from "qrcode";
@@ -65,6 +66,9 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
   const qr = portalUrl ? await QRCode.toDataURL(portalUrl, { margin: 1, width: 132, errorCorrectionLevel: "M" }) : null;
   const doctorName = d.doctor?.membership.user.fullName ?? "—";
 
+  const labs = labNames(d, t as unknown as Tr);
+  const next = nextVisitText(d, t as unknown as Tr);
+
   const available: Record<Section, boolean> = {
     complaints: Boolean(text(note?.complaints)),
     history: Boolean(text(note?.history)),
@@ -73,9 +77,9 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
     diagnoses: dx.length > 0,
     studies: d.studies.length > 0,
     medicines: meds.length > 0,
-    labs: d.labsToTake.length > 0,
+    labs: labs.length > 0,
     plan: Boolean(text(note?.plan)),
-    nextVisit: Boolean(e.nextVisitDate),
+    nextVisit: Boolean(next),
   };
   const show = (s: Section) => available[s] && on(s);
   const shown = SECTIONS.filter(show);
@@ -225,17 +229,17 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
           <section>
             <PaperHeading no={no("labs")}>{t("clinic.summary.section.labs")}</PaperHeading>
             <ul className="space-y-1">
-              {d.labsToTake.map((name) => (
+              {labs.map((name) => (
                 <li key={name} className="border-l-4 border-warning bg-warning-soft px-2 py-0.5 font-semibold [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">{name}</li>
               ))}
             </ul>
           </section>
         ) : null}
         {show("plan") ? (<section><PaperHeading no={no("plan")}>{t("clinic.summary.section.plan")}</PaperHeading><PaperText text={note?.plan} /></section>) : null}
-        {show("nextVisit") && e.nextVisitDate ? (
+        {show("nextVisit") ? (
           <section>
             <PaperHeading no={no("nextVisit")}>{t("clinic.summary.section.nextVisit")}</PaperHeading>
-            <p className="text-[1rem] font-bold tabular-nums">{e.nextVisitDate.toISOString().slice(0, 10).split("-").reverse().join(".")}</p>
+            <p className="text-[1rem] font-bold tabular-nums">{next}</p>
           </section>
         ) : null}
 

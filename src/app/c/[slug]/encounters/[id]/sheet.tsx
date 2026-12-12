@@ -4,6 +4,10 @@ import { WorkRail, type RailTab } from "@/components/work-rail";
 import { getLetterhead } from "@/server/clinic/branding";
 import { inScript } from "@/lib/uz-script";
 import { MoreMenu } from "@/components/ui/more-menu";
+import { PatientFiles } from "@/components/patient-files";
+import { PhysioPanel } from "@/components/physio-panel";
+import { RxEdit } from "@/components/rx-edit";
+import { CatalogName } from "@/components/catalog-name";
 import { LabReferralPicker, type PickerGroup } from "@/components/lab-referral-picker";
 import { LAB_CATALOG, labCatalogKeys, labItemName } from "@/lib/lab-catalog";
 import { getLabReferral } from "@/server/emr/lab-referral";
@@ -29,6 +33,9 @@ import { printOnlyAtDesk } from "@/server/clinic/policy";
 import { listTemplates, templatesForVisit, visitPapers } from "@/server/clinic/templates";
 import { withAppContext } from "@/server/db";
 import { frequentDiagnoses } from "@/server/emr/assist";
+import { doctorLines } from "@/server/emr/doctor-lines";
+import { planForVisit, planMadeIn } from "@/server/emr/next-visit-plan";
+import { canAddPatientFile, listPatientFiles } from "@/server/patients/files";
 import { todayStudies } from "@/server/emr/diagnostics";
 import type { getEncounter } from "@/server/emr/record";
 import { previousVisitSheet } from "@/server/emr/visit-sheet";
@@ -36,7 +43,7 @@ import { doctorQueueTasks } from "@/server/emr/visit-tasks";
 import type { RequestMeta } from "@/server/auth/platform-auth";
 import { historyBefore, patientVisitSummaries } from "@/server/patients/overview";
 import { addDays, instantToLocalDate } from "@/server/scheduling/time";
-import { cancelPrescriptionAction, hideSuggestionAction, openTaskAction, prescriptionAction, quickRxAction, visitSheetAction } from "../../../../care-actions";
+import { cancelPrescriptionAction, changePrescriptionAction, hideSuggestionAction, nextPlanAction, openTaskAction, physioPhraseAction, prescriptionAction, removePatientFileAction, quickRxAction, visitSheetAction } from "../../../../care-actions";
 import { labReferralAction } from "../../../../lab-actions";
 import { extraServicesAction } from "../../../../desk-actions";
 import { ServicePicker, type PickerService } from "@/components/service-picker";
@@ -87,7 +94,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   // What the patient came (and paid) for today, as the queue shows it.
   const appt = e.appointmentId ? await withAppContext(db, (tx) => tx.appointment.findUnique({ where: { id: e.appointmentId! }, select: { id: true, serviceId: true, status: true, startsAt: true } })) : null;
   const tasks = appt ? ((await doctorQueueTasks(ctx, [{ appointmentId: appt.id, patientId: e.patient.id, sex: e.patient.sex, serviceId: appt.serviceId, status: appt.status }])).get(appt.id) ?? []).filter((x) => x.target !== "visit") : [];
-  const [studies, visits, previous, frequent, deskOnly, knowledge, prevRx, past, referral] = await Promise.all([
+  const [studies, visits, previous, frequent, deskOnly, knowledge, prevRx, past, referral, learned, returnPlan, madePlan, files, clinicServices] = await Promise.all([
     ctx.permissions.has("emr.write") ? todayStudies(ctx, e.patient.id, meta) : Promise.resolve(null),
     patientVisitSummaries(ctx, [e.patient.id]),
     canWrite ? previousVisitSheet(ctx, { id: e.id, patientId: e.patient.id, startedAt: e.startedAt }) : Promise.resolve(null),
@@ -98,6 +105,11 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     // The patient's past beside the sheet (this visit left out).
     patientTimeline(ctx, e.patient.id, meta, { excludeEncounterId: e.id }),
     getLabReferral(ctx, e.id),
+    canWrite ? doctorLines(ctx) : Promise.resolve(null),
+    e.doctorProfileId ? planForVisit(ctx, { id: e.id, patientId: e.patient.id, appointmentId: e.appointmentId, doctorProfileId: e.doctorProfileId }) : Promise.resolve(null),
+    withAppContext(db, (tx) => planMadeIn(tx, e.id)),
+    listPatientFiles(ctx, e.patient.id),
+    canWrite && (ctx.permissions.has("services.read") || ctx.permissions.has("services.manage")) ? listServices(ctx) : Promise.resolve([]),
   ]);
   const serviceIds = appt?.serviceId ? [appt.serviceId] : [];
   const templates = e.doctorProfileId ? await templatesForVisit(ctx, { doctorProfileId: e.doctorProfileId, serviceIds }) : await listTemplates(ctx);
@@ -151,6 +163,9 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     dxSecondary: dx("SECONDARY"),
     dxComplication: dx("COMPLICATION"),
     nextVisitDate: e.nextVisitDate ? e.nextVisitDate.toISOString().slice(0, 10) : "",
+    nextServices: madePlan?.status === "OPEN" ? madePlan.serviceIds.join(",") : "",
+    nextLabs: madePlan?.status === "OPEN" ? madePlan.labItems.join(",") : "",
+    nextNote: madePlan?.status === "OPEN" ? madePlan.note : "",
   };
   const today = instantToLocalDate(new Date(), tz);
   // What the sheet writes by itself (measurements line, diagnosis suggestion, quick phrases) follows
@@ -266,7 +281,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             </h3>
             <ol className="divide-y divide-border overflow-hidden rounded-[14px] border border-border">
               {activeRx.map((p, i) => (
-                <li key={p.id} className="group/rx flex items-start gap-2 px-3 py-2">
+                <li key={p.id} className="group/rx flex flex-wrap items-start gap-2 px-3 py-2">
                   <TabletFractionPicture dose={p.dose} wholeToo />
                   <div className="min-w-0 flex-1">
                     <p className="text-[0.875rem] font-semibold leading-snug">
@@ -286,13 +301,24 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
                       </button>
                     </Form>
                   ) : null}
+                  {p.prescribedById === ctx.principal.user.id && canPrescribe ? (
+                    <RxEdit
+                      action={changePrescriptionAction}
+                      slug={s}
+                      encounterId={e.id}
+                      prescriptionId={p.id}
+                      label={rxDrugLabel(p)}
+                      allergic={allergies.length > 0}
+                      line={{ drug: p.drug, inn: p.inn ?? "", dose: p.dose, frequency: p.frequency, route: p.route ?? "", durationDays: p.durationDays ? String(p.durationDays) : "", times: p.times ?? "", instructions: p.instructions ?? "", medicineId: p.medicineId ?? "" }}
+                    />
+                  ) : null}
                 </li>
               ))}
             </ol>
           </section>
         ) : null}
         {/* One click first (the previous treatment, the usual for the diagnosis), then writing, then the catalogue. */}
-        {canPrescribe && hasQuick ? (
+        {canPrescribe && (hasQuick || learned?.meds.length) ? (
           <TreatmentAssist
             action={quickRxAction}
             slug={s}
@@ -306,8 +332,10 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             allergies={allergies.map((a) => a.substance)}
             tabletWord={t("clinic.rx.tabletWord")}
             hideAction={hideSuggestionAction}
+            mine={learned?.meds ?? []}
           />
         ) : null}
+        {sheetOpen ? <PhysioPanel action={physioPhraseAction} slug={s} initial={learned?.physio ?? []} /> : null}
         {canPrescribe ? <RxQuickWrite action={quickRxAction} slug={s} encounterId={e.id} allergies={allergies.map((a) => a.substance)} tabletWord={t("clinic.rx.tabletWord")} /> : null}
         {canPrescribe ? (
           <details className="group rounded-[14px] border border-border-strong">
@@ -338,8 +366,16 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     ) : null;
 
   const labPanel =
-    canWrite || referral?.items.length ? (
+    canWrite || referral?.items.length || files.length ? (
       <div className="space-y-3">
+        <PatientFiles
+          slug={s}
+          patientId={e.patient.id}
+          canAdd={canWrite && canAddPatientFile(ctx)}
+          removeAction={removePatientFileAction}
+          first={3}
+          items={files.map((f) => ({ id: f.id, kind: f.kind, title: f.title, pdf: f.mimeType === "application/pdf", telegram: f.source === "TELEGRAM", when: format.dateTime(f.createdAt, { dateStyle: "medium", timeZone: tz }), canRemove: f.mine || canWrite }))}
+        />
         <div className="flex items-center justify-between gap-2">
           <h2 data-help={thp("sheet.lab")} className="text-[1rem] font-semibold tracking-[-0.01em]">
             {tl("section")}
@@ -353,11 +389,11 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
         {canWrite ? (
           <>
             <p className="text-[0.8125rem] text-text-2">{tl("hint")}</p>
-            <LabReferralPicker action={labReferralAction} slug={s} encounterId={e.id} groups={labGroups} initial={referral?.items ?? []} initialNote={referral?.note ?? ""} names={labNames} />
+            <LabReferralPicker action={labReferralAction} slug={s} encounterId={e.id} groups={labGroups} initial={referral?.items ?? []} initialNote={referral?.note ?? ""} />
           </>
         ) : (
           <ul className="flex flex-wrap gap-1.5">
-            {referral!.items.map((k) => (
+            {(referral?.items ?? []).map((k) => (
               <li key={k} className="rounded-full border border-border-strong bg-surface-2 px-3 py-1 text-[0.8125rem]">
                 {labNames[k] ?? k}
               </li>
@@ -500,6 +536,44 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
         </header>
         <AllergyBanner allergies={allergies} />
 
+        {returnPlan && canWrite ? (
+          <section aria-labelledby="return-plan" className="rounded-[18px] border border-accent/40 bg-accent-soft px-4 py-3">
+            <h2 id="return-plan" className="text-[0.9375rem] font-semibold">
+              {t("returnPlan.title", { date: format.dateTime(new Date(`${returnPlan.plannedOn}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) })}
+            </h2>
+            {returnPlan.services.length ? (
+              <Form action={nextPlanAction} className="mt-2 space-y-2">
+                <input type="hidden" name="$slug" value={s} />
+                <input type="hidden" name="encounterId" value={e.id} />
+                <ul className="flex flex-wrap gap-1.5">
+                  {returnPlan.services.map((x) => (
+                    <li key={x.id} className="inline-flex max-w-full items-center rounded-full border border-border-strong bg-surface pl-3 text-[0.875rem] font-medium">
+                      {x.billed ? <Check aria-hidden className="mr-1.5 size-4 shrink-0 text-success" /> : null}
+                      <span className="min-w-0 break-words py-1">
+                        <CatalogName name={x.name} />
+                        {x.billed ? <span className="ml-1.5 text-[0.78125rem] font-normal text-text-2">{t("returnPlan.billed")}</span> : null}
+                      </span>
+                      <button name="op" value={`decline:${x.id}`} title={t("returnPlan.notNeeded")} aria-label={`${x.name}: ${t("returnPlan.notNeeded")}`} className="grid size-9 shrink-0 place-items-center rounded-full text-text-3 hover:bg-danger-soft hover:text-danger">
+                        <X aria-hidden className="size-4" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {canAddService && returnPlan.services.some((x) => !x.billed) ? (
+                  <button name="op" value="accept" className={buttonClass("primary", "sm")}>
+                    <Plus aria-hidden className="size-4" /> {t("returnPlan.accept")}
+                  </button>
+                ) : null}
+              </Form>
+            ) : null}
+            {returnPlan.labItems.length || returnPlan.note ? (
+              <p className="mt-2 text-[0.875rem]">
+                <span className="font-semibold">{t("returnPlan.bring")}</span> {[...returnPlan.labItems.map((k) => labNames[k] ?? k), returnPlan.note].filter(Boolean).join(", ")}
+              </p>
+            ) : null}
+          </section>
+        ) : null}
+
         {sheetOpen ? (
           <VisitSheet
             formId={SHEET_FORM_ID}
@@ -508,7 +582,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             encounterId={e.id}
             initial={initial}
             templates={noteTemplates}
-            previous={previous ? { ...previous, nextVisitDate: "", when: format.dateTime(previous.signedAt ?? new Date(), { dateStyle: "medium", timeZone: tz }) } : null}
+            previous={previous ? { ...previous, nextVisitDate: "", nextServices: "", nextLabs: "", nextNote: "", when: format.dateTime(previous.signedAt ?? new Date(), { dateStyle: "medium", timeZone: tz }) } : null}
             frequent={frequent.map((f) => f.description)}
             phrases={{ complaints: tvAll.raw("complaints") as string[], examination: [...(tvAll.raw("heart") as string[]), ...(tvAll.raw("lungs") as string[]), ...(tvAll.raw("edema") as string[])] }}
             canFinish={ctx.permissions.has("emr.sign")}
@@ -521,6 +595,11 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             booked={returnVisit ? { date: returnVisit.date, time: hm(returnVisit.startsAt, tz), turn: returnVisit.turn } : null}
             railSlot="rail-templates-slot"
             hideAction={hideSuggestionAction}
+            learned={learned ?? undefined}
+            planOptions={{ services: clinicServices.filter((x) => x.kind !== "CONSULTATION").map((x) => ({ id: x.id, name: x.name })), labs: Object.entries(labNames).map(([id, name]) => ({ id, name })) }}
+            // Only when last time's medicines belong to the same visit, and none is written yet today.
+            previousMeds={prevRx && previous && prevRx.encounterId === previous.encounterId && !activeRx.length ? { lines: prevRx.lines, action: quickRxAction } : null}
+            pendingToday={todayTasks.filter((x) => !x.done).map((x) => x.name)}
             papers={
               canPrintHere
                 ? [

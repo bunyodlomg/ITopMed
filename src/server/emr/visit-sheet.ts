@@ -9,6 +9,7 @@ import { instantToLocalDate } from "../scheduling/time";
 import { scheduleVisitCheckIn } from "../notifications/notifications";
 import { syncReturnVisit } from "../appointments/return-visit";
 import { withRecordAccess } from "./access";
+import { nextPlanFields, syncNextVisitPlan } from "./next-visit-plan";
 import { loadEncounter, noteHash, ownOpenEncounter } from "./record";
 
 /**
@@ -40,6 +41,8 @@ export const visitSheetSchema = z
     dxSecondary: dxText,
     dxComplication: dxText,
     nextVisitDate: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "validation.date")]).default(""),
+    // What will be done at the next visit; absent = the sheet did not show it, the plan stays.
+    nextPlan: z.object(nextPlanFields).optional(),
   })
   .superRefine((v, c) => {
     for (const k of ["dxPrimary", "dxSecondary", "dxComplication"] as const) {
@@ -118,6 +121,7 @@ export async function saveVisitSheet(ctx: ClinicContext, encounterId: string, ra
     }
     // "Come back on …": booked on that day, so the desk sees the patient in that day's queue.
     await syncReturnVisit(tx, ctx, e, input.nextVisitDate || null, meta);
+    if (input.nextPlan) await syncNextVisitPlan(tx, ctx, e, input.nextPlan, next, meta);
 
     if (finish) {
       const now = new Date();
@@ -145,6 +149,6 @@ export async function previousVisitSheet(ctx: ClinicContext, encounter: { id: st
     if (!note) return null;
     const dx = await tx.diagnosis.findMany({ where: { encounterId: note.encounterId, status: { not: "ENTERED_IN_ERROR" } }, select: { kind: true, description: true }, orderBy: { recordedAt: "asc" } });
     const lines = (k: string) => dx.filter((d) => d.kind === k).map((d) => d.description).join("\n");
-    return { signedAt: note.signedAt, complaints: note.complaints ?? "", history: note.history ?? "", examination: note.examination ?? "", plan: note.plan ?? "", dxPrimary: lines("PRIMARY"), dxSecondary: lines("SECONDARY"), dxComplication: lines("COMPLICATION") };
+    return { encounterId: note.encounterId, signedAt: note.signedAt, complaints: note.complaints ?? "", history: note.history ?? "", examination: note.examination ?? "", plan: note.plan ?? "", dxPrimary: lines("PRIMARY"), dxSecondary: lines("SECONDARY"), dxComplication: lines("COMPLICATION") };
   });
 }

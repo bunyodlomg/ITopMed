@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { ageInYears, fieldsForAge, parseTemplateContent, parseTemplateValues, type TemplateField } from "@/lib/diagnostic-template";
+import { applyOrgans, skippedKeys } from "@/lib/report-organs";
 import { DIAGNOSTIC_FILE_MAX_BYTES, DIAGNOSTIC_KINDS, parseDiagnosticData, sniffFileType, type DiagnosticKindKey } from "@/lib/diagnostics";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
@@ -60,8 +61,12 @@ export async function addDiagnosticResult(ctx: ClinicContext, patientId: string,
     if (parsed.errors.length) throw new DomainError("errors.diagnosticValue");
     kind = content.study;
     data = parsed.values;
+    // Organs the doctor left off the paper, and the remarks written under an organ (see report-organs).
+    const skip = new Set((raw.organSkip ?? "").split(",").filter((x) => /^\d{1,2}$/.test(x)).map(Number));
+    const notes = Object.fromEntries(Object.entries(raw).flatMap(([k, v]) => (/^note_\d{1,2}$/.test(k) && v.trim() ? [[Number(k.slice(5)), v] as const] : [])));
+    for (const k of skippedKeys(content.body, skip)) delete data[k];
     // Free-edited text replaces the blank's wording; the typed values stay as data (search, trends).
-    snapshot = { name: t.name, fields: content.fields, body: input.reportText ?? content.body };
+    snapshot = { name: t.name, fields: content.fields, body: input.reportText ?? applyOrgans(content.body, skip, notes) };
   } else {
     const parsed = parseDiagnosticData(kind, raw);
     if (parsed.errors.length) throw new DomainError("errors.diagnosticValue");

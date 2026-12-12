@@ -73,26 +73,28 @@ function detect() {
     }
     return false;
   };
+  // Chromium still lays out the content of a closed <details> (content-visibility), so it has boxes
+  // although nobody sees it: such elements are judged on the second pass, when every fold is opened.
+  const folded = (el: Element) => {
+    const d = el.closest("details:not([open])");
+    return !!d && el.closest("summary")?.parentElement !== d;
+  };
   const root = document.querySelector("main") ?? document.body;
   for (const el of Array.from(root.querySelectorAll("*"))) {
     if (!(el instanceof HTMLElement) || !el.getClientRects().length) continue;
     const cs = getComputedStyle(el);
-    if (cs.position === "fixed" || el.closest("[aria-hidden=true],.sr-only") || srOnly(el)) continue;
+    if (cs.position === "fixed" || folded(el) || el.closest("[aria-hidden=true],.sr-only") || srOnly(el)) continue;
     if (["inline", "contents"].includes(cs.display) || el.tagName === "svg") continue;
     const r = el.getBoundingClientRect();
-    if (cs.overflowX === "visible" && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && !inScroller(el))
+    // An open menu hangs out of its button and row on purpose (the row itself is judged while it is closed); whether it stays on the screen is judged below.
+    const menu = el.querySelector("details[open] > .animate-drop") || el.matches("details[open]:has(> .animate-drop)");
+    if (!menu && cs.overflowX === "visible" && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && !inScroller(el))
       found.push({ kind: "SPILL", el, detail: `${el.scrollWidth}>${el.clientWidth}` });
     if ((r.right > vw + 1 || r.left < -1) && r.width > 0 && !inScroller(el)) found.push({ kind: "OFFSCREEN", el, detail: `${Math.round(r.left)}..${Math.round(r.right)} vw=${vw}` });
     if (cs.overflowX === "hidden" && el.children.length === 0 && el.scrollWidth > el.clientWidth + 1 && cs.textOverflow !== "ellipsis")
       found.push({ kind: "CLIPPED", el, detail: `${el.scrollWidth}>${el.clientWidth}` });
   }
   // A button beside a field in one row must line up with it (top and bottom), e.g. "Ulush, % [   ] [Saqlash]".
-  // Chromium still lays out the content of a closed <details> (content-visibility), so it has boxes
-  // although nobody sees it: such elements are not "beside" anything.
-  const folded = (el: Element) => {
-    const d = el.closest("details:not([open])");
-    return !!d && el.closest("summary")?.parentElement !== d;
-  };
   // A sticky or fixed action bar floats over the content as it scrolls: what it passes is not "beside" it.
   const floating = (el: Element): Element | null => {
     for (let p: Element | null = el; p && p !== root; p = p.parentElement) if (["sticky", "fixed"].includes(getComputedStyle(p).position)) return p;

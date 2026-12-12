@@ -1,12 +1,16 @@
 "use client";
 
-import { ChevronDown, PenLine, RotateCcw, Sparkles, Table2, TriangleAlert } from "lucide-react";
+import { ChevronDown, Eye, EyeOff, MessageSquarePlus, PenLine, RotateCcw, Sparkles, Table2, TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { ageCellMatches, fieldsForAge, flagOf, parseRefTables, renderReport, withNorms, type TemplateField } from "@/lib/diagnostic-template";
 import { applyEchoCalculations, echoCalculations } from "@/lib/echo-calc";
 import { criticalFindings, draftConclusion } from "@/lib/critical-findings";
 import type { DiagnosticKindKey } from "@/lib/diagnostics";
+import { applyOrgans, organGroups, skippedOrgans } from "@/lib/report-organs";
+import type { LearnedLine } from "@/lib/line-suggest";
+import { matchesSearch } from "@/lib/search-text";
+import { useLineSuggest } from "@/components/line-suggest";
 import { inScript, paperLocale } from "@/lib/uz-script";
 import { SEGMENTS_KEY, WALL_MOTION_KEY, parseSegments, wallMotionText } from "@/lib/wall-motion";
 import { WallMotionEditor } from "@/components/wall-motion";
@@ -36,7 +40,7 @@ type Values = Record<string, string>;
  * segments. "Edit the whole text" turns the page into free text, exactly as it
  * will be printed, for anything the blank does not foresee.
  */
-export function ReportEditor({ template, ageYears = null, sex = null, prefill }: { template: ReportTemplate; ageYears?: number | null; sex?: string | null; prefill?: Values }) {
+export function ReportEditor({ template, ageYears = null, sex = null, prefill, learned }: { template: ReportTemplate; ageYears?: number | null; sex?: string | null; prefill?: Values; learned?: { options: Record<string, string[]>; conclusions: LearnedLine[] } }) {
   const t = useTranslations("reportEditor");
   const td = useTranslations("diagnostics");
   const tw = useTranslations("wallMotion");
@@ -66,6 +70,13 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill }:
   const [conclusion, setConclusion] = useState(template.conclusion ? (/^(тавсия|tavsiya)/i.test(template.conclusion) ? `\n${template.conclusion}` : template.conclusion) : "");
   const [freeText, setFreeText] = useState<string | null>(null);
   const pageRef = useRef<HTMLDivElement>(null);
+  // Organ by organ: what is left as the blank opened it stays off the paper, a remark goes under its organ.
+  const groups = useMemo(() => organGroups(body), [body]);
+  const [notes, setNotes] = useState<Record<number, string>>({});
+  const [choice, setChoice] = useState<Record<number, boolean>>({});
+  const skipped = useMemo(() => skippedOrgans(body, fields, values, notes, choice), [body, fields, values, notes, choice]);
+  const conclusionRef = useRef<HTMLTextAreaElement>(null);
+  const suggest = useLineSuggest({ el: conclusionRef, pool: learned?.conclusions, label: td("conclusion"), min: 2, onText: setConclusion });
 
   /** New values, with computed fields refreshed; `keepAuto` are the keys still filled by the program. */
   const commit = (next: Values, keepAuto: Set<string>) => {
@@ -129,7 +140,7 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill }:
     } else if (!back) document.getElementById("report-conclusion")?.focus();
   };
 
-  const startFree = () => setFreeText(renderReport(body, values).text);
+  const startFree = () => setFreeText(renderReport(applyOrgans(body, skipped, notes), values).text);
   const childTables = ageYears !== null && ageYears < 18 && tables.some((tb) => ageColumn(tb.head) >= 0 && tb.rows.some((r) => ageCellMatches(r[ageColumn(tb.head)] ?? "", ageYears)));
 
   return (
@@ -140,6 +151,8 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill }:
       {fields.map((f) => (
         <input key={f.key} type="hidden" name={`f_${f.key}`} value={values[f.key] ?? ""} />
       ))}
+      <input type="hidden" name="organSkip" value={[...skipped].join(",")} />
+      {Object.entries(notes).map(([i, v]) => (v.trim() ? <input key={i} type="hidden" name={`note_${i}`} value={v} /> : null))}
       {freeText !== null ? <input type="hidden" name="reportText" value={freeText} /> : null}
 
       {critical.length ? (
@@ -161,13 +174,33 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill }:
 
         {freeText === null ? (
           <div ref={pageRef} className="space-y-1.5 font-[Georgia,'Times_New_Roman',serif] text-[1rem] leading-[1.9]">
-            {lines.map((line, i) => (
-              <p key={i} className="min-h-[1em]">
+            {groups.length ? <p className="font-sans text-[0.8125rem] leading-snug text-text-2">{t("organsHint")}</p> : null}
+            {lines.map((line, i) => {
+              const gi = groups.findIndex((g) => i >= g.start && i < g.end);
+              const g = groups[gi];
+              const off = gi >= 0 && skipped.has(gi);
+              return (
+              <div key={i} className={cx(off && "border-l-2 border-dashed border-border-strong pl-2 text-text-2")}>
+              {g && i === g.start ? (
+                <span className="float-right ml-2 flex items-center gap-1 font-sans leading-normal">
+                  {notes[gi] === undefined ? (
+                    <button type="button" onClick={() => setNotes((n) => ({ ...n, [gi]: "" }))} title={t("organNote", { organ: g.label })} aria-label={t("organNote", { organ: g.label })} className="grid size-8 place-items-center rounded-full text-text-3 hover:bg-accent-soft hover:text-accent">
+                      <MessageSquarePlus aria-hidden className="size-4" />
+                    </button>
+                  ) : null}
+                  <button type="button" aria-pressed={!off} onClick={() => setChoice((c) => ({ ...c, [gi]: off }))} aria-label={t(off ? "organOffLabel" : "organOnLabel", { organ: g.label })} className={cx("inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-[0.75rem] font-medium", off ? "bg-surface-2 text-text-2" : "text-text-3 hover:bg-accent-soft hover:text-accent")}>
+                    {off ? <EyeOff aria-hidden className="size-3.5" /> : <Eye aria-hidden className="size-3.5" />}
+                    {off ? t("organOff") : null}
+                  </button>
+                </span>
+              ) : null}
+              <p className="min-h-[1em]">
                 {splitLine(line).map((part, j) =>
                   part.key ? (
                     <Blank
                       key={`${part.key}-${j}`}
                       field={byKey.get(part.key)!}
+                      own={learned?.options[part.key]}
                       value={values[part.key] ?? ""}
                       computed={auto.has(part.key)}
                       onChange={(v) => edit(part.key!, v)}
@@ -182,7 +215,21 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill }:
                   ),
                 )}
               </p>
-            ))}
+              {g && i === g.end - 1 && notes[gi] !== undefined ? (
+                <textarea
+                  autoFocus
+                  rows={Math.max(1, Math.ceil((notes[gi] ?? "").length / 70))}
+                  maxLength={1000}
+                  value={notes[gi]}
+                  onChange={(e) => setNotes((n) => ({ ...n, [gi]: e.target.value }))}
+                  aria-label={t("organNote", { organ: g.label })}
+                  placeholder={t("organNotePlaceholder", { organ: g.label })}
+                  className="my-1 block w-full rounded-[8px] border border-border-strong bg-surface px-2.5 py-1.5 font-sans text-[0.9375rem] leading-normal focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+                />
+              ) : null}
+              </div>
+              );
+            })}
           </div>
         ) : (
           <label className="block">
@@ -193,20 +240,30 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill }:
 
         {hasSegments ? <WallMotionEditor value={values[SEGMENTS_KEY] ?? ""} onChange={editSegments} /> : null}
 
-        <label className="mt-5 block">
-          <span className="mb-1 block text-[1rem] font-bold">{td("conclusion")}</span>
+        <div className="mt-5">
+          <label htmlFor="report-conclusion" className="mb-1 block text-[1rem] font-bold">{td("conclusion")}</label>
+          <span className="relative block">
           <textarea
+            ref={conclusionRef}
             id="report-conclusion"
             name="conclusion"
             value={conclusion}
-            onChange={(e) => setConclusion(e.target.value)}
+            onChange={(e) => {
+              setConclusion(e.target.value);
+              suggest.onTyped();
+            }}
+            onKeyDown={suggest.onKeyDown}
+            onBlur={suggest.onBlur}
+            {...suggest.aria}
             rows={Math.max(3, conclusion.split("\n").length + 1)}
             maxLength={10_000}
             required
             className="block w-full rounded-[10px] border border-border-strong bg-surface px-3 py-2 font-[Georgia,'Times_New_Roman',serif] text-[1rem] leading-[1.7] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
           />
+          {suggest.list}
+          </span>
           <span className="mt-1 block text-[0.78125rem] text-text-3">{t("conclusionHint")}</span>
-        </label>
+        </div>
         <button type="button" onClick={writeDraft} className={buttonClass("secondary", "sm", "mt-2")}>
           <Sparkles aria-hidden className="size-4" /> {td("draftConclusion")}
         </button>
@@ -324,6 +381,7 @@ function selectAll(el: HTMLElement) {
 /** One blank inside the sentence: wraps with the text like a word in Word; a blank with choices opens its list. */
 function Blank({
   field,
+  own = [],
   value,
   computed,
   onChange,
@@ -334,6 +392,8 @@ function Blank({
   choicesLabel,
 }: {
   field: TemplateField;
+  /** What the doctor wrote here on earlier reports. */
+  own?: string[];
   value: string;
   computed: boolean;
   onChange: (v: string) => void;
@@ -345,7 +405,10 @@ function Blank({
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const listId = useId();
-  const options = field.options ?? [];
+  const choices = useMemo(() => (own.length ? [...new Set([...(field.options?.length ? field.options : field.normal ? [field.normal] : []), ...own])] : (field.options ?? [])), [field.options, field.normal, own]);
+  // While a word is being typed the list narrows to what matches; a whole choice (or nothing alike) shows them all.
+  const alike = own.length && value.trim() && !choices.includes(value) ? choices.filter((o) => matchesSearch(o, value)) : [];
+  const options = alike.length ? alike : choices;
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const flag = flagOf(field, value);

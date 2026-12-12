@@ -215,6 +215,9 @@ model Tenant {
   labOrders            LabOrder[]
   labReferrals         LabReferral[]
   hiddenSuggestions    HiddenSuggestion[]
+  nextVisitPlans       NextVisitPlan[]
+  doctorPhrases        DoctorPhrase[]
+  patientFiles         PatientFile[]
   labOrderItems        LabOrderItem[]
   labResults           LabResult[]
   patientAccounts      PatientAccount[]
@@ -375,6 +378,7 @@ model User {
   memberships       Membership[]
   passwordResets    PasswordReset[]
   hiddenSuggestions HiddenSuggestion[]
+  doctorPhrases     DoctorPhrase[]
 }
 
 /// Single-use password reset (link sent by the clinic's Telegram bot). Only the SHA-256 of the token is stored.
@@ -922,6 +926,8 @@ model Patient {
   invoices          Invoice[]
   labOrders         LabOrder[]
   labReferrals      LabReferral[]
+  nextVisitPlans    NextVisitPlan[]
+  files             PatientFile[]
   portalAccount     PatientAccount?
   dispenses         StockMovement[]
   notifications     Notification[]
@@ -1048,6 +1054,8 @@ model Appointment {
   /// Set when the visit was moved to another time (the move itself is in the audit log).
   rescheduledAt       DateTime?
   rescheduleCount     Int                 @default(0)
+  /// The patient answered "I will come" to the reminder (cleared when the visit moves).
+  patientConfirmedAt  DateTime?
   /// FOLLOW_UP: the visit whose doctor asked the patient to come back (one return visit per visit).
   returnOfEncounterId String?             @db.Uuid
   cancellationReason  CancellationReason?
@@ -1102,6 +1110,7 @@ model Encounter {
   prescriptions Prescription[]
   labOrders     LabOrder[]
   labReferral   LabReferral?
+  nextVisitPlan NextVisitPlan?
   dentalChart   DentalChartEntry[]
   checkIn       VisitCheckIn?
 
@@ -2549,4 +2558,72 @@ model HiddenSuggestion {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([tenantId, userId, kind, key])
+}
+
+/// What the doctor planned for the patient's next visit (services to do, results to bring); see the migration.
+model NextVisitPlan {
+  id                String    @id @db.Uuid
+  tenantId          String    @db.Uuid
+  patientId         String    @db.Uuid
+  encounterId       String    @unique @db.Uuid
+  doctorProfileId   String    @db.Uuid
+  dueDate           DateTime? @db.Date
+  serviceIds        String[]  @default([]) @db.Uuid
+  labItems          String[]  @default([])
+  note              String    @default("")
+  /// OPEN | USED | CANCELLED
+  status            String    @default("OPEN")
+  usedAppointmentId String?   @db.Uuid
+  createdById       String    @db.Uuid
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @default(now())
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  patient   Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, patientId, status])
+  @@index([usedAppointmentId])
+}
+
+/// A doctor's own ready line for the visit sheet ("physio" or "plan"); only that doctor sees it.
+model DoctorPhrase {
+  id        String   @id @db.Uuid
+  tenantId  String   @db.Uuid
+  userId    String   @db.Uuid
+  kind      String
+  text      String
+  key       String
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId, kind, key])
+}
+
+/// A photo or PDF in the patient's card (lab results, ultrasound pictures), from staff or the clinic's Telegram bot.
+model PatientFile {
+  id           String    @id @db.Uuid
+  tenantId     String    @db.Uuid
+  patientId    String    @db.Uuid
+  /// LAB | IMAGE | OTHER
+  kind         String
+  title        String    @default("")
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  sha256       String
+  content      Bytes
+  /// STAFF | TELEGRAM
+  source       String    @default("STAFF")
+  uploadedById String?   @db.Uuid
+  createdAt    DateTime  @default(now())
+  removedAt    DateTime?
+  removedById  String?   @db.Uuid
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, patientId, createdAt])
 }

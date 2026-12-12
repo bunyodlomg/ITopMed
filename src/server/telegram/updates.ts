@@ -5,13 +5,18 @@ import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
 import { recordAudit } from "../audit";
 import { withAppContext } from "../db";
 import { telegramTransport } from "../env";
+import { DIAGNOSTIC_FILE_MAX_BYTES } from "@/lib/diagnostics";
+import { DomainError } from "../errors";
 import { logger } from "../logger";
-import { CHECKIN_CALLBACK, MED_RESUME_CALLBACK, MED_STOP_CALLBACK } from "../notifications/notifications";
-import { api, botCall, clinicBotState, handleTelegramStart, linkChatByPhone, miniAppUrl, type TgMarkup, type TgReplyKeyboard } from "../notifications/telegram";
+import { storePatientFile } from "../patients/files";
+import { roundUp5 } from "@/lib/queue-eta";
+import { CHECKIN_CALLBACK, MED_RESUME_CALLBACK, MED_STOP_CALLBACK, VISIT_CALLBACK } from "../notifications/notifications";
+import { api, botCall, clinicBotState, downloadBotFile, handleTelegramStart, linkChatByPhone, miniAppUrl, type TgMarkup, type TgReplyKeyboard } from "../notifications/telegram";
 import { normalizePhone } from "../patients/patients";
 import { openPortalWithTelegram, saveTelegramContact } from "../portal/auth";
 import { rateLimit } from "../security/rate-limit";
 import { ownContact } from "./central-bot";
+import { cancelVisit, chatVisits, confirmVisit, setChatLanguage, type ChatVisit } from "./visits";
 import en from "../../../messages/en.json";
 import ru from "../../../messages/ru.json";
 import uzCyrl from "../../../messages/uz-Cyrl.json";
@@ -32,6 +37,11 @@ import uzLatn from "../../../messages/uz-Latn.json";
  *    questions, and where to call (patients no longer send blood pressure here;
  *    the old "send blood pressure" button still on their phones brings the
  *    current keyboard);
+ *  - a photo or PDF from a linked chat: kept in the patient's card for the doctor
+ *    (a family sharing the chat is asked whose it is);
+ *  - "My visits": the coming visits and, at the clinic, the place in the queue, with
+ *    "I will come" / "I cannot come" (asks first); the same buttons come with the reminder;
+ *  - the language of the messages, kept in the patient's card;
  *  - button presses: the answer to "how are you feeling?" after a visit,
  *    stopping / resuming medicine reminders, the clinic's address and phone.
  * The bot never echoes values or names anything clinical; who the sender is
@@ -40,20 +50,44 @@ import uzLatn from "../../../messages/uz-Latn.json";
  * Russian, else the clinic's default.
  */
 
+interface TgPhoto {
+  file_id: string;
+  file_size?: number;
+  width?: number;
+}
+interface TgDocument {
+  file_id: string;
+  file_size?: number;
+  file_name?: string;
+}
+interface TgFileMessage {
+  caption?: string;
+  photo?: TgPhoto[];
+  document?: TgDocument;
+}
+
+/** "Whose result is it?": the file is the message the question answers to. */
+const FILE_FOR_CALLBACK = /^pf:([0-9a-f-]{36})$/;
+
 export interface TgUpdate {
   update_id: number;
   message?: {
+    message_id?: number;
     chat: { id: number; type?: string };
     from?: { id?: number; is_bot?: boolean; language_code?: string };
     date?: number;
     text?: string;
+    caption?: string;
+    media_group_id?: string;
+    photo?: TgPhoto[];
+    document?: TgDocument;
     contact?: { phone_number?: string; user_id?: number };
   };
   callback_query?: {
     id: string;
     from?: { id?: number; is_bot?: boolean; language_code?: string };
     data?: string;
-    message?: { message_id: number; chat: { id: number; type?: string } };
+    message?: { message_id: number; chat: { id: number; type?: string }; reply_to_message?: TgFileMessage };
   };
 }
 
@@ -62,8 +96,12 @@ type BotState = NonNullable<Awaited<ReturnType<typeof clinicBotState>>>;
 const CATALOGS = { "uz-Latn": uzLatn, "uz-Cyrl": uzCyrl, ru, en } as const;
 /** Callback data of the "Address and phone" button (no ids: the same for everyone). */
 export const CONTACTS_CALLBACK = "contacts";
+/** "My visits" answered in the chat itself. */
+export const VISITS_CALLBACK = "visits";
+export const LANGUAGE_CALLBACK = "lang";
+const LANGUAGES: [Locale, string][] = [["uz-Latn", "Oʻzbekcha"], ["uz-Cyrl", "Ўзбекча"], ["ru", "Русский"], ["en", "English"]];
 /** Portal pages the menu opens through the Mini App (see NEXT_PAGES in telegram-mini-app.tsx). */
-type MenuPage = "book" | "appointments" | "results" | "medicines";
+type MenuPage = "book" | "results" | "medicines";
 
 /**
  * The chat's language: the patient's card, else Russian when the Telegram app is in Russian, else the
@@ -124,7 +162,9 @@ export async function configureBotCommands(token: string): Promise<void> {
     await botCall(token, "setMyCommands", {
       commands: [
         { command: "menu", description: b.cmdMenu },
+        { command: "visits", description: b.cmdVisits },
         { command: "contact", description: b.cmdContact },
+        { command: "language", description: b.cmdLanguage },
         { command: "help", description: b.cmdHelp },
         { command: "start", description: b.cmdStart },
       ],
@@ -146,6 +186,43 @@ async function linkedPatient(tenantId: string, chatId: bigint) {
     const p = patients.find((x) => x.id === link.patientId)!;
     return { linkId: link.id, patientId: link.patientId, locale: p.preferredLocale, medRemindersOff: link.medRemindersOff };
   });
+}
+
+/** Everyone this chat speaks for (a family on one phone), oldest card first. */
+async function chatPatients(tenantId: string, chatId: bigint) {
+  return withAppContext({ tenantId }, async (tx) => {
+    const links = await tx.telegramLink.findMany({ where: { tenantId, chatId, revokedAt: null }, select: { patientId: true }, take: 20 });
+    return links.length ? tx.patient.findMany({ where: { id: { in: links.map((l) => l.patientId) }, status: "ACTIVE" }, orderBy: { createdAt: "asc" }, select: { id: true, firstName: true, birthDate: true } }) : [];
+  });
+}
+
+/** The file of a message: a photo in its largest size that fits, or a document. */
+function sentFile(m: TgFileMessage | undefined): { id: string; name: string } | null {
+  if (m?.document) return { id: m.document.file_id, name: m.document.file_name ?? "file" };
+  const photo = [...(m?.photo ?? [])].sort((a, b) => (b.width ?? 0) - (a.width ?? 0)).find((p) => (p.file_size ?? 0) <= DIAGNOSTIC_FILE_MAX_BYTES);
+  return photo ? { id: photo.file_id, name: "photo.jpg" } : null;
+}
+
+/** Keeps what the patient sent in their card. The bot answers with the fact only, never with the content. */
+async function keepPatientFile(tenantId: string, token: string, chatId: bigint, patientId: string, m: TgFileMessage): Promise<"saved" | "wrongType" | "failed" | "tooMany"> {
+  const file = sentFile(m);
+  if (!file) return "failed";
+  if (!(await rateLimit(`tgfile:${tenantId}:${chatId}`, 40, 60 * 60_000))) return "tooMany";
+  const bytes = await downloadBotFile(token, file.id, DIAGNOSTIC_FILE_MAX_BYTES);
+  if (!bytes) return "failed";
+  try {
+    await withAppContext({ tenantId }, async (tx) => {
+      // Asked again inside the transaction: the link may have been taken off meanwhile.
+      const link = await tx.telegramLink.findFirst({ where: { tenantId, chatId, patientId, revokedAt: null }, select: { id: true } });
+      if (!link) throw new DomainError("errors.notFound");
+      const r = await storePatientFile(tx, { tenantId, patientId, kind: "LAB", title: m.caption ?? "", name: file.name, bytes, source: "TELEGRAM", uploadedById: null });
+      if (!r.duplicate) await recordAudit(tx, { tenantId, actorType: "SYSTEM", action: "patient.file_received", entityType: "Patient", entityId: patientId, metadata: { fileId: r.id, mime: r.mime, sizeBytes: bytes.length } });
+    });
+    return "saved";
+  } catch (e) {
+    if (e instanceof DomainError) return e.code === "errors.fileType" ? "wrongType" : e.code === "errors.tooManyFiles" ? "tooMany" : "failed";
+    throw e;
+  }
 }
 
 const ANSWERS: Record<string, CheckInAnswer> = { B: "BETTER", S: "SAME", W: "WORSE" };
@@ -199,11 +276,12 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
   const menu = (t: T): TgMarkup => ({
     inline_keyboard: [
       [{ text: t("menuBook"), web_app: app("book") }],
-      [{ text: t("menuAppointments"), web_app: app("appointments") }],
+      [{ text: t("menuAppointments"), callback_data: VISITS_CALLBACK }],
       [{ text: t("menuResults"), web_app: app("results") }],
       [{ text: t("menuMedicines"), web_app: app("medicines") }],
       [{ text: t("menuContacts"), callback_data: CONTACTS_CALLBACK }],
       [{ text: t("menuPortal"), web_app: app() }],
+      [{ text: t("menuLanguage"), callback_data: LANGUAGE_CALLBACK }],
     ],
   });
   /** Always under the message field of a linked chat: the menu and the clinic's phone, no scrolling needed. */
@@ -225,6 +303,31 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
     return [t("contactsTitle", { clinic: state.name }), ...blocks].join("\n\n");
   };
 
+  const localeOf = (who: { locale: string | null } | null, lang?: string) => chatLocale(who?.locale, state.locale, lang);
+  /** One message per visit, so each carries its own buttons. */
+  const sendVisits = async (chatId: number, t: T, locale: Locale) => {
+    const { timeZone, visits } = await chatVisits(tenantId, BigInt(chatId));
+    if (!visits.length) return void (await send(chatId, t("visitsNone"), { inline_keyboard: [[{ text: t("menuBook"), web_app: app("book") }]] }));
+    const clock = (d: Date) => new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(d);
+    const line = (v: ChatVisit) => {
+      if (v.status === "IN_PROGRESS" || (v.status === "CHECKED_IN" && v.called)) return t("visitNow");
+      if (v.status === "CHECKED_IN") return v.eta ? (v.eta.ahead ? t("visitQueue", { number: v.queueNumber ?? "—", ahead: v.eta.ahead, time: clock(roundUp5(v.eta.at)) }) : t("visitNext")) : t("visitWaiting");
+      return v.confirmed ? t("visitConfirmed") : null;
+    };
+    for (const v of visits) {
+      const date = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone }).format(v.startsAt);
+      const text = [v.who ? `👤 ${v.who}` : null, `🗓 ${t("visitAt", { date, time: clock(v.startsAt) })}`, `🏥 ${v.branch}`, line(v)].filter(Boolean).join("\n");
+      const rows: TgMarkup["inline_keyboard"] = [];
+      if (v.status === "BOOKED" && !v.confirmed) rows.push([{ text: t("visitCome"), callback_data: `vc:${v.id}` }]);
+      if (v.canCancel) rows.push([{ text: t("visitCannot"), callback_data: `vx:${v.id}` }]);
+      if (v.status === "CHECKED_IN") rows.push([{ text: t("visitRefresh"), callback_data: VISITS_CALLBACK }]);
+      await send(chatId, text, rows.length ? { inline_keyboard: rows } : undefined);
+    }
+  };
+  const languages: TgMarkup = { inline_keyboard: LANGUAGES.map(([l, name]) => [{ text: name, callback_data: `lang:${l}` }]) };
+
+  const fileReply = { saved: "fileSaved", wrongType: "fileWrongType", failed: "fileFailed", tooMany: "fileTooMany" } as const;
+
   const cb = u.callback_query;
   if (cb) {
     const chat = cb.message?.chat;
@@ -234,9 +337,47 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
     const t = botT(who?.locale, state.locale, cb.from?.language_code);
     const data = cb.data ?? "";
     const ci = CHECKIN_CALLBACK.exec(data);
+    const visit = VISIT_CALLBACK.exec(data);
+    /** The buttons of an answered question go, so it cannot be answered twice. */
+    const dropButtons = async () => {
+      if (cb.message) await botCall(state.token, "editMessageReplyMarkup", { chat_id: chat.id, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } });
+    };
+    const forWhom = FILE_FOR_CALLBACK.exec(data)?.[1];
     let toast = "";
     if (data === CONTACTS_CALLBACK) {
       await send(chat.id, await contactsText(t));
+    } else if (data === VISITS_CALLBACK && who) {
+      await sendVisits(chat.id, t, localeOf(who, cb.from?.language_code));
+    } else if (data === LANGUAGE_CALLBACK && who) {
+      await send(chat.id, t("languageAsk"), languages);
+    } else if (data.startsWith("lang:") && who) {
+      const l = await setChatLanguage(tenantId, chatId, data.slice(5));
+      if (l) {
+        await dropButtons();
+        const nt = botT(l, state.locale);
+        await greetLinked(chat.id, nt, `✅ ${nt("languageSet")}`);
+      }
+    } else if (visit && who) {
+      const [, what, id] = visit as unknown as [string, string, string];
+      if (what === "vc") {
+        const r = await confirmVisit(tenantId, chatId, id);
+        await dropButtons();
+        await send(chat.id, t(r === "saved" ? "visitThanks" : "visitGone"));
+      } else if (what === "vx") {
+        // One stray tap cancels nothing.
+        await send(chat.id, t("visitCancelAsk"), { inline_keyboard: [[{ text: t("visitCancelYes"), callback_data: `vy:${id}` }], [{ text: t("visitCome"), callback_data: `vc:${id}` }]] });
+      } else {
+        const r = await cancelVisit(tenantId, chatId, id);
+        await dropButtons();
+        if (r === "cancelled") await send(chat.id, t("visitCancelled"), { inline_keyboard: [[{ text: t("menuBook"), web_app: app("book") }]] });
+        else if (r === "tooLate") await send(chat.id, `${t("visitTooLate")}\n\n${await contactsText(t)}`);
+        else await send(chat.id, t("visitGone"));
+      }
+    } else if (forWhom && who) {
+      const asked = cb.message?.reply_to_message;
+      const r = asked ? await keepPatientFile(tenantId, state.token, chatId, forWhom, asked) : "failed";
+      if (cb.message && r === "saved") await botCall(state.token, "editMessageReplyMarkup", { chat_id: chat.id, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } });
+      await send(chat.id, t(fileReply[r]));
     } else if (ci && who) {
       const r = await answerCheckIn(tenantId, ci[1]!, chatId, ANSWERS[ci[2]!]!);
       toast = r === "saved" ? t("checkInThanks") : r === "already" ? t("checkInAlready") : "";
@@ -288,7 +429,7 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
     return true;
   }
 
-  const command = /^\/(start|menu|help|contact)(?:@\w+)?$/i.exec(text)?.[1]?.toLowerCase() ?? keyboardButton(text);
+  const command = /^\/(start|menu|help|contact|visits|language)(?:@\w+)?$/i.exec(text)?.[1]?.toLowerCase() ?? keyboardButton(text);
   if (command) {
     const who = await linkedPatient(tenantId, BigInt(msg.chat.id));
     const t = botT(who?.locale, state.locale, lang);
@@ -298,6 +439,10 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
       await send(msg.chat.id, t("welcome", { clinic: state.name }), askPhone(t));
     } else if (command === "start" || command === "legacy") {
       await greetLinked(msg.chat.id, t, t("welcomeBack", { clinic: state.name }));
+    } else if (command === "visits") {
+      await sendVisits(msg.chat.id, t, localeOf(who, lang));
+    } else if (command === "language") {
+      await send(msg.chat.id, t("languageAsk"), languages);
     } else if (command === "help") {
       await send(msg.chat.id, t("help"), menu(t));
     } else {
@@ -306,9 +451,27 @@ export async function handleBotUpdate(tenantId: string, u: TgUpdate, state: BotS
     return false;
   }
 
-  // Free text: the bot does not answer questions; it says where to call.
   const who = await linkedPatient(tenantId, BigInt(msg.chat.id));
-  if (!text) return false;
+  if ((msg.photo?.length || msg.document) && who) {
+    const t = botT(who.locale, state.locale, lang);
+    const family = await chatPatients(tenantId, BigInt(msg.chat.id));
+    if (family.length > 1 && msg.message_id) {
+      // A family shares the chat: a result must never land in the wrong card, so the sender says whose it is.
+      await botCall(state.token, "sendMessage", {
+        chat_id: msg.chat.id,
+        text: t("fileWhose"),
+        reply_parameters: { message_id: msg.message_id },
+        reply_markup: { inline_keyboard: family.slice(0, 10).map((p) => [{ text: `${p.firstName} (${p.birthDate.getUTCFullYear()})`, callback_data: `pf:${p.id}` }]) },
+      });
+      return false;
+    }
+    const r = await keepPatientFile(tenantId, state.token, BigInt(msg.chat.id), family[0]?.id ?? who.patientId, msg);
+    // An album is several messages: one answer is enough.
+    if (r !== "saved" || !msg.media_group_id || (await rateLimit(`tgalbum:${tenantId}:${msg.media_group_id}`, 1, 10 * 60_000))) await send(msg.chat.id, t(fileReply[r]));
+    return false;
+  }
+  // Free text: the bot does not answer questions; it says where to call.
+  if (!text && !msg.photo?.length && !msg.document) return false;
   if (!who) {
     // An unknown chat writing anything: how to start (at most twice in a few minutes).
     if (await rateLimit(`tgstart:${tenantId}:${msg.chat.id}`, 2, 10 * 60_000)) {

@@ -13,6 +13,7 @@ import { recordVitals, VITAL_KINDS } from "../emr/record";
 import { DomainError } from "../errors";
 import { registerPatient, type DuplicateCandidate } from "../patients/patients";
 import { checkIn, registerWalkIn } from "../appointments/appointments";
+import { openPlanFor, takePlan } from "./open-plan";
 import { addDays, localToInstant, todayIn } from "../scheduling/time";
 import { uuidv7 } from "../security/crypto";
 
@@ -205,6 +206,12 @@ export async function deskCheckIn(ctx: ClinicContext, raw: Record<string, unknow
       if (!(e instanceof DomainError)) throw e;
     }
   }
+
+  // Back on the doctor's "next time we will do …": this visit takes the plan over.
+  await inClinic(ctx, async (tx) => {
+    const plan = await openPlanFor(tx, pid, ctx.tenant.timezone);
+    if (plan && (plan.doctorProfileId === input.doctorProfileId || plan.serviceIds.some((id) => input.serviceIds.includes(id)))) await takePlan(tx, ctx, plan, appointmentId, meta);
+  });
 
   const invoiceId = await billServices(ctx, { patientId, branchId: input.branchId, appointmentId, billing: input, services }, meta);
   const queueNumber = (await inClinic(ctx, (tx) => tx.appointment.findUnique({ where: { id: appointmentId }, select: { queueNumber: true } })))?.queueNumber ?? null;

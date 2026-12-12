@@ -314,6 +314,8 @@ interface Rendered {
 
 /** Callback data of the bot buttons — ids only, never content (Telegram limit: 64 bytes). */
 export const CHECKIN_CALLBACK = /^ci:([0-9a-f-]{36}):([BSW])$/;
+/** A visit in the chat: confirm (vc), "I cannot come" (vx, asks first), yes cancel (vy). */
+export const VISIT_CALLBACK = /^(vc|vx|vy):([0-9a-f-]{36})$/;
 export const MED_STOP_CALLBACK = "mr:off";
 export const MED_RESUME_CALLBACK = "mr:on";
 
@@ -341,6 +343,8 @@ async function render(
   let markup: TgMarkup | undefined;
   if (kind === "VISIT_CHECKIN" && v.subjectId) {
     markup = { inline_keyboard: [(["B", "S", "W"] as const).map((a) => ({ text: t(`buttons.${a}`), callback_data: `ci:${v.subjectId}:${a}` }))] };
+  } else if (kind === "APPOINTMENT_REMINDER" && v.subjectId) {
+    markup = { inline_keyboard: [[{ text: t("buttons.come"), callback_data: `vc:${v.subjectId}` }], [{ text: t("buttons.cannotCome"), callback_data: `vx:${v.subjectId}` }]] };
   } else if (kind === "MEDICATION_REMINDER") {
     markup = {
       inline_keyboard: [[{ text: t("buttons.medicines"), web_app: { url: `${miniAppUrl(v.slug)}?next=medicines` } }], [{ text: t("buttons.stop"), callback_data: MED_STOP_CALLBACK }]],

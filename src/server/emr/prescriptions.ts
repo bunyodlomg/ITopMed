@@ -158,6 +158,30 @@ export async function applyPrescriptionScheme(ctx: ClinicContext, encounterId: s
   });
 }
 
+/**
+ * "Change" on a medicine already on the sheet (another hour, dose or number of
+ * days): the record is never edited - the first line is cancelled and the
+ * corrected one written, together. The same checks as a new prescription.
+ */
+export async function changePrescription(ctx: ClinicContext, prescriptionId: string, raw: unknown, meta: RequestMeta) {
+  if (!ctx.permissions.has("prescriptions.write")) throw new DomainError("errors.forbidden");
+  if (!z.uuid().safeParse(prescriptionId).success) throw new DomainError("errors.notFound");
+  const input = prescriptionSchema.parse({ ...(raw as object), saveToCatalog: false });
+  const old = await inClinic(ctx, (tx) => tx.prescription.findUnique({ where: { id: prescriptionId }, select: { id: true, patientId: true, encounterId: true, prescribedById: true } }));
+  if (!old) throw new DomainError("errors.notFound");
+  if (old.prescribedById !== ctx.principal.user.id) throw new DomainError("errors.notYourPatient");
+  return withRecordAccess(ctx, old.patientId, meta, { auditView: false }, async (tx, access) => {
+    await ownOpenEncounter(tx, old.encounterId, access.doctorProfileId);
+    const allergies = await tx.allergy.findMany({ where: { patientId: old.patientId, status: "ACTIVE" }, select: { substance: true } });
+    const conflicts = conflictsFor(input, allergies.map((a) => a.substance));
+    if (conflicts.length > 0 && !input.allergyOverride) throw new DomainError("errors.allergyConflict");
+    const r = await tx.prescription.updateMany({ where: { id: old.id, status: "ACTIVE" }, data: { status: "CANCELLED", cancelledAt: new Date(), cancelledById: ctx.principal.user.id } });
+    if (r.count !== 1) throw new DomainError("errors.invalidTransition");
+    await auditClinic(tx, ctx, meta, { action: "prescription.cancelled", entityType: "Prescription", entityId: old.id, metadata: { changed: true } });
+    return insertPrescription(tx, ctx, { id: old.encounterId, patientId: old.patientId }, input, conflicts.length > 0, meta);
+  });
+}
+
 /** Mistakes are cancelled (kept for the record), never edited or deleted. Only the prescriber. */
 export async function cancelPrescription(ctx: ClinicContext, prescriptionId: string, meta: RequestMeta) {
   if (!ctx.permissions.has("prescriptions.write")) throw new DomainError("errors.forbidden");

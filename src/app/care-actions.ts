@@ -13,9 +13,12 @@ import { requireClinic } from "@/server/auth/guards";
 import { NOTE_SECTIONS, addAllergy, addDiagnosis, amendNote, finishEncounter, getEncounter, recordVitals, saveDraft, setClinicalStatus, setNextVisit, signNote, startVisit } from "@/server/emr/record";
 import { addDiagnosticResult, markDiagnosticError } from "@/server/emr/diagnostics";
 import { requestMeta } from "@/server/http";
-import { addPrescription, addPrescriptions, applyPrescriptionScheme, cancelPrescription } from "@/server/emr/prescriptions";
+import { addPrescription, addPrescriptions, applyPrescriptionScheme, cancelPrescription, changePrescription } from "@/server/emr/prescriptions";
 import { applyNoteTemplate } from "@/server/emr/documents";
+import { addPhrase, removePhrase } from "@/server/emr/doctor-lines";
+import { acceptPlan, applyPlanAtCheckIn, declinePlannedService } from "@/server/emr/next-visit-plan";
 import { hideSuggestion } from "@/server/emr/treatment-assist";
+import { removePatientFile } from "@/server/patients/files";
 import { saveVisitSheet } from "@/server/emr/visit-sheet";
 import { saveTemplate } from "@/server/clinic/templates";
 import { copyPreviousNote } from "@/server/emr/assist";
@@ -112,6 +115,10 @@ export async function queueAction(_: FormState, fd: FormData): Promise<FormState
   try {
     if (op === "check_in") {
       const n = await checkIn(ctx, id, meta);
+      // What the doctor planned for this return goes on the bill; a bill that cannot be made never blocks the queue.
+      await applyPlanAtCheckIn(ctx, id, meta).catch((e) => {
+        if (!(e instanceof DomainError)) throw e;
+      });
       revalidatePath(`/c/${slug}/queue`);
       return ok("clinic.queue.checkedIn", { number: n });
     }
@@ -298,7 +305,8 @@ export async function visitSheetAction(_: FormState, fd: FormData): Promise<Form
   // "paper:<path>": save, then open that paper of this visit (it prints what was just written).
   const paper = /^paper:(document\/[0-9a-f-]{36}|summary|prescription|lab-referral)$/.exec(op)?.[1] ?? null;
   try {
-    await saveVisitSheet(ctx, encounterId, values, finish, await requestMeta());
+    const nextPlan = fd.has("nextPlan") ? { nextServices: str(fd, "nextServices"), nextLabs: str(fd, "nextLabs"), nextNote: str(fd, "nextNote") } : undefined;
+    await saveVisitSheet(ctx, encounterId, { ...values, nextPlan }, finish, await requestMeta());
   } catch (e) {
     return { ...toFormState(e), values };
   }
@@ -384,6 +392,60 @@ export async function quickRxAction(_: FormState, fd: FormData): Promise<FormSta
     const r = await addPrescriptions(ctx, encounterId, { lines, allergyOverride: fd.get("allergyOverride") === "on" }, await requestMeta());
     revalidatePath(`/c/${slug}/encounters/${encounterId}`);
     return ok(r.allergyOverride ? "clinic.rx.addedDespiteAllergy" : "clinic.rx.quickAdded", { count: r.count });
+  } catch (e) {
+    return toFormState(e);
+  }
+}
+
+/** The hours, dose or days of a medicine already on the sheet. */
+export async function changePrescriptionAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { slug, ctx } = await clinicFrom(fd);
+  const raw = Object.fromEntries(["drug", "inn", "dose", "frequency", "route", "durationDays", "times", "instructions", "medicineId"].map((k) => [k, str(fd, k)]));
+  try {
+    await changePrescription(ctx, str(fd, "prescriptionId"), { ...raw, allergyOverride: fd.get("allergyOverride") === "on" }, await requestMeta());
+  } catch (e) {
+    return toFormState(e, fd);
+  }
+  revalidatePath(`/c/${slug}/encounters/${str(fd, "encounterId")}`);
+  return ok("clinic.rx.changed");
+}
+
+/** The doctor's own physiotherapy list: keep a line, take one off. */
+export async function physioPhraseAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { ctx } = await clinicFrom(fd);
+  try {
+    if (str(fd, "op") === "remove") {
+      await removePhrase(ctx, str(fd, "id"), await requestMeta());
+      return { ok: true, nonce: Date.now() };
+    }
+    const id = await addPhrase(ctx, "physio", str(fd, "text"), await requestMeta());
+    return { ok: true, nonce: Date.now(), data: { id } };
+  } catch (e) {
+    return toFormState(e);
+  }
+}
+
+/** The plan made at the last visit: put it on today's bill, or take one service off ("not needed today"). */
+export async function nextPlanAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { slug, ctx } = await clinicFrom(fd);
+  const encounterId = str(fd, "encounterId");
+  const op = str(fd, "op");
+  try {
+    if (op === "accept") await acceptPlan(ctx, encounterId, await requestMeta());
+    else if (op.startsWith("decline:")) await declinePlannedService(ctx, encounterId, op.slice(8), await requestMeta());
+    else return { message: "errors.invalidInput" };
+  } catch (e) {
+    return toFormState(e);
+  }
+  revalidatePath(`/c/${slug}/encounters/${encounterId}`);
+  return ok(op === "accept" ? "returnPlan.accepted" : "returnPlan.declined");
+}
+
+export async function removePatientFileAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { ctx } = await clinicFrom(fd);
+  try {
+    await removePatientFile(ctx, str(fd, "fileId"), await requestMeta());
+    return { ok: true, nonce: Date.now() };
   } catch (e) {
     return toFormState(e);
   }

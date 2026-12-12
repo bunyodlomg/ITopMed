@@ -9,12 +9,12 @@ import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { getLetterhead } from "../clinic/branding";
 import { inClinic } from "../clinic/context";
-import { renderDocument } from "../clinic/templates";
+import { renderDocument, withVisitLines } from "../clinic/templates";
 import { diagnosticForPrint } from "../emr/diagnostics";
 import { documentForVisit, prescriptionForPrint } from "../emr/documents";
 import { labOrderForPrint } from "../lab/lab";
 import { imageFromDataUrl, sniffImage, type Paper, type PaperBlock, type PaperKind } from "./paper";
-import { birthText, dmy, fullName, hm, intakeSchedule, prescriptionLines, visitDocumentValues, type Tr } from "./visit-values";
+import { birthText, dmy, fullName, hm, intakeSchedule, labNames, nextVisitText, prescriptionLines, visitDocumentValues, type Tr } from "./visit-values";
 
 /**
  * Builds a patient's paper (the same content as the print pages) for a PDF or
@@ -62,7 +62,7 @@ export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta:
     // The blank's Uzbek script decides (a Cyrillic blank stays Cyrillic for a Latin-reading patient too).
     const pl = paperLocale(locale, d.template.content);
     const tp = pl === locale ? t : (await paperTranslator(pl, pl)).t;
-    const text = renderDocument(d.template.content, visitDocumentValues(d, tp, tz, birthText(e.patient.birthDate, e.patient.birthYearOnly), pl));
+    const text = renderDocument(withVisitLines(d.template.content, { labs: tp("clinic.rx.labsToTake"), next: tp("clinic.rx.nextVisitLine") }), visitDocumentValues(d, tp, tz, birthText(e.patient.birthDate, e.patient.birthYearOnly), pl));
     // "!! name" lines (lab tests to take) stand out, as on the printed page.
     const blocks: PaperBlock[] = [];
     let buf: string[] = [];
@@ -104,7 +104,10 @@ export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta:
     });
     const schedule = intakeSchedule(rx);
     if (schedule) blocks.push({ t: "highlight", title: t("clinic.rx.intakeTimes"), lines: schedule.split("\n") });
-    if (data.labsToTake.length) blocks.push({ t: "highlight", title: t("clinic.rx.labsToTake"), lines: data.labsToTake });
+    const labs = labNames(data, t);
+    if (labs.length) blocks.push({ t: "highlight", title: t("clinic.rx.labsToTake"), lines: labs });
+    const next = nextVisitText(data, t);
+    if (next) blocks.push({ t: "text", text: `${t("clinic.rx.nextVisitLine")} ${next}`, bold: true });
     const doctor = info ? [info.membership.user.fullName, t(`specialties.${info.specialty}`), info.licenseNumber ? `${t("clinic.rx.license")} ${info.licenseNumber}` : null].filter(Boolean).join(" · ") : "—";
     blocks.push({ t: "signature", text: `${t("clinic.rx.doctor")}: ${doctor}` });
     return { paper: mk("prescription", t("clinic.rx.paperTitle"), blocks, t("clinic.rx.notElectronic")), attachments: [], day: e.startedAt };

@@ -1,5 +1,5 @@
 import { CatalogName } from "@/components/catalog-name";
-import { CalendarPlus, ConciergeBell, Pencil } from "lucide-react";
+import { CalendarPlus, ConciergeBell, Pencil, Printer } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { formatBirthDate, patientName } from "@/components/patients";
@@ -8,7 +8,9 @@ import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, DescriptionList, 
 import { requireClinic } from "@/server/auth/guards";
 import { requestMeta } from "@/server/http";
 import { CONSENT_METHODS, CONSENT_PURPOSES, getPatient } from "@/server/patients/patients";
-import { consentAction } from "../../../../care-actions";
+import { PatientFiles } from "@/components/patient-files";
+import { canAddPatientFile, listPatientFiles } from "@/server/patients/files";
+import { consentAction, removePatientFileAction } from "../../../../care-actions";
 import { portalCodeAction } from "../../../../portal-actions";
 import { PortalAccessCard } from "@/components/portal-staff";
 import { getPortalAccount } from "@/server/portal/staff";
@@ -34,6 +36,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
   const owes = (await todayMoney(ctx, [p.id])).debt.get(p.id) ?? 0n;
   const money = owes > 0n ? await moneyFormatter() : null;
   const ident = (type: string) => p.identifiers.find((i) => i.type === type)?.value ?? "—";
+  const deskFiles = canAddPatientFile(ctx) && !ctx.permissions.has("emr.read") ? await listPatientFiles(ctx, p.id) : null;
   const visit = (await patientVisitSummaries(ctx, [p.id])).get(p.id)!;
 
   return (
@@ -105,6 +108,15 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
         </CardBody>
       </Card>
 
+      {/* The paper the patient hands over at the desk; with access to the record the files are on the record page. */}
+      {deskFiles ? (
+        <Card>
+          <CardBody>
+            <PatientFiles slug={ctx.tenant.slug} patientId={p.id} canAdd removeAction={removePatientFileAction} items={deskFiles.map((f) => ({ id: f.id, kind: f.kind, title: f.title, pdf: f.mimeType === "application/pdf", telegram: f.source === "TELEGRAM", when: format.dateTime(f.createdAt, { dateStyle: "medium", timeZone: tz }), canRemove: f.mine }))} />
+          </CardBody>
+        </Card>
+      ) : null}
+
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title={t("clinic.patients.appointments")} />
@@ -118,10 +130,17 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
                     <p className="text-[0.875rem] font-medium tabular-nums">{format.dateTime(a.startsAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}</p>
                     <p className="truncate text-[0.8125rem] text-text-2">
                       {a.doctor.membership.user.fullName}
-                      {a.service ? ` · $<CatalogName name={a.service.name} />` : ""} · {a.branch.name}
+                      {a.service ? <> · <CatalogName name={a.service.name} /></> : null} · {a.branch.name}
                     </p>
                   </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                  {a.status === "COMPLETED" && ctx.permissions.has("documents.print") ? (
+                    <ButtonLink href={`${base}/desk/print/${a.id}`} variant="ghost" size="sm" aria-label={t("clinic.patients.reprintOf", { date: format.dateTime(a.startsAt, { dateStyle: "medium", timeZone: tz }) })}>
+                      <Printer aria-hidden className="size-4" /> {t("clinic.patients.reprint")}
+                    </ButtonLink>
+                  ) : null}
                   <Badge tone={STATUS_TONE[a.status] ?? (a.status === "COMPLETED" ? "success" : a.status === "BOOKED" ? "accent" : "neutral")}>{t(`status.${a.status}`)}</Badge>
+                  </div>
                 </li>
               ))}
             </ul>

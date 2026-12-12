@@ -83,6 +83,21 @@ export function visitPaperScore(content: string): number {
 }
 
 /**
+ * The clinic's own visit blank may not foresee the tests to take and the next visit: both are
+ * printed right under its recommendations then (nothing is added when the visit has neither).
+ */
+export function withVisitLines(content: string, label: { labs: string; next: string }): string {
+  if (visitPaperScore(content) < 4) return content;
+  const has = (k: string) => new RegExp(`\\{\\{\\s*${k.replace(".", "\\.")}\\s*\\}\\}`).test(content);
+  const add = [...(has("labs") ? [] : ["", label.labs, "{{labs}}"]), ...(has("visit.nextVisit") ? [] : ["", `${label.next} {{visit.nextVisit}}`])];
+  if (!add.length) return content;
+  const lines = asOneTreatmentList(content).split("\n");
+  const at = lines.findLastIndex((l) => /\{\{\s*(treatment|prescriptions|note\.plan)\s*\}\}/.test(l));
+  if (at < 0) return content;
+  return [...lines.slice(0, at + 1), ...add, ...lines.slice(at + 1)].join("\n");
+}
+
+/**
  * Replaces {{placeholder}} with values; unknown placeholders stay visible so
  * mistakes are noticed. A line whose placeholders are ALL known and empty is
  * dropped ("Asorati: {{diagnoses.complications}}" disappears when there is none).

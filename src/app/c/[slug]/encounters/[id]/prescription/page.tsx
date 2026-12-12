@@ -1,3 +1,4 @@
+import { labNames, nextVisitText, type Tr } from "@/server/papers/visit-values";
 import { Moon, Sun, Sunrise, Sunset } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -44,7 +45,8 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
   const e = data.encounter;
   const items = e.prescriptions.filter((p) => p.status === "ACTIVE");
   // Lab tests ordered in this visit and not yet taken: highlighted so the patient does not skip them.
-  const labsToTake = data.labsToTake;
+  const labsToTake = labNames(data, t as unknown as Tr);
+  const next = nextVisitText(data, t as unknown as Tr);
   if (items.length === 0) notFound();
   const [head, doctor] = await Promise.all([
     getLetterhead(ctx),
@@ -64,7 +66,7 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
       <div className="flex justify-end print:hidden">
         <PrintButton label={t("clinic.rx.printNow")} editable />
       </div>
-      <article className="paper space-y-5 rounded-[16px] border border-border p-7 text-[0.875rem] print:border-0 print:p-0">
+      <article className="paper space-y-5 rounded-[16px] border border-border p-7 text-[0.875rem] print:space-y-2.5 print:border-0 print:p-0">
         <Letterhead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
 
         <div className="flex items-end justify-between gap-4">
@@ -72,7 +74,7 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
           <p className="text-[0.875rem] font-medium">{format.dateTime(e.startedAt, { dateStyle: "long", timeZone: tz })}</p>
         </div>
 
-        <dl className="grid grid-cols-[1fr_auto_auto] gap-x-6 gap-y-0.5 rounded-[10px] border border-[#cfd1d6] px-4 py-3">
+        <dl className="grid grid-cols-[1fr_auto_auto] gap-x-6 gap-y-0.5 rounded-[10px] border border-[#cfd1d6] px-4 py-3 print:py-1.5">
           <dt className="text-[0.75rem] text-[#555a63]">{t("clinic.billing.patient")}</dt>
           <dt className="text-[0.75rem] text-[#555a63]">{t("clinic.patients.birthDate")}</dt>
           <dt className="text-[0.75rem] text-[#555a63]">{t("clinic.patients.mrn")}</dt>
@@ -81,13 +83,13 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
           <dd className="font-mono text-[0.9375rem]">{e.patient.mrn}</dd>
         </dl>
 
-        <ol className="space-y-4">
+        <ol className="space-y-4 print:space-y-1.5">
           {items.map((p, i) => {
             const slots = slotsOf(p.times);
             const total = slots.length ? courseTotal(p.dose, slots.length, p.durationDays) : null;
             return (
               <li key={p.id} className="break-inside-avoid overflow-hidden rounded-[12px] border-2 border-[#cfd1d6]">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 bg-[#f3f4f6] px-4 py-2.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 bg-[#f3f4f6] px-4 py-2.5 print:py-1">
                   <p className="min-w-0 text-[1.03125rem] font-bold">
                     <span className="mr-2 tabular-nums">{i + 1}.</span>
                     {rxDrugLabel(p)}
@@ -95,6 +97,7 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
                   {p.durationDays ? (
                     <p className="shrink-0 text-[0.9375rem] font-bold">
                       {t("clinic.rx.course")}: {t("clinic.rx.days", { count: p.durationDays })}
+                      {total ? <span className="hidden font-normal text-[#3d424a] print:inline"> · {t("clinic.rx.total", { amount: total.amount, unit: total.unit || tabletWord })}</span> : null}
                     </p>
                   ) : null}
                 </div>
@@ -106,7 +109,7 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
                         {SLOTS.map((s) => {
                           const Icon = SLOT_ICON[s];
                           return (
-                            <th key={s} scope="col" className="border-b border-r border-[#cfd1d6] px-1 py-1.5 text-[0.78125rem] font-semibold last:border-r-0">
+                            <th key={s} scope="col" className="border-b border-r border-[#cfd1d6] px-1 py-1.5 text-[0.78125rem] font-semibold last:border-r-0 print:py-0.5">
                               <span className="inline-flex items-center gap-1">
                                 <Icon aria-hidden className="size-4" />
                                 {t(`clinic.rx.slot.${s}`)}
@@ -121,14 +124,14 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
                         {SLOTS.map((s) => {
                           const c = slots.find((x) => x.slot === s);
                           return (
-                            <td key={s} className="border-r border-[#cfd1d6] px-1 py-2.5 align-middle last:border-r-0">
+                            <td key={s} className="border-r border-[#cfd1d6] px-1 py-2.5 align-middle last:border-r-0 print:py-1">
                               {c ? (
-                                <span className="flex flex-col items-center gap-1">
-                                  <span className="flex items-center gap-1.5 text-[0.9375rem] font-bold">
+                                <span className="flex flex-col items-center gap-1 print:flex-row print:flex-wrap print:justify-center print:gap-x-1.5 print:gap-y-0.5">
+                                  <span className="flex items-center gap-1.5 text-[0.9375rem] font-bold print:gap-1 print:text-[0.8125rem]">
                                     <TabletFractionPicture dose={p.dose} wholeToo />
                                     {p.dose}
                                   </span>
-                                  <span data-intake-time className={`rounded-[6px] border-2 border-danger px-1.5 text-[0.875rem] font-bold tabular-nums text-danger ${exact}`}>
+                                  <span data-intake-time className={`rounded-[6px] border-2 border-danger px-1.5 text-[0.875rem] font-bold tabular-nums text-danger print:px-1 print:text-[0.8125rem] ${exact}`}>
                                     {c.time}
                                   </span>
                                 </span>
@@ -151,9 +154,9 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
                   </p>
                 )}
                 {p.instructions || p.route || total ? (
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-[#cfd1d6] px-4 py-2 text-[0.875rem]">
+                  <div className={`flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-[#cfd1d6] px-4 py-2 text-[0.875rem] print:py-0.5 ${p.instructions || p.route ? "" : "print:hidden"}`}>
                     <span className="min-w-0 font-semibold">{[p.instructions, p.route].filter(Boolean).join(" · ")}</span>
-                    {total ? <span className="shrink-0 text-[#3d424a]">{t("clinic.rx.total", { amount: total.amount, unit: total.unit || tabletWord })}</span> : null}
+                    {total ? <span className={`shrink-0 text-[#3d424a] ${p.durationDays ? "print:hidden" : ""}`}>{t("clinic.rx.total", { amount: total.amount, unit: total.unit || tabletWord })}</span> : null}
                   </div>
                 ) : null}
               </li>
@@ -174,7 +177,13 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
           </section>
         ) : null}
 
-        <footer className="break-inside-avoid space-y-5 pt-2">
+        {next ? (
+          <p className="break-inside-avoid font-semibold">
+            {t("clinic.rx.nextVisitLine")} {next}
+          </p>
+        ) : null}
+
+        <footer className="break-inside-avoid space-y-5 pt-2 print:space-y-2 print:pt-0">
           <p className="text-[0.90625rem]">
             <span className="text-[#555a63]">{t("clinic.rx.doctor")}: </span>
             <span className="font-semibold">{doctor?.membership.user.fullName ?? "—"}</span>
@@ -185,7 +194,7 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
             <span>
               {t("clinic.rx.signature")}: <span className="inline-block w-48 border-b border-[#111214]" />
             </span>
-            <span className="grid size-20 place-items-center rounded-full border border-dashed border-[#9a9ea6] text-[0.75rem] text-[#6b7079]">{t("clinic.rx.stamp")}</span>
+            <span className="grid size-20 print:size-16 place-items-center rounded-full border border-dashed border-[#9a9ea6] text-[0.75rem] text-[#6b7079]">{t("clinic.rx.stamp")}</span>
           </div>
           <p className="text-[0.71875rem] text-[#6b7079]">{t("clinic.rx.notElectronic")}</p>
         </footer>

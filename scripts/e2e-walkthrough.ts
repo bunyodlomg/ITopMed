@@ -144,7 +144,9 @@ async function main() {
   });
 
   await ok(page, "visit sheet: write complaints, diagnosis and recommendations, save", async () => {
-    await page.fill('textarea[name="complaints"]', "Sintetik: bosh og'rig'i, bosh aylanishi.");
+    // Complaints are a section the doctor may keep off the sheet.
+    const complaints = page.locator('textarea[name="complaints"]');
+    if (await complaints.isVisible()) await complaints.fill("Sintetik: bosh og'rig'i, bosh aylanishi.");
     await page.fill('textarea[name="dxPrimary"]', "Sintetik: arterial gipertenziya II daraja");
     await page.fill('textarea[name="plan"]', "Sintetik: tuz cheklash, sayr.");
     await Promise.all([page.waitForResponse((r) => r.request().method() === "POST"), page.locator('button[name="op"][value="draft"]').click()]);
@@ -182,6 +184,8 @@ async function main() {
 
   await ok(page, "prescription on the visit sheet: ½ tablet, morning + evening, 14 days", async () => {
     await page.goto(encounterUrl.replace("?view=full", ""));
+    // The medicines are a tab of the tool rail beside the sheet.
+    await page.getByRole("tab", { name: /Dorilar/ }).click();
     // With quick treatment on offer, the search form waits behind "Another medicine": open it.
     const manual = page.locator('details:has(input[name="drug"])');
     if ((await manual.count()) && !(await manual.first().evaluate((d) => (d as HTMLDetailsElement).open))) await manual.first().locator("summary").first().click();
@@ -196,7 +200,7 @@ async function main() {
     await rx.locator('button[aria-pressed]', { hasText: /^14$/ }).click();
     await expectValue(rx.locator('input[name="times"]'), "08:00, 20:00");
     await rx.locator('button[type="submit"]').click();
-    await page.locator('section[aria-labelledby="sheet-rx"] ol').getByText("Amlodipine 5 mg").first().waitFor();
+    await page.getByText("Amlodipine 5 mg").first().waitFor();
     await page.goto(encounterUrl);
   });
 

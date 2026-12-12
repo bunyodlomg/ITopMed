@@ -17,6 +17,7 @@ import { bodySurfaceArea } from "@/lib/calculators";
 import { DIAGNOSTIC_KINDS, type DiagnosticKindKey } from "@/lib/diagnostics";
 import { requireClinic } from "@/server/auth/guards";
 import { listTemplates } from "@/server/clinic/templates";
+import { studyLines } from "@/server/emr/doctor-lines";
 import { todayStudies } from "@/server/emr/diagnostics";
 import { getEncounter } from "@/server/emr/record";
 import { requestMeta } from "@/server/http";
@@ -51,6 +52,7 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
   const open = e.status === "OPEN";
   const year = new Date().getUTCFullYear();
   const back = `/c/${s}/encounters/${e.id}/study`;
+  const learned = template ? await studyLines(ctx, template) : null;
   // This patient's earlier results of the same study (same clinic blank, else the same kind), to
   // compare while writing today's - the echo doctor sees last time's EF, chamber sizes and conclusion.
   const [past, deskOnly, th] = await Promise.all([patientTimeline(ctx, e.patient.id, meta), printOnlyAtDesk(ctx), getTranslations("history")]);
@@ -116,7 +118,7 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
           <input type="hidden" name="$next" value={`/c/${s}/my-queue?ready=1`} />
           <input type="hidden" name="patientId" value={e.patient.id} />
           <input type="hidden" name="encounterId" value={e.id} />
-          <ReportEditor key={template.id} template={template} ageYears={ageYears} sex={e.patient.sex} prefill={prefill} />
+          <ReportEditor key={template.id} template={template} ageYears={ageYears} sex={e.patient.sex} prefill={prefill} learned={learned ?? undefined} />
           <SubmitButton full>{tdg("ready")}</SubmitButton>
         </Form>
       ) : kind ? (

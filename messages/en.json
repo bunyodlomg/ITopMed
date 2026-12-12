@@ -773,7 +773,9 @@
       "returning": "Returning: {count} visits, last {date} · {doctor}",
       "firstVisit": "First visit",
       "alreadyToday": "Note: this patient is already in today's queue — do not add them twice.",
-      "addService": "Add a service"
+      "addService": "Add a service",
+      "reprint": "Papers",
+      "reprintOf": "Print the papers of the visit on {date}"
     },
     "booking": {
       "title": "Book an appointment",
@@ -1612,7 +1614,20 @@
       "onSheet": "On the paper",
       "hideFav": "{name}: remove from the list",
       "hideFavHint": "Remove from the list: it will not be offered again",
-      "hidden": "Removed from the list"
+      "hidden": "Removed from the list",
+      "timesOf": "{name} — intake times",
+      "timeN": "Time {n}",
+      "timeRemove": "Remove {time}",
+      "timeAdd": "Add a time",
+      "timeSet": "Set the times",
+      "editOf": "Change {name}",
+      "edit": "Change",
+      "editSave": "Save",
+      "mineSearch": "Search my medicines…",
+      "mineNone": "You have not prescribed this before. Add it with the search below.",
+      "changed": "The medicine was changed.",
+      "nextVisitLine": "Next visit:",
+      "bring": "Please bring: {list}"
     },
     "telegram": {
       "title": "Telegram bot",
@@ -1768,7 +1783,15 @@
         "was": "was {value}"
       },
       "expectedTurn": "About number {turn}",
-      "returnVisit": "Return visit set by the doctor"
+      "returnVisit": "Return visit set by the doctor",
+      "plan": {
+        "title": "The doctor left a plan on {date}",
+        "due": "Due on {date}",
+        "ticked": "Planned services are ticked: {count}. Untick what is not needed.",
+        "bring": "Ask for the results of: {list}",
+        "doctor": "The doctor who left the plan"
+      },
+      "willCome": "Will come"
     },
     "data": {
       "title": "Where the data is kept",
@@ -2402,7 +2425,7 @@
     "noDebt": "This patient has no debt.",
     "deskPrint": {
       "notFinished": "The doctor has not finished the visit yet.",
-      "notToday": "The desk prints documents of today's visits only. Ask the doctor for older documents.",
+      "notToday": "The day of this visit has not come yet.",
       "unpaid": "The cashier has not confirmed payment yet: the bill must be paid or the cashier must “Allow debt”.",
       "atDesk": "In this clinic documents are printed only at the reception desk, after payment.",
       "labNotVerified": "The lab result has not been verified yet."
@@ -2425,7 +2448,8 @@
     "doctorCodeTaken": "This code is already given to another doctor.",
     "medicineExists": "A medicine with this name and strength already exists.",
     "photoTooLarge": "The photo is larger than 2 MB.",
-    "photoType": "JPG, PNG or WebP photos only."
+    "photoType": "JPG, PNG or WebP photos only.",
+    "planServicePaid": "This service is already paid or discounted. The cashier handles the refund."
   },
   "supportScope": {
     "CONFIGURATION": "Configuration",
@@ -2960,7 +2984,7 @@
     "APPOINTMENT_REMINDER": {
       "sms": "{clinic}: reminder — your visit is on {date} at {time}, {branch}.",
       "subject": "{clinic}: reminder for {date}",
-      "body": "A reminder of your visit to {clinic} on {date} at {time} ({branch})."
+      "body": "A reminder of your visit to {clinic} on {date} at {time} ({branch}). If you have new test results, please bring them."
     },
     "APPOINTMENT_CANCELLED": {
       "sms": "{clinic}: your appointment on {date} at {time} has been cancelled.",
@@ -2998,7 +3022,9 @@
       "S": "😐 The same",
       "W": "😟 Worse",
       "medicines": "💊 My medicines",
-      "stop": "🔕 Stop reminders"
+      "stop": "🔕 Stop reminders",
+      "come": "✅ I will come",
+      "cannotCome": "❌ I cannot come"
     }
   },
   "moduleHint": {
@@ -3776,7 +3802,7 @@
     "menuMedicines": "💊 My medicines",
     "chooseSection": "Tap the button you need:",
     "menuBook": "📅 Book a visit",
-    "menuAppointments": "🗓 My visits",
+    "menuAppointments": "🗓 My visits and queue",
     "menuResults": "🔬 Test results",
     "menuInvoices": "🧾 Payments",
     "menuContacts": "📞 Clinic phone",
@@ -3785,7 +3811,7 @@
     "contactsTitle": "{clinic} — address and phone",
     "contactsNone": "The clinic's address and phone have not been added yet. Please ask at reception.",
     "notUnderstood": "This bot cannot answer questions.\nIf you have a question, call the clinic: tap \"📞 Clinic phone\".",
-    "help": "What the bot does:\n• reminds you of visits and tells you when test results are ready;\n• reminds you when to take your medicines;\n• opens booking, your visits, results, medicines and payments in your account.\n\n/menu — menu\n/contact — address and phone\n/start — start over",
+    "help": "What the bot does:\n• shows your visit time and your place in the queue, reminds you of the visit;\n• adds a photo of your test results to your card, the doctor sees it at the visit;\n• tells you when results are ready and reminds you of medicines;\n• opens booking, results and medicines in your account.\n\n/menu — menu\n/visits — my visits and queue\n/contact — address and phone\n/language — language",
     "cmdStart": "Start",
     "cmdMenu": "Menu",
     "cmdContact": "Address and phone",
@@ -3793,7 +3819,33 @@
     "legacyButtons": {
       "contacts": "📍 Address and phone",
       "pressure": "❤️ Send blood pressure"
-    }
+    },
+    "fileSaved": "✅ Thank you, received. The doctor will see it at your visit.\nIf you have a question, please call the clinic.",
+    "fileWrongType": "Please send a photo (JPG, PNG) or a PDF only.",
+    "fileFailed": "The file was not received. It must be under 10 MB; please send it again.",
+    "fileTooMany": "That is enough for now. Please bring the rest to your visit.",
+    "fileWhose": "Whose document is this? Tap the name.",
+    "cmdVisits": "My visits and queue",
+    "cmdLanguage": "Choose the language",
+    "menuLanguage": "🌐 Language",
+    "visitsNone": "You have no visit booked for the coming days.",
+    "visitAt": "{date} at {time}",
+    "visitNow": "🔔 It is your turn. Please go in to the doctor.",
+    "visitQueue": "Your queue number: {number}. Ahead of you: {ahead}. You go in at about {time}.",
+    "visitNext": "You are next, please stay near.",
+    "visitWaiting": "You are in the queue. Ask the front desk for the time.",
+    "visitConfirmed": "✅ You said you will come.",
+    "visitCome": "✅ I will come",
+    "visitCannot": "❌ I cannot come",
+    "visitRefresh": "🔄 Refresh the queue",
+    "visitThanks": "✅ Thank you, we expect you. If you have new test results, bring them or send a photo here.",
+    "visitGone": "This visit is no longer valid. Check with “🗓 My visits and queue”.",
+    "visitCancelAsk": "Cancel the visit? Your time will be given to another patient.",
+    "visitCancelYes": "Yes, cancel",
+    "visitCancelled": "The visit is cancelled. You can book another day.",
+    "visitTooLate": "The visit is in less than 2 hours. To cancel, call the clinic.",
+    "languageAsk": "Which language should the messages be in?",
+    "languageSet": "Messages will now come in English."
   },
   "homeReadings": {
     "title": "Blood pressure and pulse from the patient",
@@ -4285,12 +4337,24 @@
       "take": "Take last paper",
       "blank": "Blank sheet",
       "taken": "The paper of {date} is on the sheet: correct what has changed.",
-      "close": "Close"
+      "close": "Close",
+      "withMeds": "The medicines come along too ({count}).",
+      "medsAdded": "The medicines are prescribed too.",
+      "medsFailed": "The medicines were not copied: add them under Medicines."
     },
     "addService": {
       "title": "Add a service (ECG, echo…)",
       "hint": "The chosen service goes on the patient’s bill unpaid: the cashier takes the money. It appears here under “Today”.",
       "hintPay": "The chosen service goes on the patient’s bill and appears here under “Today”."
+    },
+    "suggest": {
+      "label": "{field}: from what you wrote before",
+      "keys": "↓ to choose · Enter to insert"
+    },
+    "pending": {
+      "title": "Today's work is not finished yet:",
+      "open": "Fill in",
+      "anyway": "Finish anyway"
     }
   },
   "reportEditor": {
@@ -4319,7 +4383,13 @@
     },
     "reviewed": "I have checked the blank, the computed values and the conclusion — I confirm",
     "reviewedComputed": "{count, plural, one {# value was computed by the program} other {# values were computed by the program}} — a suggestion only, please check.",
-    "notReviewed": "Before saving, confirm that you have checked the blank."
+    "notReviewed": "Before saving, confirm that you have checked the blank.",
+    "organsHint": "An organ you did not fill in is not printed. Use the eye icon to switch it on or off.",
+    "organOff": "not printed",
+    "organOffLabel": "{organ}: print it",
+    "organOnLabel": "{organ}: leave it off the paper",
+    "organNote": "{organ}: add a remark",
+    "organNotePlaceholder": "{organ}: more details (stone size, position…)"
   },
   "studies": {
     "title": "Studies",
@@ -4858,7 +4928,8 @@
     "variantOf": "{name}: {variant}",
     "tab": "Referrals (today)",
     "todayEmpty": "No referrals today",
-    "testsCount": "{count} tests"
+    "testsCount": "{count} tests",
+    "onlyChosen": "Chosen only"
   },
   "help": {
     "nav": {
@@ -4965,5 +5036,57 @@
       "16": "apical lateral",
       "17": "apex"
     }
+  },
+  "physio": {
+    "title": "Physiotherapy",
+    "field": "Procedure: name, area, number of sessions",
+    "placeholder": "For example: magnetic therapy, neck, 10 sessions",
+    "put": "Put into the advice",
+    "add": "Keep in my list",
+    "failed": "Not saved. Try again.",
+    "remove": "Take {name} off the list",
+    "removeHint": "Papers already written do not change.",
+    "notFound": "Not found. Write it and keep it in your list.",
+    "empty": "Keep the procedures you write often and insert them with one click.",
+    "showAll": "All ({count})"
+  },
+  "nextPlan": {
+    "title": "What to do next time",
+    "hint": "When the patient returns, these services are already ticked at the desk.",
+    "services": "Services",
+    "servicesFind": "Find a service: ECG, echo…",
+    "labs": "Test results to bring",
+    "labsFind": "Find a test…",
+    "note": "Note (printed on the paper)",
+    "remove": "Remove {name}"
+  },
+  "returnPlan": {
+    "title": "Planned for {date}",
+    "billed": "on the bill",
+    "notNeeded": "Not needed",
+    "accept": "Add to today",
+    "bring": "Tests to bring:",
+    "accepted": "The planned services were added to today.",
+    "declined": "The service was taken off and the bill recalculated."
+  },
+  "patientFiles": {
+    "title": "Photos and files",
+    "fromTelegram": "From Telegram",
+    "kind": {
+      "LAB": "Test result",
+      "IMAGE": "Scan or picture",
+      "OTHER": "Other document"
+    },
+    "kindLabel": "Kind of file",
+    "name": "Name (optional)",
+    "remove": "Take {name} off the card",
+    "removeHint": "The file leaves the list but stays in the history.",
+    "empty": "No files yet. The patient can also send a photo of a result to the clinic's bot.",
+    "showAll": "All ({count})",
+    "sending": "Uploading…",
+    "add": "Add a photo or PDF",
+    "added": "The file was added.",
+    "limits": "JPG, PNG, WebP or PDF, up to 10 MB",
+    "failed": "The file was not uploaded. Try again."
   }
 }

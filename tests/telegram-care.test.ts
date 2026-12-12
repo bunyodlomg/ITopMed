@@ -3,7 +3,7 @@ import path from "node:path";
 import pg from "pg";
 import { describe, expect, it } from "vitest";
 import { readingBand } from "@/lib/bp";
-import { bookAppointment, markNoShow, registerWalkIn } from "@/server/appointments/appointments";
+import { bookAppointment, listDay, markNoShow, registerWalkIn, rescheduleAppointment } from "@/server/appointments/appointments";
 import { addStaffMember, listBranches, listStaff } from "@/server/clinic/admin";
 import { addScheduleBlock, saveDoctorProfile } from "@/server/clinic/doctors";
 import { withAppContext } from "@/server/db";
@@ -21,6 +21,7 @@ import { localToInstant, todayIn, addDays, instantToLocalDate } from "@/server/s
 import { startedSlot } from "./helpers/slots";
 import { connectClinicBot } from "@/server/telegram/clinic-bot";
 import { CONTACTS_CALLBACK, handleBotUpdate, type TgUpdate } from "@/server/telegram/updates";
+import { cancelVisit, confirmVisit } from "@/server/telegram/visits";
 import { META, PASSWORD, clinicContext, clinicWithOwner, platformActor, uniq } from "./helpers/fixtures";
 
 const TZ = "Asia/Tashkent";
@@ -138,7 +139,8 @@ describe("Telegram care", () => {
     const t = s.a.tenantId;
     await handleBotUpdate(t, textUpdate(s.chatId, "/start"), s.state);
     let out = chatMessages(s.chatId).join("\n");
-    for (const page of ["book", "appointments", "results", "medicines"]) expect(out).toContain(`?next=${page}`);
+    for (const page of ["book", "results", "medicines"]) expect(out).toContain(`?next=${page}`);
+    expect(out).toContain("callback:visits"); // "My visits" is answered in the chat itself
     expect(out).toContain("[📋 Menyu]"); // the always-visible keyboard
     expect(out).not.toMatch(/Bosim/); // blood pressure is no longer sent through the bot
     expect(out).toContain(`callback:${CONTACTS_CALLBACK}`);
@@ -267,5 +269,73 @@ describe("Telegram care", () => {
       "2026-11-21 08:00",
       "2026-11-21 20:00",
     ]);
+  });
+});
+
+describe("visits in the chat", () => {
+  const book = async (s: Awaited<ReturnType<typeof setup>>, days: number, patientId = s.patientId) =>
+    bookAppointment(s.reception.ctx, { patientId, doctorProfileId: s.profileId, startsAt: localToInstant(addDays(todayIn(TZ), days), 10 * 60, TZ).toISOString() }, META);
+  const find = (s: Awaited<ReturnType<typeof setup>>, id: string) => withAppContext({ tenantId: s.a.tenantId }, (tx) => tx.appointment.findUniqueOrThrow({ where: { id } }));
+
+  it("the reminder asks 'are you coming?'; the answer reaches the desk and goes when the visit moves", async () => {
+    const s = await setup();
+    const id = await book(s, 3);
+    const reminder = (await listNotifications(s.a.ctx)).rows.find((r) => r.kind === "APPOINTMENT_REMINDER")!;
+    await processDueNotifications(s.a.tenantId, { now: new Date(reminder.dueAt.getTime() + 1000) });
+    const sent = chatMessages(s.chatId).find((m) => m.includes(`callback:vc:${id}`));
+    expect(sent).toContain(`callback:vx:${id}`);
+
+    await handleBotUpdate(s.a.tenantId, buttonUpdate(s.chatId, `vc:${id}`), s.state);
+    expect(chatMessages(s.chatId).at(-1)).toMatch(/sizni kutamiz/);
+    expect((await listDay(s.reception.ctx, addDays(todayIn(TZ), 3)))[0]!.patientConfirmedAt).not.toBeNull();
+
+    await rescheduleAppointment(s.reception.ctx, id, { startsAt: localToInstant(addDays(todayIn(TZ), 4), 10 * 60, TZ).toISOString() }, META);
+    expect((await find(s, id)).patientConfirmedAt).toBeNull();
+  });
+
+  it("'I cannot come' asks first, then frees the time; too late or somebody else's visit is never cancelled", async () => {
+    const s = await setup();
+    const id = await book(s, 3);
+    const stranger = s.chatId + 500_000_000n;
+    for (const what of ["vc", "vx", "vy"]) await handleBotUpdate(s.a.tenantId, buttonUpdate(stranger, `${what}:${id}`), s.state);
+    const other = await setup(); // another clinic's patient, in their own clinic's bot
+    await handleBotUpdate(other.a.tenantId, buttonUpdate(other.chatId, `vy:${id}`), other.state);
+    expect(await cancelVisit(s.a.tenantId, stranger, id)).toBe("invalid");
+    expect(await confirmVisit(s.a.tenantId, stranger, id)).toBe("invalid");
+    expect(await find(s, id)).toMatchObject({ status: "BOOKED", patientConfirmedAt: null });
+
+    await handleBotUpdate(s.a.tenantId, buttonUpdate(s.chatId, `vx:${id}`), s.state);
+    expect((await find(s, id)).status).toBe("BOOKED");
+    const visit = await find(s, id);
+    expect(await cancelVisit(s.a.tenantId, s.chatId, id, new Date(visit.startsAt.getTime() - 60 * 60_000))).toBe("tooLate");
+    await handleBotUpdate(s.a.tenantId, buttonUpdate(s.chatId, `vy:${id}`), s.state);
+    expect(await find(s, id)).toMatchObject({ status: "CANCELLED", cancellationReason: "PATIENT_REQUEST" });
+    expect(chatMessages(s.chatId).at(-1)).toMatch(/Qabul bekor qilindi/);
+    await handleBotUpdate(s.a.tenantId, buttonUpdate(s.chatId, `vc:${id}`), s.state);
+    expect(chatMessages(s.chatId).at(-1)).toMatch(/amalda emas/);
+  });
+
+  it("'My visits' shows the coming visit and the place in today's queue, without the doctor's name or specialty", async () => {
+    const s = await setup();
+    await handleBotUpdate(s.a.tenantId, buttonUpdate(s.chatId, "visits"), s.state);
+    expect(chatMessages(s.chatId).at(-1)).toMatch(/yozilgan qabul yoʻq/);
+
+    const first = await registerPatient(s.reception.ctx, { lastName: "Sintetik", firstName: "Birinchi", birthDate: "1980-01-01", sex: "MALE" }, { confirmNotDuplicate: true }, META);
+    if (!first.ok) throw new Error("patient");
+    await registerWalkIn(s.reception.ctx, { patientId: first.id, doctorProfileId: s.profileId, branchId: s.branch.id }, META);
+    await registerWalkIn(s.reception.ctx, { patientId: s.patientId, doctorProfileId: s.profileId, branchId: s.branch.id }, META);
+    await handleBotUpdate(s.a.tenantId, textUpdate(s.chatId, "/visits"), s.state);
+    const out = chatMessages(s.chatId).at(-1)!;
+    expect(out).toMatch(/raqamingiz: 2\. Oldingizda 1 kishi/);
+    expect(out).not.toMatch(/Synthetic doctor|[Kk]ardiolog|Birinchi/);
+  });
+
+  it("the language chosen in the chat is kept and used from then on; an unknown one is ignored", async () => {
+    const s = await setup();
+    await handleBotUpdate(s.a.tenantId, buttonUpdate(s.chatId, "lang:ru"), s.state);
+    expect(chatMessages(s.chatId).at(-1)).toMatch(/Мои приёмы и очередь/);
+    await handleBotUpdate(s.a.tenantId, buttonUpdate(s.chatId, "lang:xx"), s.state);
+    const p = await withAppContext({ tenantId: s.a.tenantId }, (tx) => tx.patient.findUniqueOrThrow({ where: { id: s.patientId }, select: { preferredLocale: true } }));
+    expect(p.preferredLocale).toBe("ru");
   });
 });

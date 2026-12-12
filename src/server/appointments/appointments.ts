@@ -249,7 +249,7 @@ export async function rescheduleAppointment(ctx: ClinicContext, appointmentId: s
     assertBranch(ctx, block.branchId);
     await tx.appointment.update({
       where: { id: a.id },
-      data: { startsAt, endsAt, doctorProfileId: doctor.id, branchId: block.branchId, roomId: block.roomId, rescheduledAt: new Date(), rescheduleCount: { increment: 1 } },
+      data: { startsAt, endsAt, doctorProfileId: doctor.id, branchId: block.branchId, roomId: block.roomId, rescheduledAt: new Date(), rescheduleCount: { increment: 1 }, patientConfirmedAt: null },
     });
     await auditClinic(tx, ctx, meta, {
       action: "appointment.rescheduled",

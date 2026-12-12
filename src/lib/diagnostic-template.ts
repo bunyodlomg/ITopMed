@@ -1,3 +1,4 @@
+import { withOrganNames, withoutEmptyClauses } from "./report-organs";
 import { DIAGNOSTIC_KINDS, type DiagnosticKindKey } from "./diagnostics";
 
 /**
@@ -327,9 +328,10 @@ export function renderReport(body: string, values: Record<string, string>, field
   if (fields) body = withNorms(body, fields);
   const re = /\{\{\s*([a-zA-Z0-9]+)\s*\}\}/g;
   const lines: { text: string; key?: string }[][] = [];
-  for (const line of body.split(/\r?\n/)) {
-    const keys = [...line.matchAll(re)].map((m) => m[1]!);
+  for (const full of withOrganNames(body, values).split(/\r?\n/)) {
+    const keys = [...full.matchAll(re)].map((m) => m[1]!);
     if (keys.length && keys.every((k) => !(values[k] ?? "").trim())) continue;
+    const line = withoutEmptyClauses(full, values);
     const parts: { text: string; key?: string }[] = [];
     let last = 0;
     for (const m of line.matchAll(re)) {

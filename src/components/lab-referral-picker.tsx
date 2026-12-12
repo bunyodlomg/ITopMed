@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, FlaskConical, Plus, Printer, Search, X } from "lucide-react";
+import { Check, FlaskConical, Plus, Printer, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Form } from "@/components/ui/form";
@@ -17,8 +17,8 @@ export interface PickerGroup {
 /**
  * The clinic's lab blank on screen, in the order of the paper: tick tests (and
  * IgM / IgG / avidity where the paper has those boxes), search by name in Latin
- * or Cyrillic, then save or save-and-print. What is ticked stays listed on top
- * as chips, so the doctor sees the whole referral at a glance.
+ * or Cyrillic, then save or save-and-print. A ticked test is filled with the
+ * accent colour in its own place on the blank; "only the chosen" shows just those.
  */
 export function LabReferralPicker({
   action,
@@ -27,7 +27,6 @@ export function LabReferralPicker({
   groups,
   initial,
   initialNote,
-  names,
 }: {
   action: (s: FormState, fd: FormData) => Promise<FormState>;
   slug: string;
@@ -35,15 +34,15 @@ export function LabReferralPicker({
   groups: PickerGroup[];
   initial: string[];
   initialNote: string;
-  /** Printed name of every item key ("toxo.igm" → "Toxoplasma gondii IgM"), for the chips. */
-  names: Record<string, string>;
 }) {
   const t = useTranslations("labRef");
   const [chosen, setChosen] = useState<string[]>(initial);
   const [q, setQ] = useState("");
+  const [only, setOnly] = useState(false);
   const has = (k: string) => chosen.includes(k);
   const toggle = (k: string) => setChosen((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k]));
   const needle = searchText(q);
+  const isOn = (x: PickerGroup["tests"][number]) => chosen.some((k) => k === x.code || k.startsWith(`${x.code}.`));
   const shown = useMemo(
     () =>
       needle
@@ -77,17 +76,18 @@ export function LabReferralPicker({
       {/* The blank: groups in the order of the paper, in columns on a wide screen */}
       {shown.length ? (
         <div className="space-y-3">
-          {shown.map((g) => (
+          {shown.map((g) => ({ ...g, tests: only && chosen.length ? g.tests.filter(isOn) : g.tests })).filter((g) => g.tests.length).map((g) => (
             <fieldset key={g.key} className="rounded-[14px] border border-border-strong bg-surface">
               <legend className="sr-only">{g.label}</legend>
               <p aria-hidden className="rounded-t-[13px] bg-accent-soft px-3 py-1.5 text-[0.78125rem] font-bold uppercase tracking-[0.04em] text-accent">
                 {g.label}
+                {g.tests.some(isOn) ? <span className="ml-2 rounded-full bg-accent-solid px-2 py-0.5 text-[0.75rem] tabular-nums text-on-accent">{g.tests.filter(isOn).length}</span> : null}
               </p>
               <ul className="divide-y divide-border">
                 {g.tests.map((x) =>
                   x.variants.length ? (
-                    <li key={x.code} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-1.5">
-                      <span className="min-w-0 text-[0.875rem]">{x.label}</span>
+                    <li key={x.code} className={cx("flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-l-4 px-3 py-1.5", isOn(x) ? "border-accent bg-accent-soft" : "border-transparent")}>
+                      <span className={cx("min-w-0 text-[0.875rem]", isOn(x) && "font-bold text-accent")}>{x.label}</span>
                       <span className="flex flex-wrap gap-1">
                         {x.variants.map((v) => {
                           const k = `${x.code}.${v.key}`;
@@ -98,7 +98,7 @@ export function LabReferralPicker({
                               aria-pressed={has(k)}
                               aria-label={t("variantOf", { name: x.label, variant: v.label })}
                               onClick={() => toggle(k)}
-                              className={cx("inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-[0.75rem] font-semibold", has(k) ? "border-accent bg-accent-soft text-accent" : "border-border-strong bg-surface-2 text-text-2 hover:border-accent")}
+                              className={cx("inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-[0.75rem] font-semibold", has(k) ? "border-accent bg-accent-solid text-on-accent" : "border-border-strong bg-surface-2 text-text-2 hover:border-accent")}
                             >
                               {has(k) ? <Check aria-hidden className="size-3" /> : null}
                               {v.label}
@@ -109,8 +109,11 @@ export function LabReferralPicker({
                     </li>
                   ) : (
                     <li key={x.code}>
-                      <label className="flex min-h-10 cursor-pointer items-center gap-2.5 px-3 py-1.5 text-[0.875rem] hover:bg-surface-2 has-[:checked]:bg-accent-soft/60 has-[:checked]:font-medium">
-                        <input type="checkbox" checked={has(x.code)} onChange={() => toggle(x.code)} className="size-4 shrink-0 accent-[var(--accent)]" />
+                      <label className={cx("flex min-h-10 cursor-pointer items-center gap-2.5 border-l-4 px-3 py-1.5 text-[0.875rem]", has(x.code) ? "border-accent bg-accent-solid font-bold text-on-accent" : "border-transparent hover:bg-surface-2", "focus-within:ring-4 focus-within:ring-inset focus-within:ring-[var(--focus)]")}>
+                        <input type="checkbox" checked={has(x.code)} onChange={() => toggle(x.code)} className="sr-only" />
+                        <span aria-hidden className={cx("grid size-5 shrink-0 place-items-center rounded-[6px] border-2", has(x.code) ? "border-on-accent" : "border-border-strong")}>
+                          {has(x.code) ? <Check className="size-3.5" strokeWidth={3} /> : null}
+                        </span>
                         <span className="min-w-0">{x.label}</span>
                       </label>
                     </li>
@@ -123,20 +126,6 @@ export function LabReferralPicker({
       ) : (
         <p className="text-[0.875rem] text-text-2">{t("nothingFound")}</p>
       )}
-
-      {/* The whole referral at a glance, under the blank (ticking never moves the blank under the pointer): a tap removes a test */}
-      {chosen.length ? (
-        <ul aria-label={t("chosen", { count: chosen.length })} className="flex flex-wrap gap-1.5 rounded-[14px] border border-accent/40 bg-accent-soft p-2.5">
-          {chosen.map((k) => (
-            <li key={k}>
-              <button type="button" onClick={() => toggle(k)} aria-label={t("remove", { name: names[k] ?? k })} className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-accent/50 bg-surface px-3 text-left text-[0.8125rem] font-medium text-text hover:border-danger">
-                <span className="truncate">{names[k] ?? k}</span>
-                <X aria-hidden className="size-3.5 shrink-0 text-text-2" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
 
       {/* Tests not on the blank: rarely needed, folded away (open when there already is one). */}
       <details open={Boolean(initialNote)} className="group rounded-[14px] border border-border">
@@ -159,9 +148,21 @@ export function LabReferralPicker({
             {chosen.length ? t("chosen", { count: chosen.length }) : t("none")}
           </p>
           {chosen.length ? (
-            <button type="button" onClick={() => setChosen([])} className="min-h-9 px-2 text-[0.8125rem] font-medium text-text-2 hover:text-danger">
-              {t("clear")}
-            </button>
+            <span className="flex gap-1">
+              <button type="button" aria-pressed={only} onClick={() => setOnly((o) => !o)} className={cx("min-h-9 rounded-full px-2.5 text-[0.8125rem] font-medium", only ? "bg-accent-soft text-accent" : "text-text-2 hover:text-accent")}>
+                {t("onlyChosen")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setChosen([]);
+                  setOnly(false);
+                }}
+                className="min-h-9 px-2 text-[0.8125rem] font-medium text-text-2 hover:text-danger"
+              >
+                {t("clear")}
+              </button>
+            </span>
           ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
