@@ -33,6 +33,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale} data-theme={theme === "system" ? undefined : theme} data-text={textSize === "normal" ? undefined : textSize} className={sans.variable} suppressHydrationWarning>
       <body>
+        {/* The app has its own dark theme: the Dark Reader extension must not repaint it (it turned the light theme dark). */}
+        <meta name="darkreader-lock" />
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
         <ServiceWorker />
         <TelegramViewport />
