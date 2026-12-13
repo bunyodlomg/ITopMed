@@ -257,8 +257,11 @@ export async function deskPrintables(ctx: ClinicContext, appointmentId: string) 
     });
     // The lab tests the doctor wrote on the referral (printed for the patient to take to the lab).
     const referral = enc ? await tx.labReferral.findUnique({ where: { encounterId: enc.id }, select: { items: true, note: true } }) : null;
-    const gate: DeskPrintGate = enc && enc.status !== "CLOSED" ? "notFinished" : await paidGate(tx, ctx, appt.patientId, enc?.startedAt ?? appt.startsAt);
-    return { appointment: appt, encounterId: enc?.status === "CLOSED" ? enc.id : null, hasPrescription: (enc?._count.prescriptions ?? 0) > 0, hasReferral: Boolean(referral && (referral.items.length || referral.note?.trim())), diagnostics, labOrders, gate };
+    // Studies and lab reports print as soon as they are done and paid (their own print pages check
+    // exactly that); the visit's papers wait until the doctor has finished the visit too.
+    const paid = await paidGate(tx, ctx, appt.patientId, enc?.startedAt ?? appt.startsAt);
+    const gate: DeskPrintGate = enc && enc.status !== "CLOSED" ? "notFinished" : paid;
+    return { appointment: appt, encounterId: enc?.status === "CLOSED" ? enc.id : null, hasPrescription: (enc?._count.prescriptions ?? 0) > 0, hasReferral: Boolean(referral && (referral.items.length || referral.note?.trim())), diagnostics, labOrders, gate, resultsGate: paid };
   });
 }
 

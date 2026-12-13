@@ -1883,7 +1883,8 @@
       "tgSending": "Sending…",
       "tgSend": "Send to Telegram",
       "more": "More ({count})",
-      "doctorDid": "The papers the doctor made at this visit. Other blanks are under “More”."
+      "doctorDid": "The papers the doctor made at this visit. Other blanks are under “More”.",
+      "resultsReady": "Finished study and lab results can be printed now."
     },
     "call": {
       "next": "Next patient",
@@ -2260,7 +2261,9 @@
       "autoConclusion": "Write the conclusion automatically",
       "autoConclusionHint": "The conclusion writes itself as the fields are filled; once you type in it, it stays as you wrote it.",
       "saved": "Saved",
-      "failed": "Could not save"
+      "failed": "Could not save",
+      "fullBlank": "Whole blank",
+      "fullBlankHint": "Every line and table row of the blank is printed, places not filled stay empty (as on the printed form). Off: only what was filled."
     },
     "paperLabs": {
       "title": "Lab results",
@@ -3878,7 +3881,8 @@
     "doneToday": "Done today",
     "studyHint": "Fill in the form and press Done — the result is then ready to print at the desk.",
     "ready": "Done",
-    "chooseBlank": "Which blank?"
+    "chooseBlank": "Which blank?",
+    "editBlank": "Edit the blank"
   },
   "bot": {
     "welcome": "Hello! This is ITop Med, the management system for clinics.\n\nTap the button below to open it.",
@@ -4555,7 +4559,10 @@
     "errorOffline": "No internet. Try again once the connection is back — entries made through forms are saved on this device and sent automatically.",
     "errorGeneric": "Something unexpected went wrong. Reload the page and try again.",
     "tryAgain": "Try again",
-    "asOf": "Data as of {time}"
+    "asOf": "Data as of {time}",
+    "errorCode": "Error code",
+    "errorHint": "If it happens again, give this code to the clinic administrator; it identifies the failure in the server log. What you entered may not have been saved: go back and check.",
+    "goBack": "Back"
   },
   "install": {
     "title": "Install the ITop Med app",

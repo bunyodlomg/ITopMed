@@ -12,7 +12,8 @@ import { withOrganNames, withoutEmptyClauses } from "./report-organs";
  *   "Ўнг қоринча – …") is bold;
  * - a value outside the clinic's range is flagged (printed red, with its arrow).
  * Lines whose blanks were all left empty are dropped, a measure left empty inside a
- * line goes with its own words, and {{key:N}} prints the
+ * line goes with its own words (unless `full`: then the whole blank is printed as the clinic's
+ * printed form has it, empty places left blank, table rows included), and {{key:N}} prints the
  * norm that applies to this patient, as in renderReport().
  */
 
@@ -79,7 +80,8 @@ export function labelLength(text: string, blankFollows: boolean): number {
   return 0;
 }
 
-export function layoutReport(body: string, values: Record<string, string>, fields: TemplateField[]): ReportBlock[] {
+export function layoutReport(body: string, values: Record<string, string>, fields: TemplateField[], opts: { full?: boolean } = {}): ReportBlock[] {
+  const full = Boolean(opts.full);
   const byKey = new Map(fields.map((f) => [f.key, f]));
   const val = (k: string) => (values[k] ?? "").trim();
   const flag = (k: string, v: string): Flag => (byKey.get(k) ? flagOf(byKey.get(k)!, v) : null);
@@ -89,7 +91,7 @@ export function layoutReport(body: string, values: Record<string, string>, field
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
     const keys = keysOf(line);
-    if (keys.length && keys.every((k) => !val(k))) continue;
+    if (!full && keys.length && keys.every((k) => !val(k))) continue;
 
     // A run of two or more paired-measure lines: one table.
     const first = measures(line);
@@ -103,7 +105,7 @@ export function layoutReport(body: string, values: Record<string, string>, field
       }
       if (run.length >= 2) {
         const rows = run
-          .filter((r) => r!.some((c) => val(c.key)))
+          .filter((r) => full || r!.some((c) => val(c.key)))
           .map((r) => r!.map((c) => ({ label: c.label, value: val(c.key), unit: c.unit, norm: c.norm, flag: flag(c.key, val(c.key)) })));
         if (rows.length) blocks.push({ t: "table", rows });
         i = j - 1;
@@ -116,13 +118,14 @@ export function layoutReport(body: string, values: Record<string, string>, field
       continue;
     }
 
-    const shown = withoutEmptyClauses(line, values);
+    const shown = full ? line : withoutEmptyClauses(line, values);
     const parts: ReportPart[] = [];
     let last = 0;
     for (const m of shown.matchAll(PLACEHOLDER)) {
       parts.push({ text: shown.slice(last, m.index) });
       const v = values[m[1]!] ?? "";
-      parts.push({ text: v, key: m[1]!, flag: flag(m[1]!, v) });
+      // The whole blank: an empty place stays a gap to write in by hand, as on the printed form.
+      parts.push({ text: full && !v.trim() ? "   " : v, key: m[1]!, flag: flag(m[1]!, v) });
       last = m.index! + m[0].length;
     }
     parts.push({ text: shown.slice(last) });

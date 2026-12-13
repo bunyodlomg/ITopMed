@@ -1883,7 +1883,8 @@
       "tgSending": "Yuborilmoqda…",
       "tgSend": "Telegramga yuborish",
       "more": "Yana ({count})",
-      "doctorDid": "Shifokor shu qabulda tayyorlagan hujjatlar. Boshqa blankalar — «Yana» ichida."
+      "doctorDid": "Shifokor shu qabulda tayyorlagan hujjatlar. Boshqa blankalar — «Yana» ichida.",
+      "resultsReady": "Tayyor tekshiruv va tahlil natijalarini hozir chop etish mumkin."
     },
     "call": {
       "next": "Keyingi bemor",
@@ -2260,7 +2261,9 @@
       "autoConclusion": "Xulosani avtomatik yozish",
       "autoConclusionHint": "Maydonlar to'ldirilgan sari xulosa o'zi yoziladi; siz unga yozishni boshlasangiz, o'zgartirmaydi.",
       "saved": "Saqlandi",
-      "failed": "Saqlab bo'lmadi"
+      "failed": "Saqlab bo'lmadi",
+      "fullBlank": "Butun blanka",
+      "fullBlankHint": "Qog'ozda blankaning hamma qatorlari va jadval qatorlari chiqadi, to'ldirilmagan joylar bo'sh qoladi (bosma blankadagidek). O'chirilsa, faqat to'ldirilganlar chiqadi."
     },
     "paperLabs": {
       "title": "Tahlil natijalari",
@@ -3878,7 +3881,8 @@
     "doneToday": "Bugun bajarilgan",
     "studyHint": "Blankani toʻldiring va «Tayyor»ni bosing — natija qabulxonada chop etishga tayyor boʻladi.",
     "ready": "Tayyor",
-    "chooseBlank": "Qaysi blanka?"
+    "chooseBlank": "Qaysi blanka?",
+    "editBlank": "Blankani tahrirlash"
   },
   "bot": {
     "welcome": "Assalomu alaykum! Bu — ITop Med, klinikalar uchun boshqaruv tizimi.\n\nTizimni ochish uchun quyidagi tugmani bosing.",
@@ -4555,7 +4559,10 @@
     "errorOffline": "Internet yoʻq. Ulanish tiklanganda qayta urinib koʻring — formalar orqali kiritilgan maʼlumotlar qurilmada saqlanib, keyin oʻzi yuboriladi.",
     "errorGeneric": "Kutilmagan xatolik yuz berdi. Sahifani yangilab, qayta urinib koʻring.",
     "tryAgain": "Qayta urinish",
-    "asOf": "Maʼlumotlar {time} holatida"
+    "asOf": "Maʼlumotlar {time} holatida",
+    "errorCode": "Xato kodi",
+    "errorHint": "Takrorlansa, shu kodni klinika administratoriga ayting — u xatoni server jurnalidan topadi. Kiritilgan maʼlumot saqlanmagan bo'lishi mumkin: sahifaga qaytib tekshiring.",
+    "goBack": "Orqaga"
   },
   "install": {
     "title": "ITop Med ilovasini oʻrnating",

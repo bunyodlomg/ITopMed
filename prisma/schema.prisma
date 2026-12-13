@@ -714,6 +714,8 @@ model DoctorProfile {
   paperLabResults      Boolean   @default(true)
   paperOneSheet        Boolean   @default(true)
   autoConclusion       Boolean   @default(true)
+  /// A study paper prints the whole blank (empty lines and table rows stay, as on the printed form).
+  paperFullBlank       Boolean   @default(true)
   archivedAt           DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt

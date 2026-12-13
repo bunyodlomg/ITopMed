@@ -8,23 +8,26 @@ import { auditClinic, inClinic } from "./context";
  * The doctor's own choices for their papers, switched on the paper itself and kept for next time:
  * - labs: the visit's verified lab results printed on the visit paper (no separate sheet needed);
  * - oneSheet: a long paper is squeezed onto one A4 sheet with smaller letters;
- * - autoConclusion: a study's conclusion is drafted from the blank as it is filled (the doctor edits it).
+ * - autoConclusion: a study's conclusion is drafted from the blank as it is filled (the doctor edits it);
+ * - fullBlank: a study paper prints the whole blank, lines and table rows left empty included, as the
+ *   clinic's printed form looks (off: only what was filled).
  * A paper is printed with its own doctor's choices, whoever prints it (the desk too).
  */
 export interface PaperOptions {
   labs: boolean;
   oneSheet: boolean;
   autoConclusion: boolean;
+  fullBlank: boolean;
 }
 
-export const DEFAULT_PAPER_OPTIONS: PaperOptions = { labs: true, oneSheet: true, autoConclusion: true };
-export const PAPER_OPTION_KEYS = ["labs", "oneSheet", "autoConclusion"] as const;
+export const DEFAULT_PAPER_OPTIONS: PaperOptions = { labs: true, oneSheet: true, autoConclusion: true, fullBlank: true };
+export const PAPER_OPTION_KEYS = ["labs", "oneSheet", "autoConclusion", "fullBlank"] as const;
 export type PaperOptionKey = (typeof PAPER_OPTION_KEYS)[number];
 
-const COLUMN = { labs: "paperLabResults", oneSheet: "paperOneSheet", autoConclusion: "autoConclusion" } as const;
-const select = { paperLabResults: true, paperOneSheet: true, autoConclusion: true } as const;
-const toOptions = (p: { paperLabResults: boolean; paperOneSheet: boolean; autoConclusion: boolean } | null): PaperOptions =>
-  p ? { labs: p.paperLabResults, oneSheet: p.paperOneSheet, autoConclusion: p.autoConclusion } : DEFAULT_PAPER_OPTIONS;
+const COLUMN = { labs: "paperLabResults", oneSheet: "paperOneSheet", autoConclusion: "autoConclusion", fullBlank: "paperFullBlank" } as const;
+const select = { paperLabResults: true, paperOneSheet: true, autoConclusion: true, paperFullBlank: true } as const;
+const toOptions = (p: { paperLabResults: boolean; paperOneSheet: boolean; autoConclusion: boolean; paperFullBlank: boolean } | null): PaperOptions =>
+  p ? { labs: p.paperLabResults, oneSheet: p.paperOneSheet, autoConclusion: p.autoConclusion, fullBlank: p.paperFullBlank } : DEFAULT_PAPER_OPTIONS;
 
 /** A doctor's choices by their profile (the visit's doctor); the defaults when there is none. */
 export async function paperOptionsOf(ctx: ClinicContext, doctorProfileId: string | null | undefined): Promise<PaperOptions> {

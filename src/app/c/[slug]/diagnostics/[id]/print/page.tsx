@@ -3,6 +3,7 @@ import { DomainError } from "@/server/errors";
 import { after } from "next/server";
 import { explain } from "@/server/auth/explain";
 import { paperOptionsOfUser } from "@/server/clinic/paper-options";
+import { PaperOptionsBar } from "@/components/paper-options";
 import { withoutBareHeadings } from "@/lib/paper-text";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Letterhead } from "@/components/letterhead";
@@ -53,7 +54,10 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
   const images = r.files.filter((f) => f.mimeType.startsWith("image/"));
   const snap = r.templateSnapshot as { fields: TemplateField[]; body: string } | null;
   // Laid out as the doctor's Word reports: headings, bold organ names, paired measures as a table, values out of range in red.
-  const report = snap ? layoutReport(snap.body, r.data as Record<string, string>, snap.fields) : null;
+  // The study doctor's own choices: the whole blank (as the clinic's printed form) and one sheet.
+  const { oneSheet, fullBlank } = await paperOptionsOfUser(ctx, d.result.performedById);
+  const report = snap ? layoutReport(snap.body, r.data as Record<string, string>, snap.fields, { full: fullBlank }) : null;
+  const mine = d.result.performedById === ctx.principal.user.id;
   const arrow = (f: "HIGH" | "LOW" | null | undefined) => (f === "HIGH" ? " ↑" : f === "LOW" ? " ↓" : "");
   // Black ruled cells, as in the doctor's Word table (a light grey line all but disappears on paper).
   const cell = "border border-text px-1.5 py-0.5";
@@ -61,13 +65,13 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
   const segments = snap?.fields.some((f) => f.key === SEGMENTS_KEY) ? String((r.data as Record<string, unknown>)[SEGMENTS_KEY] ?? "") : "";
   const showMap = parseSegments(segments).size > 0;
 
-  // The study doctor's "one sheet" choice: a long echo report is squeezed onto one A4 sheet.
-  const { oneSheet } = await paperOptionsOfUser(ctx, d.result.performedById);
   return (
     <div className="mx-auto max-w-2xl space-y-4 print:max-w-none">
       <PaperStyle width="a4" />
       <AutoPrint />
-      <div className="flex justify-end print:hidden">
+      <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
+        {/* Only the doctor who did the study switches how their papers print. */}
+        {mine ? <PaperOptionsBar slug={slug} options={{ fullBlank, oneSheet }} /> : null}
         <PrintButton label={tp("clinic.rx.printNow")} editable />
       </div>
       <article data-one-sheet={oneSheet ? "1" : undefined} className="paper space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed print:space-y-2.5 print:border-0 print:p-0 print:text-[0.8125rem] print:leading-[1.38]">

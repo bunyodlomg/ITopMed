@@ -120,7 +120,15 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
           <input type="hidden" name="$next" value={`/c/${s}/my-queue?ready=1`} />
           <input type="hidden" name="patientId" value={e.patient.id} />
           <input type="hidden" name="encounterId" value={e.id} />
-          {paperOptions.own ? <PaperOptionsBar slug={s} options={{ autoConclusion: paperOptions.autoConclusion }} /> : null}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {paperOptions.own ? <PaperOptionsBar slug={s} options={{ autoConclusion: paperOptions.autoConclusion, fullBlank: paperOptions.fullBlank, oneSheet: paperOptions.oneSheet }} /> : <span />}
+            {/* The blank itself (its lines, measures and norms) is the clinic's: edited by whoever may manage its settings. */}
+            {ctx.permissions.has("clinic.settings.manage") ? (
+              <ButtonLink href={`/c/${s}/templates/${template.id}`} variant="ghost" size="sm">
+                {tdg("editBlank")}
+              </ButtonLink>
+            ) : null}
+          </div>
           <ReportEditor key={template.id} template={template} ageYears={ageYears} sex={e.patient.sex} prefill={prefill} learned={learned ?? undefined} autoConclusion={paperOptions.autoConclusion} />
           <SubmitButton full>{tdg("ready")}</SubmitButton>
         </Form>

@@ -90,7 +90,7 @@ describe("one bill for the whole visit, paid at the cashier", () => {
     expect(Object.fromEntries(byMethod)).toEqual({ CASH: 10_000_000n, CARD: 8_000_000n });
 
     // Settled: green at the desk, the patient leaves the debtors' list, today's receipt has all three services.
-    expect((await deskPrintables(s.desk.ctx, r.appointmentId)).gate).toBe("ok");
+    expect(await deskPrintables(s.desk.ctx, r.appointmentId)).toMatchObject({ gate: "ok", resultsGate: "ok" });
     expect((await listDebtors(s.cashier.ctx)).some((d) => d.patient.id === r.patientId)).toBe(false);
     const after = (await patientAccount(s.cashier.ctx, r.patientId))!;
     expect(after.owedMinor).toBe(0n);
@@ -105,6 +105,8 @@ describe("one bill for the whole visit, paid at the cashier", () => {
     if (!r.ok) throw new Error("duplicate");
     const enc = await startVisit(s.doctor.ctx, r.appointmentId, META);
     await addExtraServices(s.doctor.ctx, { patientId: r.patientId, branchId: s.branchId, serviceIds: [s.sid("Kardiolog ko'ruvi")], payMode: "debt" }, META);
+    // While the visit goes on, its papers wait for the doctor; finished studies wait only for the bill.
+    expect(await deskPrintables(s.desk.ctx, r.appointmentId)).toMatchObject({ gate: "notFinished", resultsGate: "unpaid" });
     await finish(s.doctor.ctx, enc);
 
     const part = await payPatientDebt(s.cashier.ctx, { patientId: r.patientId, payMode: "partial", amount: "40000", method: "CARD" }, META);

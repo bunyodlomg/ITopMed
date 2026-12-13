@@ -14,9 +14,10 @@ import { deskPrintables } from "@/server/emr/documents";
 
 /**
  * The desk's print list for one visit: every paper the patient takes home
- * (clinic documents, prescription, ultrasound / echo / ECG reports). Printing
- * opens only when the doctor has finished and the cashier has settled the
- * bill (green); otherwise the reason is shown in red. No clinical content here.
+ * (clinic documents, prescription, ultrasound / echo / ECG reports). The visit's
+ * papers open when the doctor has finished and the cashier has settled the bill
+ * (green); finished studies and lab reports open as soon as they are paid, even
+ * while the visit goes on. Otherwise the reason is shown in red. No clinical content here.
  */
 export default async function DeskPrintPage({ params }: { params: Promise<{ slug: string; appointmentId: string }> }) {
   const { slug, appointmentId } = await params;
@@ -36,7 +37,9 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
   const tg = await telegramPapersState(ctx, p.appointment.patientId);
   // The clinic's visit paper already lists the tests to take and the visit's lab results: their own sheets go under "More".
   const onVisitPaper = Boolean(p.encounterId && papers.visitDoc);
-  type Item = { key: string; send?: string; href: string; label: string; icon: ReactNode; main: boolean };
+  type Item = { key: string; send?: string; href: string; label: string; icon: ReactNode; main: boolean; /** A finished study or lab report: open once paid, before the visit is finished. */ result?: boolean };
+  const resultsOk = p.resultsGate === "ok";
+  const open = (i: Item) => (i.result ? resultsOk : ok);
   const summary = (main: boolean): Item[] => (p.encounterId ? [{ key: "summary", href: `${base}/encounters/${p.encounterId}/summary`, label: summaryTitle, icon: <FileText aria-hidden className="size-4" />, main }] : []);
   const doc = (tpl: { id: string; name: string }, main: boolean): Item => ({ key: `t-${tpl.id}`, send: `doc:${tpl.id}`, href: `${base}/encounters/${p.encounterId}/document/${tpl.id}?print=1`, label: tpl.name, icon: <FileText aria-hidden className="size-4" />, main });
   // What the doctor did for this patient comes first (the visit paper, the prescription, the referral,
@@ -52,6 +55,7 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
       label: `${d.title} · ${format.dateTime(d.performedAt, { timeStyle: "short", timeZone: ctx.tenant.timezone })}`,
       icon: <ScanLine aria-hidden className="size-4" />,
       main: true,
+      result: true,
     })),
     ...p.labOrders.map((o) => ({
       key: `l-${o.id}`,
@@ -60,6 +64,7 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
       label: `${t("clinic.deskPrint.labReport")}: ${o.items.map((i) => i.name).join(", ")} · ${o.number}`,
       icon: <FlaskConical aria-hidden className="size-4" />,
       main: !onVisitPaper,
+      result: true,
     })),
     ...(p.encounterId ? papers.docs.filter((d) => d.id !== papers.visitDoc?.id).map((d) => doc(d, false)) : []),
     // The built-in summary as on the doctor's sheet: not when the clinic has its own paper for it.
@@ -73,7 +78,7 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
         {i.icon}
         <span className="min-w-0 break-words">{i.label}</span>
       </span>
-      {ok ? (
+      {open(i) ? (
         <Link prefetch={false} href={i.href} target="_blank" className={buttonClass(i.main ? "primary" : "secondary", "sm")}>
           {t("clinic.deskPrint.print")}
         </Link>
@@ -101,6 +106,7 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
           <div>
             <p className="font-semibold">{t("clinic.deskPrint.title")}</p>
             <p className="text-text-2">{t(`errors.deskPrint.${p.gate}` as never)}</p>
+            {resultsOk && items.some((i) => i.result) ? <p className="mt-1 font-medium text-success">{t("clinic.deskPrint.resultsReady")}</p> : null}
           </div>
         </div>
       )}

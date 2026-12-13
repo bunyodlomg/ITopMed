@@ -26,6 +26,26 @@ describe("study report laid out as the doctor's Word report", () => {
     expect(blocks).toContainEqual({ t: "heading", text: "Чап қоринча параметрлари ва гемодинамик кўрсаткичлари" });
   });
 
+  it("echo, whole blank: every line and table row of the printed form stays, empty places left as gaps", () => {
+    const { body, fields } = template(/эхокардио/i);
+    const values = { lvedd: "5.9" };
+    const short = layoutReport(body, values, fields);
+    const full = layoutReport(body, values, fields, { full: true });
+    const rows = (bs: ReportBlock[]) => bs.find((b) => b.t === "table");
+    const fullTable = rows(full);
+    const shortTable = rows(short);
+    expect(shortTable?.t === "table" && shortTable.rows).toHaveLength(1);
+    expect(fullTable?.t === "table" && fullTable.rows).toHaveLength(5);
+    if (fullTable?.t !== "table") return;
+    expect(fullTable.rows.map((r) => r[0]!.label)).toEqual(["КДР", "КСР", "ФВ", "ФУ (Fs)", "УО"]);
+    expect(cellValue(fullTable.rows[1]![0]!)).toBe("");
+    // Lines with nothing filled are kept, with a gap where the value goes.
+    expect(full.length).toBeGreaterThan(short.length);
+    const rv = full.find((b) => b.t === "line" && /^Ўнг қоринча/.test(lineText(b)));
+    expect(rv && lineText(rv)).toMatch(/Ўнг қоринча –     см/);
+    expect(short.some((b) => b.t === "line" && /^Ўнг қоринча/.test(lineText(b)))).toBe(false);
+  });
+
   it("ultrasound: organ names that open a line are bold, sentence words are not", () => {
     const { body, fields } = template(/эркаклар/i);
     const values = Object.fromEntries(fields.map((f) => [f.key, f.normal ?? "10"]));

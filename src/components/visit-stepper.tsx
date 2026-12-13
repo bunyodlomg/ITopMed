@@ -2,6 +2,7 @@
 
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { KEPT_FORMS_PREFIX, keepForms } from "@/lib/form-keeper";
 import { buttonClass } from "./ui/primitives";
 
 export interface VisitStep {
@@ -18,7 +19,9 @@ export interface VisitStep {
  * half-typed note survives moving between steps, and server actions that
  * reload the page come back to the same step (remembered per visit for the
  * tab). Steps can be opened in any order; Back/Next walk them in order.
- * A link to an element inside a step (e.g. "#dental") opens that step.
+ * A link to an element inside a step (e.g. "#dental") opens that step. What is half-typed in a
+ * step's forms is kept for the tab (src/lib/form-keeper.ts), so leaving for another section and
+ * coming back loses nothing.
  */
 export function VisitStepper({ storageKey, steps, labels }: { storageKey: string; steps: VisitStep[]; labels: { back: string; next: string; step: string; nav: string } }) {
   const [active, setActive] = useState(0);
@@ -57,7 +60,12 @@ export function VisitStepper({ storageKey, steps, labels }: { storageKey: string
       if (i >= 0) go(i, false);
     };
     window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
+    // Half-typed forms of every step survive leaving the page for another section (this tab only).
+    const stopKeeping = top.current ? keepForms(top.current, `${KEPT_FORMS_PREFIX}${storageKey}`) : undefined;
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      stopKeeping?.();
+    };
     // Only on mount: later renders keep the doctor's current step.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

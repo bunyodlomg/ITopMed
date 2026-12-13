@@ -1,6 +1,6 @@
 "use client";
 
-import { CloudOff, RotateCw, TriangleAlert } from "lucide-react";
+import { ArrowLeft, CloudOff, RotateCw, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { startTransition, useEffect, useState } from "react";
@@ -10,9 +10,10 @@ import { buttonClass } from "@/components/ui/primitives";
  * Clinic workspace error screen. The most common cause in the field is a lost
  * connection (a button pressed while offline), so it says so plainly and
  * retries by itself once the connection is back. No error details are shown
- * or logged here (they could contain record content).
+ * or logged here (they could contain record content); only the server's reference code (digest)
+ * is shown, so staff can tell the administrator which failure it was (it is in the server log).
  */
-export default function ClinicError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function ClinicError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const t = useTranslations("offline");
   const router = useRouter();
   const [offline, setOffline] = useState(false);
@@ -50,10 +51,22 @@ export default function ClinicError({ reset }: { error: Error & { digest?: strin
       </div>
       <h1 className="text-balance text-[1.25rem] font-bold tracking-[-0.01em]">{offline ? t("offline") : t("errorTitle")}</h1>
       <p className="mt-2 text-pretty text-[0.90625rem] leading-relaxed text-text-2">{offline ? t("errorOffline") : t("errorGeneric")}</p>
-      <button type="button" onClick={retry} className={buttonClass("primary", "md", "mt-6")}>
-        <RotateCw aria-hidden className="size-4" />
-        {t("tryAgain")}
-      </button>
+      {!offline && error.digest ? (
+        <p className="mt-3 text-[0.8125rem] text-text-3">
+          {t("errorCode")}: <code className="font-mono text-text-2">{error.digest}</code>
+        </p>
+      ) : null}
+      {!offline ? <p className="mt-1 text-pretty text-[0.8125rem] text-text-3">{t("errorHint")}</p> : null}
+      <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <button type="button" onClick={() => history.back()} className={buttonClass("secondary", "md")}>
+          <ArrowLeft aria-hidden className="size-4" />
+          {t("goBack")}
+        </button>
+        <button type="button" onClick={retry} className={buttonClass("primary", "md")}>
+          <RotateCw aria-hidden className="size-4" />
+          {t("tryAgain")}
+        </button>
+      </div>
     </div>
   );
 }

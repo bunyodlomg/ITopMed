@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { currentTheme } from "./app-shell";
 import { InstallApp } from "../install-app";
+import { ForgetTypedForms } from "../forget-typed-forms";
 import { BrandLogo } from "../brand";
 import { Preferences } from "./preferences";
 
@@ -26,6 +27,7 @@ export async function AuthLayout({ eyebrow, title, subtitle, children, hideInsta
           {hideInstall ? null : (
             <div className="mx-auto mt-5 max-w-[300px]">
               <InstallApp />
+              <ForgetTypedForms />
             </div>
           )}
         </div>

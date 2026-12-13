@@ -9,6 +9,7 @@ import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { getLetterhead } from "../clinic/branding";
 import { inClinic } from "../clinic/context";
+import { paperOptionsOfUser } from "../clinic/paper-options";
 import { renderDocument, visitPaperScore, withVisitLines } from "../clinic/templates";
 import { vitalRows } from "@/lib/vital-norms";
 import { labNorm } from "@/lib/lab-norm";
@@ -207,7 +208,8 @@ export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta:
       if (buf.length) blocks.push({ t: "text", text: buf.join("\n") });
       buf = [];
     };
-    for (const b of layoutReport(snap.body, r.data as Record<string, string>, snap.fields)) {
+    const { fullBlank } = await paperOptionsOfUser(ctx, r.performedById);
+    for (const b of layoutReport(snap.body, r.data as Record<string, string>, snap.fields, { full: fullBlank })) {
       if (b.t === "heading") {
         flush();
         blocks.push({ t: "heading", text: b.text });
