@@ -22,6 +22,7 @@ import { removePatientFile } from "@/server/patients/files";
 import { saveVisitSheet } from "@/server/emr/visit-sheet";
 import { saveTemplate } from "@/server/clinic/templates";
 import { copyPreviousNote } from "@/server/emr/assist";
+import { deleteImportedPaper } from "@/server/import/word";
 import { closeDispensary, enrollDispensary, markFollowUpDone } from "@/server/emr/dispensary";
 import { addNursingRecord, getPatientHistory, savePatientHistory } from "@/server/emr/history";
 import { cookies } from "next/headers";
@@ -632,4 +633,15 @@ export async function closeDispensaryAction(_: FormState, fd: FormData): Promise
   }
   revalidateDispensary(slug, str(fd, "encounterId"));
   return ok("clinic.dispensary.closed");
+}
+
+export async function deleteImportedPaperAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { slug, ctx } = await clinicFrom(fd);
+  try {
+    await deleteImportedPaper(ctx, str(fd, "id"), await requestMeta());
+  } catch (e) {
+    return toFormState(e);
+  }
+  revalidatePath(`/c/${slug}/patients/${str(fd, "patientId")}/record`);
+  return ok("clinic.wordImport.deleted");
 }

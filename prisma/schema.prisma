@@ -241,6 +241,7 @@ model Tenant {
   dispensaryPlans      DispensaryPlan[]
   patientReadings      PatientReading[]
   patientPapers        PatientPaper[]
+  importedPapers       ImportedPaper[]
   visitCheckIns        VisitCheckIn[]
   medicines            Medicine[]
 
@@ -938,6 +939,7 @@ model Patient {
   dispensaryPlans   DispensaryPlan[]
   readings          PatientReading[]
   papers            PatientPaper[]
+  importedPapers    ImportedPaper[]
   visitCheckIns     VisitCheckIn[]
 
   @@unique([tenantId, mrn])
@@ -2521,10 +2523,40 @@ model PatientPaper {
   updatedAt DateTime @default(now())
 
   tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
   @@unique([tenantId, patientId, refKey])
   @@index([tenantId, patientId, issuedAt])
+}
+
+/// A doctor's own earlier paper imported from a Word file (.docx): the text as written, split into the
+/// visit sheet's sections where the paper names them, dated by the paper. Shown in the patient's history
+/// by year / month / day; the newest one can be carried onto a new visit sheet in one click. Clinic role
+/// only (clinical): no portal or platform grants. sha256 makes a re-import of the same file a no-op.
+model ImportedPaper {
+  id             String   @id @db.Uuid
+  tenantId       String   @db.Uuid
+  patientId      String   @db.Uuid
+  paperDate      DateTime
+  title          String
+  sourceName     String
+  sha256         String
+  text           String
+  complaints     String   @default("")
+  history        String   @default("")
+  examination    String   @default("")
+  dxPrimary      String   @default("")
+  dxSecondary    String   @default("")
+  dxComplication String   @default("")
+  plan           String   @default("")
+  createdById    String   @db.Uuid
+  createdAt      DateTime @default(now())
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, sha256])
+  @@index([tenantId, patientId, paperDate])
 }
 
 enum CheckInAnswer {

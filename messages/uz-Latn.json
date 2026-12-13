@@ -2206,6 +2206,38 @@
       "date": "Sana",
       "value": "Qiymat",
       "limit": "me'yor chegarasi (130/85)"
+    },
+    "wordImport": {
+      "button": "Word qog'ozlarni olish",
+      "title": "Eski Word qog'ozlarini dasturga olish",
+      "subtitle": "Kompyuterdagi .docx ko'rik qog'ozlari bemorlar tarixiga yil, oy, kun tartibida tushadi.",
+      "how": "Fayllarni yoki butun papkani tanlang. Har bir qog'ozdagi bemor ismi va tug'ilgan yili bo'yicha bemor topiladi, qog'oz o'z sanasi bilan uning tarixiga qo'shiladi. Bemor keyingi safar kelganda «O'tgan ko'rikdan olish» tugmasi shu qog'ozdagi ma'lumotni yangi qog'ozga o'tkazadi, sana bugungi bo'ladi. Bir fayl ikki marta qo'shilmaydi.",
+      "chooseFiles": "Fayllarni tanlash",
+      "chooseFolder": "Papkani tanlash",
+      "progress": "{done} / {total} …",
+      "summary": "Tayyor: {total} tadan {added} tasi qo'shildi",
+      "createMissing": "Dasturda yo'q bemorlarni yangi bemor qilib qo'shish",
+      "createMissingHint": "Qog'ozdagi familiya, ism, otasining ismi va tug'ilgan yili bilan. Belgilanmasa, bunday qog'ozlar ro'yxatda qoladi.",
+      "created": "yangi bemor",
+      "open": "Tarixni ochish",
+      "clear": "Ro'yxatni tozalash",
+      "status": {
+        "added": "{date} sanasi bilan qo'shildi",
+        "duplicate": "Avval qo'shilgan",
+        "unreadable": "Word (.docx) fayl emas yoki bo'sh",
+        "noName": "Qog'ozda bemor ismi topilmadi",
+        "noPatient": "Bunday bemor dasturda yo'q",
+        "noBirthYear": "Tug'ilgan yili yo'q — yangi bemor qilib bo'lmaydi",
+        "ambiguous": "Bu ismli bir nechta bemor bor — bemor kartasidan qo'shing",
+        "tooLarge": "Fayl juda katta",
+        "error": "Xatolik, qayta urinib ko'ring"
+      },
+      "historyTitle": "Eski qog'ozlar (Word)",
+      "historyHint": "Kompyuterdan olingan ko'rik qog'ozlari, yil → oy → kun bo'yicha. Eng yangisi keyingi ko'rikda bir tugma bilan yangi qog'ozga o'tadi.",
+      "addForPatient": "Shu bemorga Word qog'oz qo'shish",
+      "count": "{count} ta qog'oz",
+      "delete": "O'chirish",
+      "deleted": "Qog'oz o'chirildi"
     }
   },
   "status": {

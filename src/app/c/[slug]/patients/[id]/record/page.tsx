@@ -11,7 +11,9 @@ import { VitalTrends } from "@/components/vital-trends";
 import { ageOn } from "@/server/patients/overview";
 import { todayIn } from "@/server/scheduling/time";
 import { formatBirthDate, patientName } from "@/components/patients";
-import { Alert, Badge, Card, CardBody, CardHeader, PageHeader, STATUS_TONE, Table, Td, Th, buttonClass, moreItemClass } from "@/components/ui/primitives";
+import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader, STATUS_TONE, Table, Td, Th, buttonClass, moreItemClass } from "@/components/ui/primitives";
+import { ImportedPapers } from "@/components/imported-papers";
+import { listImportedPapers } from "@/server/import/word";
 import { MoreMenu } from "@/components/ui/more-menu";
 import { requireClinic } from "@/server/auth/guards";
 import { BREAK_GLASS_REASONS, type BreakGlassReason } from "@/server/emr/access";
@@ -20,7 +22,7 @@ import { requestMeta } from "@/server/http";
 import { DomainError } from "@/server/tenancy/provisioning";
 import { PatientFiles } from "@/components/patient-files";
 import { canAddPatientFile, listPatientFiles } from "@/server/patients/files";
-import { amendAction, removePatientFileAction, breakGlassAction, clinicalStatusAction } from "../../../../../care-actions";
+import { amendAction, removePatientFileAction, breakGlassAction, clinicalStatusAction, deleteImportedPaperAction } from "../../../../../care-actions";
 import { cookies } from "next/headers";
 import { LabResultsList } from "@/components/lab";
 import { DentalChart, DentalHistory } from "@/components/dental";
@@ -96,6 +98,8 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
   const activeMeds = prescriptions.filter((p) => p.status === "ACTIVE").slice(0, 30);
   const activeDx = dxAll.filter((d) => d.status === "ACTIVE");
   const canExtract = access.mode === "care" || access.mode === "oversight";
+  // Earlier papers imported from the doctor's Word files (same record access as the visits).
+  const imported = tab === "visits" && canExtract ? await listImportedPapers(ctx, patient.id) : [];
   const dxByVisit = new Map<string, string[]>();
   for (const d of diagnoses) if (d.encounterId && d.status !== "ENTERED_IN_ERROR") dxByVisit.set(d.encounterId, [...(dxByVisit.get(d.encounterId) ?? []), d.icd10Code ? `${d.icd10Code} ${d.description}` : d.description]);
   const rxByVisit = new Map<string, string[]>();
@@ -288,6 +292,20 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
           ) : (
             <ul className="divide-y divide-border">{encounters.map((e, i) => visitFold(e, i === 0))}</ul>
           )}
+        </Card>
+      ) : null}
+      {tab === "visits" && (imported.length || ctx.permissions.has("emr.write")) ? (
+        <Card>
+          <CardHeader
+            title={t("clinic.wordImport.historyTitle")}
+            description={t("clinic.wordImport.historyHint")}
+            action={ctx.permissions.has("emr.write") ? <ButtonLink href={`/c/${s}/patients/import?patient=${patient.id}`} variant="secondary" size="sm">{t("clinic.wordImport.addForPatient")}</ButtonLink> : null}
+          />
+          {imported.length ? (
+            <CardBody>
+              <ImportedPapers papers={imported} timeZone={tz} slug={s} patientId={patient.id} del={ctx.permissions.has("emr.write") ? deleteImportedPaperAction : undefined} />
+            </CardBody>
+          ) : null}
         </Card>
       ) : null}
 

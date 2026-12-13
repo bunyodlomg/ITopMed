@@ -146,6 +146,17 @@ export async function previousVisitSheet(ctx: ClinicContext, encounter: { id: st
       orderBy: { signedAt: "desc" },
       select: { encounterId: true, signedAt: true, complaints: true, history: true, examination: true, plan: true },
     });
+    // An earlier paper imported from the doctor's Word files, when it is newer than the last signed sheet
+    // (or there is none): carried over the same way ("from the last visit"), dated today on the new sheet.
+    const imported = await tx.importedPaper.findFirst({
+      where: { tenantId: ctx.tenant.id, patientId: encounter.patientId, paperDate: { lt: encounter.startedAt, ...(note?.signedAt ? { gt: note.signedAt } : {}) } },
+      orderBy: { paperDate: "desc" },
+      select: { paperDate: true, complaints: true, history: true, examination: true, plan: true, dxPrimary: true, dxSecondary: true, dxComplication: true },
+    });
+    if (imported) {
+      const { paperDate, ...values } = imported;
+      return { encounterId: "", signedAt: paperDate, ...values };
+    }
     if (!note) return null;
     const dx = await tx.diagnosis.findMany({ where: { encounterId: note.encounterId, status: { not: "ENTERED_IN_ERROR" } }, select: { kind: true, description: true }, orderBy: { recordedAt: "asc" } });
     const lines = (k: string) => dx.filter((d) => d.kind === k).map((d) => d.description).join("\n");

@@ -1,4 +1,4 @@
-import { ConciergeBell, FileHeart, UserPlus, Users } from "lucide-react";
+import { ConciergeBell, FileHeart, FileUp, UserPlus, Users } from "lucide-react";
 import { IntentLink } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
@@ -57,12 +57,20 @@ export default async function PatientsPage({ params, searchParams }: { params: P
         title={t("clinic.patients.title")}
         description={t("clinic.patients.subtitle")}
         action={
-          ctx.permissions.has("patients.create") ? (
-            <ButtonLink href={toDesk ? `/c/${ctx.tenant.slug}/desk` : `${base}/new`}>
-              <UserPlus aria-hidden className="size-4" />
-              {t("clinic.patients.register")}
-            </ButtonLink>
-          ) : null
+          <div className="flex flex-wrap gap-2">
+            {ctx.permissions.has("emr.write") ? (
+              <ButtonLink href={`${base}/import`} variant="secondary">
+                <FileUp aria-hidden className="size-4" />
+                {t("clinic.wordImport.button")}
+              </ButtonLink>
+            ) : null}
+            {ctx.permissions.has("patients.create") ? (
+              <ButtonLink href={toDesk ? `/c/${ctx.tenant.slug}/desk` : `${base}/new`}>
+                <UserPlus aria-hidden className="size-4" />
+                {t("clinic.patients.register")}
+              </ButtonLink>
+            ) : null}
+          </div>
         }
       />
       {sp.deleted ? <div className="mb-4"><Alert tone="success">{t("clinic.patientDelete.deleted")}</Alert></div> : null}

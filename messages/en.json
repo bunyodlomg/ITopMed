@@ -2206,6 +2206,38 @@
       "date": "Date",
       "value": "Value",
       "limit": "upper limit of normal (130/85)"
+    },
+    "wordImport": {
+      "button": "Import Word papers",
+      "title": "Import earlier Word papers",
+      "subtitle": ".docx visit papers from the computer go into patients' histories by year, month and day.",
+      "how": "Choose files or a whole folder. Each paper's patient is found by the name and birth year on it, and the paper joins their history on its own date. When the patient comes back, \"From the last visit\" carries it onto the new sheet, dated today. The same file is never added twice.",
+      "chooseFiles": "Choose files",
+      "chooseFolder": "Choose a folder",
+      "progress": "{done} / {total} …",
+      "summary": "Done: {added} of {total} added",
+      "createMissing": "Add patients not yet in the program as new patients",
+      "createMissingHint": "With the surname, name, patronymic and birth year on the paper. Unticked, such papers stay on the list.",
+      "created": "new patient",
+      "open": "Open history",
+      "clear": "Clear the list",
+      "status": {
+        "added": "Added, dated {date}",
+        "duplicate": "Already added",
+        "unreadable": "Not a Word (.docx) file, or empty",
+        "noName": "No patient name found on the paper",
+        "noPatient": "No such patient in the program",
+        "noBirthYear": "No birth year — cannot add as a new patient",
+        "ambiguous": "Several patients have this name — add it from the patient's record",
+        "tooLarge": "File too large",
+        "error": "Something went wrong, try again"
+      },
+      "historyTitle": "Earlier papers (Word)",
+      "historyHint": "Visit papers imported from the computer, by year → month → day. The newest is carried onto the next visit's sheet with one button.",
+      "addForPatient": "Add a Word paper for this patient",
+      "count": "{count, plural, one {# paper} other {# papers}}",
+      "delete": "Remove",
+      "deleted": "Paper removed"
     }
   },
   "status": {
