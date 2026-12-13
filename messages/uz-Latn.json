@@ -2449,7 +2449,8 @@
     "medicineExists": "Bu nom va dozadagi dori bazada bor.",
     "photoTooLarge": "Rasm 2 MB dan katta.",
     "photoType": "Faqat JPG, PNG yoki WebP rasm.",
-    "planServicePaid": "Bu xizmat puli toʻlangan yoki chegirma berilgan. Uni kassir qaytaradi."
+    "planServicePaid": "Bu xizmat puli toʻlangan yoki chegirma berilgan. Uni kassir qaytaradi.",
+    "planServicePriceChanged": "Bu hisobdagi xizmat narxi oʻzgargan. Hisobni kassir oʻzgartiradi."
   },
   "supportScope": {
     "CONFIGURATION": "Sozlamalar",

@@ -6,7 +6,7 @@ import type { RequestMeta } from "../auth/platform-auth";
 import { auditClinic, inClinic } from "../clinic/context";
 import type { Tx } from "../db";
 import { DomainError } from "../errors";
-import { chargeOrderedServices, servicesBilledToday } from "../reception/desk";
+import { addExtraServices, chargeOrderedServices, servicesBilledToday } from "../reception/desk";
 import { openPlanFor, takePlan } from "../reception/open-plan";
 import { instantToLocalDate, localToInstant, todayIn } from "../scheduling/time";
 import { uuidv7 } from "../security/crypto";
@@ -138,8 +138,12 @@ async function ownVisitPlan(ctx: ClinicContext, encounterId: string, meta: Reque
 /**
  * "Not needed today": the doctor takes a planned service off - the patient came for something else.
  * If it is already on today's bill and nothing is paid on that bill, the bill is voided and made
- * again without it, so nothing is owed for it. A bill with money on it, or with a discount given by
- * hand, is the cashier's to change.
+ * again without it, so nothing is owed for it. A bill with money on it, a discount given by hand,
+ * or a price changed since, is the cashier's to change.
+ *
+ * Billing runs in several transactions, so the order keeps the patient's bill whole whatever fails:
+ * the new bill is made first, the old one is voided after it (re-checked under a lock, together
+ * with the plan), and a new bill left over by a failure is voided again.
  */
 export async function declinePlannedService(ctx: ClinicContext, encounterId: string, serviceId: string, meta: RequestMeta) {
   if (!ctx.permissions.has("emr.write")) throw new DomainError("errors.forbidden");
@@ -148,27 +152,54 @@ export async function declinePlannedService(ctx: ClinicContext, encounterId: str
   if (!plan || !plan.serviceIds.includes(serviceId)) throw new DomainError("errors.notFound");
   const tz = ctx.tenant.timezone;
   const day = localToInstant(todayIn(tz), 0, tz);
-  const rebuild = await inClinic(ctx, async (tx) => {
-    const again: string[][] = [];
-    const bills = await tx.invoice.findMany({
+
+  // 1. Today's bills holding the service and what each keeps: refused before anything is written.
+  const bills = await inClinic(ctx, async (tx) => {
+    const found = await tx.invoice.findMany({
       where: { patientId: enc.patientId, createdAt: { gte: day }, status: { not: "VOID" }, lines: { some: { serviceId } } },
-      include: { lines: true },
+      select: { id: true, branchId: true, status: true, paidMinor: true, lines: { select: { serviceId: true, quantity: true, unitPriceMinor: true, discountReason: true } } },
     });
-    if (bills.length && !ctx.permissions.has("billing.charge") && !ctx.permissions.has("billing.invoice")) throw new DomainError("errors.forbidden");
-    for (const b of bills) {
-      // Lock the bill: the cashier may be taking the money at this moment.
-      const [row] = await tx.$queryRaw<{ status: string; paid: bigint }[]>`SELECT "status"::text AS status, "paidMinor" AS paid FROM "Invoice" WHERE "id" = ${b.id}::uuid FOR UPDATE`;
-      if (!row || row.status === "VOID") continue;
-      if (row.paid > 0n || row.status === "PAID" || b.lines.some((l) => !l.serviceId || l.discountReason)) throw new DomainError("errors.planServicePaid");
-      await tx.invoice.update({ where: { id: b.id }, data: { status: "VOID", voidedAt: new Date(), voidReason: "SERVICE_CANCELLED" }, select: { id: true } });
-      await auditClinic(tx, ctx, meta, { action: "invoice.voided", entityType: "Invoice", entityId: b.id, metadata: { reason: "SERVICE_CANCELLED", via: "next_visit_plan" } });
-      again.push(b.lines.map((l) => l.serviceId!).filter((x) => x !== serviceId));
+    if (found.length && !ctx.permissions.has("billing.charge") && !ctx.permissions.has("billing.invoice")) throw new DomainError("errors.forbidden");
+    const kept = [...new Set(found.flatMap((b) => b.lines.map((l) => l.serviceId)).filter((x): x is string => Boolean(x) && x !== serviceId))];
+    const now = kept.length ? await tx.service.findMany({ where: { id: { in: kept }, archivedAt: null }, select: { id: true, priceMinor: true } }) : [];
+    const price = new Map(now.map((s) => [s.id, s.priceMinor]));
+    for (const b of found) {
+      if (b.paidMinor > 0n || b.status === "PAID" || b.lines.some((l) => !l.serviceId || l.discountReason)) throw new DomainError("errors.planServicePaid");
+      // Made again, a line takes today's catalogue price: a price changed since is the cashier's.
+      if (b.lines.some((l) => l.serviceId !== serviceId && (l.quantity !== 1 || price.get(l.serviceId!) !== l.unitPriceMinor))) throw new DomainError("errors.planServicePriceChanged");
     }
-    const left = plan.serviceIds.filter((x) => x !== serviceId);
-    const nothing = plan.status === "OPEN" && !left.length && !plan.labItems.length && !plan.note;
-    await tx.nextVisitPlan.update({ where: { id: plan.id }, data: { serviceIds: left, updatedAt: new Date(), ...(nothing ? { status: "CANCELLED" } : {}) }, select: { id: true } });
-    await auditClinic(tx, ctx, meta, { action: "encounter.next_plan_declined", entityType: "Encounter", entityId: plan.encounterId, metadata: { serviceId } });
-    return again;
+    return found.map((b) => ({ id: b.id, branchId: b.branchId, keep: b.lines.map((l) => l.serviceId!).filter((x) => x !== serviceId) }));
   });
-  for (const serviceIds of rebuild) if (serviceIds.length) await chargeOrderedServices(ctx, { patientId: enc.patientId, branchId: enc.branchId, serviceIds }, meta);
+
+  // 2. The new bills first: if one cannot be made, the old bill still stands and nothing is lost.
+  const made: string[] = [];
+  try {
+    for (const b of bills) if (b.keep.length) made.push(await addExtraServices(ctx, { patientId: enc.patientId, branchId: b.branchId, serviceIds: b.keep, payMode: "debt" }, meta));
+
+    // 3. The old bills and the plan in one transaction, each bill locked: the cashier may be taking the money now.
+    await inClinic(ctx, async (tx) => {
+      for (const b of bills) {
+        const [row] = await tx.$queryRaw<{ status: string; paid: bigint }[]>`SELECT "status"::text AS status, "paidMinor" AS paid FROM "Invoice" WHERE "id" = ${b.id}::uuid FOR UPDATE`;
+        if (!row || row.status === "VOID" || row.status === "PAID" || row.paid > 0n) throw new DomainError("errors.planServicePaid");
+        await tx.invoice.update({ where: { id: b.id }, data: { status: "VOID", voidedAt: new Date(), voidReason: "SERVICE_CANCELLED" }, select: { id: true } });
+        await auditClinic(tx, ctx, meta, { action: "invoice.voided", entityType: "Invoice", entityId: b.id, metadata: { reason: "SERVICE_CANCELLED", via: "next_visit_plan" } });
+      }
+      const left = plan.serviceIds.filter((x) => x !== serviceId);
+      const nothing = plan.status === "OPEN" && !left.length && !plan.labItems.length && !plan.note;
+      await tx.nextVisitPlan.update({ where: { id: plan.id }, data: { serviceIds: left, updatedAt: new Date(), ...(nothing ? { status: "CANCELLED" } : {}) }, select: { id: true } });
+      await auditClinic(tx, ctx, meta, { action: "encounter.next_plan_declined", entityType: "Encounter", entityId: plan.encounterId, metadata: { serviceId } });
+    });
+  } catch (e) {
+    // The old bill still stands: the new one made for it would charge twice.
+    for (const id of made) await voidUnpaidBill(ctx, id, meta);
+    throw e;
+  }
+}
+
+/** Voids a bill this request made itself, while nothing is paid on it. */
+async function voidUnpaidBill(ctx: ClinicContext, id: string, meta: RequestMeta) {
+  await inClinic(ctx, async (tx) => {
+    const r = await tx.invoice.updateMany({ where: { id, paidMinor: 0n, status: { not: "VOID" } }, data: { status: "VOID", voidedAt: new Date(), voidReason: "SERVICE_CANCELLED" } });
+    if (r.count) await auditClinic(tx, ctx, meta, { action: "invoice.voided", entityType: "Invoice", entityId: id, metadata: { reason: "SERVICE_CANCELLED", via: "next_visit_plan_undo" } });
+  });
 }

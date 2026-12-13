@@ -2449,7 +2449,8 @@
     "medicineExists": "A medicine with this name and strength already exists.",
     "photoTooLarge": "The photo is larger than 2 MB.",
     "photoType": "JPG, PNG or WebP photos only.",
-    "planServicePaid": "This service is already paid or discounted. The cashier handles the refund."
+    "planServicePaid": "This service is already paid or discounted. The cashier handles the refund.",
+    "planServicePriceChanged": "The price of a service on this bill has changed since. The cashier changes the bill."
   },
   "supportScope": {
     "CONFIGURATION": "Configuration",

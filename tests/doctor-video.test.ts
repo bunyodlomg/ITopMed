@@ -137,6 +137,23 @@ describe("the plan for the next visit", () => {
     await c.db((tx) => tx.invoice.updateMany({ where: { patientId: p, status: "ISSUED" }, data: { paidMinor: 3_000_000n, status: "PAID" } }));
     await expect(declinePlannedService(c.doctor, e2, c.sid("EKG"), META)).rejects.toThrow("errors.planServicePaid");
   });
+
+  it("taking a service off never loses the rest of the bill: a price changed since is refused, nothing written", async () => {
+    const c = await setup();
+    const p = await c.patient("Narx");
+    const e1 = await c.visit(p);
+    await saveVisitSheet(c.doctor, e1, sheet({ nextPlan: { nextServices: [c.sid("EXO"), c.sid("EKG")].join(","), nextLabs: "", nextNote: "" }, dxPrimary: "Synthetic" }), true, META);
+    await c.age(e1);
+    const e2 = await c.visit(p);
+    await acceptPlan(c.doctor, e2, META);
+    const open = () => c.db((tx) => tx.invoice.findMany({ where: { patientId: p, status: { not: "VOID" } }, select: { id: true, totalMinor: true } }));
+    const before = await open();
+    await asOwner(`UPDATE "Service" SET "priceMinor" = 4000000 WHERE "id" = $1`, [c.sid("EKG")]);
+    await expect(declinePlannedService(c.doctor, e2, c.sid("EXO"), META)).rejects.toThrow("errors.planServicePriceChanged");
+    expect(await open()).toEqual(before);
+    const plan = await c.db((tx) => tx.nextVisitPlan.findUniqueOrThrow({ where: { encounterId: e1 }, select: { serviceIds: true } }));
+    expect(plan.serviceIds).toContain(c.sid("EXO"));
+  });
 });
 
 describe("medicines and papers", () => {
