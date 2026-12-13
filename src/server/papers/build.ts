@@ -11,6 +11,7 @@ import { getLetterhead } from "../clinic/branding";
 import { inClinic } from "../clinic/context";
 import { renderDocument, visitPaperScore, withVisitLines } from "../clinic/templates";
 import { vitalRows } from "@/lib/vital-norms";
+import { labNorm } from "@/lib/lab-norm";
 import { diagnosticForPrint } from "../emr/diagnostics";
 import { documentForVisit, prescriptionForPrint } from "../emr/documents";
 import { labOrderForPrint } from "../lab/lab";
@@ -105,6 +106,18 @@ export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta:
       }
     }
     flush();
+    // The visit's lab results, on the paper itself (as on the printed page); a value out of range is marked.
+    if (visitPaper && d.labResults.length) {
+      const dec = (v: string) => (tp("clinic.paperVitals.decimal") === "," ? v.replace(/\./g, ",") : v);
+      blocks.push({
+        t: "table",
+        head: [tp("clinic.paperLabs.analyte"), tp("clinic.paperLabs.value"), tp("clinic.paperLabs.norm"), ""],
+        rows: d.labResults.map((r) => ({
+          cells: [`${r.test === r.analyte ? r.analyte : `${r.test}: ${r.analyte}`}`, `${r.flag === "HIGH" ? "↑ " : r.flag === "LOW" ? "↓ " : ""}${dec(r.value)} ${r.unit}`.trim(), labNorm(r, dec), r.flag === "HIGH" ? tp("clinic.paperLabs.high") : r.flag === "LOW" ? tp("clinic.paperLabs.low") : ""],
+          strong: r.flag !== "NORMAL",
+        })),
+      });
+    }
     if (next) {
       const when = [next.date, next.time ? tp("clinic.paper.next.about", { time: next.time }) : "", next.turn ? tp("clinic.paper.next.turn", { turn: next.turn }) : ""].filter(Boolean).join(", ");
       blocks.push({

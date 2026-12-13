@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useId, useMemo, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { cx } from "@/components/ui/primitives";
-import { lineAt, suggestLines, type LearnedLine } from "@/lib/line-suggest";
+import { lineAt, sentenceTail, suggestLines, type LearnedLine } from "@/lib/line-suggest";
 
 /** Types into a text box the way the keyboard does (so Ctrl+Z undoes it); falls back to setting the text. */
 export function typeInto(el: HTMLTextAreaElement, start: number, end: number, text: string, fallback: (v: string) => void) {
@@ -53,13 +53,18 @@ export function useLineSuggest({ el, pool, label, min = 1, onText }: { el: RefOb
   const id = useId();
   const [at, setAt] = useState<{ typed: string; others: string[]; top: number; all: boolean } | null>(null);
   const [active, setActive] = useState(-1);
-  const items = useMemo(() => {
-    if (!at || !pool?.length) return [];
+  // `from`: where the chosen line goes in the line being written (0 = the whole line; else after the sentence before it).
+  const { items, from } = useMemo((): { items: string[]; from: number } => {
+    if (!at || !pool?.length) return { items: [], from: 0 };
     if (at.all) {
       const have = new Set(at.others);
-      return pool.filter((p) => !have.has(p.text)).slice(0, 8).map((p) => p.text);
+      return { items: pool.filter((p) => !have.has(p.text)).slice(0, 8).map((p) => p.text), from: 0 };
     }
-    return suggestLines(pool, at.typed, { min, skip: at.others });
+    // The whole line first; when nothing starts like it, the sentence being written ("Бош оғриғи. Ю…").
+    const whole = suggestLines(pool, at.typed, { min, skip: at.others });
+    if (whole.length) return { items: whole, from: 0 };
+    const tail = sentenceTail(at.typed);
+    return tail ? { items: suggestLines(pool, tail.text, { min, skip: at.others }), from: tail.at } : { items: [], from: 0 };
   }, [at, pool, min]);
   const open = items.length > 0;
 
@@ -77,7 +82,7 @@ export function useLineSuggest({ el, pool, label, min = 1, onText }: { el: RefOb
     const box = el.current;
     if (!box) return;
     const line = lineAt(box.value, box.selectionStart);
-    typeInto(box, line.start + line.marker.length, line.end, text, onText);
+    typeInto(box, line.start + line.marker.length + from, line.end, text, onText);
     setAt(null);
   };
 

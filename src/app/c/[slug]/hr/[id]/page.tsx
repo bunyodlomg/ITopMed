@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { explain } from "@/server/auth/explain";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { roleLabel } from "@/lib/role-label";
 import { Form, SelectField, SubmitButton, TextField } from "@/components/ui/form";
@@ -7,7 +7,6 @@ import { requireClinic } from "@/server/auth/guards";
 import { CREDENTIAL_KINDS, CREDENTIAL_WARNING_DAYS, EMPLOYMENT_TYPES, LEAVE_KINDS, getStaffHr } from "@/server/hr/hr";
 import { listIssueDepartments } from "@/server/inventory/inventory";
 import { addDays, dbDateToLocalDate, localDateToDbDate, todayIn } from "@/server/scheduling/time";
-import { DomainError } from "@/server/tenancy/provisioning";
 import { hrCredentialAction, hrLeaveAction, hrProfileAction } from "../../../../inventory-hr-actions";
 
 export default async function StaffHrPage({ params }: { params: Promise<{ slug: string; id: string }> }) {
@@ -19,7 +18,7 @@ export default async function StaffHrPage({ params }: { params: Promise<{ slug: 
   try {
     data = await getStaffHr(ctx, id);
   } catch (e) {
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   }
   const departments = canManage ? await listIssueDepartments(ctx) : [];

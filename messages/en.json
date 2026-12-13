@@ -2073,7 +2073,8 @@
         "medicines": "Medicines",
         "labs": "Tests to take",
         "plan": "Advice",
-        "nextVisit": "Next visit"
+        "nextVisit": "Next visit",
+        "labResults": "Lab results"
       }
     },
     "profile": {
@@ -2238,6 +2239,37 @@
       "count": "{count, plural, one {# paper} other {# papers}}",
       "delete": "Remove",
       "deleted": "Paper removed"
+    },
+    "problem": {
+      "title": "This page could not be opened",
+      "need": "Permission needed: “{permission}”.",
+      "hint": {
+        "permission": "Ask the clinic's Administrator to add this permission to your role (Staff → Roles).",
+        "missing": "The record may have been deleted or archived, belong to another branch, or the address is wrong. Find the patient again with search.",
+        "other": "The reason is given above. Sort it out and try again."
+      },
+      "back": "Back",
+      "home": "Start page"
+    },
+    "paperOptions": {
+      "legend": "Paper:",
+      "labs": "Lab results on the paper",
+      "labsHint": "The visit's verified lab results are printed as a table on the visit paper itself; no separate sheet.",
+      "oneSheet": "Fit on one sheet",
+      "oneSheetHint": "A long paper is printed smaller so it fits on one A4 sheet.",
+      "autoConclusion": "Write the conclusion automatically",
+      "autoConclusionHint": "The conclusion writes itself as the fields are filled; once you type in it, it stays as you wrote it.",
+      "saved": "Saved",
+      "failed": "Could not save"
+    },
+    "paperLabs": {
+      "title": "Lab results",
+      "outOfRange": "{count} out of range",
+      "analyte": "Test",
+      "value": "Result",
+      "norm": "Range",
+      "low": "low",
+      "high": "high"
     }
   },
   "status": {
@@ -2519,7 +2551,9 @@
     "photoTooLarge": "The photo is larger than 2 MB.",
     "photoType": "JPG, PNG or WebP photos only.",
     "planServicePaid": "This service is already paid or discounted. The cashier handles the refund.",
-    "planServicePriceChanged": "The price of a service on this bill has changed since. The cashier changes the bill."
+    "planServicePriceChanged": "The price of a service on this bill has changed since. The cashier changes the bill.",
+    "noPermission": "This page is not open to your role.",
+    "noDoctorProfile": "You have no doctor profile: this setting is for doctors."
   },
   "supportScope": {
     "CONFIGURATION": "Configuration",

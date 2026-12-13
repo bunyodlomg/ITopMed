@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { explain } from "@/server/auth/explain";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Form, SubmitButton, TextField } from "@/components/ui/form";
 import { Alert, Badge, Card, CardBody, CardHeader, DescriptionList, PageHeader, STATUS_TONE, buttonClass } from "@/components/ui/primitives";
@@ -6,7 +6,6 @@ import { requireClinic } from "@/server/auth/guards";
 import { listOperationalBranches } from "@/server/clinic/context";
 import { getMember } from "@/server/clinic/members";
 import { listRoles } from "@/server/clinic/roles";
-import { DomainError } from "@/server/tenancy/provisioning";
 import { memberAccessAction, memberLoginAction, memberPasswordAction, memberStatusAction, ownAccountAction } from "../../../../clinic-actions";
 import { suggestPassword } from "@/server/security/password";
 
@@ -17,7 +16,7 @@ export default async function MemberPage({ params }: { params: Promise<{ slug: s
   const { slug, membershipId } = await params;
   const ctx = await requireClinic(slug, "staff.read");
   const member = await getMember(ctx, membershipId).catch((e) => {
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   });
   const [t, format, roles, branches] = await Promise.all([getTranslations(), getFormatter(), listRoles(ctx), listOperationalBranches(ctx)]);

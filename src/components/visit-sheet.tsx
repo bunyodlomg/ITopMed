@@ -825,9 +825,9 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
           ) : null}
 
           <div className="mt-3 space-y-1.5">
-            {show.complaints ? <PaperLine name="complaints" label={L("complaints")} value={values.complaints} onChange={set} chips={phrases.complaints} onChip={addPhrase} chipsLabel={t("phrases")} placeholder={t("phComplaints")} error={err("complaints")} /> : null}
-            {show.history ? <PaperLine name="history" label={L("history")} value={values.history} onChange={set} placeholder={t("phHistory")} /> : null}
-            {show.examination ? <PaperLine name="examination" label={L("examination")} value={values.examination} onChange={set} chips={phrases.examination} onChip={addPhrase} chipsLabel={t("phrases")} placeholder={t("phExam")} /> : null}
+            {show.complaints ? <PaperLine name="complaints" label={L("complaints")} value={values.complaints} onChange={set} chips={phrases.complaints} onChip={addPhrase} chipsLabel={t("phrases")} placeholder={t("phComplaints")} error={err("complaints")} pool={learned?.complaints} /> : null}
+            {show.history ? <PaperLine name="history" label={L("history")} value={values.history} onChange={set} placeholder={t("phHistory")} pool={learned?.history} /> : null}
+            {show.examination ? <PaperLine name="examination" label={L("examination")} value={values.examination} onChange={set} chips={phrases.examination} onChip={addPhrase} chipsLabel={t("phrases")} placeholder={t("phExam")} pool={learned?.examination} /> : null}
             {show.dx ? (
               <>
                 <PaperLine name="dxPrimary" label={L("dxPrimary")} value={values.dxPrimary} onChange={set} strong placeholder={t("phDx")} error={err("dxPrimary")} pool={learned?.dxPrimary} />

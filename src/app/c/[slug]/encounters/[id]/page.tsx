@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { explain } from "@/server/auth/explain";
 import { TabletFractionPicture } from "@/components/tablet-fraction";
 import { DOSE_SUGGESTIONS } from "@/lib/tablet-fraction";
 import { rxDrugLabel } from "@/lib/rx";
@@ -18,7 +18,6 @@ import { requireClinic } from "@/server/auth/guards";
 import { printOnlyAtDesk } from "@/server/clinic/policy";
 import { NOTE_SECTIONS, amendmentHash, getEncounter, noteHash } from "@/server/emr/record";
 import { requestMeta } from "@/server/http";
-import { DomainError } from "@/server/tenancy/provisioning";
 import { allergyAction, amendAction, applyNoteTemplateAction, applySchemeAction, cancelPrescriptionAction, clinicalStatusAction, diagnosisAction, finishVisitAction, noteAction, prescriptionAction, vitalsAction } from "../../../../care-actions";
 import { labOrderAction } from "../../../../lab-actions";
 import { labReleaseAction } from "../../../../portal-actions";
@@ -60,7 +59,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
   const ctx = await requireClinic(slug, "emr.read");
   const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
   const data = await getEncounter(ctx, id, await requestMeta()).catch((e) => {
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   });
   // The doctor works on the visit sheet; the full record (every tool) is one click away.

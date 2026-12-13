@@ -1,5 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DomainError } from "@/server/errors";
+import Link from "next/link";
+import { explain } from "@/server/auth/explain";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Letterhead } from "@/components/letterhead";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
@@ -11,7 +13,6 @@ import { inScript } from "@/lib/uz-script";
 import { requireClinic } from "@/server/auth/guards";
 import { getLetterhead } from "@/server/clinic/branding";
 import { labReferralForPrint } from "@/server/emr/lab-referral";
-import { DomainError } from "@/server/errors";
 import { requestMeta } from "@/server/http";
 import { birthText, dmy, fullName } from "@/server/papers/visit-values";
 
@@ -38,7 +39,7 @@ export default async function LabReferralPage({ params, searchParams }: { params
     d = await labReferralForPrint(ctx, id, await requestMeta());
   } catch (e) {
     if (e instanceof DomainError && e.code.startsWith("errors.deskPrint.")) return <DeskPrintRefused title={t("clinic.deskPrint.title")} message={t(e.code as never)} />;
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   }
   const head = await getLetterhead(ctx);
@@ -165,7 +166,7 @@ export default async function LabReferralPage({ params, searchParams }: { params
 
         <p className="pt-2">
           {tp("labRef.doctor")}: {inScript(lang, d.doctorName)} ______________
-        </p>
+        </p>
       </article>
     </div>
   );

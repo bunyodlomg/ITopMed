@@ -80,3 +80,9 @@ export function countLines(lines: Iterable<string>, opts: { min?: number; max?: 
     .sort((a, b) => b.uses - a.uses)
     .slice(0, opts.max ?? 400);
 }
+
+/** The sentence being written at the end of a line, after an earlier one ("Бош оғриғи. Ю" → "Ю" at 12). */
+export function sentenceTail(line: string): { text: string; at: number } | null {
+  const m = /^(.*[.;!?,]\s+)(\S[^.;!?,]*)$/u.exec(line);
+  return m && m[2]!.trim() ? { text: m[2]!, at: m[1]!.length } : null;
+}

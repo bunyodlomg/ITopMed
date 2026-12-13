@@ -1,6 +1,7 @@
+import { DomainError } from "@/server/errors";
 import { after } from "next/server";
+import { explain } from "@/server/auth/explain";
 import { CatalogName } from "@/components/catalog-name";
-import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { referenceRange } from "@/components/lab";
 import { Letterhead } from "@/components/letterhead";
@@ -9,7 +10,6 @@ import { formatBirthDate, patientName } from "@/components/patients";
 import { AutoPrint, PrintButton } from "@/components/print-button";
 import { requireClinic } from "@/server/auth/guards";
 import { getLetterhead } from "@/server/clinic/branding";
-import { DomainError } from "@/server/errors";
 import { requestMeta } from "@/server/http";
 import { keepPaperForPatient } from "@/server/papers/keep";
 import { labOrderForPrint } from "@/server/lab/lab";
@@ -29,7 +29,7 @@ export default async function LabReportPrintPage({ params }: { params: Promise<{
     d = await labOrderForPrint(ctx, id, meta);
   } catch (e) {
     if (e instanceof DomainError && e.code.startsWith("errors.deskPrint.")) return <DeskPrintRefused title={t("clinic.deskPrint.title")} message={t(e.code as never)} />;
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   }
   // Printed: the patient's portal copy ("My papers", the QR on the paper), made after the response.
@@ -100,7 +100,7 @@ export default async function LabReportPrintPage({ params }: { params: Promise<{
         })}
         <p className="pt-4">
           {t("clinic.lab.verifiedBy")}: {d.verifiedBy ?? "—"} ______________
-        </p>
+        </p>
       </article>
     </div>
   );

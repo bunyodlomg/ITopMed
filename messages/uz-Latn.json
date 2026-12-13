@@ -2073,7 +2073,8 @@
         "medicines": "Tayinlangan dorilar",
         "labs": "Topshirilishi kerak bo'lgan tahlillar",
         "plan": "Tavsiyalar",
-        "nextVisit": "Keyingi ko'rik"
+        "nextVisit": "Keyingi ko'rik",
+        "labResults": "Tahlil natijalari"
       }
     },
     "profile": {
@@ -2238,6 +2239,37 @@
       "count": "{count} ta qog'oz",
       "delete": "O'chirish",
       "deleted": "Qog'oz o'chirildi"
+    },
+    "problem": {
+      "title": "Bu sahifani ochib bo'lmadi",
+      "need": "Kerakli ruxsat: «{permission}».",
+      "hint": {
+        "permission": "Klinika Administratoridan shu ruxsatni rolingizga qo'shishni so'rang (Xodimlar → Rollar).",
+        "missing": "Yozuv o'chirilgan, arxivga o'tkazilgan, boshqa filialga tegishli yoki manzil noto'g'ri bo'lishi mumkin. Bemorni qidiruv orqali qayta toping.",
+        "other": "Sababi yuqorida yozilgan. Uni bartaraf etib, qayta urinib ko'ring."
+      },
+      "back": "Orqaga",
+      "home": "Bosh sahifa"
+    },
+    "paperOptions": {
+      "legend": "Qog'oz:",
+      "labs": "Tahlil natijalari qog'ozda",
+      "labsHint": "Shu ko'rikdagi tasdiqlangan laboratoriya natijalari ko'rik qog'ozining o'zida jadval bo'lib chiqadi, alohida varaq kerak emas.",
+      "oneSheet": "Bir varaqqa sig'dirish",
+      "oneSheetHint": "Uzun qog'oz harflari kichraytirilib bitta A4 varaqqa sig'diriladi.",
+      "autoConclusion": "Xulosani avtomatik yozish",
+      "autoConclusionHint": "Maydonlar to'ldirilgan sari xulosa o'zi yoziladi; siz unga yozishni boshlasangiz, o'zgartirmaydi.",
+      "saved": "Saqlandi",
+      "failed": "Saqlab bo'lmadi"
+    },
+    "paperLabs": {
+      "title": "Tahlil natijalari",
+      "outOfRange": "{count} tasi me'yordan tashqarida",
+      "analyte": "Ko'rsatkich",
+      "value": "Natija",
+      "norm": "Me'yor",
+      "low": "past",
+      "high": "yuqori"
     }
   },
   "status": {
@@ -2519,7 +2551,9 @@
     "photoTooLarge": "Rasm 2 MB dan katta.",
     "photoType": "Faqat JPG, PNG yoki WebP rasm.",
     "planServicePaid": "Bu xizmat puli toʻlangan yoki chegirma berilgan. Uni kassir qaytaradi.",
-    "planServicePriceChanged": "Bu hisobdagi xizmat narxi oʻzgargan. Hisobni kassir oʻzgartiradi."
+    "planServicePriceChanged": "Bu hisobdagi xizmat narxi oʻzgargan. Hisobni kassir oʻzgartiradi.",
+    "noPermission": "Bu sahifa sizning rolingiz uchun ochiq emas.",
+    "noDoctorProfile": "Sizda shifokor profili yo'q: bu sozlama faqat shifokorlar uchun."
   },
   "supportScope": {
     "CONFIGURATION": "Sozlamalar",

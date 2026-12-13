@@ -1,4 +1,5 @@
 import "server-only";
+import { explainCode } from "./explain";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { platformCan, type PlatformPermission } from "../authz/platform";
@@ -37,6 +38,8 @@ const getClinicContext = cache(async (slug: string) => {
 export async function requireClinic(slug: string, permission?: Permission) {
   const ctx = await getClinicContext(slug);
   if (!ctx) notFound();
-  if (permission && !ctx.permissions.has(permission)) notFound();
+  // A member without the permission is told so (and which one) instead of a bare "not found";
+  // someone who is not a member of the clinic still learns nothing about it.
+  if (permission && !ctx.permissions.has(permission)) explainCode(ctx.tenant.slug, "errors.noPermission", permission);
   return ctx;
 }

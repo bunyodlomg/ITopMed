@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { explain } from "@/server/auth/explain";
 import { getTranslations } from "next-intl/server";
 import { AllergyBanner } from "@/components/clinical";
 import { HistoryWizard } from "@/components/history-wizard";
@@ -9,7 +9,6 @@ import { requireClinic } from "@/server/auth/guards";
 import { getPatientHistory } from "@/server/emr/history";
 import { getEncounter } from "@/server/emr/record";
 import { requestMeta } from "@/server/http";
-import { DomainError } from "@/server/tenancy/provisioning";
 import { historyWizardAction } from "../../../../../care-actions";
 
 /**
@@ -23,7 +22,7 @@ export default async function HistoryWizardPage({ params }: { params: Promise<{ 
   const [t, tw] = await Promise.all([getTranslations(), getTranslations("historyWizard")]);
   const meta = await requestMeta();
   const data = await getEncounter(ctx, id, meta).catch((e) => {
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   });
   const { encounter: e, allergies } = data;

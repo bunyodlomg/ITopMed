@@ -1,10 +1,12 @@
 import { Activity, CheckCircle2, FileText } from "lucide-react";
+import { explain } from "@/server/auth/explain";
+import { PaperOptionsBar } from "@/components/paper-options";
+import { myPaperOptions } from "@/server/clinic/paper-options";
 import { HistoryButton, HistoryDock } from "@/components/history-dock";
 import { StudiesList } from "@/components/patient-history";
 import { printOnlyAtDesk } from "@/server/clinic/policy";
 import { patientTimeline } from "@/server/emr/timeline";
 import { CatalogName } from "@/components/catalog-name";
-import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AllergyBanner } from "@/components/clinical";
 import { DiagnosticFields } from "@/components/diagnostic-fields";
@@ -21,7 +23,6 @@ import { studyLines } from "@/server/emr/doctor-lines";
 import { todayStudies } from "@/server/emr/diagnostics";
 import { getEncounter } from "@/server/emr/record";
 import { requestMeta } from "@/server/http";
-import { DomainError } from "@/server/tenancy/provisioning";
 import { diagnosticAction } from "../../../../../care-actions";
 
 /**
@@ -37,7 +38,7 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
   const [t, tdg, format] = await Promise.all([getTranslations(), getTranslations("diagnostics"), getFormatter()]);
   const meta = await requestMeta();
   const data = await getEncounter(ctx, id, meta).catch((e) => {
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   });
   const { encounter: e, allergies } = data;
@@ -68,6 +69,7 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
   if (hr) prefill.hr = String(Math.round(Number(hr.value)));
   const bsa = bodySurfaceArea({ weightKg: latest("WEIGHT") ? Number(latest("WEIGHT")!.value) : undefined, heightCm: latest("HEIGHT") ? Number(latest("HEIGHT")!.value) : undefined });
   if (bsa.ok) prefill.bsa = String(bsa.value.bsa).replace(".", ",");
+  const paperOptions = await myPaperOptions(ctx);
 
   return (
     <div className={related.length ? "mx-auto w-full max-w-4xl xl:grid xl:max-w-[88rem] xl:grid-cols-[minmax(0,1fr)_25rem] xl:items-start xl:gap-6" : "mx-auto w-full max-w-4xl"}>
@@ -118,7 +120,8 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
           <input type="hidden" name="$next" value={`/c/${s}/my-queue?ready=1`} />
           <input type="hidden" name="patientId" value={e.patient.id} />
           <input type="hidden" name="encounterId" value={e.id} />
-          <ReportEditor key={template.id} template={template} ageYears={ageYears} sex={e.patient.sex} prefill={prefill} learned={learned ?? undefined} />
+          {paperOptions.own ? <PaperOptionsBar slug={s} options={{ autoConclusion: paperOptions.autoConclusion }} /> : null}
+          <ReportEditor key={template.id} template={template} ageYears={ageYears} sex={e.patient.sex} prefill={prefill} learned={learned ?? undefined} autoConclusion={paperOptions.autoConclusion} />
           <SubmitButton full>{tdg("ready")}</SubmitButton>
         </Form>
       ) : kind ? (

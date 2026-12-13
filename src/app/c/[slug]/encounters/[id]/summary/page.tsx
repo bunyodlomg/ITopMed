@@ -1,10 +1,13 @@
-import { labNames, nextVisitText, type Tr } from "@/server/papers/visit-values";
 import { notFound } from "next/navigation";
+import { DomainError } from "@/server/errors";
+import { labNames, nextVisitText, type Tr } from "@/server/papers/visit-values";
+import { explain } from "@/server/auth/explain";
 import { getTranslations } from "next-intl/server";
 import QRCode from "qrcode";
 import { Letterhead } from "@/components/letterhead";
 import { PaperHeading, PaperText } from "@/components/paper-section";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
+import { LabResultsPanel } from "@/components/lab-results-panel";
 import { PrintButton } from "@/components/print-button";
 import { TabletFractionPicture } from "@/components/tablet-fraction";
 import { rxDrugLabel } from "@/lib/rx";
@@ -12,12 +15,11 @@ import { requireClinic } from "@/server/auth/guards";
 import { getLetterhead } from "@/server/clinic/branding";
 import { visitSummaryForPrint } from "@/server/emr/documents";
 import { env } from "@/server/env";
-import { DomainError } from "@/server/errors";
 import { requestMeta } from "@/server/http";
 import { birthText, dmy, fullName, hm } from "@/server/papers/visit-values";
 
 /** Sections the person printing may leave out (ticked on screen, kept in the address). */
-const SECTIONS = ["complaints", "history", "examination", "vitals", "diagnoses", "studies", "medicines", "labs", "plan", "nextVisit"] as const;
+const SECTIONS = ["complaints", "history", "examination", "vitals", "diagnoses", "studies", "labResults", "medicines", "labs", "plan", "nextVisit"] as const;
 type Section = (typeof SECTIONS)[number];
 const VITAL_ORDER = ["SYSTOLIC_BP", "DIASTOLIC_BP", "SYSTOLIC_BP_LEFT", "DIASTOLIC_BP_LEFT", "HEART_RATE", "PULSE_RHYTHM", "SPO2", "TEMPERATURE", "RESPIRATORY_RATE", "BLOOD_GLUCOSE", "WEIGHT", "HEIGHT", "WAIST"];
 
@@ -40,7 +42,7 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
     d = await visitSummaryForPrint(ctx, id, await requestMeta());
   } catch (e) {
     if (e instanceof DomainError && e.code.startsWith("errors.deskPrint.")) return <DeskPrintRefused title={t("clinic.deskPrint.title")} message={t(e.code as never)} />;
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   }
   const tz = ctx.tenant.timezone;
@@ -76,6 +78,7 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
     vitals: vitals.length > 0,
     diagnoses: dx.length > 0,
     studies: d.studies.length > 0,
+    labResults: d.labResults.length > 0,
     medicines: meds.length > 0,
     labs: labs.length > 0,
     plan: Boolean(text(note?.plan)),
@@ -188,6 +191,12 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
               ))}
             </ul>
             <p className="mt-1 text-[0.75rem] text-text-2">{t("clinic.summary.studiesNote")}</p>
+          </section>
+        ) : null}
+        {show("labResults") ? (
+          <section>
+            <PaperHeading no={no("labResults")}>{t("clinic.summary.section.labResults")}</PaperHeading>
+            <LabResultsPanel rows={d.labResults} t={t as unknown as Tr} decimal={t("clinic.paperVitals.decimal")} />
           </section>
         ) : null}
         {show("medicines") ? (

@@ -1,5 +1,7 @@
-import { after } from "next/server";
 import { notFound } from "next/navigation";
+import { DomainError } from "@/server/errors";
+import { after } from "next/server";
+import { explain } from "@/server/auth/explain";
 import { getLocale, getTranslations } from "next-intl/server";
 import { inScript, paperLocale } from "@/lib/uz-script";
 import { vitalRows } from "@/lib/vital-norms";
@@ -10,12 +12,14 @@ import { formatBirthDate } from "@/components/patients";
 import { AutoPrint, PrintButton } from "@/components/print-button";
 import { NextVisitBlock, PaperFoot } from "@/components/visit-paper-parts";
 import { VitalsPanel } from "@/components/vitals-panel";
+import { LabResultsPanel } from "@/components/lab-results-panel";
+import { PaperOptionsBar } from "@/components/paper-options";
+import { getMyDoctorProfileId } from "@/server/clinic/doctors";
 import { requireClinic } from "@/server/auth/guards";
 import { getLetterhead, portalPapersQr } from "@/server/clinic/branding";
 import { renderDocument, visitPaperScore, withVisitLines } from "@/server/clinic/templates";
 import { documentForVisit } from "@/server/emr/documents";
 import { env } from "@/server/env";
-import { DomainError } from "@/server/errors";
 import { requestMeta } from "@/server/http";
 import { keepPaperForPatient } from "@/server/papers/keep";
 import { latestVitals, nextVisitView, visitDocumentValues, type Tr } from "@/server/papers/visit-values";
@@ -39,7 +43,7 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
     d = await documentForVisit(ctx, id, templateId, meta);
   } catch (e) {
     if (e instanceof DomainError && e.code.startsWith("errors.deskPrint.")) return <DeskPrintRefused title={t("clinic.deskPrint.title")} message={t(e.code as never)} />;
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   }
   // Printed: the patient's portal copy ("My papers", the QR on the paper), made after the response.
@@ -58,20 +62,29 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
   const text = renderDocument(content, visitDocumentValues(d, tp, tz, await formatBirthDate(e.patient.birthDate, e.patient.birthYearOnly), pl, layout));
   const papers = visitPaper ? await portalPapersQr(ctx, env().APP_URL) : null;
   const channel = visitPaper && head.channelUrl && head.channelQr ? { url: head.channelUrl, qr: head.channelQr } : null;
+  // The visit's own doctor switches their paper choices right here (kept for next time).
+  const mine = e.doctorProfileId !== null && ctx.permissions.has("emr.write") && (await getMyDoctorProfileId(ctx)) === e.doctorProfileId;
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 print:max-w-none">
       <PaperStyle width="a4" />
       <AutoPrint />
-      <div className="flex justify-end print:hidden">
+      <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
+        {mine ? <PaperOptionsBar slug={ctx.tenant.slug} options={visitPaper ? { labs: d.labsOnPaper, oneSheet: d.oneSheet } : { oneSheet: d.oneSheet }} /> : null}
         <PrintButton label={t("clinic.rx.printNow")} editable />
       </div>
-      <article className="paper relative isolate space-y-5 overflow-hidden rounded-[16px] border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed print:overflow-visible print:border-0 print:p-0 print:text-[0.875rem]">
+      <article data-one-sheet={d.oneSheet ? "1" : undefined} className="paper relative isolate space-y-5 overflow-hidden rounded-[16px] border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed print:overflow-visible print:border-0 print:p-0 print:text-[0.875rem]">
         <PaperWatermark logo={head.logo} />
         <PaperHead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
         <h1 className="text-center text-[1.1875rem] font-bold uppercase tracking-[0.04em]">{inScript(pl, d.template.name)}</h1>
         <div className="flow-root">
-          {rows.length ? <VitalsPanel rows={rows} t={tp} decimal={tp("clinic.paperVitals.decimal")} className="mb-2 w-full sm:float-right sm:ml-4 sm:w-[47%] print:float-right print:ml-4 print:w-[47%]" /> : null}
+          {/* The right column: today's measurements, then the visit's lab results - beside the text, before the signature. */}
+          {rows.length || (visitPaper && d.labResults.length) ? (
+            <div className="mb-2 w-full space-y-2 sm:float-right sm:ml-4 sm:w-[47%] print:float-right print:ml-4 print:w-[47%]">
+              {rows.length ? <VitalsPanel rows={rows} t={tp} decimal={tp("clinic.paperVitals.decimal")} /> : null}
+              {visitPaper && d.labResults.length ? <LabResultsPanel rows={d.labResults} t={tp} decimal={tp("clinic.paperVitals.decimal")} /> : null}
+            </div>
+          ) : null}
           <DocumentText text={text} />
         </div>
         {next ? <NextVisitBlock next={next} t={tp} /> : null}

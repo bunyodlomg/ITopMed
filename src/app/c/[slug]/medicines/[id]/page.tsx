@@ -1,5 +1,6 @@
-import { Pill } from "lucide-react";
 import { notFound } from "next/navigation";
+import { Pill } from "lucide-react";
+import { explain } from "@/server/auth/explain";
 import { getTranslations } from "next-intl/server";
 import { MedicineFields } from "@/components/medicine-fields";
 import { Form, SubmitButton } from "@/components/ui/form";
@@ -7,7 +8,6 @@ import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, DescriptionList, 
 import { medicineLabel } from "@/lib/medicines";
 import { requireClinic } from "@/server/auth/guards";
 import { canUseMedicines, getMedicine } from "@/server/emr/medicines";
-import { DomainError } from "@/server/errors";
 import { archiveMedicineAction, saveMedicineAction } from "../../../../medicine-actions";
 
 const PHOTO_CODES = ["saved", "removed", "noFile", "photoTooLarge", "photoType", "notFound"];
@@ -20,7 +20,7 @@ export default async function MedicinePage({ params, searchParams }: { params: P
   const sp = await searchParams;
   const t = await getTranslations();
   const m = await getMedicine(ctx, id).catch((e) => {
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   });
   const canManage = ctx.permissions.has("medicines.manage");

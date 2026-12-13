@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { DomainError } from "@/server/errors";
+import { explain } from "@/server/auth/explain";
 import { getTranslations } from "next-intl/server";
 import { Letterhead } from "@/components/letterhead";
 import { PaperHeading } from "@/components/paper-section";
@@ -9,7 +10,6 @@ import { rxDrugLabel } from "@/lib/rx";
 import { requireClinic } from "@/server/auth/guards";
 import { getLetterhead } from "@/server/clinic/branding";
 import { recordExtractForPrint } from "@/server/emr/documents";
-import { DomainError } from "@/server/errors";
 import { requestMeta } from "@/server/http";
 import { birthText, dmy, fullName } from "@/server/papers/visit-values";
 
@@ -34,7 +34,7 @@ export default async function RecordExtractPage({ params, searchParams }: { para
     r = await recordExtractForPrint(ctx, id, await requestMeta());
   } catch (e) {
     if (e instanceof DomainError && e.code.startsWith("errors.deskPrint.")) return <DeskPrintRefused title={t("clinic.deskPrint.title")} message={t(e.code as never)} />;
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   }
   const tz = ctx.tenant.timezone;

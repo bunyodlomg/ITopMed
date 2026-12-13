@@ -24,12 +24,26 @@ export interface DoctorLines {
   dxSecondary: LearnedLine[];
   dxComplication: LearnedLine[];
   plan: LearnedLine[];
+  /** The doctor's own earlier complaints, history and examination wording: whole lines and their sentences. */
+  complaints: LearnedLine[];
+  history: LearnedLine[];
+  examination: LearnedLine[];
   physio: { id: string; text: string }[];
   /** Every medicine the doctor prescribed, with the dose, times and note they last wrote. */
   meds: RxLine[];
 }
 
-export const EMPTY_LINES: DoctorLines = { dxPrimary: [], dxSecondary: [], dxComplication: [], plan: [], physio: [], meds: [] };
+export const EMPTY_LINES: DoctorLines = { dxPrimary: [], dxSecondary: [], dxComplication: [], plan: [], complaints: [], history: [], examination: [], physio: [], meds: [] };
+
+/** A written section as lines to offer: each line, and each sentence of a longer line ("Бош оғриғи. Ҳансираш."). */
+export function sectionLines(text: string): string[] {
+  return text.split(/\r?\n/).flatMap((line) => {
+    const l = planLineText(line).trim();
+    if (!l) return [];
+    const parts = l.split(/(?<=[.;!?])\s+(?=\p{Lu})/u).map((x) => x.trim()).filter(Boolean);
+    return parts.length > 1 ? [l, ...parts] : [l];
+  });
+}
 
 const KIND = { PRIMARY: "dxPrimary", SECONDARY: "dxSecondary", COMPLICATION: "dxComplication" } as const;
 
@@ -42,7 +56,7 @@ export async function doctorLines(ctx: ClinicContext): Promise<DoctorLines> {
     sequential([
       tx.diagnosis.groupBy({ by: ["kind", "description"], where: seen, _count: { _all: true }, orderBy: { _count: { description: "desc" } }, take: 3000 }),
       tx.diagnosis.groupBy({ by: ["kind", "description"], where: { ...seen, recordedById: me }, _count: { _all: true }, orderBy: { _count: { description: "desc" } }, take: 3000 }),
-      tx.clinicalNote.findMany({ where: { authorId: me, status: "SIGNED", plan: { not: "" }, signedAt: { gte: since } }, orderBy: { signedAt: "desc" }, take: 800, select: { plan: true } }),
+      tx.clinicalNote.findMany({ where: { authorId: me, status: "SIGNED", signedAt: { gte: since } }, orderBy: { signedAt: "desc" }, take: 800, select: { plan: true, complaints: true, history: true, examination: true } }),
       tx.prescription.findMany({
         where: { prescribedById: me, status: "ACTIVE", createdAt: { gte: since } },
         orderBy: { createdAt: "desc" },
@@ -62,7 +76,9 @@ export async function doctorLines(ctx: ClinicContext): Promise<DoctorLines> {
   for (const f of Object.values(KIND)) out[f] = out[f].slice(0, 500);
   out.physio = own.filter((x) => x.kind === "physio").map(({ id, text }) => ({ id, text }));
   const kept = own.filter((x) => x.kind === "plan").map((x) => x.text);
-  out.plan = countLines([...kept, ...out.physio.map((x) => x.text), ...notes.flatMap((n) => n.plan.split(/\r?\n/).map(planLineText))], { max: 400 });
+  out.plan = countLines([...kept, ...out.physio.map((x) => x.text), ...notes.flatMap((n) => (n.plan ?? "").split(/\r?\n/).map(planLineText))], { max: 400 });
+  // What the doctor writes in a section is offered again in that section the next time (2 letters typed).
+  for (const k of ["complaints", "history", "examination"] as const) out[k] = countLines(notes.flatMap((n) => sectionLines(n[k] ?? "")), { max: 400 });
   out.meds = favoriteMeds(
     [{ meds: rx.map((r) => ({ drug: r.drug, inn: r.inn ?? "", dose: r.dose, frequency: r.frequency, route: r.route ?? "", durationDays: r.durationDays ? String(r.durationDays) : "", times: r.times ?? "", instructions: r.instructions ?? "", medicineId: r.medicineId ?? "" })) }],
     300,

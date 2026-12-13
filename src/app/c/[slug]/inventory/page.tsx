@@ -1,4 +1,6 @@
+import { notFound } from "next/navigation";
 import { AlertTriangle, CalendarClock, PackageX, Plus, Truck } from "lucide-react";
+import { explain } from "@/server/auth/explain";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Form, SelectField, SubmitButton, TextField } from "@/components/ui/form";
@@ -6,8 +8,6 @@ import { Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader, Stat, Table,
 import { requireClinic } from "@/server/auth/guards";
 import { listOperationalBranches } from "@/server/clinic/context";
 import { INVENTORY_CATEGORIES, INVENTORY_UNITS, listInventory } from "@/server/inventory/inventory";
-import { DomainError } from "@/server/tenancy/provisioning";
-import { notFound } from "next/navigation";
 import { itemAction } from "../../../inventory-hr-actions";
 
 export default async function InventoryPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ branch?: string; q?: string; filter?: string }> }) {
@@ -22,7 +22,7 @@ export default async function InventoryPage({ params, searchParams }: { params: 
   try {
     items = await listInventory(ctx, { branchId, q });
   } catch (e) {
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   }
   const filter = sp.filter === "low" || sp.filter === "expiring" || sp.filter === "expired" ? sp.filter : null;

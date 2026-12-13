@@ -709,6 +709,11 @@ model DoctorProfile {
   /// Printed on conclusions for patients' questions (optional).
   contactPhone         String?
   contactTelegram      String?
+  /// The doctor's own paper choices (switched on the paper itself): the visit's lab results on the visit paper,
+  /// a long paper squeezed onto one sheet (smaller letters), and the study conclusion drafted while the blank is filled.
+  paperLabResults      Boolean   @default(true)
+  paperOneSheet        Boolean   @default(true)
+  autoConclusion       Boolean   @default(true)
   archivedAt           DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt

@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { explain } from "@/server/auth/explain";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { Alert, Card, CardHeader, PageHeader, Stat, Table, Td, Th, buttonClass } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
 import { myEarnings } from "@/server/billing/earnings";
-import { DomainError } from "@/server/errors";
 import { addDays, isoWeekday, todayIn } from "@/server/scheduling/time";
 
 const PERIODS = ["today", "week", "month"] as const;
@@ -19,7 +18,7 @@ export default async function MyEarningsPage({ params, searchParams }: { params:
   const today = todayIn(ctx.tenant.timezone);
   const from = period === "today" ? today : period === "week" ? addDays(today, 1 - isoWeekday(today)) : `${today.slice(0, 8)}01`;
   const data = await myEarnings(ctx, from, today).catch((e) => {
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   });
   const [t, format, money] = await Promise.all([getTranslations(), getFormatter(), moneyFormatter()]);

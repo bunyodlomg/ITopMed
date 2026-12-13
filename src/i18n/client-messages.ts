@@ -26,6 +26,7 @@ export const SERVER_ONLY_MESSAGES: readonly string[] = [
   "clinic.mySchedule",
   "clinic.nurse",
   "clinic.patientDelete",
+  "clinic.problem",
   "clinic.profile",
   "clinic.record",
   "clinic.reports",

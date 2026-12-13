@@ -1,5 +1,5 @@
 import { CatalogName } from "@/components/catalog-name";
-import { notFound } from "next/navigation";
+import { explain } from "@/server/auth/explain";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { referenceRange } from "@/components/lab";
 import { LabReportFill } from "@/components/lab-report-fill";
@@ -10,14 +10,13 @@ import { requireClinic } from "@/server/auth/guards";
 import { printOnlyAtDesk } from "@/server/clinic/policy";
 import { requestMeta } from "@/server/http";
 import { getLabOrder } from "@/server/lab/lab";
-import { DomainError } from "@/server/tenancy/provisioning";
 import { labResultsAction, labStepAction } from "../../../../lab-actions";
 
 export default async function LabOrderPage({ params }: { params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params;
   const ctx = await requireClinic(slug);
   const order = await getLabOrder(ctx, id, await requestMeta()).catch((e) => {
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   });
   const [t, format] = await Promise.all([getTranslations(), getFormatter()]);

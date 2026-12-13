@@ -1,7 +1,7 @@
 import { CheckCircle2, ChevronDown, ClipboardList, FileText, FlaskConical, Pill, ScanLine, Send, XCircle } from "lucide-react";
+import { explain } from "@/server/auth/explain";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { patientName } from "@/components/patients";
 import { Alert, ButtonLink, Card, CardBody, CardHeader, EmptyState, PageHeader, buttonClass } from "@/components/ui/primitives";
@@ -11,7 +11,6 @@ import { telegramPapersState } from "@/server/papers/send";
 import { requireClinic } from "@/server/auth/guards";
 import { templatesForVisit, visitPapers } from "@/server/clinic/templates";
 import { deskPrintables } from "@/server/emr/documents";
-import { DomainError } from "@/server/errors";
 
 /**
  * The desk's print list for one visit: every paper the patient takes home
@@ -24,7 +23,7 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
   const ctx = await requireClinic(slug, "documents.print");
   const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
   const p = await deskPrintables(ctx, appointmentId).catch((e) => {
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   });
   // The visit doctor's documents only (specialty / service), not every form of the clinic.
@@ -35,6 +34,8 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
   const base = `/c/${ctx.tenant.slug}`;
   const ok = p.gate === "ok";
   const tg = await telegramPapersState(ctx, p.appointment.patientId);
+  // The clinic's visit paper already lists the tests to take and the visit's lab results: their own sheets go under "More".
+  const onVisitPaper = Boolean(p.encounterId && papers.visitDoc);
   type Item = { key: string; send?: string; href: string; label: string; icon: ReactNode; main: boolean };
   const summary = (main: boolean): Item[] => (p.encounterId ? [{ key: "summary", href: `${base}/encounters/${p.encounterId}/summary`, label: summaryTitle, icon: <FileText aria-hidden className="size-4" />, main }] : []);
   const doc = (tpl: { id: string; name: string }, main: boolean): Item => ({ key: `t-${tpl.id}`, send: `doc:${tpl.id}`, href: `${base}/encounters/${p.encounterId}/document/${tpl.id}?print=1`, label: tpl.name, icon: <FileText aria-hidden className="size-4" />, main });
@@ -43,7 +44,7 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
   const items: Item[] = [
     ...(p.encounterId ? (papers.visitDoc ? [doc(papers.visitDoc, true)] : summary(true)) : []),
     ...(p.encounterId && p.hasPrescription ? [{ key: "rx", send: "rx", href: `${base}/encounters/${p.encounterId}/prescription`, label: t("clinic.deskPrint.prescription"), icon: <Pill aria-hidden className="size-4" />, main: true }] : []),
-    ...(p.encounterId && p.hasReferral ? [{ key: "ref", href: `${base}/encounters/${p.encounterId}/lab-referral`, label: t("labRef.title"), icon: <ClipboardList aria-hidden className="size-4" />, main: true }] : []),
+    ...(p.encounterId && p.hasReferral ? [{ key: "ref", href: `${base}/encounters/${p.encounterId}/lab-referral`, label: t("labRef.title"), icon: <ClipboardList aria-hidden className="size-4" />, main: !onVisitPaper }] : []),
     ...p.diagnostics.map((d) => ({
       key: `d-${d.id}`,
       send: `study:${d.id}`,
@@ -58,7 +59,7 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
       href: `${base}/lab/${o.id}/print`,
       label: `${t("clinic.deskPrint.labReport")}: ${o.items.map((i) => i.name).join(", ")} · ${o.number}`,
       icon: <FlaskConical aria-hidden className="size-4" />,
-      main: true,
+      main: !onVisitPaper,
     })),
     ...(p.encounterId ? papers.docs.filter((d) => d.id !== papers.visitDoc?.id).map((d) => doc(d, false)) : []),
     // The built-in summary as on the doctor's sheet: not when the clinic has its own paper for it.

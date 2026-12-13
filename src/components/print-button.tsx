@@ -131,6 +131,11 @@ function printedHeights(paper: HTMLElement, scales: number[]): number[] {
 }
 /** Full size first, then smaller in small steps down to the limit. */
 const SCALES = [1, 0.97, 0.94, 0.91, 0.88, 0.85, 0.82, MIN_FIT];
+/**
+ * The doctor's "one sheet" choice (data-one-sheet on the paper): a long paper keeps getting smaller,
+ * down to 0.6 (about 7 pt), so it still goes on one sheet; only a paper longer than that takes two.
+ */
+const ONE_SHEET_SCALES = [...SCALES, 0.77, 0.74, 0.71, 0.68, 0.65, 0.62, 0.6];
 
 /** What one side of the sheet may hold (mm): the room left after the page number line. */
 const SIDE_MM = PAGE_H_MM - 4;
@@ -242,14 +247,16 @@ export function PrintFit() {
       let most = 1;
       let tallest = 0;
       document.querySelectorAll<HTMLElement>("article.paper").forEach((paper) => {
-        const heights = printedHeights(paper, SCALES);
+        const scales = paper.dataset.oneSheet === "1" ? ONE_SHEET_SCALES : SCALES;
+        const heights = printedHeights(paper, scales);
         // The largest print that fits on one sheet.
-        const one = SCALES.findIndex((s, i) => heights[i]! * s <= PAGE_H_MM - 1);
+        const one = scales.findIndex((s, i) => heights[i]! * s <= PAGE_H_MM - 1);
         const h = heights[Math.max(0, one)]!;
-        let scale = SCALES[Math.max(0, one)]!;
+        let scale = scales[Math.max(0, one)]!;
         let n = 1;
         if (one < 0) {
-          n = Math.max(2, Math.ceil((h * MIN_FIT) / PAGE_H_MM));
+          // Longer than one sheet even at the smallest size: measured at full size, on as few sheets as can be.
+          n = Math.max(2, Math.ceil((heights[0]! * MIN_FIT) / PAGE_H_MM));
           // On two sheets and more, page breaks leave a little room unused.
           scale = Math.min(1, (n * PAGE_H_MM * (n > 1 ? 0.95 : 1)) / h);
           if (scale < MIN_FIT) scale = MIN_FIT;

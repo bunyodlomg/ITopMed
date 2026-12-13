@@ -40,7 +40,7 @@ type Values = Record<string, string>;
  * segments. "Edit the whole text" turns the page into free text, exactly as it
  * will be printed, for anything the blank does not foresee.
  */
-export function ReportEditor({ template, ageYears = null, sex = null, prefill, learned }: { template: ReportTemplate; ageYears?: number | null; sex?: string | null; prefill?: Values; learned?: { options: Record<string, string[]>; conclusions: LearnedLine[] } }) {
+export function ReportEditor({ template, ageYears = null, sex = null, prefill, learned, autoConclusion = false }: { template: ReportTemplate; ageYears?: number | null; sex?: string | null; prefill?: Values; learned?: { options: Record<string, string[]>; conclusions: LearnedLine[] }; /** The doctor's choice: the conclusion writes itself from the blank until they type in it. */ autoConclusion?: boolean }) {
   const t = useTranslations("reportEditor");
   const td = useTranslations("diagnostics");
   const tw = useTranslations("wallMotion");
@@ -76,7 +76,13 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill, l
   const [choice, setChoice] = useState<Record<number, boolean>>({});
   const skipped = useMemo(() => skippedOrgans(body, fields, values, notes, choice), [body, fields, values, notes, choice]);
   const conclusionRef = useRef<HTMLTextAreaElement>(null);
-  const suggest = useLineSuggest({ el: conclusionRef, pool: learned?.conclusions, label: td("conclusion"), min: 2, onText: setConclusion });
+  // Until the doctor types in the conclusion, it follows the blank (the doctor's "auto conclusion" choice).
+  const [typed, setTyped] = useState(false);
+  const typeConclusion = (v: string) => {
+    setTyped(true);
+    setConclusion(v);
+  };
+  const suggest = useLineSuggest({ el: conclusionRef, pool: learned?.conclusions, label: td("conclusion"), min: 2, onText: typeConclusion });
 
   /** New values, with computed fields refreshed; `keepAuto` are the keys still filled by the program. */
   const commit = (next: Values, keepAuto: Set<string>) => {
@@ -115,16 +121,21 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill, l
   const critical = useMemo(() => criticalFindings(template.study, fields, values, ageYears), [template.study, fields, values, ageYears]);
 
   /** The draft conclusion from the filled blank, in the paper's script; the doctor edits it and confirms. */
-  const writeDraft = () => {
+  const draft = useMemo(() => {
     const pl = paperLocale(locale, template.body);
-    const draft = draftConclusion(template.study, fields, values, {
+    return draftConclusion(template.study, fields, values, {
       line: (label, value, flag, min, max) => inScript(pl, td("draftLine", { label, value, flag: td(flag === "HIGH" ? "high" : "low"), min: dec(min), max: dec(max) })),
       allNormal: inScript(pl, td("draftAllNormal")),
     });
-    const current = conclusion.trim();
-    const shipped = (template.conclusion ?? "").trim();
-    // Empty or still the blank's own text ("Тавсия: …"): the draft goes first; otherwise below what the doctor wrote.
-    setConclusion(!current || current === shipped ? `${draft}\n${shipped}`.trim() : `${current}\n${draft}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dec and td are stable for the page
+  }, [locale, template.body, template.study, fields, values]);
+  const shipped = (template.conclusion ?? "").trim();
+  // Auto: the draft and the blank's own lines ("Тавсия: …"), refreshed with every value until the doctor types here.
+  const shownConclusion = autoConclusion && !typed && (!conclusion.trim() || conclusion.trim() === shipped) ? `${draft}\n${shipped}`.trim() : conclusion;
+  const writeDraft = () => {
+    const current = shownConclusion.trim();
+    // Empty or still the blank's own text: the draft goes first; otherwise below what the doctor wrote.
+    typeConclusion(!current || current === shipped ? `${draft}\n${shipped}`.trim() : current.includes(draft) ? current : `${current}\n${draft}`);
     document.getElementById("report-conclusion")?.focus();
   };
   const order = useMemo(() => [...body.matchAll(/\{\{\s*([a-zA-Z0-9]+)\s*\}\}/g)].map((m) => m[1]!), [body]);
@@ -247,15 +258,15 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill, l
             ref={conclusionRef}
             id="report-conclusion"
             name="conclusion"
-            value={conclusion}
+            value={shownConclusion}
             onChange={(e) => {
-              setConclusion(e.target.value);
+              typeConclusion(e.target.value);
               suggest.onTyped();
             }}
             onKeyDown={suggest.onKeyDown}
             onBlur={suggest.onBlur}
             {...suggest.aria}
-            rows={Math.max(3, conclusion.split("\n").length + 1)}
+            rows={Math.max(3, shownConclusion.split("\n").length + 1)}
             maxLength={10_000}
             required
             className="block w-full rounded-[10px] border border-border-strong bg-surface px-3 py-2 font-[Georgia,'Times_New_Roman',serif] text-[1rem] leading-[1.7] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"

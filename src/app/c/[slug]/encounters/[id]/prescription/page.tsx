@@ -1,8 +1,9 @@
+import { notFound } from "next/navigation";
 import { after } from "next/server";
+import { explain } from "@/server/auth/explain";
 import { labNames, nextVisitText, type Tr } from "@/server/papers/visit-values";
 import { Moon, Sun, Sunrise, Sunset } from "lucide-react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Letterhead } from "@/components/letterhead";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
@@ -45,7 +46,7 @@ export default async function PrescriptionPrintPage({ params, searchParams }: { 
     data = await prescriptionForPrint(ctx, id, meta);
   } catch (e) {
     if (e instanceof DomainError && e.code.startsWith("errors.deskPrint.")) return <DeskPrintRefused title={t("clinic.deskPrint.title")} message={t(e.code as never)} />;
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   }
   // Printed: the patient's portal copy ("My papers", the QR on the paper), made after the response.

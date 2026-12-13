@@ -53,8 +53,11 @@ export async function documentForVisit(ctx: ClinicContext, encounterId: string, 
     // The patient's first visit here: a certificate says "treated from … to …".
     const careSince = (await tx.encounter.findFirst({ where: { patientId: e.patientId }, orderBy: { startedAt: "asc" }, select: { startedAt: true } }))?.startedAt ?? null;
     const next = await nextVisitOn(tx, e.id, ctx.tenant.timezone);
+    // The visit's own lab results, on the visit paper itself when its doctor wants them there.
+    const paper = e.doctorProfileId ? await tx.doctorProfile.findUnique({ where: { id: e.doctorProfileId }, select: { paperLabResults: true, paperOneSheet: true } }) : null;
+    const labResults = paper?.paperLabResults === false ? [] : await visitLabResults(tx, { id: e.id, patientId: e.patientId, startedAt: e.startedAt }, ctx.tenant.timezone);
     await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "document.sent_telegram" : opts?.via === "portal" ? "document.kept_portal" : desk ? "document.printed_at_desk" : "document.printed", entityType: "Encounter", entityId: e.id, metadata: { templateId } });
-    return { tenant, doctor, ...labs, careSince, ...next };
+    return { tenant, doctor, ...labs, careSince, ...next, labResults, oneSheet: paper?.paperOneSheet ?? true, labsOnPaper: paper?.paperLabResults ?? true };
   });
   const note = [...e.notes].reverse().find((n) => n.status === "SIGNED") ?? e.notes[e.notes.length - 1] ?? null;
   return { template, encounter: e, note, ...extra };
@@ -83,8 +86,9 @@ export async function visitSummaryForPrint(ctx: ClinicContext, encounterId: stri
       select: { id: true, title: true, conclusion: true, performedAt: true },
       orderBy: { performedAt: "asc" },
     });
+    const labResults = await visitLabResults(tx, { id: e.id, patientId: e.patientId, startedAt: e.startedAt }, tz);
     await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "document.sent_telegram" : opts?.via === "portal" ? "document.kept_portal" : desk ? "document.printed_at_desk" : "document.printed", entityType: "Encounter", entityId: e.id, metadata: { paper: "visit_summary" } });
-    return { doctor, ...labs, studies };
+    return { doctor, ...labs, studies, labResults };
   });
   const note = [...e.notes].reverse().find((n) => n.status === "SIGNED") ?? e.notes[e.notes.length - 1] ?? null;
   return { encounter: e, note, ...extra };
@@ -136,6 +140,52 @@ async function nextVisitOn(tx: Tx, encounterId: string, tz: string): Promise<Nex
     // In the order the doctor ticked them.
     nextServices: ids.map((id) => services.find((s) => s.id === id)?.name).filter((x): x is string => Boolean(x)),
   };
+}
+
+/** One verified lab value as printed on the visit paper. */
+export interface PaperLabResult {
+  test: string;
+  analyte: string;
+  value: string;
+  unit: string;
+  refLow: string | null;
+  refHigh: string | null;
+  flag: "NORMAL" | "LOW" | "HIGH";
+  at: Date;
+}
+
+const num = (d: { toString(): string } | null) => (d === null ? null : d.toString().replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, ""));
+
+/**
+ * The verified lab results of a visit: orders made in it, and orders of the same patient made that
+ * day outside any visit (the lab desk). In the order the lab lists them.
+ */
+export async function visitLabResults(tx: Tx, e: { id: string; patientId: string; startedAt: Date }, tz: string): Promise<PaperLabResult[]> {
+  const day = instantToLocalDate(e.startedAt, tz);
+  const orders = await tx.labOrder.findMany({
+    where: {
+      patientId: e.patientId,
+      status: "VERIFIED",
+      OR: [{ encounterId: e.id }, { encounterId: null, orderedAt: { gte: localToInstant(day, 0, tz), lt: localToInstant(addDays(day, 1), 0, tz) } }],
+    },
+    orderBy: { orderedAt: "asc" },
+    take: 20,
+    select: {
+      verifiedAt: true,
+      orderedAt: true,
+      items: {
+        orderBy: { name: "asc" },
+        select: { name: true, results: { select: { value: true, unit: true, refLow: true, refHigh: true, flag: true, analyte: { select: { name: true, sortOrder: true } } } } },
+      },
+    },
+  });
+  return orders.flatMap((o) =>
+    o.items.flatMap((i) =>
+      [...i.results]
+        .sort((a, b) => a.analyte.sortOrder - b.analyte.sortOrder || a.analyte.name.localeCompare(b.analyte.name))
+        .map((r) => ({ test: i.name, analyte: r.analyte.name, value: num(r.value)!, unit: r.unit, refLow: num(r.refLow), refHigh: num(r.refHigh), flag: r.flag, at: o.verifiedAt ?? o.orderedAt })),
+    ),
+  );
 }
 
 async function labsToTakeIn(tx: Tx, encounterId: string): Promise<AfterVisit> {

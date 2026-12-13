@@ -1,6 +1,9 @@
-import { after } from "next/server";
-import { withoutBareHeadings } from "@/lib/paper-text";
 import { notFound } from "next/navigation";
+import { DomainError } from "@/server/errors";
+import { after } from "next/server";
+import { explain } from "@/server/auth/explain";
+import { paperOptionsOfUser } from "@/server/clinic/paper-options";
+import { withoutBareHeadings } from "@/lib/paper-text";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Letterhead } from "@/components/letterhead";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
@@ -15,7 +18,6 @@ import { BullsEyeLegend, BullsEyeSvg } from "@/components/bulls-eye-svg";
 import { requireClinic } from "@/server/auth/guards";
 import { getLetterhead } from "@/server/clinic/branding";
 import { diagnosticForPrint } from "@/server/emr/diagnostics";
-import { DomainError } from "@/server/errors";
 import { requestMeta } from "@/server/http";
 import { keepPaperForPatient } from "@/server/papers/keep";
 
@@ -32,7 +34,7 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
     d = await diagnosticForPrint(ctx, id, meta);
   } catch (e) {
     if (e instanceof DomainError && e.code.startsWith("errors.deskPrint.")) return <DeskPrintRefused title={t("clinic.deskPrint.title")} message={t(e.code as never)} />;
-    if (e instanceof DomainError) notFound();
+    explain(slug, e);
     throw e;
   }
   // Printed: the patient's portal copy ("My papers", the QR on the paper), made after the response.
@@ -59,6 +61,8 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
   const segments = snap?.fields.some((f) => f.key === SEGMENTS_KEY) ? String((r.data as Record<string, unknown>)[SEGMENTS_KEY] ?? "") : "";
   const showMap = parseSegments(segments).size > 0;
 
+  // The study doctor's "one sheet" choice: a long echo report is squeezed onto one A4 sheet.
+  const { oneSheet } = await paperOptionsOfUser(ctx, d.result.performedById);
   return (
     <div className="mx-auto max-w-2xl space-y-4 print:max-w-none">
       <PaperStyle width="a4" />
@@ -66,7 +70,7 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
       <div className="flex justify-end print:hidden">
         <PrintButton label={tp("clinic.rx.printNow")} editable />
       </div>
-      <article className="paper space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed print:space-y-2.5 print:border-0 print:p-0 print:text-[0.8125rem] print:leading-[1.38]">
+      <article data-one-sheet={oneSheet ? "1" : undefined} className="paper space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed print:space-y-2.5 print:border-0 print:p-0 print:text-[0.8125rem] print:leading-[1.38]">
         <Letterhead data={head} locationLabel={tp("clinic.settings.locationQrLabel")} />
         <h1 className="text-center text-[1.1875rem] font-bold uppercase tracking-[0.04em]">{r.title}</h1>
         {r.enteredInErrorAt ? <p className="text-center font-semibold text-danger">{tp("diagnostics.inError")}</p> : null}

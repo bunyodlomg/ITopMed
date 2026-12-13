@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { explain } from "@/server/auth/explain";
 import { getTranslations } from "next-intl/server";
 import { Form, SelectField, SubmitButton, TextAreaField, TextField } from "@/components/ui/form";
 import { ButtonLink, Card, CardBody, CardHeader, PageHeader, buttonClass } from "@/components/ui/primitives";
@@ -6,7 +7,6 @@ import { requireClinic } from "@/server/auth/guards";
 import { listServices } from "@/server/clinic/resources";
 import { PLACEHOLDERS, getTemplate, parseNoteContent } from "@/server/clinic/templates";
 import { NOTE_SECTIONS } from "@/server/emr/record";
-import { DomainError } from "@/server/errors";
 import { SPECIALTIES } from "@/server/scheduling/specialties";
 import { archiveTemplateAction, saveTemplateAction } from "../../../../practice-actions";
 import { DIAGNOSTIC_KINDS } from "@/lib/diagnostics";
@@ -24,7 +24,7 @@ export default async function TemplateEditPage({ params, searchParams }: { param
   const template = isNew
     ? null
     : await getTemplate(ctx, id).catch((e) => {
-        if (e instanceof DomainError) notFound();
+        explain(slug, e);
         throw e;
       });
   const requested = (await searchParams).kind;

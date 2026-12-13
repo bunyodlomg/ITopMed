@@ -23,6 +23,7 @@ import { saveVisitSheet } from "@/server/emr/visit-sheet";
 import { saveTemplate } from "@/server/clinic/templates";
 import { copyPreviousNote } from "@/server/emr/assist";
 import { deleteImportedPaper } from "@/server/import/word";
+import { setMyPaperOption } from "@/server/clinic/paper-options";
 import { closeDispensary, enrollDispensary, markFollowUpDone } from "@/server/emr/dispensary";
 import { addNursingRecord, getPatientHistory, savePatientHistory } from "@/server/emr/history";
 import { cookies } from "next/headers";
@@ -644,4 +645,16 @@ export async function deleteImportedPaperAction(_: FormState, fd: FormData): Pro
   }
   revalidatePath(`/c/${slug}/patients/${str(fd, "patientId")}/record`);
   return ok("clinic.wordImport.deleted");
+}
+
+/** The doctor switches one of their own paper choices on the paper itself (lab results, one sheet, drafted conclusion). */
+export async function paperOptionAction(slug: string, key: string, on: boolean): Promise<FormState> {
+  const ctx = await requireClinic(slug);
+  try {
+    await setMyPaperOption(ctx, key, on, await requestMeta());
+  } catch (e) {
+    return toFormState(e);
+  }
+  revalidatePath(`/c/${slug}`, "layout");
+  return ok("clinic.paperOptions.saved");
 }
