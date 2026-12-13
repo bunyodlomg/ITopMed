@@ -725,6 +725,12 @@ html {
     flex-shrink: 0;
     vertical-align: middle;
   }
+  /* A control hidden for the eye (sr-only is position: absolute) stays inside its own label. Without
+     this it is placed against the nearest positioned box far away (a sticky rail), and when it takes
+     focus the browser scrolls the page or the panel to that far place. Layered: a class still wins. */
+  label:has(:is(input, select, textarea).sr-only) {
+    position: relative;
+  }
 }
 
 /* Checkboxes and radios */

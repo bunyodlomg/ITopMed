@@ -2,7 +2,8 @@
 
 import { Check, FlaskConical, Plus, Printer, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Form } from "@/components/ui/form";
 import { buttonClass, cx } from "@/components/ui/primitives";
 import type { FormState } from "@/lib/form-state";
@@ -52,9 +53,52 @@ export function LabReferralPicker({
         : groups,
     [groups, needle],
   );
+  // In the visit's tool rail the count and the save buttons go into the tab's fixed foot: they never
+  // scroll away and never cover the list. Anywhere else they stay at the end of the form.
+  const [foot, setFoot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the rail's foot exists only in the browser
+    setFoot(document.getElementById("rail-foot-lab"));
+  }, []);
+  const formId = `lab-ref-${encounterId}`;
+  // Outside the form in the page, the buttons still send it (form="…").
+  const bar = (
+    <div className="space-y-2">
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
+        <p className="text-[0.875rem] font-semibold" role="status">
+          {chosen.length ? t("chosen", { count: chosen.length }) : t("none")}
+        </p>
+        {chosen.length ? (
+          <span className="flex gap-1">
+            <button type="button" aria-pressed={only} onClick={() => setOnly((o) => !o)} className={cx("min-h-9 rounded-full px-2.5 text-[0.8125rem] font-medium", only ? "bg-accent-soft text-accent" : "text-text-2 hover:text-accent")}>
+              {t("onlyChosen")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setChosen([]);
+                setOnly(false);
+              }}
+              className="min-h-9 px-2 text-[0.8125rem] font-medium text-text-2 hover:text-danger"
+            >
+              {t("clear")}
+            </button>
+          </span>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button form={formId} name="op" value="print" className={buttonClass("primary", "md")}>
+          <Printer aria-hidden className="size-4" /> {t("saveAndPrint")}
+        </button>
+        <button form={formId} name="op" value="save" className={buttonClass("secondary", "md")}>
+          <FlaskConical aria-hidden className="size-4" /> {t("save")}
+        </button>
+      </div>
+    </div>
+  );
 
   return (
-    <Form action={action} className="space-y-4">
+    <Form action={action} id={formId} className="space-y-4">
       <input type="hidden" name="$slug" value={slug} />
       <input type="hidden" name="encounterId" value={encounterId} />
       {chosen.map((k) => (
@@ -141,39 +185,8 @@ export function LabReferralPicker({
         </div>
       </details>
 
-      {/* Always in reach at the foot of the rail: how many are ticked, save, save and print. */}
-      <div className="space-y-2 border-t border-border bg-surface pt-3 lg:sticky lg:bottom-0 lg:-mx-4 lg:-mb-4 lg:px-4 lg:pb-4">
-        <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
-          <p className="text-[0.875rem] font-semibold" role="status">
-            {chosen.length ? t("chosen", { count: chosen.length }) : t("none")}
-          </p>
-          {chosen.length ? (
-            <span className="flex gap-1">
-              <button type="button" aria-pressed={only} onClick={() => setOnly((o) => !o)} className={cx("min-h-9 rounded-full px-2.5 text-[0.8125rem] font-medium", only ? "bg-accent-soft text-accent" : "text-text-2 hover:text-accent")}>
-                {t("onlyChosen")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setChosen([]);
-                  setOnly(false);
-                }}
-                className="min-h-9 px-2 text-[0.8125rem] font-medium text-text-2 hover:text-danger"
-              >
-                {t("clear")}
-              </button>
-            </span>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button name="op" value="print" className={buttonClass("primary", "md")}>
-            <Printer aria-hidden className="size-4" /> {t("saveAndPrint")}
-          </button>
-          <button name="op" value="save" className={buttonClass("secondary", "md")}>
-            <FlaskConical aria-hidden className="size-4" /> {t("save")}
-          </button>
-        </div>
-      </div>
+      {/* How many are ticked, save, save and print: in the rail's fixed foot, else here. */}
+      {foot ? createPortal(bar, foot) : <div className="border-t border-border pt-3">{bar}</div>}
     </Form>
   );
 }

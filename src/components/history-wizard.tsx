@@ -346,7 +346,7 @@ export function HistoryWizard({ vitals, existing, initial }: HistoryWizardProps)
       </div>
 
       <aside className="h-fit min-w-0 lg:sticky lg:top-24" aria-label={t("previewTitle")}>
-        <div className="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface lg:max-h-[calc(100dvh-8.5rem)]">
+        <div className="flex flex-col overflow-clip rounded-[var(--radius-card)] border border-border bg-surface lg:max-h-[calc(100dvh-8.5rem)]">
           <div className="shrink-0 space-y-3 border-b border-border bg-surface-2 px-5 py-4">
             <div className="flex items-center justify-between gap-3">
               <p className="flex items-center gap-2 text-[0.9375rem] font-bold">
