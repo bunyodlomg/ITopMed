@@ -84,3 +84,12 @@ describe("the visit paper's values", () => {
     expect(nextVisitView({ encounter: { nextVisitDate: new Date("2027-02-01T00:00:00Z") } }, t, "Asia/Tashkent")).toMatchObject({ date: "01.02.2027", time: null, turn: null });
   });
 });
+
+describe("chart axis ticks", () => {
+  it("gives a few round ticks inside the range", async () => {
+    const { niceTicks } = await import("@/components/vital-charts");
+    expect(niceTicks(78, 176)).toEqual([100, 125, 150, 175]);
+    expect(niceTicks(55, 101)).toEqual([60, 80, 100]);
+    expect(niceTicks(17, 35)).toEqual([20, 25, 30, 35]);
+  });
+});

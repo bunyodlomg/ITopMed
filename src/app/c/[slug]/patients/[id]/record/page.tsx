@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AllergyBanner, DiagnosisList, SignedNote, VitalsTable } from "@/components/clinical";
 import { PatientNav, type PatientTab } from "@/components/patient-nav";
+import { VitalCharts } from "@/components/vital-charts";
 import { VitalTrends } from "@/components/vital-trends";
 import { ageOn } from "@/server/patients/overview";
 import { todayIn } from "@/server/scheduling/time";
@@ -404,6 +405,12 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
 
       {tab === "vitals" ? (
         <>
+          <Card>
+            <CardHeader title={t("clinic.charts.title")} description={t("clinic.charts.hint")} />
+            <CardBody>
+              <VitalCharts vitals={vitals} timeZone={tz} />
+            </CardBody>
+          </Card>
           <Card>
             <CardHeader title={t("clinic.trend.title")} description={t("clinic.trend.hint")} />
             <CardBody>

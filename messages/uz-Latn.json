@@ -1629,7 +1629,13 @@
       "mineNone": "Bunday dori oldin yozilmagan. Pastdagi qidiruvdan qoʻshing.",
       "changed": "Dori oʻzgartirildi.",
       "nextVisitLine": "Keyingi koʻrik:",
-      "bring": "Olib keling: {list}"
+      "bring": "Olib keling: {list}",
+      "sizeLabel": "Qog'oz ko'rinishi",
+      "sizeFull": "To'liq",
+      "sizeCompact": "Ixcham (qog'oz tejash)",
+      "colDrug": "Dori",
+      "colDose": "Doza",
+      "colTimes": "Qabul vaqti"
     },
     "telegram": {
       "title": "Telegram bot",
@@ -2188,6 +2194,18 @@
         "channelTitle": "Telegram kanalimiz",
         "channelHint": "Skanerlang va kanalga qoʻshiling: maslahatlar va yangiliklar."
       }
+    },
+    "charts": {
+      "title": "O'zgarish grafiklari",
+      "hint": "Bosim, puls, vazn va boshqa ko'rsatkichlar vaqt bo'yicha: chiziq ko'tarilyaptimi yoki tushyaptimi, yashil chiziq — me'yor. Nuqta ustiga olib boring — qiymat va sana chiqadi.",
+      "tooFew": "Grafik uchun kamida ikki marta o'lchash kerak.",
+      "bp": "Arterial bosim",
+      "systolic": "Sistolik (yuqori)",
+      "diastolic": "Diastolik (pastki)",
+      "band": "me'yor",
+      "date": "Sana",
+      "value": "Qiymat",
+      "limit": "me'yor chegarasi (130/85)"
     }
   },
   "status": {

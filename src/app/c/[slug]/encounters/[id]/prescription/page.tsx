@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { labNames, nextVisitText, type Tr } from "@/server/papers/visit-values";
 import { Moon, Sun, Sunrise, Sunset } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Letterhead } from "@/components/letterhead";
@@ -30,8 +31,10 @@ const exact = "[print-color-adjust:exact] [-webkit-print-color-adjust:exact]";
  * audited); only ACTIVE prescriptions are printed. A paper prescription signed and
  * stamped by the doctor - not the national electronic prescription system.
  */
-export default async function PrescriptionPrintPage({ params }: { params: Promise<{ slug: string; id: string }> }) {
-  const { slug, id } = await params;
+export default async function PrescriptionPrintPage({ params, searchParams }: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ compact?: string }> }) {
+  const [{ slug, id }, sp] = await Promise.all([params, searchParams]);
+  // Compact: the same prescription in a small table (one line per medicine) to save paper.
+  const compact = sp.compact === "1";
   const ctx = await requireClinic(slug);
   // The doctor (record access) or the desk (documents.print, once the bill is settled).
   if (!ctx.permissions.has("emr.read") && !ctx.permissions.has("documents.print")) notFound();
@@ -68,10 +71,18 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
     <div className="mx-auto max-w-2xl space-y-4 print:max-w-none">
       <PaperStyle width="a4" />
       <AutoPrint />
-      <div className="flex justify-end print:hidden">
+      <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
+        <nav aria-label={t("clinic.rx.sizeLabel")} className="inline-flex rounded-full bg-surface-2 p-1 text-[0.8125rem] font-medium">
+          <Link href="?" replace aria-current={compact ? undefined : "page"} className={`rounded-full px-3 py-1.5 ${compact ? "text-text-2 hover:text-text" : "bg-surface text-text shadow-sm"}`}>
+            {t("clinic.rx.sizeFull")}
+          </Link>
+          <Link href="?compact=1" replace aria-current={compact ? "page" : undefined} className={`rounded-full px-3 py-1.5 ${compact ? "bg-surface text-text shadow-sm" : "text-text-2 hover:text-text"}`}>
+            {t("clinic.rx.sizeCompact")}
+          </Link>
+        </nav>
         <PrintButton label={t("clinic.rx.printNow")} editable />
       </div>
-      <article className="paper space-y-5 rounded-[16px] border border-border p-7 text-[0.875rem] print:space-y-2.5 print:border-0 print:p-0">
+      <article className={`paper rounded-[16px] border border-border print:border-0 print:p-0 ${compact ? "space-y-3 p-5 text-[0.8125rem] print:space-y-1.5" : "space-y-5 p-7 text-[0.875rem] print:space-y-2.5"}`}>
         <Letterhead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
 
         <div className="flex items-end justify-between gap-4">
@@ -88,6 +99,49 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
           <dd className="font-mono text-[0.9375rem]">{e.patient.mrn}</dd>
         </dl>
 
+        {compact ? (
+          <table className="w-full border-collapse text-left">
+            <caption className="sr-only">{t("clinic.rx.tableTitle")}</caption>
+            <thead>
+              <tr className="border-b-2 border-[#cfd1d6] text-[0.71875rem] text-[#555a63]">
+                <th scope="col" className="w-6 py-1 pr-1 font-semibold">№</th>
+                <th scope="col" className="py-1 pr-2 font-semibold">{t("clinic.rx.colDrug")}</th>
+                <th scope="col" className="py-1 pr-2 font-semibold">{t("clinic.rx.colDose")}</th>
+                <th scope="col" className="py-1 pr-2 font-semibold">{t("clinic.rx.colTimes")}</th>
+                <th scope="col" className="py-1 text-right font-semibold">{t("clinic.rx.course")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((p, i) => {
+                const slots = slotsOf(p.times);
+                return (
+                  <tr key={p.id} className="break-inside-avoid border-b border-[#cfd1d6] align-top">
+                    <td className="py-1 pr-1 tabular-nums">{i + 1}.</td>
+                    <td className="py-1 pr-2">
+                      <span className="font-bold">{rxDrugLabel(p)}</span>
+                      {p.instructions || p.route ? <span className="block text-[0.75rem] text-[#3d424a]">{[p.instructions, p.route].filter(Boolean).join(" · ")}</span> : null}
+                    </td>
+                    <td className="py-1 pr-2 font-semibold">{p.dose}</td>
+                    <td className="py-1 pr-2">
+                      {slots.length ? (
+                        <span className="flex flex-wrap gap-1">
+                          {slots.map((c) => (
+                            <span key={c.time} data-intake-time className={`rounded-[4px] border border-danger px-1 font-bold tabular-nums text-danger ${exact}`}>
+                              {c.time}
+                            </span>
+                          ))}
+                        </span>
+                      ) : (
+                        p.frequency
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap py-1 text-right">{p.durationDays ? t("clinic.rx.days", { count: p.durationDays }) : "—"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        ) : (
         <ol className="space-y-4 print:space-y-1.5">
           {items.map((p, i) => {
             const slots = slotsOf(p.times);
@@ -168,6 +222,7 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
             );
           })}
         </ol>
+        )}
 
         {labsToTake.length > 0 ? (
           <section className="break-inside-avoid space-y-1">
@@ -188,7 +243,7 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
           </p>
         ) : null}
 
-        <footer className="break-inside-avoid space-y-5 pt-2 print:space-y-2 print:pt-0">
+        <footer className={`break-inside-avoid pt-2 print:space-y-2 print:pt-0 ${compact ? "space-y-2" : "space-y-5"}`}>
           <p className="text-[0.90625rem]">
             <span className="text-[#555a63]">{t("clinic.rx.doctor")}: </span>
             <span className="font-semibold">{doctor?.membership.user.fullName ?? "—"}</span>
@@ -202,7 +257,7 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
             <span className="grid size-20 print:size-16 place-items-center rounded-full border border-dashed border-[#9a9ea6] text-[0.75rem] text-[#6b7079]">{t("clinic.rx.stamp")}</span>
           </div>
           <p className="text-[0.71875rem] text-[#6b7079]">{t("clinic.rx.notElectronic")}</p>
-        </footer>
+        </footer>
       </article>
     </div>
   );
