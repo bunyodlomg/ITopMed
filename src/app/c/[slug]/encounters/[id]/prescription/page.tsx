@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { labNames, nextVisitText, type Tr } from "@/server/papers/visit-values";
 import { Moon, Sun, Sunrise, Sunset } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -14,6 +15,7 @@ import { getLetterhead } from "@/server/clinic/branding";
 import { withAppContext } from "@/server/db";
 import { prescriptionForPrint } from "@/server/emr/documents";
 import { requestMeta } from "@/server/http";
+import { keepPaperForPatient } from "@/server/papers/keep";
 import { DomainError } from "@/server/tenancy/provisioning";
 
 const SLOT_ICON = { morning: Sunrise, noon: Sun, evening: Sunset, bedtime: Moon } as const;
@@ -35,13 +37,16 @@ export default async function PrescriptionPrintPage({ params }: { params: Promis
   if (!ctx.permissions.has("emr.read") && !ctx.permissions.has("documents.print")) notFound();
   const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
   let data: Awaited<ReturnType<typeof prescriptionForPrint>>;
+  const meta = await requestMeta();
   try {
-    data = await prescriptionForPrint(ctx, id, await requestMeta());
+    data = await prescriptionForPrint(ctx, id, meta);
   } catch (e) {
     if (e instanceof DomainError && e.code.startsWith("errors.deskPrint.")) return <DeskPrintRefused title={t("clinic.deskPrint.title")} message={t(e.code as never)} />;
     if (e instanceof DomainError) notFound();
     throw e;
   }
+  // Printed: the patient's portal copy ("My papers", the QR on the paper), made after the response.
+  after(() => keepPaperForPatient(ctx, { kind: "prescription", encounterId: id }, meta));
   const e = data.encounter;
   const items = e.prescriptions.filter((p) => p.status === "ACTIVE");
   // Lab tests ordered in this visit and not yet taken: highlighted so the patient does not skip them.

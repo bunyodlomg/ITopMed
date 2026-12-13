@@ -8,6 +8,7 @@ import { NOTE_SECTIONS, getEncounter, getMedicalRecord, loadEncounter, saveDraft
 import { printOnlyAtDesk as printOnlyAtDeskFor } from "../clinic/policy";
 import { addDays, instantToLocalDate, localToInstant } from "../scheduling/time";
 import type { Tx } from "../db";
+import { returnVisitOf } from "../appointments/return-visit";
 import { type DeskPrintGate, paidGate, printsAtDesk } from "./print-rules";
 
 export type { DeskPrintGate } from "./print-rules";
@@ -34,7 +35,8 @@ export async function applyNoteTemplate(ctx: ClinicContext, encounterId: string,
  * medical-record rules (care relationship, audited); printing is audited too.
  */
 /** How a paper leaves the clinic: printed, or sent as a file to the patient's Telegram (audited apart). */
-export type PaperVia = { via?: "print" | "telegram" };
+/** How a paper leaves the clinic: printed, sent to Telegram, or kept as the patient's portal copy right after printing (audited apart, so a print is never counted twice). */
+export type PaperVia = { via?: "print" | "telegram" | "portal" };
 
 export async function documentForVisit(ctx: ClinicContext, encounterId: string, templateId: string, meta: RequestMeta, opts?: PaperVia) {
   const template = await getTemplate(ctx, templateId);
@@ -50,8 +52,9 @@ export async function documentForVisit(ctx: ClinicContext, encounterId: string, 
     const labs = await labsToTakeIn(tx, e.id);
     // The patient's first visit here: a certificate says "treated from … to …".
     const careSince = (await tx.encounter.findFirst({ where: { patientId: e.patientId }, orderBy: { startedAt: "asc" }, select: { startedAt: true } }))?.startedAt ?? null;
-    await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "document.sent_telegram" : desk ? "document.printed_at_desk" : "document.printed", entityType: "Encounter", entityId: e.id, metadata: { templateId } });
-    return { tenant, doctor, ...labs, careSince };
+    const next = await nextVisitOn(tx, e.id, ctx.tenant.timezone);
+    await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "document.sent_telegram" : opts?.via === "portal" ? "document.kept_portal" : desk ? "document.printed_at_desk" : "document.printed", entityType: "Encounter", entityId: e.id, metadata: { templateId } });
+    return { tenant, doctor, ...labs, careSince, ...next };
   });
   const note = [...e.notes].reverse().find((n) => n.status === "SIGNED") ?? e.notes[e.notes.length - 1] ?? null;
   return { template, encounter: e, note, ...extra };
@@ -80,7 +83,7 @@ export async function visitSummaryForPrint(ctx: ClinicContext, encounterId: stri
       select: { id: true, title: true, conclusion: true, performedAt: true },
       orderBy: { performedAt: "asc" },
     });
-    await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "document.sent_telegram" : desk ? "document.printed_at_desk" : "document.printed", entityType: "Encounter", entityId: e.id, metadata: { paper: "visit_summary" } });
+    await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "document.sent_telegram" : opts?.via === "portal" ? "document.kept_portal" : desk ? "document.printed_at_desk" : "document.printed", entityType: "Encounter", entityId: e.id, metadata: { paper: "visit_summary" } });
     return { doctor, ...labs, studies };
   });
   const note = [...e.notes].reverse().find((n) => n.status === "SIGNED") ?? e.notes[e.notes.length - 1] ?? null;
@@ -114,6 +117,27 @@ export interface AfterVisit {
   nextNote: string;
 }
 
+/**
+ * The return visit for the paper's "next visit" block: the booking made from the doctor's date
+ * (its time and the expected turn that day) and the services the plan says will be done then.
+ */
+export interface NextVisitOnPaper {
+  returnVisit: { startsAt: Date; turn: number } | null;
+  nextServices: string[];
+}
+
+async function nextVisitOn(tx: Tx, encounterId: string, tz: string): Promise<NextVisitOnPaper> {
+  const booked = await returnVisitOf(tx, encounterId, tz);
+  const plan = await tx.nextVisitPlan.findUnique({ where: { encounterId }, select: { serviceIds: true, status: true } });
+  const ids = plan && plan.status !== "CANCELLED" ? plan.serviceIds : [];
+  const services = ids.length ? await tx.service.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }) : [];
+  return {
+    returnVisit: booked ? { startsAt: booked.startsAt, turn: booked.turn } : null,
+    // In the order the doctor ticked them.
+    nextServices: ids.map((id) => services.find((s) => s.id === id)?.name).filter((x): x is string => Boolean(x)),
+  };
+}
+
 async function labsToTakeIn(tx: Tx, encounterId: string): Promise<AfterVisit> {
   const rows = await tx.labOrderItem.findMany({ where: { order: { encounterId, status: "ORDERED" } }, select: { name: true }, orderBy: { name: "asc" } });
   const referral = await tx.labReferral.findUnique({ where: { encounterId }, select: { items: true, note: true } });
@@ -141,7 +165,7 @@ export async function prescriptionForPrint(ctx: ClinicContext, encounterId: stri
   }
   const encounter = await deskEncounter(ctx, encounterId);
   const labs = await inClinic(ctx, async (tx) => {
-    await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "prescription.sent_telegram" : "prescription.printed_at_desk", entityType: "Encounter", entityId: encounter.id });
+    await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "prescription.sent_telegram" : opts?.via === "portal" ? "prescription.kept_portal" : "prescription.printed_at_desk", entityType: "Encounter", entityId: encounter.id });
     return labsToTakeIn(tx, encounter.id);
   });
   return { encounter, ...labs };

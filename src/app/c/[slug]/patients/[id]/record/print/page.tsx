@@ -217,7 +217,7 @@ export default async function RecordExtractPage({ params, searchParams }: { para
               {[...latest.entries()].map(([k, v]) => (
                 <li key={k} className="flex justify-between gap-2 border-b border-dotted border-text-3">
                   <span>{t(`vital.${k}` as never)}</span>
-                  <span className="font-semibold tabular-nums">{v.value} {t(`vitalUnit.${k}` as never)} <span className="font-normal text-text-3">({dmy(v.at, tz)})</span></span>
+                  <span className="font-semibold tabular-nums">{k === "PULSE_RHYTHM" ? t(`vitalNorm.level.${Number(v.value) === 1 ? "irregular" : "regular"}`) : `${v.value} ${t(`vitalUnit.${k}` as never)}`} <span className="font-normal text-text-3">({dmy(v.at, tz)})</span></span>
                 </li>
               ))}
             </ul>
@@ -233,7 +233,7 @@ export default async function RecordExtractPage({ params, searchParams }: { para
             <span>{t("clinic.rx.signature")}: ______________________</span>
             <span className="text-text-3">{t("clinic.rx.stamp")}</span>
           </div>
-        </footer>
+        </footer>
       </article>
     </div>
   );

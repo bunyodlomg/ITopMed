@@ -462,7 +462,9 @@
       "letterheadSaved": "Blank saqlandi.",
       "locationUrl": "Joylashuv havolasi (xarita)",
       "locationUrlHint": "Google yoki Yandex xaritadagi klinika havolasi (https://…). Blankalarda QR kod bo'lib chiqadi — bemor skanerlab klinikani topadi.",
-      "locationQrLabel": "Manzil (QR)"
+      "locationQrLabel": "Manzil (QR)",
+      "channelUrl": "Telegram kanal",
+      "channelUrlHint": "Klinikaning ochiq Telegram kanali (https://t.me/… yoki @nomi). Koʻrik qogʻozining pastida QR kod bilan chiqadi — bemor skanerlab kanalga qoʻshiladi."
     },
     "branches": {
       "title": "Filiallar",
@@ -2170,6 +2172,22 @@
       "temp": "T {v} °C.",
       "bmi": "IMT {v} kg/m².",
       "decimal": ","
+    },
+    "paper": {
+      "next": {
+        "title": "Qayta koʻrik",
+        "about": "taxminan soat {time}",
+        "turn": "navbat №{turn}",
+        "services": "Koʻriklar",
+        "labs": "Kelishdan oldin topshiring",
+        "approxHint": "Vaqt taxminiy: bemorlar navbat tartibida qabul qilinadi."
+      },
+      "foot": {
+        "papersTitle": "Barcha qogʻozlaringiz",
+        "papersHint": "Telefon kamerasi bilan skanerlang: koʻrik, EXO va boshqa qogʻozlaringiz PDF holida, chop etish mumkin.",
+        "channelTitle": "Telegram kanalimiz",
+        "channelHint": "Skanerlang va kanalga qoʻshiling: maslahatlar va yangiliklar."
+      }
     }
   },
   "status": {
@@ -2316,7 +2334,8 @@
     "httpsUrl": "Havola https:// bilan boshlanishi kerak.",
     "percentRange": "Foiz 0 dan 100 gacha bo'lishi kerak.",
     "bpOrder": "Pastki bosim yuqori bosimdan kichik boʻlishi kerak",
-    "doctorCode": "Kod 1–4 ta raqamdan iborat boʻlsin (masalan 01)"
+    "doctorCode": "Kod 1–4 ta raqamdan iborat boʻlsin (masalan 01)",
+    "telegramChannel": "Telegram kanal havolasi https://t.me/nomi koʻrinishida boʻlishi kerak."
   },
   "errors": {
     "generic": "Nimadir notoʻgʻri ketdi. Qayta urinib koʻring.",
@@ -2635,7 +2654,8 @@
     "BLOOD_GLUCOSE": "Qondagi glyukoza",
     "SYSTOLIC_BP_LEFT": "Sistolik qon bosimi (chap qoʻl)",
     "DIASTOLIC_BP_LEFT": "Diastolik qon bosimi (chap qoʻl)",
-    "WAIST": "Bel aylanasi"
+    "WAIST": "Bel aylanasi",
+    "PULSE_RHYTHM": "Puls ritmi"
   },
   "noteSection": {
     "complaints": "Shikoyatlar",
@@ -2848,6 +2868,19 @@
       "noDuration": "Muddati koʻrsatilmagan — shifokoringiz bilan maslahatlashing",
       "until": "{date} gacha",
       "note": "Dorini oʻzingiz toʻxtatmang yoki almashtirmang — avval shifokoringiz bilan maslahatlashing."
+    },
+    "papers": {
+      "title": "Qog'ozlarim",
+      "subtitle": "Ko'rik, retsept, EXO va tahlil qog'ozlari — PDF",
+      "none": "Hozircha qog'oz yo'q. Klinikada chop etilgan qog'ozlaringiz shu yerda paydo bo'ladi.",
+      "note": "Qog'ozni oching — telefoningizda saqlashingiz yoki printerdan chiqarishingiz mumkin.",
+      "open": "Ochish",
+      "kind": {
+        "document": "Ko'rik qog'ozi",
+        "prescription": "Retsept",
+        "lab": "Tahlil natijasi",
+        "study": "Tekshiruv (EXO, EKG…)"
+      }
     }
   },
   "inventoryCategory": {
@@ -3488,7 +3521,8 @@
     "BLOOD_GLUCOSE": "mmol/l",
     "SYSTOLIC_BP_LEFT": "mm sim. ust.",
     "DIASTOLIC_BP_LEFT": "mm sim. ust.",
-    "WAIST": "sm"
+    "WAIST": "sm",
+    "PULSE_RHYTHM": "0 = ritmik, 1 = aritmik"
   },
   "referralSource": {
     "SELF": "Oʻzi keldi",
@@ -4518,7 +4552,8 @@
       "medicines": "Dorilarim",
       "medicinesCount": "{count, plural, other {# ta dori}}",
       "nextDose": "Keyingi dori {time} da · {name}",
-      "nextDoseTomorrow": "Ertaga {time} da · {name}"
+      "nextDoseTomorrow": "Ertaga {time} da · {name}",
+      "papers": "Qog'ozlarim"
     },
     "nextDose": "keyingisi",
     "dayPlan": "Kunlik jadval",
@@ -5096,5 +5131,111 @@
     "added": "Fayl qoʻshildi.",
     "limits": "JPG, PNG, WebP yoki PDF, 10 MB gacha",
     "failed": "Fayl yuklanmadi. Qayta urinib koʻring."
+  },
+  "vitalNorm": {
+    "title": "Koʻrsatkichlar",
+    "col": {
+      "param": "Koʻrsatkich",
+      "value": "Natija",
+      "norm": "Meʼyor",
+      "status": "Holati"
+    },
+    "legend": "Koʻk — meʼyordan past · yashil — meʼyor · sariq — chegarada · qizil — meʼyordan yuqori",
+    "legendLow": "meʼyordan past",
+    "legendNormal": "meʼyor",
+    "legendBorderline": "chegarada",
+    "legendHigh": "meʼyordan yuqori",
+    "row": {
+      "bp": "Arterial bosim",
+      "bpLeft": "A/B (chap qoʻl)",
+      "pulse": "Puls",
+      "rhythm": "Puls ritmi",
+      "spo2": "Saturatsiya (SpO₂)",
+      "temp": "Harorat",
+      "resp": "Nafas soni",
+      "weight": "Vazn",
+      "height": "Boʻy",
+      "bmi": "IMT (tana massasi indeksi)",
+      "waist": "Bel aylanasi",
+      "glucose": "Glyukoza (och qoringa)"
+    },
+    "unit": {
+      "bmi": "kg/m²"
+    },
+    "norm": {
+      "bp": "<130/85",
+      "pulse": "60–90",
+      "rhythm": "ritmik",
+      "spo2": "≥95 %",
+      "temp": "35,5–37,0",
+      "resp": "12–20",
+      "bmi": "18,5–24,9",
+      "waistMale": "≤94",
+      "waistFemale": "≤80",
+      "glucose": "3,9–5,5"
+    },
+    "level": {
+      "bpLow": "Gipotoniya",
+      "bpOptimal": "Optimal",
+      "bpNormal": "Meʼyor",
+      "bpHighNormal": "Yuqori meʼyor",
+      "bp1": "AG 1-daraja",
+      "bp2": "AG 2-daraja",
+      "bp3": "AG 3-daraja",
+      "norm": "Meʼyor",
+      "brady": "Bradikardiya",
+      "tachy": "Taxikardiya",
+      "pulseUpper": "Meʼyorning yuqori chegarasi",
+      "regular": "Ritmik",
+      "irregular": "Aritmik",
+      "spo2Low": "Pasaygan",
+      "hypoxaemia": "Gipoksemiya",
+      "hypothermia": "Past",
+      "subfebrile": "Subfebril",
+      "fever": "Isitma",
+      "bradypnoea": "Bradipnoe",
+      "tachypnoea": "Taxipnoe",
+      "underweight": "Vazn yetishmovchiligi",
+      "overweight": "Ortiqcha vazn",
+      "obesity1": "Semizlik I daraja",
+      "obesity2": "Semizlik II daraja",
+      "obesity3": "Semizlik III daraja",
+      "waistUp": "Oshgan",
+      "abdominal": "Abdominal semizlik",
+      "hypoglycaemia": "Gipoglikemiya",
+      "prediabetes": "Chegarada",
+      "hyperglycaemia": "Giperglikemiya"
+    }
+  },
+  "sheetVitals": {
+    "none": "Bugun oʻlchanmagan",
+    "add": "Oʻlchovlarni kiritish",
+    "edit": "Oʻlchovlar",
+    "save": "Saqlash",
+    "failed": "Saqlanmadi. Qiymatlarni tekshiring.",
+    "field": {
+      "sys": "A/B sist.",
+      "dia": "A/B diast.",
+      "pulse": "Puls",
+      "spo2": "SpO₂ %",
+      "temp": "Harorat °C",
+      "weight": "Vazn kg",
+      "height": "Boʻy sm",
+      "waist": "Bel sm"
+    },
+    "short": {
+      "bp": "A/B",
+      "bpLeft": "A/B chap",
+      "pulse": "Puls",
+      "rhythm": "Ritm",
+      "spo2": "SpO₂",
+      "temp": "T°",
+      "resp": "NS",
+      "weight": "Vazn",
+      "height": "Boʻy",
+      "bmi": "IMT",
+      "waist": "Bel",
+      "glucose": "Glyukoza"
+    }
   }
 }

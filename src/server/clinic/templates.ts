@@ -86,10 +86,11 @@ export function visitPaperScore(content: string): number {
  * The clinic's own visit blank may not foresee the tests to take and the next visit: both are
  * printed right under its recommendations then (nothing is added when the visit has neither).
  */
-export function withVisitLines(content: string, label: { labs: string; next: string }): string {
+export function withVisitLines(content: string, label: { labs: string; next: string | null }): string {
   if (visitPaperScore(content) < 4) return content;
   const has = (k: string) => new RegExp(`\\{\\{\\s*${k.replace(".", "\\.")}\\s*\\}\\}`).test(content);
-  const add = [...(has("labs") ? [] : ["", label.labs, "{{labs}}"]), ...(has("visit.nextVisit") ? [] : ["", `${label.next} {{visit.nextVisit}}`])];
+  // `next: null`: the paper prints the next visit in a block of its own.
+  const add = [...(has("labs") ? [] : ["", label.labs, "{{labs}}"]), ...(has("visit.nextVisit") || label.next === null ? [] : ["", `${label.next} {{visit.nextVisit}}`])];
   if (!add.length) return content;
   const lines = asOneTreatmentList(content).split("\n");
   const at = lines.findLastIndex((l) => /\{\{\s*(treatment|prescriptions|note\.plan)\s*\}\}/.test(l));

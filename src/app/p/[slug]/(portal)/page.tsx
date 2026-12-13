@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, FlaskConical, Phone, Pill, Wallet } from "lucide-react";
+import { CalendarDays, CalendarPlus, FileText, FlaskConical, Phone, Pill, Wallet } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { PButtonLink, PCard, PMenuRow } from "@/components/patient/ui";
@@ -72,6 +72,7 @@ export default async function PortalHomePage({ params }: { params: Promise<{ slu
                 : undefined
             }
           />
+          <PMenuRow href={`${base}/papers`} icon={<FileText aria-hidden />} label={t("patientApp.menu.papers")} sub={t("portal.papers.subtitle")} />
           <PMenuRow href={`${base}/medicines`} icon={<Pill aria-hidden />} label={t("patientApp.menu.medicines")} sub={dose ? t(dose.tomorrow ? "patientApp.menu.nextDoseTomorrow" : "patientApp.menu.nextDose", { time: dose.time, name: rxDrugLabel(dose.med) }) : meds.length ? t("patientApp.menu.medicinesCount", { count: meds.length }) : undefined} />
           <PMenuRow
             href={`${base}/invoices`}

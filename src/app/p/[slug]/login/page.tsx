@@ -4,15 +4,16 @@ import { getTranslations } from "next-intl/server";
 import { AuthLayout } from "@/components/shell/auth-layout";
 import { Form, SubmitButton, TextField } from "@/components/ui/form";
 import { Alert } from "@/components/ui/primitives";
-import { getPatientPrincipal, getPortalTenant } from "@/server/portal/guards";
+import { getPatientPrincipal, getPortalTenant, PORTAL_RETURN } from "@/server/portal/guards";
 import { portalLoginAction } from "../../../portal-actions";
 
-export default async function PortalLoginPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ activated?: string }> }) {
+export default async function PortalLoginPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ activated?: string; then?: string }> }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const tenant = await getPortalTenant(slug);
   if (!tenant) notFound();
   const p = await getPatientPrincipal();
-  if (p && p.tenant.id === tenant.id) redirect(`/p/${tenant.slug}`);
+  const then = sp.then && PORTAL_RETURN.has(sp.then) ? sp.then : "";
+  if (p && p.tenant.id === tenant.id) redirect(`/p/${tenant.slug}${then ? `/${then}` : ""}`);
   const t = await getTranslations();
   return (
     <AuthLayout eyebrow={tenant.name} title={t("portal.login.title")} subtitle={t("portal.login.subtitle")}>
@@ -23,6 +24,7 @@ export default async function PortalLoginPage({ params, searchParams }: { params
       ) : null}
       <Form action={portalLoginAction}>
         <input type="hidden" name="$slug" value={tenant.slug} />
+        {then ? <input type="hidden" name="then" value={then} /> : null}
         <TextField name="phone" type="tel" label={t("portal.phone")} hint={t("portal.phoneHint")} autoComplete="username" inputMode="tel" placeholder="+998 90 123 45 67" required autoFocus />
         <TextField name="password" type="password" label={t("auth.password")} autoComplete="current-password" required />
         <SubmitButton full>{t("auth.submit")}</SubmitButton>

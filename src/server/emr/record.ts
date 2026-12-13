@@ -40,6 +40,8 @@ export const VITALS: Record<VitalKind, { unit: string; loinc: string; min: numbe
   SYSTOLIC_BP_LEFT: { unit: "mm[Hg]", loinc: "8480-6", min: 40, max: 300 },
   DIASTOLIC_BP_LEFT: { unit: "mm[Hg]", loinc: "8462-4", min: 20, max: 200 },
   WAIST: { unit: "cm", loinc: "8280-0", min: 30, max: 250 },
+  // Not a quantity: 0 = regular, 1 = irregular (LOINC "Heart rate rhythm"); exported as a coded value.
+  PULSE_RHYTHM: { unit: "{rhythm}", loinc: "8884-9", min: 0, max: 1 },
 };
 export const VITAL_KINDS = Object.keys(VITALS) as VitalKind[];
 
@@ -353,7 +355,7 @@ export const vitalsSchema = z
       if (!v) continue;
       const n = Number(v);
       const spec = VITALS[kind];
-      if (!/^\d{1,4}(\.\d{1,2})?$/.test(v) || n < spec.min || n > spec.max) {
+      if (!/^\d{1,4}(\.\d{1,2})?$/.test(v) || n < spec.min || n > spec.max || (kind === "PULSE_RHYTHM" && v !== "0" && v !== "1")) {
         c.addIssue({ code: "custom", message: "validation.vitalRange", path: [kind] });
         continue;
       }

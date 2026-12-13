@@ -157,6 +157,7 @@ export default async function ClinicSettingsPage({ params }: { params: Promise<{
               ) : null}
               <TextField name="licenseText" label={t("clinic.settings.license")} hint={t("clinic.settings.licenseHint")} defaultValue={head.license ?? ""} optionalLabel={optional} />
               <TextField name="locationUrl" type="url" label={t("clinic.settings.locationUrl")} hint={t("clinic.settings.locationUrlHint")} defaultValue={head.locationUrl ?? ""} placeholder="https://maps.app.goo.gl/…" optionalLabel={optional} />
+              <TextField name="channelUrl" label={t("clinic.settings.channelUrl")} hint={t("clinic.settings.channelUrlHint")} defaultValue={head.channelUrl ?? ""} placeholder="https://t.me/…" optionalLabel={optional} />
               <div className="flex justify-end">
                 <SubmitButton>{t("clinic.settings.letterheadSave")}</SubmitButton>
               </div>

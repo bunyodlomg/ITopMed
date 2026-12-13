@@ -123,7 +123,13 @@ export async function VitalsTable({ vitals, timeZone }: { vitals: { id: string; 
         <li key={v.id} className="rounded-[12px] bg-sunken px-3 py-2">
           <p className="text-[0.75rem] text-text-3">{t(`vital.${v.kind}` as never)}</p>
           <p className="text-[1rem] font-semibold tabular-nums">
-            {v.value.toString().replace(/\.0+$/, "")} <span className="text-[0.75rem] font-normal text-text-3">{t(`vitalUnit.${v.kind}` as never)}</span>
+            {v.kind === "PULSE_RHYTHM" ? (
+              t(`vitalNorm.level.${Number(v.value.toString()) === 1 ? "irregular" : "regular"}`)
+            ) : (
+              <>
+                {v.value.toString().replace(/\.0+$/, "")} <span className="text-[0.75rem] font-normal text-text-3">{t(`vitalUnit.${v.kind}` as never)}</span>
+              </>
+            )}
           </p>
           <p className="text-[0.71875rem] text-text-3">{format.dateTime(v.measuredAt, { dateStyle: "medium", timeStyle: "short", timeZone })}</p>
         </li>
@@ -140,9 +146,22 @@ export async function VitalsForm({ action, slug, patientId, encounterId }: { act
       <input type="hidden" name="patientId" value={patientId} />
       {encounterId ? <input type="hidden" name="encounterId" value={encounterId} /> : null}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {VITAL_KINDS.map((k) => (
-          <TextField key={k} name={k} label={`${t(`vital.${k}`)} (${t(`vitalUnit.${k}`)})`} inputMode="decimal" optionalLabel={undefined} />
-        ))}
+        {VITAL_KINDS.map((k) =>
+          k === "PULSE_RHYTHM" ? (
+            <SelectField
+              key={k}
+              name={k}
+              label={t(`vital.${k}`)}
+              options={[
+                { value: "", label: "—" },
+                { value: "0", label: t("vitalNorm.level.regular") },
+                { value: "1", label: t("vitalNorm.level.irregular") },
+              ]}
+            />
+          ) : (
+            <TextField key={k} name={k} label={`${t(`vital.${k}`)} (${t(`vitalUnit.${k}`)})`} inputMode="decimal" optionalLabel={undefined} />
+          ),
+        )}
       </div>
       <SubmitButton variant="secondary">{t("clinic.visit.recordVitals")}</SubmitButton>
     </Form>

@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { withoutBareHeadings } from "@/lib/paper-text";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
@@ -16,6 +17,7 @@ import { getLetterhead } from "@/server/clinic/branding";
 import { diagnosticForPrint } from "@/server/emr/diagnostics";
 import { DomainError } from "@/server/errors";
 import { requestMeta } from "@/server/http";
+import { keepPaperForPatient } from "@/server/papers/keep";
 
 /** One diagnostic result (ECG, echo, ultrasound…) as its own A4 document on the clinic letterhead. No prices. */
 export default async function DiagnosticPrintPage({ params }: { params: Promise<{ slug: string; id: string }> }) {
@@ -25,13 +27,16 @@ export default async function DiagnosticPrintPage({ params }: { params: Promise<
   if (!ctx.permissions.has("emr.read") && !ctx.permissions.has("documents.print")) notFound();
   const t = await getTranslations();
   let d: Awaited<ReturnType<typeof diagnosticForPrint>>;
+  const meta = await requestMeta();
   try {
-    d = await diagnosticForPrint(ctx, id, await requestMeta());
+    d = await diagnosticForPrint(ctx, id, meta);
   } catch (e) {
     if (e instanceof DomainError && e.code.startsWith("errors.deskPrint.")) return <DeskPrintRefused title={t("clinic.deskPrint.title")} message={t(e.code as never)} />;
     if (e instanceof DomainError) notFound();
     throw e;
   }
+  // Printed: the patient's portal copy ("My papers", the QR on the paper), made after the response.
+  after(() => keepPaperForPatient(ctx, { kind: "study", resultId: id }, meta));
   const [format, head] = await Promise.all([getFormatter(), getLetterhead(ctx)]);
   const r = d.result;
   // A blank written in Cyrillic (the doctor's own Word forms) gets Cyrillic labels around it, not a mix of scripts.

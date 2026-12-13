@@ -19,7 +19,7 @@ import { birthText, dmy, fullName, hm } from "@/server/papers/visit-values";
 /** Sections the person printing may leave out (ticked on screen, kept in the address). */
 const SECTIONS = ["complaints", "history", "examination", "vitals", "diagnoses", "studies", "medicines", "labs", "plan", "nextVisit"] as const;
 type Section = (typeof SECTIONS)[number];
-const VITAL_ORDER = ["SYSTOLIC_BP", "DIASTOLIC_BP", "SYSTOLIC_BP_LEFT", "DIASTOLIC_BP_LEFT", "HEART_RATE", "SPO2", "TEMPERATURE", "RESPIRATORY_RATE", "BLOOD_GLUCOSE", "WEIGHT", "HEIGHT", "WAIST"];
+const VITAL_ORDER = ["SYSTOLIC_BP", "DIASTOLIC_BP", "SYSTOLIC_BP_LEFT", "DIASTOLIC_BP_LEFT", "HEART_RATE", "PULSE_RHYTHM", "SPO2", "TEMPERATURE", "RESPIRATORY_RATE", "BLOOD_GLUCOSE", "WEIGHT", "HEIGHT", "WAIST"];
 
 /**
  * "Qabul xulosasi" - the patient's paper of the visit, laid out like a Word
@@ -57,7 +57,7 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
   const vitals: { label: string; value: string }[] = [
     ...(bp("SYSTOLIC_BP", "DIASTOLIC_BP") ? [{ label: t("clinic.summary.bpRight"), value: `${bp("SYSTOLIC_BP", "DIASTOLIC_BP")} ${t("vitalUnit.SYSTOLIC_BP")}` }] : []),
     ...(bp("SYSTOLIC_BP_LEFT", "DIASTOLIC_BP_LEFT") ? [{ label: t("clinic.summary.bpLeft"), value: `${bp("SYSTOLIC_BP_LEFT", "DIASTOLIC_BP_LEFT")} ${t("vitalUnit.SYSTOLIC_BP")}` }] : []),
-    ...VITAL_ORDER.filter((k) => !k.includes("_BP") && latest.has(k)).map((k) => ({ label: t(`vital.${k}` as never), value: `${latest.get(k)} ${t(`vitalUnit.${k}` as never)}` })),
+    ...VITAL_ORDER.filter((k) => !k.includes("_BP") && latest.has(k)).map((k) => ({ label: t(`vital.${k}` as never), value: k === "PULSE_RHYTHM" ? t(`vitalNorm.level.${latest.get(k) === "1" ? "irregular" : "regular"}`) : `${latest.get(k)} ${t(`vitalUnit.${k}` as never)}` })),
   ];
   const dx = e.diagnoses.filter((x) => x.status === "ACTIVE");
   const meds = e.prescriptions.filter((p) => p.status === "ACTIVE");
@@ -263,7 +263,7 @@ export default async function VisitSummaryPage({ params, searchParams }: { param
               <p className="text-[0.75rem] text-text-2">{t("templates.qrHint")}</p>
             </div>
           ) : null}
-        </footer>
+        </footer>
       </article>
     </div>
   );

@@ -1,22 +1,31 @@
+import { after } from "next/server";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { inScript, paperLocale } from "@/lib/uz-script";
+import { vitalRows } from "@/lib/vital-norms";
 import { DocumentText } from "@/components/document-text";
-import { Letterhead } from "@/components/letterhead";
+import { PaperHead, PaperWatermark } from "@/components/letterhead";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
 import { formatBirthDate } from "@/components/patients";
 import { AutoPrint, PrintButton } from "@/components/print-button";
+import { NextVisitBlock, PaperFoot } from "@/components/visit-paper-parts";
+import { VitalsPanel } from "@/components/vitals-panel";
 import { requireClinic } from "@/server/auth/guards";
-import { getLetterhead } from "@/server/clinic/branding";
-import { renderDocument, withVisitLines } from "@/server/clinic/templates";
+import { getLetterhead, portalPapersQr } from "@/server/clinic/branding";
+import { renderDocument, visitPaperScore, withVisitLines } from "@/server/clinic/templates";
 import { documentForVisit } from "@/server/emr/documents";
+import { env } from "@/server/env";
 import { DomainError } from "@/server/errors";
 import { requestMeta } from "@/server/http";
-import { visitDocumentValues, type Tr } from "@/server/papers/visit-values";
+import { keepPaperForPatient } from "@/server/papers/keep";
+import { latestVitals, nextVisitView, visitDocumentValues, type Tr } from "@/server/papers/visit-values";
 
 /**
- * Prints one of the clinic's document templates for this visit (A4) on the
- * clinic letterhead, exactly as the blank: nothing printed beyond it. Contains no prices: payments are for the desk and doctor only.
+ * Prints one of the clinic's document templates for this visit (A4) on the clinic letterhead,
+ * the logo faint behind the text. A visit paper (the doctor's "Кардиолог кўруви" blank) also
+ * gets today's measurements as a coloured table on its right edge, the next visit (date, the
+ * approximate time and turn, what will be done and the tests to take) at its foot, and the QR
+ * codes of the patient's papers and the clinic's Telegram channel. Contains no prices.
  */
 export default async function VisitDocumentPage({ params }: { params: Promise<{ slug: string; id: string; templateId: string }> }) {
   const { slug, id, templateId } = await params;
@@ -25,19 +34,30 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
   if (!ctx.permissions.has("emr.read") && !ctx.permissions.has("documents.print")) notFound();
   const t = await getTranslations();
   let d: Awaited<ReturnType<typeof documentForVisit>>;
+  const meta = await requestMeta();
   try {
-    d = await documentForVisit(ctx, id, templateId, await requestMeta());
+    d = await documentForVisit(ctx, id, templateId, meta);
   } catch (e) {
     if (e instanceof DomainError && e.code.startsWith("errors.deskPrint.")) return <DeskPrintRefused title={t("clinic.deskPrint.title")} message={t(e.code as never)} />;
     if (e instanceof DomainError) notFound();
     throw e;
   }
+  // Printed: the patient's portal copy ("My papers", the QR on the paper), made after the response.
+  after(() => keepPaperForPatient(ctx, { kind: "document", encounterId: id, templateId }, meta));
   const head = await getLetterhead(ctx);
   const e = d.encounter;
+  const tz = ctx.tenant.timezone;
   // The words the paper adds itself (sex, specialty, medicine doses) and the names follow the blank's script.
   const pl = paperLocale(await getLocale(), d.template.content);
-  const tp = await getTranslations({ locale: pl });
-  const text = renderDocument(withVisitLines(d.template.content, { labs: tp("clinic.rx.labsToTake"), next: tp("clinic.rx.nextVisitLine") }), visitDocumentValues(d, tp as unknown as Tr, ctx.tenant.timezone, await formatBirthDate(e.patient.birthDate, e.patient.birthYearOnly), pl));
+  const tp = (await getTranslations({ locale: pl })) as unknown as Tr;
+  const visitPaper = visitPaperScore(d.template.content) >= 4;
+  const rows = visitPaper ? vitalRows(latestVitals(e.vitals), e.patient.sex) : [];
+  const next = visitPaper ? nextVisitView(d, tp, tz) : null;
+  const layout = { vitalsTable: rows.length > 0, nextBlock: next !== null };
+  const content = withVisitLines(d.template.content, { labs: tp("clinic.rx.labsToTake"), next: layout.nextBlock ? null : tp("clinic.rx.nextVisitLine") });
+  const text = renderDocument(content, visitDocumentValues(d, tp, tz, await formatBirthDate(e.patient.birthDate, e.patient.birthYearOnly), pl, layout));
+  const papers = visitPaper ? await portalPapersQr(ctx, env().APP_URL) : null;
+  const channel = visitPaper && head.channelUrl && head.channelQr ? { url: head.channelUrl, qr: head.channelQr } : null;
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 print:max-w-none">
@@ -46,10 +66,16 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
       <div className="flex justify-end print:hidden">
         <PrintButton label={t("clinic.rx.printNow")} editable />
       </div>
-      <article className="paper space-y-5 rounded-[16px] border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed print:border-0 print:p-0 print:text-[0.875rem]">
-        <Letterhead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
+      <article className="paper relative isolate space-y-5 overflow-hidden rounded-[16px] border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed print:overflow-visible print:border-0 print:p-0 print:text-[0.875rem]">
+        <PaperWatermark logo={head.logo} />
+        <PaperHead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
         <h1 className="text-center text-[1.1875rem] font-bold uppercase tracking-[0.04em]">{inScript(pl, d.template.name)}</h1>
-        <DocumentText text={text} />
+        <div className="flow-root">
+          {rows.length ? <VitalsPanel rows={rows} t={tp} decimal={tp("clinic.paperVitals.decimal")} className="mb-2 w-full sm:float-right sm:ml-4 sm:w-[47%] print:float-right print:ml-4 print:w-[47%]" /> : null}
+          <DocumentText text={text} />
+        </div>
+        {next ? <NextVisitBlock next={next} t={tp} /> : null}
+        <PaperFoot papers={papers} channel={channel} t={tp} />
       </article>
     </div>
   );

@@ -124,7 +124,7 @@ const VITAL_WORDS: Record<Exclude<VitalPart, "bp">, string> = {
  * "Пульс __") get today's value, and every measurement the text does not have yet (pulse, SpO2,
  * BMI…) is added after it, so the doctor need not write them in by hand.
  */
-export function examinationWithVitals(text: string, get: (kind: string) => string | undefined, t: Tr): string {
+export function examinationWithVitals(text: string, get: (kind: string) => string | undefined, t: Tr, append = true): string {
   const v = vitalValues(get, t);
   let out = text.trim();
   const have = new Set<VitalPart>();
@@ -139,7 +139,7 @@ export function examinationWithVitals(text: string, get: (kind: string) => strin
       have.add(k);
     } else if (new RegExp(`(^|[^\\p{L}])(?:${words})\\s*[-:–—]?\\s*\\d`, "iu").test(out)) have.add(k);
   }
-  const line = vitalsSentence(get, t, have);
+  const line = append ? vitalsSentence(get, t, have) : "";
   return [out, line].filter(Boolean).join(out && !/[.!?]$/.test(out) ? ". " : " ");
 }
 
@@ -175,11 +175,17 @@ export function intakeSchedule(rx: { drug: string; inn: string | null; dose: str
     .join("\n");
 }
 
+/** What an A4 visit paper shows in blocks of its own instead of in the text. */
+export interface PaperLayout {
+  vitalsTable?: boolean;
+  nextBlock?: boolean;
+}
+
 /**
  * `paperLocale`: the language the paper is printed in. Names and the address follow its Uzbek
  * script (a Cyrillic blank gets "Синовов Учинчи" even when the card was typed in Latin).
  */
-export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: string, paperLocale = ""): Partial<Record<Placeholder, string>> {
+export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: string, paperLocale = "", layout: PaperLayout = {}): Partial<Record<Placeholder, string>> {
   const e = d.encounter;
   const sc = (x: string) => inScript(paperLocale, x);
   const active = e.diagnoses.filter((x) => x.status === "ACTIVE" || x.status === undefined);
@@ -208,7 +214,8 @@ export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: s
     "clinic.phone": d.tenant.contactPhone ?? "",
     "note.complaints": d.note?.complaints ?? "",
     "note.history": d.note?.history ?? "",
-    "note.examination": examinationWithVitals(d.note?.examination ?? "", latest, t),
+    // With the measurements table on the paper, the text only gets its blanks filled ("А/Б __/__").
+    "note.examination": examinationWithVitals(d.note?.examination ?? "", latest, t, !layout.vitalsTable),
     "note.assessment": d.note?.assessment ?? "",
     "note.plan": planOnItsOwn(d.note?.plan ?? ""),
     diagnoses: active.map((x) => (x.icd10Code ? `${x.icd10Code} — ${x.description}` : x.description)).join("\n"),
@@ -227,10 +234,36 @@ export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: s
     // Medicines as the doctor writes them ("Таб. Брелор 90 мг 1 таб 2 маҳал 8:30-20:30да 3 ой."), in the paper's script.
     treatment: [...rx.map((p, i) => `${i + 1}. ${sc(rxPaperLine(p, rxPaperWords(t)))}`),...planLines(d.note?.plan ?? "").map((l, i) => `${rx.length + i + 1}. ${l}`)].join("\n"),
     labs: labNames(d, t).map((name) => `!! ${name}`).join("\n"),
-    "visit.nextVisit": nextVisitText(d, t),
+    // The paper's own "next visit" block says it then (with the time, the turn and what will be done).
+    "visit.nextVisit": layout.nextBlock ? "" : nextVisitText(d, t),
     "doctor.phone": d.doctor?.contactPhone ?? "",
     "doctor.telegram": d.doctor?.contactTelegram ?? "",
     today: dmy(new Date(), tz),
     "care.since": dmy(d.careSince ?? e.startedAt, tz),
   };
+}
+
+/** The latest value of each measurement kind as a number (for the paper's table). */
+export function latestVitals(vitals: { kind: string; value: { toString(): string }; measuredAt: Date }[]): (kind: string) => number | undefined {
+  const map = new Map<string, number>();
+  for (const v of [...vitals].sort((a, b) => +b.measuredAt - +a.measuredAt)) if (!map.has(v.kind)) map.set(v.kind, Number(v.value.toString()));
+  return (kind) => map.get(kind);
+}
+
+/**
+ * The paper's "next visit" block: the doctor's date, the booked time and turn when the program
+ * booked it, the services planned for then and the tests to take before. Null when there is nothing.
+ */
+export function nextVisitView(
+  d: { encounter: { nextVisitDate: Date | null }; returnVisit?: { startsAt: Date; turn: number } | null; nextServices?: string[]; bring?: string[]; nextNote?: string },
+  t: Tr,
+  tz: string,
+): { date: string; time: string | null; turn: number | null; services: string[]; labs: string[]; note: string } | null {
+  const booked = d.returnVisit ?? null;
+  const date = booked ? dmy(booked.startsAt, tz) : d.encounter.nextVisitDate ? d.encounter.nextVisitDate.toISOString().slice(0, 10).split("-").reverse().join(".") : "";
+  const services = d.nextServices ?? [];
+  const labs = (d.bring ?? []).map((k) => labItemName(k, t));
+  const note = (d.nextNote ?? "").replace(/\s+/g, " ").trim();
+  if (!date && !services.length && !labs.length && !note) return null;
+  return { date, time: booked ? hm(booked.startsAt, tz) : null, turn: booked?.turn ?? null, services, labs, note };
 }

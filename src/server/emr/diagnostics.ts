@@ -12,7 +12,7 @@ import { DomainError } from "../errors";
 import { uuidv7 } from "../security/crypto";
 import { withRecordAccess } from "./access";
 import { loadEncounter } from "./record";
-import { deskDiagnosticGate } from "./documents";
+import { deskDiagnosticGate, type PaperVia } from "./documents";
 import { printsAtDesk } from "./print-rules";
 import { printOnlyAtDesk } from "../clinic/policy";
 import { addDays, instantToLocalDate, localToInstant } from "../scheduling/time";
@@ -176,7 +176,7 @@ async function assertDeskMayPrint(ctx: ClinicContext, r: Awaited<ReturnType<type
  * doctor prints under the record rules; the desk (or everyone, when the clinic
  * prints only at the desk) under the desk rules.
  */
-export async function diagnosticForPrint(ctx: ClinicContext, resultId: string, meta: RequestMeta, opts?: { via?: "print" | "telegram" }) {
+export async function diagnosticForPrint(ctx: ClinicContext, resultId: string, meta: RequestMeta, opts?: PaperVia) {
   if (!ctx.permissions.has("emr.read") && !ctx.permissions.has("documents.print")) throw new DomainError("errors.forbidden");
   const r = await loadResult(ctx, resultId);
   const desk = await printsAtDesk(ctx, ctx.permissions.has("emr.read"));
@@ -185,7 +185,7 @@ export async function diagnosticForPrint(ctx: ClinicContext, resultId: string, m
     const result = await tx.diagnosticResult.findUniqueOrThrow({ where: { id: resultId }, include: { files: { select: { id: true, fileName: true, mimeType: true } } } });
     const patient = await tx.patient.findUniqueOrThrow({ where: { id: r.patientId }, select: { mrn: true, lastName: true, firstName: true, middleName: true, birthDate: true, birthYearOnly: true, sex: true } });
     const author = await tx.user.findUnique({ where: { id: result.performedById }, select: { fullName: true } });
-    await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "diagnostic.sent_telegram" : desk ? "diagnostic.printed_at_desk" : "diagnostic.printed", entityType: "DiagnosticResult", entityId: resultId });
+    await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "diagnostic.sent_telegram" : opts?.via === "portal" ? "diagnostic.kept_portal" : desk ? "diagnostic.printed_at_desk" : "diagnostic.printed", entityType: "DiagnosticResult", entityId: resultId });
     return { result: { ...result, data: result.data as Record<string, string | number> }, patient, authorName: author?.fullName ?? "—" };
   };
   return desk ? inClinic(ctx, load) : withRecordAccess(ctx, r.patientId, meta, { auditView: false }, load);

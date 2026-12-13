@@ -1,4 +1,5 @@
 import "server-only";
+import type { PaperVia } from "../emr/documents";
 import { z } from "zod";
 import { Prisma, type LabFlag, type LabOrderStatus } from "@/generated/prisma/client";
 import type { ClinicContext } from "../auth/clinic-auth";
@@ -209,7 +210,7 @@ export async function getLabOrder(ctx: ClinicContext, orderId: string, meta: Req
  * when the clinic prints only at the desk, once the report was verified today
  * and the patient's bills are settled. Printing is audited; no prices.
  */
-export async function labOrderForPrint(ctx: ClinicContext, orderId: string, meta: RequestMeta, opts?: { via?: "print" | "telegram" }) {
+export async function labOrderForPrint(ctx: ClinicContext, orderId: string, meta: RequestMeta, opts?: PaperVia) {
   if (!canWorkLab(ctx) && !ctx.permissions.has("documents.print")) throw new DomainError("errors.forbidden");
   const desk = await printsAtDesk(ctx, canWorkLab(ctx));
   return inClinic(ctx, async (tx) => {
@@ -220,7 +221,7 @@ export async function labOrderForPrint(ctx: ClinicContext, orderId: string, meta
       if (gate !== "ok") throw new DomainError(`errors.deskPrint.${gate}`);
     }
     const verifier = o.verifiedById ? await tx.user.findUnique({ where: { id: o.verifiedById }, select: { fullName: true } }) : null;
-    await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "lab.sent_telegram" : desk ? "lab.printed_at_desk" : "lab.printed", entityType: "LabOrder", entityId: o.id });
+    await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "lab.sent_telegram" : opts?.via === "portal" ? "lab.kept_portal" : desk ? "lab.printed_at_desk" : "lab.printed", entityType: "LabOrder", entityId: o.id });
     return { order: o, verifiedBy: verifier?.fullName ?? null };
   });
 }

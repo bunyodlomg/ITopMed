@@ -14,7 +14,7 @@ import { requestMeta } from "@/server/http";
 import { releaseLabOrder } from "@/server/lab/lab";
 import { activatePortalAccount, changePatientPassword, loginPatient, logoutPatient } from "@/server/portal/auth";
 import { cancelMyAppointment, grantMyConsent, withdrawMyConsent } from "@/server/portal/data";
-import { getPortalTenant, requirePatient } from "@/server/portal/guards";
+import { getPortalTenant, PORTAL_RETURN, requirePatient } from "@/server/portal/guards";
 import { bookOnline } from "@/server/portal/booking";
 import { createTelegramLink, disconnectMyTelegram } from "@/server/notifications/telegram";
 import { disablePortalAccount, issuePortalCode } from "@/server/portal/staff";
@@ -41,7 +41,8 @@ export async function portalLoginAction(_: FormState, fd: FormData): Promise<For
   const browser = store.get(LOCALE_COOKIE)?.value;
   const preferred = r.locale ?? (isLocale(browser) ? browser : tenant.defaultLocale);
   if (isLocale(preferred)) store.set(LOCALE_COOKIE, preferred, { path: "/", maxAge: 31536000, sameSite: "lax" });
-  redirect(`/p/${tenant.slug}`);
+  const then = str(fd, "then");
+  redirect(`/p/${tenant.slug}${PORTAL_RETURN.has(then) ? `/${then}` : ""}`);
 }
 
 export async function portalActivateAction(_: FormState, fd: FormData): Promise<FormState> {

@@ -9,6 +9,9 @@ export const getPatientPrincipal = cache(async () => validatePatientSession(awai
 
 export const getPortalTenant = cache(async (slug: string) => portalTenant(slug));
 
+/** Pages a patient may be sent back to after signing in (the QR code on a printed paper leads to "papers"). */
+export const PORTAL_RETURN = new Set(["papers"]);
+
 /** Every portal page and action calls this first. A session only ever works for its own clinic. */
 export async function requirePatient(slug: string) {
   const tenant = await getPortalTenant(slug);

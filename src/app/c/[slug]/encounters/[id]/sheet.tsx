@@ -6,6 +6,7 @@ import { inScript } from "@/lib/uz-script";
 import { MoreMenu } from "@/components/ui/more-menu";
 import { PatientFiles } from "@/components/patient-files";
 import { PhysioPanel } from "@/components/physio-panel";
+import { SheetVitals } from "@/components/sheet-vitals";
 import { RxEdit } from "@/components/rx-edit";
 import { CatalogName } from "@/components/catalog-name";
 import { LabReferralPicker, type PickerGroup } from "@/components/lab-referral-picker";
@@ -43,7 +44,7 @@ import { doctorQueueTasks } from "@/server/emr/visit-tasks";
 import type { RequestMeta } from "@/server/auth/platform-auth";
 import { historyBefore, patientVisitSummaries } from "@/server/patients/overview";
 import { addDays, instantToLocalDate } from "@/server/scheduling/time";
-import { cancelPrescriptionAction, changePrescriptionAction, hideSuggestionAction, nextPlanAction, openTaskAction, physioPhraseAction, prescriptionAction, removePatientFileAction, quickRxAction, visitSheetAction } from "../../../../care-actions";
+import { cancelPrescriptionAction, changePrescriptionAction, hideSuggestionAction, nextPlanAction, openTaskAction, physioPhraseAction, prescriptionAction, removePatientFileAction, quickRxAction, visitSheetAction, vitalsAction } from "../../../../care-actions";
 import { labReferralAction } from "../../../../lab-actions";
 import { extraServicesAction } from "../../../../desk-actions";
 import { ServicePicker, type PickerService } from "@/components/service-picker";
@@ -138,15 +139,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     });
   const canPrintHere = !deskOnly || ctx.permissions.has("documents.print");
 
-  // Today's measurements in one line.
   const bmiNow = bmiCalc({ weightKg: latest.get("WEIGHT"), heightCm: latest.get("HEIGHT") });
-  const vitals = [
-    latest.has("SYSTOLIC_BP") ? `${t("clinic.desk.bp")} ${latest.get("SYSTOLIC_BP")}/${latest.get("DIASTOLIC_BP") ?? "—"}` : null,
-    latest.has("HEART_RATE") ? `${t("clinic.desk.pulse")} ${latest.get("HEART_RATE")}` : null,
-    latest.has("WEIGHT") ? `${t("clinic.desk.weight")} ${latest.get("WEIGHT")}` : null,
-    latest.has("HEIGHT") ? `${t("clinic.desk.height")} ${latest.get("HEIGHT")}` : null,
-    bmiNow.ok ? `${tv("bmi")} ${bmiNow.value.bmi}` : null,
-  ].filter(Boolean);
   const year = Number(instantToLocalDate(new Date(), tz).slice(0, 4));
   const age = year - e.patient.birthDate.getUTCFullYear();
   const visit = historyBefore(visits.get(e.patient.id), appt?.startsAt ?? e.startedAt ?? new Date());
@@ -493,21 +486,21 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
                 <span className="inline-flex rounded-full bg-accent-soft px-2.5 py-0.5 text-[0.78125rem] font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>
               )}
             </div>
-            {mainDx.length || vitals.length ? (
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
-                {mainDx.length ? (
-                  <span className="mr-1">
-                    <span className="text-text-3">{th("mainDx")}: </span>
-                    <span className="font-semibold">{mainDx.map((d) => d.text).join("; ")}</span>
-                  </span>
-                ) : null}
-                {vitals.map((v) => (
-                  <span key={v} className="rounded-[8px] bg-surface-2 px-2 py-0.5 font-semibold tabular-nums text-text">
-                    {v}
-                  </span>
-                ))}
-              </div>
+            {mainDx.length ? (
+              <p className="mt-1.5 text-[0.8125rem]">
+                <span className="text-text-3">{th("mainDx")}: </span>
+                <span className="font-semibold">{mainDx.map((d) => d.text).join("; ")}</span>
+              </p>
             ) : null}
+            <SheetVitals
+              action={vitalsAction}
+              slug={s}
+              patientId={e.patient.id}
+              encounterId={e.id}
+              values={Object.fromEntries(latest)}
+              sex={e.patient.sex}
+              canEdit={isOwn && open && ctx.permissions.has("vitals.write")}
+            />
           </div>
           <div className="flex flex-wrap gap-2">
             <span data-help={thp("sheet.patientRecord")} className="contents">

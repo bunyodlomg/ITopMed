@@ -29,7 +29,7 @@ function fontBytes() {
 }
 
 /** Characters the font may lack, with readable stand-ins. */
-const FALLBACK: Record<string, string> = { "↑": "(+)", "↓": "(-)", "✓": "+", "№": "No.", "\t": "    " };
+const FALLBACK: Record<string, string> = { "↑": "(+)", "↓": "(-)", "✓": "+", "№": "No.", "≥": ">=", "≤": "<=", "\t": "    " };
 
 type Run = { text: string; bold?: boolean };
 type Word = { text: string; font: PDFFont; width: number; space: boolean };
@@ -38,8 +38,10 @@ export async function renderPdf(paper: Paper): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const bytes = await fontBytes();
-  const regular = await doc.embedFont(bytes.regular, { subset: true });
-  const bold = await doc.embedFont(bytes.bold, { subset: true });
+  // The whole font, not a subset: fontkit's subsetting of Noto Sans drops most glyphs (letters and
+  // digits vanish in every PDF viewer). About 0.6 MB per file, every letter right.
+  const regular = await doc.embedFont(bytes.regular, { subset: false });
+  const bold = await doc.embedFont(bytes.bold, { subset: false });
   const glyphs = new Set(regular.getCharacterSet());
   doc.setTitle(paper.title);
   doc.setCreator("ITop Med");

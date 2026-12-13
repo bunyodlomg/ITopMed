@@ -462,7 +462,9 @@
       "letterheadSaved": "Letterhead saved.",
       "locationUrl": "Map link",
       "locationUrlHint": "Your clinic on Google or Yandex Maps (https://…). Printed on forms as a QR code so patients can find you.",
-      "locationQrLabel": "Location (QR)"
+      "locationQrLabel": "Location (QR)",
+      "channelUrl": "Telegram channel",
+      "channelUrlHint": "The clinic's public Telegram channel (https://t.me/… or @name). Printed with a QR code at the foot of the visit paper so patients can join it."
     },
     "branches": {
       "title": "Branches",
@@ -2170,6 +2172,22 @@
       "temp": "T {v} °C.",
       "bmi": "BMI {v} kg/m².",
       "decimal": "."
+    },
+    "paper": {
+      "next": {
+        "title": "Next visit",
+        "about": "about {time}",
+        "turn": "turn no. {turn}",
+        "services": "To be done",
+        "labs": "Take before coming",
+        "approxHint": "The time is approximate: patients are seen in turn."
+      },
+      "foot": {
+        "papersTitle": "All your papers",
+        "papersHint": "Scan with your phone camera: visit, echo and other papers as PDF, ready to print.",
+        "channelTitle": "Our Telegram channel",
+        "channelHint": "Scan and join: advice and news."
+      }
     }
   },
   "status": {
@@ -2316,7 +2334,8 @@
     "httpsUrl": "The link must start with https://.",
     "percentRange": "The percentage must be 0 to 100.",
     "bpOrder": "The lower pressure must be below the upper one",
-    "doctorCode": "The code is 1–4 digits (for example 01)"
+    "doctorCode": "The code is 1–4 digits (for example 01)",
+    "telegramChannel": "The channel link must look like https://t.me/name."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -2635,7 +2654,8 @@
     "BLOOD_GLUCOSE": "Blood glucose",
     "SYSTOLIC_BP_LEFT": "Systolic blood pressure (left arm)",
     "DIASTOLIC_BP_LEFT": "Diastolic blood pressure (left arm)",
-    "WAIST": "Waist circumference"
+    "WAIST": "Waist circumference",
+    "PULSE_RHYTHM": "Pulse rhythm"
   },
   "noteSection": {
     "complaints": "Complaints",
@@ -2848,6 +2868,19 @@
       "noDuration": "No duration given — ask your doctor",
       "until": "until {date}",
       "note": "Do not stop or switch a medicine on your own — talk to your doctor first."
+    },
+    "papers": {
+      "title": "My papers",
+      "subtitle": "Visit, prescription, echo and lab papers as PDF",
+      "none": "No papers yet. Papers the clinic prints for you will appear here.",
+      "note": "Open a paper to save it on your phone or print it.",
+      "open": "Open",
+      "kind": {
+        "document": "Visit paper",
+        "prescription": "Prescription",
+        "lab": "Lab result",
+        "study": "Study (echo, ECG…)"
+      }
     }
   },
   "inventoryCategory": {
@@ -3488,7 +3521,8 @@
     "BLOOD_GLUCOSE": "mmol/L",
     "SYSTOLIC_BP_LEFT": "mmHg",
     "DIASTOLIC_BP_LEFT": "mmHg",
-    "WAIST": "cm"
+    "WAIST": "cm",
+    "PULSE_RHYTHM": "0 = regular, 1 = irregular"
   },
   "referralSource": {
     "SELF": "Came by themselves",
@@ -4518,7 +4552,8 @@
       "medicines": "My medicines",
       "medicinesCount": "{count, plural, one {# medicine} other {# medicines}}",
       "nextDose": "Next dose at {time} · {name}",
-      "nextDoseTomorrow": "Tomorrow at {time} · {name}"
+      "nextDoseTomorrow": "Tomorrow at {time} · {name}",
+      "papers": "My papers"
     },
     "nextDose": "next",
     "dayPlan": "Daily plan",
@@ -5096,5 +5131,111 @@
     "added": "The file was added.",
     "limits": "JPG, PNG, WebP or PDF, up to 10 MB",
     "failed": "The file was not uploaded. Try again."
+  },
+  "vitalNorm": {
+    "title": "Measurements",
+    "col": {
+      "param": "Measurement",
+      "value": "Result",
+      "norm": "Normal",
+      "status": "Reading"
+    },
+    "legend": "Blue — below normal · green — normal · yellow — borderline · red — above normal",
+    "legendLow": "below normal",
+    "legendNormal": "normal",
+    "legendBorderline": "borderline",
+    "legendHigh": "above normal",
+    "row": {
+      "bp": "Blood pressure",
+      "bpLeft": "BP (left arm)",
+      "pulse": "Pulse",
+      "rhythm": "Pulse rhythm",
+      "spo2": "Saturation (SpO₂)",
+      "temp": "Temperature",
+      "resp": "Breathing rate",
+      "weight": "Weight",
+      "height": "Height",
+      "bmi": "BMI (body-mass index)",
+      "waist": "Waist",
+      "glucose": "Glucose (fasting)"
+    },
+    "unit": {
+      "bmi": "kg/m²"
+    },
+    "norm": {
+      "bp": "<130/85",
+      "pulse": "60–90",
+      "rhythm": "regular",
+      "spo2": "≥95 %",
+      "temp": "35.5–37.0",
+      "resp": "12–20",
+      "bmi": "18.5–24.9",
+      "waistMale": "≤94",
+      "waistFemale": "≤80",
+      "glucose": "3.9–5.5"
+    },
+    "level": {
+      "bpLow": "Low",
+      "bpOptimal": "Optimal",
+      "bpNormal": "Normal",
+      "bpHighNormal": "High normal",
+      "bp1": "Hypertension grade 1",
+      "bp2": "Hypertension grade 2",
+      "bp3": "Hypertension grade 3",
+      "norm": "Normal",
+      "brady": "Bradycardia",
+      "tachy": "Tachycardia",
+      "pulseUpper": "Upper limit of normal",
+      "regular": "Regular",
+      "irregular": "Irregular",
+      "spo2Low": "Low",
+      "hypoxaemia": "Hypoxaemia",
+      "hypothermia": "Low",
+      "subfebrile": "Slightly raised",
+      "fever": "Fever",
+      "bradypnoea": "Slow",
+      "tachypnoea": "Fast",
+      "underweight": "Underweight",
+      "overweight": "Overweight",
+      "obesity1": "Obesity class I",
+      "obesity2": "Obesity class II",
+      "obesity3": "Obesity class III",
+      "waistUp": "Raised",
+      "abdominal": "Abdominal obesity",
+      "hypoglycaemia": "Hypoglycaemia",
+      "prediabetes": "Borderline",
+      "hyperglycaemia": "Hyperglycaemia"
+    }
+  },
+  "sheetVitals": {
+    "none": "Not measured today",
+    "add": "Enter measurements",
+    "edit": "Measurements",
+    "save": "Save",
+    "failed": "Not saved. Check the values.",
+    "field": {
+      "sys": "BP syst.",
+      "dia": "BP diast.",
+      "pulse": "Pulse",
+      "spo2": "SpO₂ %",
+      "temp": "Temp. °C",
+      "weight": "Weight kg",
+      "height": "Height cm",
+      "waist": "Waist cm"
+    },
+    "short": {
+      "bp": "BP",
+      "bpLeft": "BP left",
+      "pulse": "Pulse",
+      "rhythm": "Rhythm",
+      "spo2": "SpO₂",
+      "temp": "T°",
+      "resp": "RR",
+      "weight": "Weight",
+      "height": "Height",
+      "bmi": "BMI",
+      "waist": "Waist",
+      "glucose": "Glucose"
+    }
   }
 }

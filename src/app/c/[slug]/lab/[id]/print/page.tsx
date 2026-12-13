@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { CatalogName } from "@/components/catalog-name";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -10,6 +11,7 @@ import { requireClinic } from "@/server/auth/guards";
 import { getLetterhead } from "@/server/clinic/branding";
 import { DomainError } from "@/server/errors";
 import { requestMeta } from "@/server/http";
+import { keepPaperForPatient } from "@/server/papers/keep";
 import { labOrderForPrint } from "@/server/lab/lab";
 
 /**
@@ -22,13 +24,16 @@ export default async function LabReportPrintPage({ params }: { params: Promise<{
   const ctx = await requireClinic(slug);
   const t = await getTranslations();
   let d: Awaited<ReturnType<typeof labOrderForPrint>>;
+  const meta = await requestMeta();
   try {
-    d = await labOrderForPrint(ctx, id, await requestMeta());
+    d = await labOrderForPrint(ctx, id, meta);
   } catch (e) {
     if (e instanceof DomainError && e.code.startsWith("errors.deskPrint.")) return <DeskPrintRefused title={t("clinic.deskPrint.title")} message={t(e.code as never)} />;
     if (e instanceof DomainError) notFound();
     throw e;
   }
+  // Printed: the patient's portal copy ("My papers", the QR on the paper), made after the response.
+  after(() => keepPaperForPatient(ctx, { kind: "lab", orderId: id }, meta));
   const [format, head] = await Promise.all([getFormatter(), getLetterhead(ctx)]);
   const o = d.order;
   const tz = ctx.tenant.timezone;

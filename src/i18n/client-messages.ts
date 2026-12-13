@@ -218,6 +218,7 @@ export const SERVER_ONLY_MESSAGES: readonly string[] = [
   "portal.invoices",
   "portal.medicines",
   "portal.nav",
+  "portal.papers",
   "portal.phone",
   "portal.phoneHint",
   "portal.results",

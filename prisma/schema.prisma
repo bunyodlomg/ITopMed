@@ -155,6 +155,8 @@ model Tenant {
   licenseText      String?
   /// Map link (https) printed as a QR code on the letterhead so patients find the clinic.
   locationUrl      String?
+  /// The clinic's public Telegram channel (https://t.me/…), printed with its QR code on the visit paper.
+  telegramChannelUrl String?
   /// Setup chosen by the platform when the clinic was created; applied when the owner first opens the clinic.
   setupPreset      Json?
   /// Network (franchise / group of clinics) this clinic belongs to, if any.
@@ -238,6 +240,7 @@ model Tenant {
   displayScreens       DisplayScreen[]
   dispensaryPlans      DispensaryPlan[]
   patientReadings      PatientReading[]
+  patientPapers        PatientPaper[]
   visitCheckIns        VisitCheckIn[]
   medicines            Medicine[]
 
@@ -934,6 +937,7 @@ model Patient {
   dentalChart       DentalChartEntry[]
   dispensaryPlans   DispensaryPlan[]
   readings          PatientReading[]
+  papers            PatientPaper[]
   visitCheckIns     VisitCheckIn[]
 
   @@unique([tenantId, mrn])
@@ -1243,6 +1247,8 @@ enum VitalKind {
   SYSTOLIC_BP_LEFT
   DIASTOLIC_BP_LEFT
   WAIST
+  /// The pulse rhythm: 0 = regular, 1 = irregular (arrhythmic).
+  PULSE_RHYTHM
 }
 
 enum Pregnancy {
@@ -2497,6 +2503,28 @@ model PatientReading {
   patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
 
   @@index([tenantId, patientId, measuredAt])
+}
+
+/// A paper the clinic printed or sent for a patient, kept as the PDF the patient may open in the
+/// portal ("My papers", the QR on the printed paper). The newest copy of each paper replaces the
+/// older one (refKey). Clinic role writes; the portal role reads only the patient's own rows.
+model PatientPaper {
+  id        String   @id @db.Uuid
+  tenantId  String   @db.Uuid
+  patientId String   @db.Uuid
+  refKey    String
+  kind      String
+  title     String
+  issuedAt  DateTime
+  pdf       Bytes
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, patientId, refKey])
+  @@index([tenantId, patientId, issuedAt])
 }
 
 enum CheckInAnswer {

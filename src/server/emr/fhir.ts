@@ -129,7 +129,9 @@ export async function exportPatientFhir(ctx: ClinicContext, patientId: string, m
         subject: ref(patient.id),
         ...(v.encounterId ? { encounter: ref(v.encounterId) } : {}),
         effectiveDateTime: iso(v.measuredAt),
-        valueQuantity: { value: Number(v.value.toString()), unit: v.unit, system: SYS.ucum, code: v.unit },
+        ...(v.kind === "PULSE_RHYTHM"
+          ? { valueCodeableConcept: { text: Number(v.value.toString()) === 1 ? "irregular" : "regular" } }
+          : { valueQuantity: { value: Number(v.value.toString()), unit: v.unit, system: SYS.ucum, code: v.unit } }),
       });
     }
 
