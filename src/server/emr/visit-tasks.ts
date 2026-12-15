@@ -32,8 +32,15 @@ const KIND_WORDS: [RegExp, DiagnosticKindKey][] = [
   [/ehokg|exokg|exo\b|эхокг|exokardiografiya/i, "ECHO"],
 ];
 
-export async function doctorQueueTasks(ctx: ClinicContext, rows: { appointmentId: string; patientId: string; sex: string; serviceId: string | null; status: string }[]): Promise<Map<string, VisitTask[]>> {
+type TaskRow = { appointmentId: string; patientId: string; sex: string; serviceId: string | null; status: string };
+
+export async function doctorQueueTasks(ctx: ClinicContext, rows: TaskRow[]): Promise<Map<string, VisitTask[]>> {
   if (!ctx.permissions.has("emr.read")) throw new DomainError("errors.forbidden");
+  return visitTasksFor(ctx, rows);
+}
+
+/** For services that checked the permission themselves (is this service already done?). */
+export async function visitTasksFor(ctx: ClinicContext, rows: TaskRow[]): Promise<Map<string, VisitTask[]>> {
   const out = new Map<string, VisitTask[]>();
   if (!rows.length) return out;
   const tz = ctx.tenant.timezone;

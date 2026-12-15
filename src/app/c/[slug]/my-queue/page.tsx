@@ -16,6 +16,9 @@ import { requireClinic } from "@/server/auth/guards";
 import { getMyDoctorProfileId } from "@/server/clinic/doctors";
 import { withAppContext } from "@/server/db";
 import { todayIn } from "@/server/scheduling/time";
+import { CancelService } from "@/components/cancel-service";
+import { mayCancelServices } from "@/server/billing/cancel-service";
+import { cancelServiceAction } from "../../../desk-actions";
 import { openTaskAction, startVisitAction } from "../../../care-actions";
 import { doctorQueueTasks } from "@/server/emr/visit-tasks";
 import { QUEUE_TONE, QueueGroupHeading, QueueNumber, QueueSummary, type QueueGroup } from "@/components/queue-status";
@@ -42,6 +45,8 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
   // One focal row, one ink button (Apple's "one primary action"): the visit in progress, else the next patient who came.
   const focusId = (mine.find((a) => a.status === "IN_PROGRESS") ?? mine.find((a) => a.status === "CHECKED_IN"))?.id;
 
+  const canCancel = mayCancelServices(ctx);
+
   type Row = (typeof mine)[number];
   const groupOf = (a: Row): QueueGroup => (a.status === "IN_PROGRESS" ? "inRoom" : a.status === "CHECKED_IN" ? "waiting" : a.status === "BOOKED" ? "booked" : a.status === "COMPLETED" ? "done" : "other");
   const groups = (["inRoom", "waiting", "booked", "done", "other"] as const).map((key) => ({ key, rows: mine.filter((a) => groupOf(a) === key) }));
@@ -51,6 +56,23 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
               const enc = encounters.get(a.id);
               const focus = a.id === focusId;
               const money_ = paid.get(a.patientId);
+              const rowTasks = tasks.get(a.id) ?? [];
+              // Billed today without a form of its own (a lab test…): shown as well, so it can be taken off.
+              const otherLines = rowTasks.length ? (money_?.lines ?? []).filter((l) => !rowTasks.some((x) => x.serviceId === l.serviceId)) : [];
+              // What the × says about a service: its price, and what is handed back if it is already paid.
+              const cancel = (name: string, serviceId: string) => {
+                const l = money_?.lines.find((x) => x.serviceId === serviceId);
+                return (
+                  <CancelService
+                    action={cancelServiceAction}
+                    slug={ctx.tenant.slug}
+                    name={name}
+                    amount={l ? money(l.totalMinor, money_!.currency) : undefined}
+                    refund={l && l.refundMinor > 0n && ctx.permissions.has("billing.refund") ? money(l.refundMinor, money_!.currency) : undefined}
+                    fields={{ patientId: a.patientId, serviceId }}
+                  />
+                );
+              };
               return (
                 <li key={a.id} aria-current={focus ? "true" : undefined} className={cx("flex flex-col gap-3 border-l-4 px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6", QUEUE_TONE[groupOf(a)].edge, focus && "bg-surface-2")}>
                   <div className="flex min-w-0 items-start gap-4 sm:flex-1">
@@ -83,18 +105,30 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                           <span className="font-semibold">{mainDx.get(a.patientId)!.join("; ")}</span>
                         </p>
                       ) : null}
-                      {(tasks.get(a.id) ?? []).length && a.status !== "CANCELLED" && a.status !== "NO_SHOW" ? (
+                      {rowTasks.length && a.status !== "CANCELLED" && a.status !== "NO_SHOW" ? (
                         <div className="mt-2 flex flex-wrap gap-1.5" aria-label={t("clinic.visit.tasksLabel")}>
-                          {tasks.get(a.id)!.map((task) => (
-                            <Form key={`${task.serviceId}-${task.target}`} action={openTaskAction} className="space-y-0">
-                              <input type="hidden" name="$slug" value={ctx.tenant.slug} />
-                              <input type="hidden" name="appointmentId" value={a.id} />
-                              <input type="hidden" name="target" value={task.target} />
-                              <button className={buttonClass("secondary", "sm", task.done ? "text-success" : "")}>
-                                {task.done ? <Check aria-hidden className="size-4" /> : task.target === "visit" ? <Stethoscope aria-hidden className="size-4" /> : <FileText aria-hidden className="size-4" />}
-                                {task.target === "visit" ? (task.name || t("clinic.visit.taskVisit")) : task.name}
-                              </button>
-                            </Form>
+                          {rowTasks.map((task) => {
+                            const off = canCancel && task.serviceId && !task.done;
+                            return (
+                              <div key={`${task.serviceId}-${task.target}`} className="flex max-w-full items-center rounded-full bg-chip">
+                                <Form action={openTaskAction} className="min-w-0 space-y-0">
+                                  <input type="hidden" name="$slug" value={ctx.tenant.slug} />
+                                  <input type="hidden" name="appointmentId" value={a.id} />
+                                  <input type="hidden" name="target" value={task.target} />
+                                  <button className={buttonClass("ghost", "sm", cx(task.done ? "text-success!" : "text-text!", off && "pr-1.5"))}>
+                                    {task.done ? <Check aria-hidden className="size-4 shrink-0" /> : task.target === "visit" ? <Stethoscope aria-hidden className="size-4 shrink-0" /> : <FileText aria-hidden className="size-4 shrink-0" />}
+                                    {task.target === "visit" ? (task.name || t("clinic.visit.taskVisit")) : task.name}
+                                  </button>
+                                </Form>
+                                {off ? cancel(task.name, task.serviceId) : null}
+                              </div>
+                            );
+                          })}
+                          {otherLines.map((l) => (
+                            <div key={l.id} className="flex min-h-9 max-w-full items-center rounded-full bg-chip pl-3.5 text-[0.8125rem] font-semibold">
+                              <span className={cx("min-w-0 break-words", !(canCancel && l.serviceId) && "pr-3.5")}>{l.description}</span>
+                              {canCancel && l.serviceId ? cancel(l.description, l.serviceId) : null}
+                            </div>
                           ))}
                         </div>
                       ) : paid.get(a.patientId)?.services.length ? <p className="text-[0.8125rem] text-text-2">{paid.get(a.patientId)!.services.join(", ")}</p> : a.service ? <p className="text-[0.8125rem] text-text-2"><CatalogName name={a.service.name} /></p> : null}

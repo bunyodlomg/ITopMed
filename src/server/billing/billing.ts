@@ -344,12 +344,15 @@ export async function getInvoice(ctx: ClinicContext, invoiceId: string) {
       include: {
         ...invoiceListInclude,
         lines: { orderBy: { createdAt: "asc" } },
+        cancellations: { orderBy: { cancelledAt: "asc" } },
         payments: { orderBy: { receivedAt: "asc" }, include: { refunds: { orderBy: { createdAt: "asc" } } } },
         appointment: { select: { startsAt: true, doctor: { select: { membership: { select: { user: { select: { fullName: true } } } } } } } },
       },
     });
     if (!inv || (ctx.branchIds && !ctx.branchIds.includes(inv.branchId))) return null;
-    return inv;
+    const by = [...new Set(inv.cancellations.map((c) => c.cancelledById))];
+    const names = new Map(by.length ? (await tx.user.findMany({ where: { id: { in: by } }, select: { id: true, fullName: true } })).map((u) => [u.id, u.fullName]) : []);
+    return { ...inv, cancellations: inv.cancellations.map((c) => ({ ...c, cancelledBy: names.get(c.cancelledById) ?? null })) };
   });
 }
 

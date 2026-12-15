@@ -2553,8 +2553,8 @@
     "medicineExists": "Лекарство с таким названием и дозировкой уже есть.",
     "photoTooLarge": "Фото больше 2 МБ.",
     "photoType": "Только фото JPG, PNG или WebP.",
-    "planServicePaid": "Эта услуга уже оплачена или по ней дана скидка. Возврат делает кассир.",
-    "planServicePriceChanged": "Цена услуги в этом счёте с тех пор изменилась. Счёт меняет кассир.",
+    "planServicePaid": "Эта услуга уже оплачена. Её отменяет кассир и возвращает деньги.",
+    "serviceAlreadyDone": "Эта услуга выполнена, результат сохранён. Отменить её может только кассир.",
     "noPermission": "Эта страница недоступна для вашей роли.",
     "noDoctorProfile": "У вас нет профиля врача: эта настройка только для врачей."
   },
@@ -4695,6 +4695,9 @@
     "invoice_debt_approved": "Долг одобрен",
     "invoice_discount_applied": "Применена скидка",
     "invoice_line_removed": "Услуга удалена из счёта",
+    "invoice_service_cancelled": "Услуга отменена",
+    "appointment_service_cancelled": "Услуга визита отменена",
+    "lab_test_cancelled": "Анализ отменён",
     "payment_recorded": "Оплата принята",
     "billing_payment_recorded": "Оплата принята",
     "billing_payment_voided": "Оплата аннулирована",
@@ -5193,6 +5196,16 @@
     "labsFind": "Найти анализ…",
     "note": "Примечание (печатается на листе)",
     "remove": "{name} — убрать"
+  },
+  "cancelService": {
+    "button": "{name}: отменить",
+    "title": "Отменить услугу?",
+    "text": "Услуга уйдёт из сегодняшней работы и из счёта. Пациент за неё ничего не должен.",
+    "refund": "Верните пациенту {amount}.",
+    "keep": "Нет, оставить",
+    "confirm": "Да, отменить",
+    "listTitle": "Отменённые услуги",
+    "refunded": "возвращено {amount}"
   },
   "returnPlan": {
     "title": "Запланировано {date}",

@@ -9,8 +9,11 @@ import { Form, SelectField, SubmitButton, TextField } from "@/components/ui/form
 import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, DescriptionList, PageHeader, STATUS_TONE, buttonClass } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
 import { PAYMENT_METHODS, REFUND_REASONS, VOID_REASONS, getInvoice } from "@/server/billing/billing";
+import { CancelService } from "@/components/cancel-service";
+import { mayCancelServices, refundFor } from "@/server/billing/cancel-service";
 import { DEFAULT_POLICY, getClinicPolicy } from "@/server/clinic/policy";
 import { listServices } from "@/server/clinic/resources";
+import { cancelServiceAction } from "../../../../desk-actions";
 import { approveDebtAction, invoiceLineAction, issueInvoiceAction, paymentAction, refundAction, voidInvoiceAction } from "../../../../billing-actions";
 
 export default async function InvoicePage({ params }: { params: Promise<{ slug: string; id: string }> }) {
@@ -27,6 +30,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ slug: 
   const services = draft && can("billing.invoice") ? (await listServices(ctx)).filter((x) => x.currency === inv.currency) : [];
   const policy = draft && can("billing.invoice") ? await getClinicPolicy(ctx) : DEFAULT_POLICY;
   const outstanding = inv.totalMinor - inv.paidMinor;
+  const cancel = (l: (typeof inv.lines)[number]) => {
+    const back = refundFor(inv, l.totalMinor);
+    if (draft || inv.status === "VOID" || !mayCancelServices(ctx) || (back > 0n && !can("billing.refund"))) return null;
+    return <CancelService action={cancelServiceAction} slug={s} name={l.description} amount={money(l.totalMinor, inv.currency)} refund={back > 0n ? money(back, inv.currency) : undefined} fields={{ lineId: l.id }} className="-my-2" />;
+  };
   const hidden = (
     <>
       <input type="hidden" name="$slug" value={s} />
@@ -74,7 +82,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ slug: 
             <li key={l.id} className="px-5 py-3 text-[0.875rem]">
               <div className="flex items-start justify-between gap-3">
                 <p className="min-w-0 font-medium">{l.description}</p>
-                <p className="whitespace-nowrap text-right font-semibold tabular-nums">{money(l.totalMinor, inv.currency)}</p>
+                <p className="inline-flex items-center gap-1 text-right font-semibold tabular-nums">{money(l.totalMinor, inv.currency)}{cancel(l)}</p>
               </div>
               <p className="mt-0.5 text-[0.8125rem] tabular-nums text-text-2">
                 {l.quantity} × {money(l.unitPriceMinor, inv.currency)}
@@ -119,13 +127,26 @@ export default async function InvoicePage({ params }: { params: Promise<{ slug: 
                   <td className="px-3 py-2.5 text-right tabular-nums">{l.quantity}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums">{money(l.unitPriceMinor, inv.currency)}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums text-text-2">{l.discountMinor > 0n ? `−${money(l.discountMinor, inv.currency)}` : "—"}</td>
-                  <td className="px-6 py-2.5 text-right font-medium tabular-nums">{money(l.totalMinor, inv.currency)}</td>
+                  <td className="px-6 py-2.5 text-right font-medium tabular-nums"><span className="inline-flex items-center gap-1">{money(l.totalMinor, inv.currency)}{cancel(l)}</span></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         {inv.lines.length === 0 ? <p className="px-6 py-3 text-[0.875rem] text-text-2">{t("clinic.billing.noLines")}</p> : null}
+        {inv.cancellations.length ? (
+          <div className="border-b border-border px-5 py-3 text-[0.8125rem] text-text-2 sm:px-6">
+            <p className="font-semibold">{t("cancelService.listTitle")}</p>
+            <ul className="mt-1 space-y-1">
+              {inv.cancellations.map((c) => (
+                <li key={c.id}>
+                  <span className="line-through">{c.description}</span> · {money(c.totalMinor, inv.currency)} · {c.cancelledBy ?? "—"} · {format.dateTime(c.cancelledAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}
+                  {c.refundedMinor > 0n ? <> · {t("cancelService.refunded", { amount: money(c.refundedMinor, inv.currency) })}</> : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <dl className="ml-auto max-w-sm space-y-1 px-5 py-4 text-[0.875rem] sm:px-6">
           <div className="flex justify-between gap-3"><dt className="text-text-2">{t("clinic.billing.subtotal")}</dt><dd className="text-right tabular-nums">{money(inv.subtotalMinor, inv.currency)}</dd></div>
           {inv.discountMinor > 0n ? <div className="flex justify-between gap-3"><dt className="text-text-2">{t("clinic.billing.discount")}</dt><dd className="text-right tabular-nums">−{money(inv.discountMinor, inv.currency)}</dd></div> : null}

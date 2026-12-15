@@ -6,6 +6,7 @@ import { minorToDecimalString, parseMoney } from "@/lib/money";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { addInvoiceLine, approveDebt, createInvoice, issueInvoice, PAYMENT_METHODS, recordPayment } from "../billing/billing";
+import { refundFor } from "../billing/cancel-service";
 import { openShift } from "../billing/cash";
 import { applyPriceRules } from "../billing/rules";
 import { inClinic, requirePermission } from "../clinic/context";
@@ -364,6 +365,9 @@ export async function approvePatientDebt(ctx: ClinicContext, patientId: string, 
 }
 
 export interface AccountLine {
+  id: string;
+  /** Goes back to the patient if this service is taken off (already paid more than the rest costs). */
+  refundMinor: bigint;
   invoiceId: string;
   invoiceNumber: string | null;
   description: string;
@@ -414,13 +418,15 @@ export async function patientAccount(ctx: ClinicContext, patientId: string): Pro
     });
     const paidIds = [...new Set(pays.map((p) => p.invoiceId))];
     const paidInvoices = paidIds.length
-      ? await tx.invoice.findMany({ where: { id: { in: paidIds } }, select: { id: true, number: true, createdById: true, lines: { select: lineSelect, orderBy: { createdAt: "asc" } } }, orderBy: [{ issuedAt: "asc" }, { id: "asc" }] })
+      ? await tx.invoice.findMany({ where: { id: { in: paidIds }, status: { not: "VOID" } }, select: { id: true, number: true, totalMinor: true, paidMinor: true, createdById: true, lines: { select: lineSelect, orderBy: { createdAt: "asc" } } }, orderBy: [{ issuedAt: "asc" }, { id: "asc" }] })
       : [];
     const userIds = [...new Set([...open, ...paidInvoices].flatMap((i) => [i.createdById, ...i.lines.map((l) => l.createdById)]).filter((x): x is string => Boolean(x)))];
     // Co-members only (RLS on User): the names of the staff who added the services.
     const users = userIds.length ? await tx.user.findMany({ where: { id: { in: userIds } }, select: { id: true, fullName: true } }) : [];
     const name = new Map(users.map((u) => [u.id, u.fullName]));
-    const toLine = (inv: { id: string; number: string | null; createdById: string }, l: { description: string; quantity: number; totalMinor: bigint; discountMinor: bigint; createdById: string | null; createdAt: Date }): AccountLine => ({
+    const toLine = (inv: { id: string; number: string | null; createdById: string; totalMinor: bigint; paidMinor: bigint }, l: { id: string; description: string; quantity: number; totalMinor: bigint; discountMinor: bigint; createdById: string | null; createdAt: Date }): AccountLine => ({
+      id: l.id,
+      refundMinor: refundFor(inv, l.totalMinor),
       invoiceId: inv.id,
       invoiceNumber: inv.number,
       description: l.description,
@@ -435,7 +441,8 @@ export async function patientAccount(ctx: ClinicContext, patientId: string): Pro
       currency: open[0]?.currency ?? ctx.tenant.currency,
       open: open.map((i) => ({ id: i.id, number: i.number, issuedAt: i.issuedAt, totalMinor: i.totalMinor, paidMinor: i.paidMinor, debtApproved: Boolean(i.debtApprovedAt), lines: i.lines.map((l) => toLine(i, l)) })),
       owedMinor: open.reduce((s, i) => s + (i.totalMinor - i.paidMinor), 0n),
-      paidToday: pays.map((p) => ({ invoiceId: p.invoiceId, invoiceNumber: p.invoice.number, method: p.method, amountMinor: p.amountMinor - p.refundedMinor, receivedAt: p.receivedAt })),
+      // Handed back in full (a service taken off): no longer a payment of today.
+      paidToday: pays.filter((p) => p.amountMinor > p.refundedMinor).map((p) => ({ invoiceId: p.invoiceId, invoiceNumber: p.invoice.number, method: p.method, amountMinor: p.amountMinor - p.refundedMinor, receivedAt: p.receivedAt })),
       paidTodayLines: paidInvoices.flatMap((i) => i.lines.map((l) => toLine(i, l))),
     };
   });
@@ -509,6 +516,8 @@ export interface MoneyStatus {
   paidMinor: bigint;
   currency: string;
   services: string[];
+  /** The same services as bill lines, for taking one off. */
+  lines: { id: string; serviceId: string | null; description: string; totalMinor: bigint; refundMinor: bigint }[];
 }
 
 const OPEN: InvoiceStatus[] = ["ISSUED", "PARTIALLY_PAID", "PAID"];
@@ -528,16 +537,17 @@ export async function todayMoney(ctx: ClinicContext, patientIds: string[]): Prom
   const invoices = await inClinic(ctx, (tx) =>
     tx.invoice.findMany({
       where: { patientId: { in: patientIds }, status: { in: OPEN }, ...(ctx.branchIds ? { branchId: { in: ctx.branchIds } } : {}) },
-      select: { patientId: true, totalMinor: true, paidMinor: true, currency: true, issuedAt: true, lines: { select: { description: true } } },
+      select: { patientId: true, totalMinor: true, paidMinor: true, currency: true, issuedAt: true, lines: { select: { id: true, serviceId: true, description: true, totalMinor: true }, orderBy: { createdAt: "asc" } } },
     }),
   );
   for (const i of invoices) {
     debt.set(i.patientId, (debt.get(i.patientId) ?? 0n) + (i.totalMinor - i.paidMinor));
     if (i.issuedAt && i.issuedAt >= from && i.issuedAt < to) {
-      const m = today.get(i.patientId) ?? { totalMinor: 0n, paidMinor: 0n, currency: i.currency, services: [] };
+      const m = today.get(i.patientId) ?? { totalMinor: 0n, paidMinor: 0n, currency: i.currency, services: [], lines: [] };
       m.totalMinor += i.totalMinor;
       m.paidMinor += i.paidMinor;
       m.services.push(...i.lines.map((l) => l.description));
+      m.lines.push(...i.lines.map((l) => ({ ...l, refundMinor: refundFor(i, l.totalMinor) })));
       today.set(i.patientId, m);
     }
   }

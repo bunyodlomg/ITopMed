@@ -41,12 +41,14 @@ import { todayStudies } from "@/server/emr/diagnostics";
 import type { getEncounter } from "@/server/emr/record";
 import { previousVisitSheet } from "@/server/emr/visit-sheet";
 import { doctorQueueTasks } from "@/server/emr/visit-tasks";
+import { CancelService } from "@/components/cancel-service";
+import { mayCancelServices } from "@/server/billing/cancel-service";
 import type { RequestMeta } from "@/server/auth/platform-auth";
 import { historyBefore, patientVisitSummaries } from "@/server/patients/overview";
 import { addDays, instantToLocalDate } from "@/server/scheduling/time";
 import { cancelPrescriptionAction, changePrescriptionAction, hideSuggestionAction, nextPlanAction, openTaskAction, physioPhraseAction, prescriptionAction, removePatientFileAction, quickRxAction, visitSheetAction, vitalsAction } from "../../../../care-actions";
 import { labReferralAction } from "../../../../lab-actions";
-import { extraServicesAction } from "../../../../desk-actions";
+import { cancelServiceAction, extraServicesAction } from "../../../../desk-actions";
 import { ServicePicker, type PickerService } from "@/components/service-picker";
 import { listServices } from "@/server/clinic/resources";
 import { servicesBilledToday } from "@/server/reception/desk";
@@ -397,6 +399,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     ) : null;
 
   const todayTasks = open && canWrite ? tasks : [];
+  const canCancel = mayCancelServices(ctx);
   const addService = addable.length ? (
     <details id="add-service" className="group rounded-[14px] border border-border-strong">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-[0.875rem] font-semibold [&::-webkit-details-marker]:hidden">
@@ -423,15 +426,18 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
         {todayTasks.length ? (
           <div data-help={thp("sheet.todayWork")} className="grid gap-2">
             {todayTasks.map((task) => (
-              <Form key={`${task.serviceId}-${task.target}`} action={openTaskAction} className="space-y-0">
-                <input type="hidden" name="$slug" value={s} />
-                <input type="hidden" name="appointmentId" value={appt!.id} />
-                <input type="hidden" name="target" value={task.target} />
-                <button className={buttonClass(task.done ? "secondary" : "primary", "md", cx("w-full justify-start", task.done && "text-success"))}>
-                  {task.done ? <Check aria-hidden className="size-4" /> : <Stethoscope aria-hidden className="size-4" />}
-                  {task.name}
-                </button>
-              </Form>
+              <div key={`${task.serviceId}-${task.target}`} className="flex items-center gap-1">
+                <Form action={openTaskAction} className="min-w-0 flex-1 space-y-0">
+                  <input type="hidden" name="$slug" value={s} />
+                  <input type="hidden" name="appointmentId" value={appt!.id} />
+                  <input type="hidden" name="target" value={task.target} />
+                  <button className={buttonClass(task.done ? "secondary" : "primary", "md", cx("w-full justify-start", task.done && "text-success"))}>
+                    {task.done ? <Check aria-hidden className="size-4" /> : <Stethoscope aria-hidden className="size-4" />}
+                    {task.name}
+                  </button>
+                </Form>
+                {canCancel && !task.done ? <CancelService action={cancelServiceAction} slug={s} name={task.name} fields={{ patientId: e.patient.id, serviceId: task.serviceId }} /> : null}
+              </div>
             ))}
           </div>
         ) : null}

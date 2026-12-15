@@ -2553,8 +2553,8 @@
     "medicineExists": "A medicine with this name and strength already exists.",
     "photoTooLarge": "The photo is larger than 2 MB.",
     "photoType": "JPG, PNG or WebP photos only.",
-    "planServicePaid": "This service is already paid or discounted. The cashier handles the refund.",
-    "planServicePriceChanged": "The price of a service on this bill has changed since. The cashier changes the bill.",
+    "planServicePaid": "This service is already paid. The cashier cancels it and returns the money.",
+    "serviceAlreadyDone": "This service is done and its result is saved. Only the cashier can cancel it.",
     "noPermission": "This page is not open to your role.",
     "noDoctorProfile": "You have no doctor profile: this setting is for doctors."
   },
@@ -4695,6 +4695,9 @@
     "invoice_debt_approved": "Debt approved",
     "invoice_discount_applied": "Discount applied",
     "invoice_line_removed": "Invoice line removed",
+    "invoice_service_cancelled": "Service cancelled",
+    "appointment_service_cancelled": "Visit service cancelled",
+    "lab_test_cancelled": "Lab test cancelled",
     "payment_recorded": "Payment recorded",
     "billing_payment_recorded": "Payment recorded",
     "billing_payment_voided": "Payment voided",
@@ -5193,6 +5196,16 @@
     "labsFind": "Find a test…",
     "note": "Note (printed on the paper)",
     "remove": "Remove {name}"
+  },
+  "cancelService": {
+    "button": "Cancel {name}",
+    "title": "Cancel this service?",
+    "text": "The service leaves today's work and the bill. The patient owes nothing for it.",
+    "refund": "Give {amount} back to the patient.",
+    "keep": "No, keep it",
+    "confirm": "Yes, cancel it",
+    "listTitle": "Cancelled services",
+    "refunded": "{amount} refunded"
   },
   "returnPlan": {
     "title": "Planned for {date}",

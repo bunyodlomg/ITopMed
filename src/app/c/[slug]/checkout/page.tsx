@@ -13,8 +13,10 @@ import { Form, SubmitButton } from "@/components/ui/form";
 import { Alert, Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, Table, Td, Th, buttonClass } from "@/components/ui/primitives";
 import { SearchBox } from "@/components/ui/search-box";
 import { requireClinic } from "@/server/auth/guards";
-import { listDebtors, patientAccount } from "@/server/reception/desk";
-import { approvePatientDebtAction, checkoutPayAction } from "../../../desk-actions";
+import { CancelService } from "@/components/cancel-service";
+import { mayCancelServices } from "@/server/billing/cancel-service";
+import { listDebtors, patientAccount, type AccountLine } from "@/server/reception/desk";
+import { approvePatientDebtAction, cancelServiceAction, checkoutPayAction } from "../../../desk-actions";
 
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -44,6 +46,22 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
   const paidMsg = paidMinor !== null ? money(paidMinor, ctx.tenant.currency) : null;
   // The drawer at a glance: is a shift open (cash needs one) and how much should be in it.
   const shifts = ctx.permissions.has("cash.shift") ? (await myShifts(ctx)).filter((s) => s.status === "OPEN") : null;
+
+  const canCancel = mayCancelServices(ctx);
+  const cancel = (l: AccountLine) =>
+    canCancel && (l.refundMinor === 0n || ctx.permissions.has("billing.refund")) ? (
+      <CancelService
+        action={cancelServiceAction}
+        slug={ctx.tenant.slug}
+        name={l.description}
+        amount={money(l.totalMinor, account!.currency)}
+        refund={l.refundMinor > 0n ? money(l.refundMinor, account!.currency) : undefined}
+        fields={{ lineId: l.id }}
+        className="-my-2"
+      />
+    ) : null;
+  // Bills paid in full today: a service not done after all is taken off here and its money handed back.
+  const paidLines = account ? account.paidTodayLines.filter((l) => !account.open.some((i) => i.id === l.invoiceId)) : [];
 
   return (
     <div className="space-y-6">
@@ -168,8 +186,8 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                       </thead>
                       <tbody>
                         {account.open.flatMap((inv) =>
-                          inv.lines.map((l, i) => (
-                            <tr key={`${inv.id}-${i}`}>
+                          inv.lines.map((l) => (
+                            <tr key={l.id}>
                               <Td>
                                 <span className="font-medium">{l.description}</span>
                                 {l.quantity > 1 ? <span className="text-text-2"> × {l.quantity}</span> : null}
@@ -177,7 +195,12 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                               </Td>
                               <Td label={t("clinic.checkout.colAddedBy")}>{l.addedBy ?? "—"}</Td>
                               <Td label={t("clinic.checkout.colWhen")}>{format.dateTime(l.addedAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}</Td>
-                              <Td label={t("clinic.checkout.colPrice")} className="text-right font-semibold">{money(l.totalMinor, account.currency)}</Td>
+                              <Td label={t("clinic.checkout.colPrice")} className="text-right font-semibold">
+                                <span className="inline-flex items-center justify-end gap-1">
+                                  {money(l.totalMinor, account.currency)}
+                                  {cancel(l)}
+                                </span>
+                              </Td>
                             </tr>
                           )),
                         )}
@@ -229,6 +252,19 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
               {account.paidToday.length ? (
                 <Card>
                   <CardHeader title={t("clinic.checkout.paidTodayTitle")} />
+                  {paidLines.length ? (
+                    <ul className="divide-y divide-border border-b border-border">
+                      {paidLines.map((l) => (
+                        <li key={l.id} className="flex items-center justify-between gap-3 px-6 py-2.5 text-[0.875rem]">
+                          <span className="min-w-0 break-words font-medium">{l.description}</span>
+                          <span className="inline-flex items-center gap-1 text-right tabular-nums">
+                            {money(l.totalMinor, account.currency)}
+                            {cancel(l)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                   <ul className="divide-y divide-border">
                     {account.paidToday.map((p, i) => (
                       <li key={i} className="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 text-[0.875rem]">

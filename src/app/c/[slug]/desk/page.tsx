@@ -23,12 +23,14 @@ import { doctorsWorkingOn, listDoctors } from "@/server/clinic/doctors";
 import { listServices } from "@/server/clinic/resources";
 import { withAppContext } from "@/server/db";
 import { searchPatients } from "@/server/patients/patients";
+import { CancelService } from "@/components/cancel-service";
+import { mayCancelServices } from "@/server/billing/cancel-service";
 import { todayMoney } from "@/server/reception/desk";
 import { followUpStatus } from "@/server/billing/rules";
 import { listBenefitCategories } from "@/server/clinic/pricing";
 import { listTemplates } from "@/server/clinic/templates";
 import { todayIn } from "@/server/scheduling/time";
-import { deskCheckInAction, payDebtAction } from "../../../desk-actions";
+import { cancelServiceAction, deskCheckInAction, payDebtAction } from "../../../desk-actions";
 import { PAYMENT_METHODS } from "@/server/billing/billing";
 import { queueEta, roundUp5 } from "@/lib/queue-eta";
 import { VITALS } from "@/server/emr/record";
@@ -157,6 +159,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
   const DONE_SHOWN = 30;
   const showAll = sp.all === "1";
   const shownRows = (key: string, rows: Row[]) => (key === "done" && !showAll && rows.length > DONE_SHOWN ? rows.slice(-DONE_SHOWN) : rows);
+  const canCancel = mayCancelServices(ctx);
   const queueRow = (a: Row, group: string) => {
     const m = paidToday.get(a.patientId);
     const owes = debt.get(a.patientId) ?? 0n;
@@ -170,7 +173,27 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
             {a.room ? ` · ${a.room.name}` : ""}
             {group === "booked" ? ` · ${format.dateTime(a.startsAt, { timeStyle: "short", timeZone: tz })}` : ""}
           </p>
-          {m?.services.length ? <p className="truncate text-[0.78125rem] text-text-3">{m.services.join(", ")}</p> : null}
+          {m?.lines.length ? (
+            canCancel ? (
+              <ul className="mt-1 flex flex-wrap gap-1" aria-label={t("clinic.desk.visitServices")}>
+                {m.lines.map((l) => (
+                  <li key={l.id} className="flex max-w-full items-center rounded-full bg-chip pl-3 text-[0.78125rem] font-medium text-text-2">
+                    <span className="min-w-0 break-words">{l.description}</span>
+                    <CancelService
+                      action={cancelServiceAction}
+                      slug={ctx.tenant.slug}
+                      name={l.description}
+                      amount={canPay ? money(l.totalMinor, m.currency) : undefined}
+                      refund={l.refundMinor > 0n && ctx.permissions.has("billing.refund") ? money(l.refundMinor, m.currency) : undefined}
+                      fields={{ lineId: l.id }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="truncate text-[0.78125rem] text-text-3">{m.services.join(", ")}</p>
+            )
+          ) : null}
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {group === "booked" ? <Badge tone="neutral">{t("clinic.desk.expectedTurn", { turn: turn.get(a.id) ?? "—" })}</Badge> : null}
             {group === "booked" && a.patientConfirmedAt ? <Badge tone="success">{t("clinic.desk.willCome")}</Badge> : null}

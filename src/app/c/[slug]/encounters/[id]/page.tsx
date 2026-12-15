@@ -30,8 +30,10 @@ import { withAppContext } from "@/server/db";
 import { listServices } from "@/server/clinic/resources";
 import { todayMoney } from "@/server/reception/desk";
 import { moneyFormatter } from "@/components/money";
+import { CancelService } from "@/components/cancel-service";
+import { mayCancelServices } from "@/server/billing/cancel-service";
 import { ServicePicker } from "@/components/service-picker";
-import { extraServicesAction } from "../../../../desk-actions";
+import { cancelServiceAction, extraServicesAction } from "../../../../desk-actions";
 import { Anamnesis } from "@/components/anamnesis";
 import { Calculators, DiagnosisChips, QuickPhrases } from "@/components/doctor-tools";
 import { bmi as bmiCalc, bodySurfaceArea } from "@/lib/calculators";
@@ -622,7 +624,12 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                     <div className="flex flex-wrap gap-2">
                       {paidToday ? (
                         <>
-                          <span className="text-[0.875rem] text-text-2">{paidToday.services.join(", ")}</span>
+                          {paidToday.lines.map((l) => (
+                            <span key={l.id} className="flex min-h-9 max-w-full items-center rounded-full bg-chip pl-3.5 text-[0.8125rem] font-semibold">
+                              <span className={mayCancelServices(ctx) && open && l.serviceId ? "min-w-0 break-words" : "min-w-0 break-words pr-3.5"}>{l.description}</span>
+                              {mayCancelServices(ctx) && open && l.serviceId ? <CancelService action={cancelServiceAction} slug={s} name={l.description} amount={money(l.totalMinor, paidToday.currency)} fields={{ patientId: e.patient.id, serviceId: l.serviceId }} /> : null}
+                            </span>
+                          ))}
                           <Badge tone={paidToday.paidMinor >= paidToday.totalMinor ? "success" : "warning"}>{t("clinic.desk.paidOf", { paid: money(paidToday.paidMinor, paidToday.currency), total: money(paidToday.totalMinor, paidToday.currency) })}</Badge>
                         </>
                       ) : (

@@ -209,6 +209,7 @@ model Tenant {
   diagnosticFiles      DiagnosticFile[]
   invoices             Invoice[]
   invoiceLines         InvoiceLine[]
+  invoiceLineCancellations InvoiceLineCancellation[]
   payments             Payment[]
   refunds              Refund[]
   cashShifts           CashShift[]
@@ -1455,6 +1456,7 @@ model Invoice {
   lines       InvoiceLine[]
   payments    Payment[]
   refunds     Refund[]
+  cancellations InvoiceLineCancellation[]
 
   @@unique([tenantId, number])
   @@index([tenantId, status, createdAt])
@@ -1485,6 +1487,28 @@ model InvoiceLine {
   tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   invoice Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
   service Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, invoiceId])
+}
+
+/// A service taken off an issued bill: what it was, who took it off and when (insert only).
+/// The database lets an issued bill's line go only when its row is here (see the migration).
+model InvoiceLineCancellation {
+  id            String   @id @db.Uuid
+  tenantId      String   @db.Uuid
+  invoiceId     String   @db.Uuid
+  lineId        String   @unique @db.Uuid
+  serviceId     String?  @db.Uuid
+  description   String
+  quantity      Int
+  totalMinor    BigInt
+  /// Money given back to the patient because of it.
+  refundedMinor BigInt   @default(0)
+  cancelledById String   @db.Uuid
+  cancelledAt   DateTime @default(now())
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, invoiceId])
 }

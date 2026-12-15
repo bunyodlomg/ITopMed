@@ -8,6 +8,7 @@ import { requireClinic } from "@/server/auth/guards";
 import { saveLetterhead } from "@/server/clinic/branding";
 import { importPriceList } from "@/server/clinic/price-list";
 import { requestMeta } from "@/server/http";
+import { cancelService } from "@/server/billing/cancel-service";
 import { addExtraServices, approvePatientDebt, deskCheckIn, payPatientDebt } from "@/server/reception/desk";
 import { minorToDecimalString } from "@/lib/money";
 import { PAYMENT_METHODS } from "@/server/billing/billing";
@@ -139,4 +140,18 @@ export async function sendPapersAction(_: FormState, fd: FormData): Promise<Form
   }
   if (r.sent === 0) return { message: "clinic.deskPrint.tgFailed", nonce: Date.now() };
   return { ok: r.failed === 0, message: r.failed ? "clinic.deskPrint.tgPartly" : "clinic.deskPrint.tgSent", messageValues: { sent: r.sent, failed: r.failed }, nonce: Date.now() };
+}
+
+/** The × beside a service (doctor's queue, visit, desk, cashier, bill): off the bill and today's work everywhere. */
+export async function cancelServiceAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { slug, ctx } = await clinicFrom(fd);
+  const lineId = String(fd.get("lineId") ?? "");
+  try {
+    await cancelService(ctx, lineId ? { lineId } : { patientId: String(fd.get("patientId") ?? ""), serviceId: String(fd.get("serviceId") ?? "") }, await requestMeta());
+  } catch (e) {
+    return toFormState(e);
+  }
+  // Every open list shows the new bill: queue, visit, desk, cashier.
+  revalidatePath(`/c/${slug}`, "layout");
+  return { ok: true, nonce: Date.now() };
 }

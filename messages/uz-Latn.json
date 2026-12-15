@@ -2553,8 +2553,8 @@
     "medicineExists": "Bu nom va dozadagi dori bazada bor.",
     "photoTooLarge": "Rasm 2 MB dan katta.",
     "photoType": "Faqat JPG, PNG yoki WebP rasm.",
-    "planServicePaid": "Bu xizmat puli toʻlangan yoki chegirma berilgan. Uni kassir qaytaradi.",
-    "planServicePriceChanged": "Bu hisobdagi xizmat narxi oʻzgargan. Hisobni kassir oʻzgartiradi.",
+    "planServicePaid": "Bu xizmat puli toʻlangan. Uni kassir bekor qiladi va pulni qaytaradi.",
+    "serviceAlreadyDone": "Bu xizmat bajarilgan, natijasi saqlangan. Uni faqat kassir bekor qila oladi.",
     "noPermission": "Bu sahifa sizning rolingiz uchun ochiq emas.",
     "noDoctorProfile": "Sizda shifokor profili yo'q: bu sozlama faqat shifokorlar uchun."
   },
@@ -4695,6 +4695,9 @@
     "invoice_debt_approved": "Qarzga ruxsat berildi",
     "invoice_discount_applied": "Chegirma berildi",
     "invoice_line_removed": "Hisobdan xizmat olib tashlandi",
+    "invoice_service_cancelled": "Xizmat bekor qilindi",
+    "appointment_service_cancelled": "Tashrif xizmati bekor qilindi",
+    "lab_test_cancelled": "Tahlil bekor qilindi",
     "payment_recorded": "To'lov qabul qilindi",
     "billing_payment_recorded": "To'lov qabul qilindi",
     "billing_payment_voided": "To'lov bekor qilindi",
@@ -5193,6 +5196,16 @@
     "labsFind": "Tahlil qidirish…",
     "note": "Izoh (qogʻozda chiqadi)",
     "remove": "{name} — olib tashlash"
+  },
+  "cancelService": {
+    "button": "{name}: bekor qilish",
+    "title": "Xizmat bekor qilinsinmi?",
+    "text": "Xizmat bugungi ishdan va hisobdan olib tashlanadi. Bemor u uchun qarzdor boʻlib qolmaydi.",
+    "refund": "Bemorga {amount} qaytarib bering.",
+    "keep": "Yoʻq, qolsin",
+    "confirm": "Ha, bekor qilish",
+    "listTitle": "Bekor qilingan xizmatlar",
+    "refunded": "{amount} qaytarildi"
   },
   "returnPlan": {
     "title": "{date} kuni rejalashtirilgan",
