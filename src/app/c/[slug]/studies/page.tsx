@@ -106,7 +106,7 @@ export default async function StudiesPage({ params, searchParams }: { params: Pr
                 {current.results.length === 0 ? <p className="text-[0.875rem] text-text-2">{tdg("none")}</p> : null}
                 <ul className="space-y-3">
                   {current.results.map((r) => (
-                    <li key={r.id} className={`rounded-[12px] border border-border p-3 ${r.enteredInErrorAt ? "opacity-60" : ""}`}>
+                    <li key={r.id} className={`rounded-[8px] border border-border p-3 ${r.enteredInErrorAt ? "opacity-60" : ""}`}>
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="font-medium">

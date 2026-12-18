@@ -1,5 +1,5 @@
 import { CatalogName } from "@/components/catalog-name";
-import { ChevronDown, Check, DoorOpen, FileText, Megaphone, Pencil, Stethoscope } from "lucide-react";
+import { ArrowRight, ChevronDown, Check, DoorOpen, FileText, Megaphone, Pencil, RefreshCw, Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { lastMainDiagnoses } from "@/server/emr/timeline";
@@ -74,23 +74,23 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                 );
               };
               return (
-                <li key={a.id} aria-current={focus ? "true" : undefined} className={cx("flex flex-col gap-3 border-l-4 px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6", QUEUE_TONE[groupOf(a)].edge, focus && "bg-surface-2")}>
-                  <div className="flex min-w-0 items-start gap-4 sm:flex-1">
-                    <div className="flex w-16 shrink-0 flex-col items-center gap-1">
+                <li key={a.id} aria-current={focus ? "true" : undefined} className={cx("flex flex-col gap-3 border-l-[3px] px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5", QUEUE_TONE[groupOf(a)].edge)}>
+                  <div className="flex min-w-0 items-start gap-3.5 sm:flex-1">
+                    <div className="flex w-14 shrink-0 flex-col items-center gap-1.5">
                       <QueueNumber n={a.queueNumber} group={groupOf(a)} size={focus ? "lg" : "md"} label={a.queueNumber ? t("clinic.queue.numberLabel", { number: a.queueNumber }) : undefined} />
-                      <p className="text-[0.8125rem] font-medium tabular-nums text-text-2">{format.dateTime(a.startsAt, { timeStyle: "short", timeZone: tz })}</p>
+                      <p className="text-[0.75rem] font-medium tabular-nums text-text-2">{format.dateTime(a.startsAt, { timeStyle: "short", timeZone: tz })}</p>
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-[1.0625rem] font-semibold">{patientName(a.patient)}</p>
-                        {a.id === nextId ? <span className={cx("rounded-full px-2.5 py-0.5 text-[0.78125rem] font-bold", QUEUE_TONE.waiting.tile)}>{a.calledAt ? t("clinic.call.calledBadge") : t("clinic.queue.nextBadge")}</span> : a.calledAt && a.status === "CHECKED_IN" ? <span className={cx("rounded-full px-2.5 py-0.5 text-[0.78125rem] font-bold", QUEUE_TONE.waiting.tile)}>{t("clinic.call.calledBadge")}</span> : null}
+                        <p className="text-[1rem] font-semibold">{patientName(a.patient)}</p>
+                        {a.id === nextId ? <span className={cx("rounded-[6px] px-2.5 py-0.5 text-[0.78125rem] font-bold", QUEUE_TONE.waiting.tile)}>{a.calledAt ? t("clinic.call.calledBadge") : t("clinic.queue.nextBadge")}</span> : a.calledAt && a.status === "CHECKED_IN" ? <span className={cx("rounded-[6px] px-2.5 py-0.5 text-[0.78125rem] font-bold", QUEUE_TONE.waiting.tile)}>{t("clinic.call.calledBadge")}</span> : null}
                       </div>
                       <p className="text-[0.8125rem] text-text-2">
                         {t("clinic.desk.age", { age: year - a.patient.birthDate.getUTCFullYear() })} ({a.patient.birthDate.getUTCFullYear()}) · {t(`sex.${a.patient.sex}` as never)}
                         {a.patient.address ? ` · ${a.patient.address}` : ""}
                         {a.room ? ` · ${a.room.name}` : ""}
                       </p>
-                      <p className="text-[0.8125rem] text-text-2">
+                      <p className="text-[0.78125rem] text-text-3">
                         {(() => {
                           const h = historyBefore(history.get(a.patientId), a.startsAt);
                           return h.lastEarlier
@@ -110,7 +110,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                           {rowTasks.map((task) => {
                             const off = canCancel && task.serviceId && !task.done;
                             return (
-                              <div key={`${task.serviceId}-${task.target}`} className="flex max-w-full items-center rounded-full bg-chip">
+                              <div key={`${task.serviceId}-${task.target}`} className="flex max-w-full items-center rounded-[6px] border border-border bg-surface-2">
                                 <Form action={openTaskAction} className="min-w-0 space-y-0">
                                   <input type="hidden" name="$slug" value={ctx.tenant.slug} />
                                   <input type="hidden" name="appointmentId" value={a.id} />
@@ -125,7 +125,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                             );
                           })}
                           {otherLines.map((l) => (
-                            <div key={l.id} className="flex min-h-9 max-w-full items-center rounded-full bg-chip pl-3.5 text-[0.8125rem] font-semibold">
+                            <div key={l.id} className="flex min-h-9 max-w-full items-center rounded-[6px] border border-border bg-surface-2 pl-3 text-[0.8125rem] font-medium">
                               <span className={cx("min-w-0 break-words", !(canCancel && l.serviceId) && "pr-3.5")}>{l.description}</span>
                               {canCancel && l.serviceId ? cancel(l.description, l.serviceId) : null}
                             </div>
@@ -140,16 +140,17 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                           {vitals.get(a.patientId)!.height ? <span>{t("clinic.desk.height")}: {vitals.get(a.patientId)!.height}</span> : null}
                         </p>
                       ) : null}
-                      <div className="mt-1 flex flex-wrap gap-1.5">
-                        {money_ ? money_.paidMinor >= money_.totalMinor ? <Badge tone="success">{t("clinic.desk.payPaid")}</Badge> : <Badge tone="warning">{t("clinic.desk.paidOf", { paid: money(money_.paidMinor, ctx.tenant.currency), total: money(money_.totalMinor, ctx.tenant.currency) })}</Badge> : null}
-                        {(debt.get(a.patientId) ?? 0n) > 0n ? <Badge tone="danger">{t("clinic.desk.debtShort", { amount: money(debt.get(a.patientId)!, ctx.tenant.currency) })}</Badge> : null}
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {money_ ? money_.paidMinor >= money_.totalMinor ? <Badge chip tone="success">{t("clinic.desk.payPaid")}</Badge> : <Badge chip tone="warning">{t("clinic.desk.paidOf", { paid: money(money_.paidMinor, ctx.tenant.currency), total: money(money_.totalMinor, ctx.tenant.currency) })}</Badge> : null}
+                        {(debt.get(a.patientId) ?? 0n) > 0n ? <Badge chip tone="danger">{t("clinic.desk.debtShort", { amount: money(debt.get(a.patientId)!, ctx.tenant.currency) })}</Badge> : null}
                       </div>
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2 max-sm:[&_a]:w-full max-sm:[&_button]:w-full max-sm:[&_form]:w-full">
                     {enc ? (
                       <Link href={`/c/${ctx.tenant.slug}/encounters/${enc}`} className={buttonClass(focus ? "primary" : "secondary", focus ? "md" : "sm")}>
                         {a.status === "COMPLETED" ? t("common.view") : t("clinic.visit.continue")}
+                        {focus ? <ArrowRight aria-hidden className="size-4" /> : null}
                       </Link>
                     ) : a.status === "BOOKED" || a.status === "CHECKED_IN" ? (
                       <Form action={startVisitAction} className="space-y-0">
@@ -164,7 +165,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
   };
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6">
+    <div className="mx-auto w-full max-w-[65rem] space-y-5">
       <PageHeader title={t("clinic.visit.myQueue")} count={mine.length} description={t("clinic.visit.myQueueSubtitle")} />
       {sp.finished ? (
         <Alert tone="success">
@@ -189,7 +190,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
             <Form action={callNextAction} className="contents" alertClassName="order-first basis-full">
               <input type="hidden" name="$slug" value={ctx.tenant.slug} />
               <span data-help={t("help.queue.next")} className="contents">
-              <SubmitButton variant={focusId && mine.find((a) => a.id === focusId)?.status === "IN_PROGRESS" ? "secondary" : "primary"} disabled={!nextId} title={!nextId ? t("clinic.call.nobody") : undefined}>
+              <SubmitButton variant="secondary" disabled={!nextId} title={!nextId ? t("clinic.call.nobody") : undefined}>
                 <Megaphone aria-hidden className="size-4" />
                 {t("clinic.call.next")}
               </SubmitButton>
@@ -198,18 +199,18 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
             <Form action={callNextAction} className="contents" alertClassName="order-first basis-full">
               <input type="hidden" name="$slug" value={ctx.tenant.slug} />
               <input type="hidden" name="recall" value="1" />
-              <SubmitButton variant="secondary" disabled={!mine.some((a) => a.status === "CHECKED_IN" || a.status === "IN_PROGRESS")}>{t("clinic.call.recall")}</SubmitButton>
+              <SubmitButton variant="secondary" disabled={!mine.some((a) => a.status === "CHECKED_IN" || a.status === "IN_PROGRESS")}><RefreshCw aria-hidden className="size-4" /> {t("clinic.call.recall")}</SubmitButton>
             </Form>
           </div>
           <details className="group/cab sm:relative">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full px-3 text-[0.875rem] text-text-2 hover:bg-chip hover:text-text [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-[8px] border border-border-strong bg-surface px-3 text-[0.875rem] font-medium text-text-2 hover:bg-surface-2 hover:text-text sm:min-h-10 [&::-webkit-details-marker]:hidden">
               <DoorOpen aria-hidden className="size-4" />
               <span>
                 {t("clinic.call.cabinet")}: <span className="font-semibold text-text">{cabinet || "—"}</span>
               </span>
               <Pencil aria-hidden className="size-3.5 text-text-3" />
             </summary>
-            <div className="animate-drop absolute inset-x-0 top-[calc(100%+6px)] z-20 min-w-[16rem] sm:left-auto sm:w-[20rem] rounded-[20px] border border-border bg-surface p-3 shadow-pop">
+            <div className="animate-drop absolute inset-x-0 top-[calc(100%+6px)] z-20 min-w-[16rem] sm:left-auto sm:w-[20rem] rounded-[12px] border border-border bg-surface p-3 shadow-pop">
               <Form action={cabinetAction} className="flex items-end gap-2">
                 <input type="hidden" name="$slug" value={ctx.tenant.slug} />
                 <div className="min-w-0 flex-1">
@@ -224,6 +225,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
       <AutoRefresh seconds={5} />
       {mine.length ? (
         <QueueSummary
+          roomy
           items={(["inRoom", "waiting", "done"] as const).map((g) => ({ group: g, label: t(`clinic.desk.group.${g}`), count: groups.find((x) => x.key === g)!.rows.length }))}
         />
       ) : null}
@@ -236,7 +238,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
               g.rows.length === 0 ? null : g.key === "other" || g.key === "done" ? (
                 // Finished visits fold away while anyone is still waiting, so the work at hand stays on top.
                 <details key={g.key} open={g.key === "done" && !active ? true : undefined} className="group/done border-t border-border first:border-t-0">
-                  <summary className="flex cursor-pointer list-none items-center pr-4 hover:bg-surface-2 sm:pr-6 [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center bg-surface-2 pr-4 hover:bg-tile [&::-webkit-details-marker]:hidden">
                     <span className="min-w-0 flex-1">
                       <QueueGroupHeading group={g.key} count={g.rows.length}>{t(`clinic.desk.group.${g.key}`)}</QueueGroupHeading>
                     </span>

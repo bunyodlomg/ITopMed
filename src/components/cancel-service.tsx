@@ -41,7 +41,7 @@ export function CancelService({
         onClick={() => setOpen(true)}
         aria-label={t("button", { name })}
         title={t("title")}
-        className={cx("grid size-9 shrink-0 place-items-center rounded-full text-text-3 hover:bg-danger-soft hover:text-danger", className)}
+        className={cx("grid size-8 shrink-0 place-items-center rounded-[6px] text-text-3 hover:bg-danger-soft hover:text-danger", className)}
       >
         <X aria-hidden className="size-4" />
       </button>
@@ -69,7 +69,7 @@ function Question({ action, slug, name, amount, refund, fields, onClose }: Omit<
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-auto w-[min(440px,calc(100vw-1.5rem))] max-w-none rounded-[24px] bg-surface p-0 text-left text-text shadow-pop backdrop:bg-black/40"
+      className="m-auto w-[min(440px,calc(100vw-1.5rem))] max-w-none rounded-[12px] bg-surface p-0 text-left text-text shadow-pop backdrop:bg-black/40"
     >
       <Form action={action} className="space-y-4 p-5 sm:p-6">
         <input type="hidden" name="$slug" value={slug} />
@@ -79,7 +79,7 @@ function Question({ action, slug, name, amount, refund, fields, onClose }: Omit<
         <h2 id={titleId} className="text-[1.125rem] font-semibold tracking-[-0.02em]">
           {t("title")}
         </h2>
-        <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-[14px] bg-surface-2 px-4 py-3 text-[0.9375rem] font-semibold">
+        <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-[10px] bg-surface-2 px-4 py-3 text-[0.9375rem] font-semibold">
           <span className="min-w-0 break-words">{name}</span>
           {amount ? <span className="tabular-nums">{amount}</span> : null}
         </p>

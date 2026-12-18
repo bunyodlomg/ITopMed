@@ -21,7 +21,7 @@ export function NextPlan({ services, labs, value, onChange }: { services: PlanOp
   const t = useTranslations("nextPlan");
   const id = useId();
   return (
-    <div className="space-y-2.5 rounded-[12px] border border-border bg-surface-2/50 p-3 text-[0.875rem] print:hidden">
+    <div className="space-y-2.5 rounded-[8px] border border-border bg-surface-2/50 p-3 text-[0.875rem] print:hidden">
       <div>
         <p className="font-semibold">{t("title")}</p>
         <p className="text-[0.8125rem] text-text-2">{t("hint")}</p>
@@ -36,7 +36,7 @@ export function NextPlan({ services, labs, value, onChange }: { services: PlanOp
         <label htmlFor={`${id}-n`} className="sr-only">
           {t("note")}
         </label>
-        <input id={`${id}-n`} name="nextNote" value={value.nextNote} maxLength={1000} onChange={(e) => onChange("nextNote", e.target.value)} placeholder={t("note")} className="h-10 w-full rounded-[10px] border border-border-strong bg-surface px-3 text-[0.875rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
+        <input id={`${id}-n`} name="nextNote" value={value.nextNote} maxLength={1000} onChange={(e) => onChange("nextNote", e.target.value)} placeholder={t("note")} className="h-10 w-full rounded-[8px] border border-border-strong bg-surface px-3 text-[0.875rem] focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]" />
       </div>
     </div>
   );
@@ -62,9 +62,9 @@ function PlanPick({ icon, label, placeholder, options, chosen, onChange, max }: 
           {chosen.map((c) => {
             const name = options.find((o) => o.id === c)?.name ?? "—";
             return (
-              <li key={c} className="inline-flex max-w-full items-center rounded-full border border-accent/50 bg-accent-soft pl-2.5 text-[0.8125rem] font-medium">
+              <li key={c} className="inline-flex max-w-full items-center rounded-[6px] border border-accent/50 bg-accent-soft pl-2.5 text-[0.8125rem] font-medium">
                 <span className="min-w-0 break-words py-1">{name}</span>
-                <button type="button" onClick={() => onChange(chosen.filter((x) => x !== c))} aria-label={t("remove", { name })} className="grid size-8 shrink-0 place-items-center rounded-full text-text-2 hover:text-danger">
+                <button type="button" onClick={() => onChange(chosen.filter((x) => x !== c))} aria-label={t("remove", { name })} className="grid size-8 shrink-0 place-items-center rounded-[8px] text-text-2 hover:text-danger">
                   <X aria-hidden className="size-3.5" />
                 </button>
               </li>
@@ -89,10 +89,10 @@ function PlanPick({ icon, label, placeholder, options, chosen, onChange, max }: 
               if (q.trim() && found[0]) add(found[0].id);
             } else if (e.key === "Escape") setOpen(false);
           }}
-          className="h-10 w-full rounded-[10px] border border-border-strong bg-surface px-3 text-[0.875rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+          className="h-10 w-full rounded-[8px] border border-border-strong bg-surface px-3 text-[0.875rem] focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]"
         />
         {found.length ? (
-          <ul aria-label={label} className="absolute inset-x-0 top-[calc(100%+4px)] z-30 max-h-64 overflow-y-auto rounded-[12px] border border-border-strong bg-surface p-1 shadow-pop">
+          <ul aria-label={label} className="absolute inset-x-0 top-[calc(100%+4px)] z-30 max-h-64 overflow-y-auto rounded-[8px] border border-border-strong bg-surface p-1 shadow-pop">
             {found.map((o) => (
               <li key={o.id}>
                 {/* Safari does not focus a button on click: keep the field's focus so the list stays until the choice. */}

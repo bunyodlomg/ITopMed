@@ -155,7 +155,7 @@ export function TreatmentAssist({
               <div className="flex flex-wrap gap-1.5">
                 {favs.map((l) => (
                   <span key={l.drug} className="group/fav relative inline-flex max-w-full">
-                    <button type="submit" onClick={() => send([l])} title={rxHowText({ ...l, durationDays: Number(l.durationDays) || null }, words)} className={cx("inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-border-strong bg-surface-2 px-3 text-[0.84375rem] font-medium text-text hover:border-accent hover:text-accent", hideAction && "pr-8")}>
+                    <button type="submit" onClick={() => send([l])} title={rxHowText({ ...l, durationDays: Number(l.durationDays) || null }, words)} className={cx("inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-[8px] border border-border-strong bg-surface-2 px-3 text-[0.84375rem] font-medium text-text hover:border-accent hover:text-accent", hideAction && "pr-8")}>
                       <Plus aria-hidden className="size-3.5 shrink-0" />
                       <span className="truncate">{rxDrugLabel(l)}</span>
                       <span className="shrink-0 text-text-3">· {l.dose}</span>
@@ -227,7 +227,7 @@ function MyMedicines({ lines, words, onSend }: { lines: RxLine[]; words: RxWords
             e.preventDefault();
             first.current?.focus();
           }}
-          className="h-10 w-full rounded-[12px] border border-border-strong bg-surface-2 pl-9 pr-3 text-[0.9375rem] focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+          className="h-10 w-full rounded-[8px] border border-border-strong bg-surface-2 pl-9 pr-3 text-[0.9375rem] focus:border-brand-ink focus:bg-surface focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]"
         />
       </div>
       {found.length ? (
@@ -241,7 +241,7 @@ function MyMedicines({ lines, words, onSend }: { lines: RxLine[]; words: RxWords
                   onSend([l]);
                   setTimeout(() => setQ(""), 0);
                 }}
-                className="flex w-full items-start gap-2 rounded-[10px] border border-border px-2.5 py-2 text-left hover:border-accent hover:bg-accent-soft"
+                className="flex w-full items-start gap-2 rounded-[8px] border border-border px-2.5 py-2 text-left hover:border-accent hover:bg-accent-soft"
               >
                 <Plus aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
                 <span className="min-w-0">
@@ -299,7 +299,7 @@ function Pick({
   const chosen = final.filter((_, i) => on[i]);
   const dayOptions = (cur: string) => [...new Set(["", "3", "5", "7", "10", "14", "21", "30", "60", "90", ...(cur ? [cur] : [])])].sort((a, b) => Number(a || 0) - Number(b || 0));
   return (
-    <div className={cx("rounded-[14px] border", primary ? "border-accent/50 bg-accent-soft/40" : "border-border-strong")}>
+    <div className={cx("rounded-[10px] border", primary ? "border-accent/50 bg-accent-soft/40" : "border-border-strong")}>
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-11 w-full items-center gap-2 px-4 py-2 text-left text-[0.875rem] font-semibold">
         {icon}
         <span className="min-w-0 flex-1">{title}</span>
@@ -310,7 +310,7 @@ function Pick({
           <ul className="space-y-1.5">
             {final.map((l, i) => (
               <li key={`${l.drug}-${i}`} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                <label className="flex min-w-0 basis-full cursor-pointer items-start gap-2.5 rounded-[10px] px-1 py-1 hover:bg-surface-2">
+                <label className="flex min-w-0 basis-full cursor-pointer items-start gap-2.5 rounded-[8px] px-1 py-1 hover:bg-surface-2">
                   <input type="checkbox" checked={on[i] ?? false} onChange={(e) => setOn((o) => o.map((x, j) => (j === i ? e.target.checked : x)))} className="mt-1 size-4 shrink-0 accent-[var(--accent)]" />
                   <span className="min-w-0">
                     <span className="block text-[0.90625rem] font-semibold">{rxDrugLabel(l)}</span>
@@ -321,7 +321,7 @@ function Pick({
                     </span>
                   </span>
                 </label>
-                <button type="button" aria-expanded={timing === i} onClick={() => setTiming(timing === i ? null : i)} className="ml-6 inline-flex min-h-9 items-center gap-1 rounded-full px-1.5 text-[0.78125rem] font-medium tabular-nums text-accent hover:bg-accent-soft">
+                <button type="button" aria-expanded={timing === i} onClick={() => setTiming(timing === i ? null : i)} className="ml-6 inline-flex min-h-9 items-center gap-1 rounded-[8px] px-1.5 text-[0.78125rem] font-medium tabular-nums text-accent hover:bg-accent-soft">
                   <Clock aria-hidden className="size-3.5" /> {l.times || t("timeSet")}
                 </button>
                 <label className="flex shrink-0 items-center gap-1.5 text-[0.78125rem] text-text-2">
@@ -329,7 +329,7 @@ function Pick({
                   <select
                     value={days[i] ?? ""}
                     onChange={(e) => setDays((d) => d.map((x, j) => (j === i ? e.target.value : x)))}
-                    className="h-9 rounded-[8px] border border-border-strong bg-surface-2 px-2 text-[0.84375rem] text-text focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+                    className="h-9 rounded-[8px] border border-border-strong bg-surface-2 px-2 text-[0.84375rem] text-text focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]"
                   >
                     {dayOptions(lines[i]!.durationDays).map((d) => (
                       <option key={d} value={d}>

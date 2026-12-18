@@ -13,7 +13,7 @@ function OpenLink() {
   const link = typeof state.data?.link === "string" ? state.data.link : null;
   if (!state.ok || !link) return null;
   return (
-    <div className="space-y-3 rounded-[18px] bg-pa-brand-soft p-4">
+    <div className="space-y-3 rounded-[12px] bg-pa-brand-soft p-4">
       <a href={link} target="_blank" rel="noopener noreferrer" className={pButtonClass("primary")}>
         <Send aria-hidden className="size-5" />
         {t("open")}

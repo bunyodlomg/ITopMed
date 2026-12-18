@@ -1,5 +1,5 @@
 import { QUEUE_TONE, QueueGroupHeading, QueueNumber, QueueSummary } from "@/components/queue-status";
-import { ConciergeBell, FileText, Printer, Receipt, UserPlus } from "lucide-react";
+import { ChevronRight, ConciergeBell, FileText, Plus, Printer, Receipt, UserPlus } from "lucide-react";
 import { AutoRefresh } from "@/components/auto-refresh";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -164,10 +164,10 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
     const m = paidToday.get(a.patientId);
     const owes = debt.get(a.patientId) ?? 0n;
     return (
-      <li key={a.id} className={`flex items-start gap-3 border-l-4 px-4 py-3 ${QUEUE_TONE[group as keyof typeof QUEUE_TONE].edge}`}>
-        <QueueNumber n={a.queueNumber} group={group as keyof typeof QUEUE_TONE} label={a.queueNumber ? t("clinic.queue.numberLabel", { number: a.queueNumber }) : undefined} />
+      <li key={a.id} className={`flex items-start gap-3 border-l-[3px] px-3.5 py-3 ${QUEUE_TONE[group as keyof typeof QUEUE_TONE].edge}`}>
+        <QueueNumber size="sm" n={a.queueNumber} group={group as keyof typeof QUEUE_TONE} label={a.queueNumber ? t("clinic.queue.numberLabel", { number: a.queueNumber }) : undefined} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[1rem] font-semibold">{patientName(a.patient)}</p>
+          <p className="truncate text-[0.875rem] font-semibold">{patientName(a.patient)}</p>
           <p className="truncate text-[0.78125rem] text-text-2">
             {a.doctor.membership.user.fullName}
             {a.room ? ` · ${a.room.name}` : ""}
@@ -177,7 +177,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
             canCancel ? (
               <ul className="mt-1 flex flex-wrap gap-1" aria-label={t("clinic.desk.visitServices")}>
                 {m.lines.map((l) => (
-                  <li key={l.id} className="flex max-w-full items-center rounded-full bg-chip pl-3 text-[0.78125rem] font-medium text-text-2">
+                  <li key={l.id} className="flex max-w-full items-center rounded-[6px] border border-border bg-surface-2 pl-2 text-[0.78125rem] font-medium text-text-2">
                     <span className="min-w-0 break-words">{l.description}</span>
                     <CancelService
                       action={cancelServiceAction}
@@ -234,18 +234,18 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
             </details>
           ) : null}
         </div>
-        <div className="flex shrink-0 flex-col gap-1">
+        <div className="flex shrink-0">
           {deskPrints && a.status !== "CANCELLED" ? (
-            <Link prefetch={false} href={`${base}/desk/print/${a.id}`} className={buttonClass("ghost", "sm")} aria-label={t("clinic.deskPrint.listFor", { number: a.queueNumber ?? "—" })} title={t("clinic.deskPrint.listTitle")}>
+            <Link prefetch={false} href={`${base}/desk/print/${a.id}`} className={ICON_LINK} aria-label={t("clinic.deskPrint.listFor", { number: a.queueNumber ?? "—" })} title={t("clinic.deskPrint.listTitle")}>
               <FileText aria-hidden className="size-4" />
             </Link>
           ) : encounters.get(a.id) && docTemplates[0] ? (
-            <Link prefetch={false} href={`${base}/encounters/${encounters.get(a.id)}/document/${docTemplates[0].id}?print=1`} target="_blank" className={buttonClass("ghost", "sm")} aria-label={t("clinic.desk.printDocument", { name: docTemplates[0].name })} title={docTemplates[0].name}>
+            <Link prefetch={false} href={`${base}/encounters/${encounters.get(a.id)}/document/${docTemplates[0].id}?print=1`} target="_blank" className={ICON_LINK} aria-label={t("clinic.desk.printDocument", { name: docTemplates[0].name })} title={docTemplates[0].name}>
               <FileText aria-hidden className="size-4" />
             </Link>
           ) : null}
           {group !== "other" ? (
-            <Link prefetch={false} href={`${base}/desk/ticket/${a.id}?print=1`} target="_blank" className={buttonClass("ghost", "sm")} aria-label={t("clinic.desk.printTicket")} title={t("clinic.desk.printTicket")}>
+            <Link prefetch={false} href={`${base}/desk/ticket/${a.id}?print=1`} target="_blank" className={ICON_LINK} aria-label={t("clinic.desk.printTicket")} title={t("clinic.desk.printTicket")}>
               <Printer aria-hidden className="size-4" />
             </Link>
           ) : null}
@@ -255,44 +255,29 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
   };
 
   // Money figures only for whoever takes the money; the front desk sees people, not sums.
-  const stats: (readonly [string, string, string])[] = [
-    [t("clinic.desk.statPatients"), `${queue.length}`, ""],
-    [t("clinic.desk.statWaiting"), `${waiting.length}`, ""],
-    ...(canPay
-      ? ([
-          [t("clinic.desk.statPaid"), money(paidSum, ctx.tenant.currency), "text-success"],
-          [t("clinic.desk.statDebt"), money(debtSum, ctx.tenant.currency), debtSum > 0n ? "text-danger" : ""],
-        ] as const)
-      : []),
-  ];
+  const sums: (readonly [string, string, string])[] = canPay
+    ? [
+        [t("clinic.desk.statPaid"), money(paidSum, ctx.tenant.currency), "text-success"],
+        [t("clinic.desk.statDebt"), money(debtSum, ctx.tenant.currency), debtSum > 0n ? "text-danger" : ""],
+      ]
+    : [];
 
   return (
     <div className="space-y-4">
       <AutoRefresh seconds={5} />
-      {/* On a desktop the top bar already names the page and the figures sit beside the queue,
-          so the whole check-in fits one screen without scrolling. */}
-      <header className="flex flex-wrap items-center justify-between gap-3 lg:sr-only">
-        <h1 className="text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[2rem]">{t("clinic.desk.title")}</h1>
-        <dl aria-label={t("clinic.desk.today")} className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-          {stats.map(([label, value, tone]) => (
-            <div key={label} className="flex min-w-0 flex-wrap items-baseline gap-x-2 rounded-[16px] bg-surface px-3 py-1.5 shadow-card sm:rounded-full sm:px-4 sm:py-2">
-              <dt className="text-[0.78125rem] text-text-2">{label}</dt>
-              <dd className={`text-[0.9375rem] font-bold tabular-nums ${tone}`}>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </header>
+      {/* On a desktop the tab above already names the page; the day's figures live in the queue card. */}
+      <h1 className="text-[1.5rem] font-semibold leading-[1.2] tracking-[-0.02em] lg:sr-only">{t("clinic.desk.title")}</h1>
 
       {done && sp.vitals === "lost" ? <Alert tone="warning">{t("clinic.desk.vitalsLost")}</Alert> : null}
       {sp.paid && /^[\d ]{1,20}$/.test(sp.paid) ? <Alert tone="success">{t("clinic.desk.debtPaid", { paid: sp.paid })}</Alert> : null}
 
       {done ? (
-        <Card className="border-2 border-accent-solid">
+        <Card className="border-l-[3px] border-l-accent-solid">
           <CardBody className="flex flex-wrap items-center justify-between gap-5">
             <div className="flex min-w-0 items-center gap-5">
-              <div className="grid size-20 shrink-0 place-items-center rounded-[22px] bg-accent-solid text-on-accent">
-                <span className="text-[0.8125rem] font-medium leading-none opacity-90">{t("clinic.desk.number")}</span>
-                <span className="text-[2.125rem] font-bold leading-none tabular-nums">{done.queueNumber ?? "—"}</span>
+              <div className="grid size-16 shrink-0 content-center justify-items-center gap-1 rounded-[10px] bg-accent-solid text-on-accent">
+                <span className="text-[0.6875rem] font-medium leading-none opacity-90">{t("clinic.desk.number")}</span>
+                <span className="text-[1.75rem] font-bold leading-none tabular-nums">{done.queueNumber ?? "—"}</span>
               </div>
               <div className="min-w-0">
                 <p className="text-[1.125rem] font-semibold">{patientName(done.patient)}</p>
@@ -322,27 +307,31 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
         </Card>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-6">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_22.5rem]">
         <div className="min-w-0">
         <DeskWizard key={done?.id ?? chosen?.id ?? "new"} steps={wizardSteps} initial={chosen ? 1 : 0} formId="desk-form" patientLabel={chosen ? patientName(chosen) : undefined} prices={Object.fromEntries(priced.map((p) => [p.id, p.priceMinor]))} currency={ctx.tenant.currency}>
         {!chosen ? (
-          <Card data-step={0}>
+          <Card data-step={0} className="bg-transparent shadow-none!">
             {/* The step bar above already says "1. Patient"; the field's placeholder says what it finds. */}
             <h2 className="sr-only">{t("clinic.desk.step1")}</h2>
-            <CardBody className="py-3 sm:py-3">
+            <CardBody className="pb-0!">
               <p className="sr-only">{t("clinic.desk.searchHint")}</p>
               <PatientPicker results={results} q={sp.q ?? ""} keep={{}} baseHref={`${base}/desk`} visits={visitInfo} timeZone={tz} />
             </CardBody>
           </Card>
         ) : null}
-        <Form id="desk-form" action={deskCheckInAction} className="space-y-3">
+        <Form id="desk-form" action={deskCheckInAction} className="space-y-0">
           <input type="hidden" name="$slug" value={ctx.tenant.slug} />
 
-          <Card data-step={0}>
-            <CardBody className="space-y-3 py-4 sm:py-4">
-              <h2 className="text-balance text-[1.125rem] font-semibold tracking-[-0.02em]">{chosen ? t("clinic.desk.step1") : t("clinic.desk.newPatient")}</h2>
+          <Card data-step={0} className="bg-transparent shadow-none!">
+            <CardBody className="space-y-4">
               {chosen ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-accent bg-accent-soft px-4 py-3">
+                <h2 className="text-[1.0625rem] font-semibold tracking-[-0.01em]">{t("clinic.desk.step1")}</h2>
+              ) : (
+                <h2 className="flex items-center gap-3 text-[0.75rem] font-medium uppercase tracking-[0.06em] text-text-2 after:h-px after:flex-1 after:bg-border">{t("clinic.desk.orNew")}</h2>
+              )}
+              {chosen ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-accent/30 bg-accent-soft px-4 py-3">
                   <input type="hidden" name="patientId" value={chosen.id} />
                   <div className="min-w-0">
                     <p className="font-semibold">{patientName(chosen)}</p>
@@ -366,7 +355,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
               ) : (
                 <>
                   {/* Only what the doctor's paper needs: name, year of birth, sex (it picks the women's or men's blank). */}
-                  <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <TextField name="lastName" label={t("clinic.patients.lastName")} autoComplete="off" required />
                     <TextField name="firstName" label={t("clinic.patients.firstName")} autoComplete="off" required />
                     <TextField name="birthDate" label={t("clinic.desk.birth")} hint={t("clinic.desk.birthHint")} quietHint placeholder="1958" inputMode="numeric" autoComplete="off" required />
@@ -374,9 +363,13 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                     <TextField name="phone" type="tel" label={t("clinic.patients.phone")} inputMode="tel" placeholder="+998" autoComplete="off" optionalLabel={t("common.optional")} />
                     <TextField name="address" label={t("clinic.patients.address")} autoComplete="off" optionalLabel={t("common.optional")} />
                   </div>
-                  <details className="group rounded-[var(--radius-control)] border border-border px-4 py-1">
-                    <summary className="flex min-h-9 cursor-pointer items-center text-[0.84375rem] font-medium text-text-2">{t("clinic.desk.wizard.more")}</summary>
-                  <div className="grid gap-4 pb-2 pt-3 sm:grid-cols-3">
+                  <details className="group rounded-[var(--radius-control)] border border-dashed border-border-strong bg-surface-2 px-3.5">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[0.8125rem] font-medium [&::-webkit-details-marker]:hidden">
+                      <Plus aria-hidden className="size-4 shrink-0 text-text-2" />
+                      <span className="min-w-0 flex-1">{t("clinic.desk.wizard.more")}</span>
+                      <ChevronRight aria-hidden className="size-4 shrink-0 text-text-3 transition-transform group-open:rotate-90" />
+                    </summary>
+                  <div className="grid gap-4 pb-4 pt-1 sm:grid-cols-3">
                     <TextField name="middleName" label={t("clinic.patients.middleName")} autoComplete="off" optionalLabel={t("common.optional")} />
                     <SelectField
                       name="referralSource"
@@ -397,7 +390,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
           </Card>
 
           {canBill ? (
-            <Card data-step={wizardSteps.findIndex((w) => w.key === "services")}>
+            <Card data-step={wizardSteps.findIndex((w) => w.key === "services")} className="bg-transparent shadow-none!">
               <CardHeader
                 title={t("clinic.desk.step2")}
                 action={ctx.permissions.has("services.manage") ? <ButtonLink href={`${base}/services`} variant="ghost" size="sm">{t("clinic.desk.editPrices")}</ButtonLink> : undefined}
@@ -419,7 +412,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                 {unpriced > 0 ? <p className="text-[0.78125rem] text-text-3">{t("clinic.desk.unpriced", { count: unpriced })}</p> : null}
                 {followUp?.freeUntil ? <Alert tone="success">{t("clinic.desk.followUpFree", { date: format.dateTime(followUp.freeUntil, { dateStyle: "medium", timeZone: tz }) })}</Alert> : null}
                 {canFreeVisit ? (
-                  <details className="rounded-[12px] border border-border px-3 py-2">
+                  <details className="rounded-[8px] border border-border px-3 py-2">
                     <summary className="cursor-pointer text-[0.8125rem] font-medium">{t("clinic.desk.freeVisit")}</summary>
                     <div className="mt-2 space-y-2">
                       <label className="flex items-start gap-2 text-[0.8125rem]">
@@ -435,7 +428,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
           ) : null}
 
           {canMeasure ? (
-            <Card data-step={wizardSteps.findIndex((w) => w.key === "vitals")}>
+            <Card data-step={wizardSteps.findIndex((w) => w.key === "vitals")} className="bg-transparent shadow-none!">
               <CardHeader title={t("clinic.desk.step3")} description={t("clinic.desk.step3Hint")} />
               <CardBody className="grid grid-cols-2 gap-4 sm:grid-cols-5">
                 <TextField name="HEIGHT" min={VITALS.HEIGHT.min} max={VITALS.HEIGHT.max} label={t("clinic.desk.height")} inputMode="decimal" placeholder="170" defaultValue={chosen && ageOn(chosen.birthDate, todayIn(tz)) >= 18 ? lastVitals.get("HEIGHT") : undefined} />
@@ -447,8 +440,8 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
             </Card>
           ) : null}
 
-          <div data-step={wizardSteps.length - 1} className="space-y-4">
-          <Card>
+          <div data-step={wizardSteps.length - 1}>
+          <Card className="bg-transparent shadow-none!">
             <CardHeader title={t("clinic.desk.step4")} />
             <CardBody className="grid gap-4 sm:grid-cols-2">
               {!canBill && planNote ? <div className="sm:col-span-2">{planNote}</div> : null}
@@ -467,55 +460,62 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
             </CardBody>
           </Card>
 
-          <SubmitButton full>{t("clinic.desk.submit")}</SubmitButton>
+          <div className="px-5 pb-5 sm:px-6">
+            <SubmitButton full>{t("clinic.desk.submit")}</SubmitButton>
+          </div>
           </div>
         </Form>
         </DeskWizard>
         </div>
 
         {/* Beside the form on a desktop: always in view, never taller than the screen. Only a long
-            queue scrolls, inside its own card. */}
-        <div className="h-fit min-w-0 space-y-3 lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100dvh-7.5rem)] lg:flex-col">
-        <dl aria-hidden className="hidden shrink-0 grid-cols-2 gap-2 lg:grid">
-          {stats.map(([label, value, tone]) => (
-            <div key={label} className="min-w-0 rounded-[16px] bg-surface px-3 py-2 shadow-card">
-              <dt className="truncate text-[0.75rem] text-text-2">{label}</dt>
-              <dd className={`text-[0.9375rem] font-bold tabular-nums ${tone}`}>{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <section aria-label={t("clinic.desk.nextUp")} className={`shrink-0 rounded-[var(--radius-card)] p-4 ${next ? "bg-accent-solid text-on-accent" : "bg-surface text-text-2 shadow-card"}`}>
-          <p className={`text-[0.8125rem] font-semibold ${next ? "opacity-80" : "text-text-3"}`}>{t("clinic.desk.nextUp")}</p>
-          {next ? (
-            // Compact: the number and the patient side by side, so today's queue below stays in view.
-            <div className="mt-2 flex items-center gap-4">
-              <p className="text-[3.5rem] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{next.queueNumber ?? "—"}</p>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[1rem] font-bold">{patientName(next.patient)}</p>
-                <p className="truncate text-[0.8125rem] opacity-80">
-                  {next.doctor.membership.user.fullName}
-                  {next.room ? ` · ${next.room.name}` : ""}
-                </p>
-                {waiting.length > 1 ? <p className="text-[0.8125rem] opacity-80">{t("clinic.queue.waitingMore", { count: waiting.length - 1 })}</p> : null}
+            queue scrolls, inside the card. */}
+        <Card className="h-fit min-w-0 overflow-hidden lg:sticky lg:top-[calc(var(--bar-h)+1.25rem)] lg:flex lg:max-h-[calc(100dvh-var(--bar-h)-2.5rem)] lg:flex-col">
+          <div className="shrink-0 space-y-3.5 p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="text-[1rem] font-semibold">{t("clinic.desk.today")}</h2>
+                <p className="text-[0.78125rem] text-text-3">{todayIso(format, today)}</p>
               </div>
-              <Link prefetch={false} href={`${base}/desk/ticket/${next.id}?print=1`} target="_blank" className="grid size-11 shrink-0 place-items-center rounded-full border border-current" aria-label={t("clinic.desk.printTicket")} title={t("clinic.desk.printTicket")}>
-                <Printer aria-hidden className="size-4" />
-              </Link>
+              <span className="shrink-0 rounded-[6px] border border-border bg-surface-2 px-2 py-0.5 text-[0.75rem] font-medium tabular-nums text-text-2">{t("clinic.desk.todayCount", { count: queue.length })}</span>
             </div>
-          ) : (
-            <p className="mt-2 text-pretty text-[0.875rem]">{t("clinic.desk.nextNone")}</p>
-          )}
-        </section>
-        <Card className="lg:flex lg:min-h-0 lg:flex-col">
-          <CardHeader title={t("clinic.desk.today")} description={todayIso(format, today)} />
+            <QueueSummary items={(["inRoom", "waiting", "done"] as const).map((g) => ({ group: g, label: t(`clinic.desk.group.${g}`), count: groups.find((x) => x.key === g)!.rows.length }))} />
+            {sums.length ? (
+              <dl className="space-y-1">
+                {sums.map(([label, value, tone]) => (
+                  <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-3 text-[0.8125rem]">
+                    <dt className="text-text-2">{label}</dt>
+                    <dd className={`font-semibold tabular-nums ${tone}`}>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            <section aria-label={t("clinic.desk.nextUp")} className="border-t border-border pt-3">
+              <p className="text-[0.8125rem] font-medium">{t("clinic.desk.nextUp")}</p>
+              {next ? (
+                <div className="mt-2 flex items-center gap-3 rounded-[8px] border border-warning/25 bg-warning-soft p-2">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-[8px] bg-surface text-[1.0625rem] font-bold leading-none tabular-nums text-warning">{next.queueNumber ?? "—"}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[0.875rem] font-semibold">{patientName(next.patient)}</p>
+                    <p className="truncate text-[0.75rem] text-text-2">
+                      {next.doctor.membership.user.fullName}
+                      {next.room ? ` · ${next.room.name}` : ""}
+                    </p>
+                    {waiting.length > 1 ? <p className="text-[0.75rem] text-text-2">{t("clinic.queue.waitingMore", { count: waiting.length - 1 })}</p> : null}
+                  </div>
+                  <Link prefetch={false} href={`${base}/desk/ticket/${next.id}?print=1`} target="_blank" className={ICON_LINK} aria-label={t("clinic.desk.printTicket")} title={t("clinic.desk.printTicket")}>
+                    <Printer aria-hidden className="size-4" />
+                  </Link>
+                </div>
+              ) : (
+                <p className="mt-1 text-pretty text-[0.8125rem] text-text-2">{t("clinic.desk.nextNone")}</p>
+              )}
+            </section>
+          </div>
           {queue.length === 0 ? (
             <EmptyState icon={<ConciergeBell className="size-6" />} title={t("clinic.desk.emptyToday")} />
           ) : (
-            <div className="pt-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto" tabIndex={0} aria-label={t("clinic.desk.today")}>
-              <QueueSummary
-                className="border-b border-border px-4 pb-3"
-                items={(["inRoom", "waiting", "done"] as const).map((g) => ({ group: g, label: t(`clinic.desk.group.${g}`), count: groups.find((x) => x.key === g)!.rows.length }))}
-              />
+            <div className="border-t border-border lg:min-h-0 lg:flex-1 lg:overflow-y-auto" tabIndex={0} aria-label={t("clinic.desk.today")}>
               {groups.map((g) =>
                 g.rows.length === 0 ? null : g.key === "other" ? (
                   <details key={g.key} className="border-t border-border">
@@ -539,11 +539,13 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
             </div>
           )}
         </Card>
-        </div>
       </div>
     </div>
   );
 }
+
+/** The small print / document buttons of a queue row. */
+const ICON_LINK = "grid size-8 shrink-0 place-items-center rounded-[6px] text-text-2 transition-colors hover:bg-chip hover:text-text";
 
 function todayIso(format: Awaited<ReturnType<typeof getFormatter>>, day: string) {
   return format.dateTime(new Date(`${day}T12:00:00Z`), { dateStyle: "full", timeZone: "UTC" });

@@ -7,7 +7,7 @@ import { InstallApp } from "../install-app";
 import { AccountMenu } from "./account-menu";
 import { HelpTips, HelpToggle } from "./help-tips";
 import { CommandPalette, PaletteTrigger, type PaletteProps } from "./command-palette";
-import { RailForm, RailLink, RailNav, SectionRail, SectionTopNav, TopNav } from "./frame-nav";
+import { FocusCrumb, RailForm, RailLink, RailNav, SectionRail, SectionTopNav, TopNav } from "./frame-nav";
 import { MobileTabBar } from "./mobile-tab-bar";
 import { NavLinks, type NavGroup, type NavItem } from "./nav-links";
 import { Preferences } from "./preferences";
@@ -28,47 +28,48 @@ export async function currentTextSize(): Promise<TextSize> {
 
 const Mark = BrandMark;
 
-/** The clinic's own logo in a round white badge (header and phone menu). */
-function ClinicLogo({ src, className = "size-10" }: { src: string; className?: string }) {
+/** The clinic's own logo, unboxed in the header (on white in the dark theme too, so dark lettering stays readable). */
+function ClinicLogo({ src }: { src: string }) {
   return (
-    <span aria-hidden className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-white shadow-control ring-1 ring-border ${className}`}>
+    <span aria-hidden className="flex h-10 shrink-0 items-center rounded-[6px] bg-white px-1">
       {/* eslint-disable-next-line @next/next/no-img-element -- the clinic's logo, served by its own cached route */}
-      <img src={src} alt="" className="size-[80%] object-contain" />
+      <img src={src} alt="" className="max-h-9 w-auto max-w-[8.5rem] object-contain sm:max-w-[9.5rem]" />
     </span>
   );
 }
 
-/** In a clinic the clinic is the brand (its logo and name, large); ITop Med is the small print. */
+/** In a clinic the clinic is the brand (its logo); ITop Med is the small print after a hairline. */
 function Brand({ context, logo }: { context: string; logo?: string | null }) {
+  if (logo) {
+    return (
+      <span className="flex min-w-0 items-center gap-3" title={context}>
+        <ClinicLogo src={logo} />
+        <span aria-hidden className="hidden h-5 w-px shrink-0 bg-border sm:block" />
+        <span className="hidden shrink-0 text-[0.8125rem] text-text-3 sm:block">ITop Med</span>
+        <span className="sr-only">{context}</span>
+      </span>
+    );
+  }
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      {logo ? <ClinicLogo src={logo} /> : <Mark />}
-      <div className="min-w-0 leading-tight">
-        {logo ? (
-          <>
-            <p className="truncate text-[1rem] font-bold tracking-[-0.02em]">{context}</p>
-            <p className="text-[0.75rem] text-text-3">ITop Med</p>
-          </>
-        ) : (
-          <>
-            <p className="text-[1rem] font-bold tracking-[-0.02em]">ITop Med</p>
-            <p className="truncate text-[0.75rem] text-text-3">{context}</p>
-          </>
-        )}
-      </div>
-    </div>
+    <span className="flex min-w-0 items-center gap-2.5">
+      <Mark className="size-9" />
+      <span className="min-w-0 leading-tight">
+        <span className="block text-[0.9375rem] font-semibold">ITop Med</span>
+        <span className="block truncate text-[0.75rem] text-text-3">{context}</span>
+      </span>
+    </span>
   );
 }
 
-/** At most this many screens fit the top capsule; the rest go to the icon rail. */
+/** At most this many screens stand in the tab row; the rest go to the icon rail. */
 const TOP_MAX = 6;
 
 /**
- * Workspace chrome. Desktop: one large rounded frame on the grey ground — top bar
- * (brand, the primary screens as a capsule with the current one as the ink pill,
- * the person's chip) and a left rail of capsules (appearance, the remaining
- * sections as icons with tooltips, security + sign out). Phones and tablets: a
- * header with the full labelled menu (native <details>) and the bottom tab bar.
+ * Workspace chrome. Desktop: one flat white header across the window — a utility row
+ * (brand, search, help, Doctor / Admin, the person) and a row of tabs (the pages of the
+ * current section) — and a rail on the left edge (the sections, then printers, security
+ * and sign-out). Phones and tablets: a header with the full labelled menu (native
+ * <details>) and the bottom tab bar.
  */
 export async function AppShell({
   context,
@@ -121,53 +122,42 @@ export async function AppShell({
     // One normal page scroll everywhere (wheel, touchpad, keyboard, scrollbar at the window
     // edge, back/forward keep the position). On desktop the top bar and the rail stay in place
     // as sticky chrome while the page moves under them.
-    <div data-shell-root className="min-h-dvh lg:px-3 lg:pb-3 xl:px-4 xl:pb-4">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2 focus:shadow-pop">
+    <div data-shell-root className="min-h-dvh">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[6px] focus:bg-surface focus:px-4 focus:py-2 focus:shadow-pop">
         {t("a11y.skipToContent")}
       </a>
 
-      <div data-frame className="mx-auto min-h-dvh max-w-[1680px] bg-frame lg:min-h-[calc(100dvh-0.75rem)] lg:rounded-b-[40px] lg:bg-frame lg:px-6 xl:min-h-[calc(100dvh-1rem)] xl:px-8">
+      <div data-frame className="min-h-dvh bg-frame">
         {/* Desktop top bar */}
-        <header data-chrome className="hidden shrink-0 items-center gap-3 lg:sticky lg:top-0 lg:z-30 lg:-mx-6 lg:flex lg:bg-frame lg:px-6 lg:pb-4 lg:pt-4 xl:-mx-8 xl:px-8 xl:pt-5">
-          <BackNav home={nav[0]?.href ?? "/"} menu={nav.map((n) => n.href)} label={t("common.back")} />
-          <Link href={nav[0]?.href ?? "/"} className="flex h-14 min-w-0 shrink-0 items-center gap-3 rounded-full bg-surface py-2 pl-2 pr-2 shadow-control xl:max-w-[260px] xl:pr-5">
-            {logo ? <ClinicLogo src={logo} /> : <Mark />}
-            <span className="hidden min-w-0 leading-tight xl:block">
-              {logo ? (
-                <>
-                  <span className="block truncate text-[1rem] font-bold tracking-[-0.02em]">{context}</span>
-                  <span className="block text-[0.75rem] text-text-3">ITop Med</span>
-                </>
-              ) : (
-                <>
-                  <span className="block text-[1rem] font-bold tracking-[-0.02em]">ITop Med</span>
-                  <span className="block truncate text-[0.75rem] text-text-3">{context}</span>
-                </>
-              )}
-            </span>
-            <span className="sr-only xl:hidden">{context} · ITop Med</span>
-          </Link>
-          <div className="flex min-w-[10rem] flex-1">
-            {sections ? <SectionTopNav items={nav} groups={navGroups!} label={t("a11y.mainNav")} /> : <TopNav items={top} label={t("a11y.mainNav")} />}
+        <header data-chrome className="sticky top-0 z-30 hidden border-b border-border bg-surface lg:block">
+          <div className="flex h-16 items-center gap-2 px-3 sm:gap-3 sm:px-4 xl:px-5">
+            <BackNav home={nav[0]?.href ?? "/"} menu={nav.map((n) => n.href)} label={t("common.back")} />
+            <Link href={nav[0]?.href ?? "/"} className="flex min-w-0 shrink-0 items-center rounded-[8px]">
+              <Brand context={context} logo={logo} />
+            </Link>
+            {sections ? <FocusCrumb items={nav} /> : null}
+            <span className="flex-1" />
+            {palette ? (
+              <span data-help={help ? t("help.search") : undefined} className="contents">
+                <PaletteTrigger />
+              </span>
+            ) : null}
+            {help ? <HelpToggle /> : null}
+            {modeSwitch ? (
+              <span data-help={help ? t("help.mode") : undefined} className="contents">
+                {modeSwitch}
+              </span>
+            ) : null}
+            <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-border" />
+            <AccountMenu name={user.name} detail={user.detail} place={logo ? context : undefined} signOut={signOut} securityHref={securityHref} printersHref={printersHref} theme={theme} textSize={textSize} />
           </div>
-          {palette ? (
-            <span data-help={help ? t("help.search") : undefined} className="contents">
-              <PaletteTrigger />
-            </span>
-          ) : null}
-          {help ? <HelpToggle /> : null}
-          {modeSwitch ? (
-            <span data-help={help ? t("help.mode") : undefined} className="contents">
-              {modeSwitch}
-            </span>
-          ) : null}
-          <AccountMenu name={user.name} detail={user.detail} signOut={signOut} securityHref={securityHref} printersHref={printersHref} theme={theme} textSize={textSize} />
+          {sections ? <SectionTopNav items={nav} groups={navGroups!} label={t("a11y.mainNav")} /> : <TopNav items={top} label={t("a11y.mainNav")} />}
         </header>
 
         {/* Phone / tablet header */}
         {/* Only the menu button opens the menu: the brand and the search are separate controls
             (a screen reader hears three things, not one long button with a button inside). */}
-        <div data-chrome className="sticky top-0 z-30 bg-frame lg:hidden">
+        <div data-chrome className="sticky top-0 z-30 border-b border-border bg-surface lg:hidden">
           <div className="relative flex h-16 items-center gap-3 px-4">
             <BackNav compact home={nav[0]?.href ?? "/"} menu={nav.map((n) => n.href)} label={t("common.back")} />
             <Brand context={context} logo={logo} />
@@ -178,14 +168,14 @@ export async function AppShell({
             ) : null}
             {help ? <HelpToggle compact /> : null}
             <details className={palette ? "group" : "group ml-auto"}>
-              <summary className="grid size-11 shrink-0 cursor-pointer list-none place-items-center rounded-full bg-surface text-text-2 shadow-control group-open:bg-accent-solid group-open:text-on-accent [&::-webkit-details-marker]:hidden">
+              <summary className="grid size-11 shrink-0 cursor-pointer list-none place-items-center rounded-[8px] text-text-2 hover:bg-chip hover:text-text group-open:bg-accent-soft group-open:text-brand-ink [&::-webkit-details-marker]:hidden">
                 <Menu aria-hidden className="size-5" />
                 <span className="sr-only">{t("a11y.openMenu")}</span>
               </summary>
               <div className="animate-drop absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] space-y-4 overflow-y-auto border-t border-border bg-frame px-4 pb-5 pt-4 shadow-pop">
             {modeSwitch}
             <NavLinks items={nav} groups={navGroups} label={t("a11y.mainNav")} />
-            <div className="space-y-2.5 rounded-[24px] bg-surface p-3">
+            <div className="space-y-2.5 rounded-[12px] bg-surface p-3">
               <InstallApp />
               <Preferences theme={theme} textSize={textSize} />
               <div className="flex items-center gap-2 px-1 pt-1">
@@ -194,17 +184,17 @@ export async function AppShell({
                   <p className="truncate text-[0.75rem] text-text-3">{user.detail}</p>
                 </div>
                 {printersHref ? (
-                  <Link href={printersHref} aria-label={t("printers.title")} className="grid size-11 shrink-0 place-items-center rounded-full bg-tile text-text-2 hover:text-text">
+                  <Link href={printersHref} aria-label={t("printers.title")} className="grid size-11 shrink-0 place-items-center rounded-[8px] bg-tile text-text-2 hover:text-text">
                     <Printer aria-hidden className="size-[18px]" />
                   </Link>
                 ) : null}
                 {securityHref ? (
-                  <Link href={securityHref} aria-label={t("common.accountSecurity")} className="grid size-11 shrink-0 place-items-center rounded-full bg-tile text-text-2 hover:text-text">
+                  <Link href={securityHref} aria-label={t("common.accountSecurity")} className="grid size-11 shrink-0 place-items-center rounded-[8px] bg-tile text-text-2 hover:text-text">
                     <ShieldCheck aria-hidden className="size-[18px]" />
                   </Link>
                 ) : null}
                 <form action={signOut}>
-                  <button type="submit" aria-label={t("common.signOut")} className="grid size-11 place-items-center rounded-full bg-tile text-text-2 hover:text-text">
+                  <button type="submit" aria-label={t("common.signOut")} className="grid size-11 place-items-center rounded-[8px] bg-tile text-text-2 hover:text-text">
                     <LogOut aria-hidden className="size-[18px]" />
                   </button>
                 </form>
@@ -215,23 +205,22 @@ export async function AppShell({
           </div>
         </div>
 
-        <div className="lg:mt-2 lg:flex lg:gap-6 xl:gap-8">
+        <div className="lg:flex">
           {/* Desktop rail */}
-          <aside data-chrome className="hidden w-14 shrink-0 flex-col items-center justify-between gap-3 pb-6 lg:sticky lg:top-24 lg:flex lg:h-[calc(100dvh-6.5rem)] lg:self-start">
-            <span aria-hidden />
-            <div className="flex min-h-0 flex-1 flex-col justify-center">
+          <aside data-chrome className="hidden w-[4.5rem] shrink-0 flex-col items-center justify-between gap-3 border-r border-border bg-surface py-4 lg:sticky lg:top-[var(--bar-h)] lg:flex lg:h-[calc(100dvh-var(--bar-h))] lg:self-start">
+            <div className="flex min-h-0 flex-1 flex-col">
               {sections ? <SectionRail items={nav} groups={navGroups!} label={t("a11y.sectionsNav")} /> : <RailNav items={rail} label={t("a11y.sectionsNav")} />}
             </div>
-            <div className="flex flex-col gap-1 rounded-full bg-surface p-1.5 shadow-control">
+            <div className="flex flex-col gap-1.5 border-t border-border pt-3">
               {printersHref ? <RailLink href={printersHref} label={t("printers.title")} icon="printer" /> : null}
               {securityHref ? <RailLink href={securityHref} label={t("common.accountSecurity")} icon="security" /> : null}
               <RailForm action={signOut} label={t("common.signOut")} icon="signOut" />
             </div>
           </aside>
 
-          <main id="main" className={cx("min-w-0 flex-1", primary && primary.length > 1 && "pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0")}>
+          <main id="main" className={cx("mx-auto min-w-0 max-w-[1680px] flex-1", primary && primary.length > 1 && "pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0")}>
             {banner}
-            <div className="page-enter px-4 pb-8 pt-2 sm:px-6 lg:px-0 lg:pb-6 lg:pt-1">{children}</div>
+            <div className="page-enter px-4 pb-8 pt-4 sm:px-6 lg:pt-5 xl:px-8">{children}</div>
           </main>
         </div>
       </div>

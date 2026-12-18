@@ -27,7 +27,7 @@ export function WallMotionEditor({ value, onChange }: { value: string; onChange:
     onChange(segmentsValue(scores));
   };
   return (
-    <section className="mt-5 rounded-[14px] border border-border bg-surface-2 p-3 font-sans sm:p-4" aria-labelledby="wall-motion-title">
+    <section className="mt-5 rounded-[10px] border border-border bg-surface-2 p-3 font-sans sm:p-4" aria-labelledby="wall-motion-title">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 id="wall-motion-title" className="text-[0.9375rem] font-semibold">{t("title")}</h3>

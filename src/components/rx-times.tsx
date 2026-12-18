@@ -17,7 +17,7 @@ export function TimesField({ value, onChange, name }: { value: string; onChange:
   return (
     <div role="group" aria-label={t("timesOf", { name })} className="flex flex-wrap items-center gap-1.5">
       {times.map((x, i) => (
-        <span key={i} className="inline-flex items-center rounded-[10px] border border-border-strong bg-surface-2 pl-1 focus-within:border-accent">
+        <span key={i} className="inline-flex items-center rounded-[8px] border border-border-strong bg-surface-2 pl-1 focus-within:border-accent">
           <input
             type="time"
             value={x}
@@ -32,7 +32,7 @@ export function TimesField({ value, onChange, name }: { value: string; onChange:
         </span>
       ))}
       {times.length < 8 ? (
-        <button type="button" onClick={add} className="inline-flex min-h-9 items-center gap-1 rounded-[10px] border border-dashed border-border-strong px-2.5 text-[0.8125rem] font-medium text-text-2 hover:border-accent hover:text-accent">
+        <button type="button" onClick={add} className="inline-flex min-h-9 items-center gap-1 rounded-[8px] border border-dashed border-border-strong px-2.5 text-[0.8125rem] font-medium text-text-2 hover:border-accent hover:text-accent">
           <Plus aria-hidden className="size-3.5" /> {t("timeAdd")}
         </button>
       ) : null}

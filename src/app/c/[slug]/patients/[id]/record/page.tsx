@@ -170,7 +170,7 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
   );
 
   const moreLink = (href: string, label: string) => (
-    <Link href={href} className="inline-flex min-h-10 items-center gap-1 rounded-full px-3 text-[0.8125rem] font-medium text-accent-hover hover:bg-accent-soft">
+    <Link href={href} className="inline-flex min-h-10 items-center gap-1 rounded-[8px] px-3 text-[0.8125rem] font-medium text-accent-hover hover:bg-accent-soft">
       {label} <ChevronRight aria-hidden className="size-4" />
     </Link>
   );

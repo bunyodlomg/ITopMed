@@ -109,11 +109,11 @@ export function BackNav({ home, menu, label, compact }: { home: string; menu: st
       title={`${label} (Esc)`}
       aria-keyshortcuts="Escape"
       className={cx(
-        "grid shrink-0 place-items-center rounded-full bg-surface text-text-2 shadow-control transition-colors hover:text-text active:scale-95 print:hidden",
-        compact ? "size-11" : "size-14",
+        "grid shrink-0 place-items-center rounded-[8px] text-text-2 transition-colors hover:bg-chip hover:text-text print:hidden",
+        compact ? "size-11" : "size-9",
       )}
     >
-      <ArrowLeft aria-hidden className={compact ? "size-5" : "size-[1.375rem]"} />
+      <ArrowLeft aria-hidden className="size-5" />
     </button>
   );
 }

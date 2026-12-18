@@ -4,6 +4,10 @@ import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { formatMoneyText } from "@/lib/money";
+import { buttonClass } from "./ui/primitives";
+
+/** Steps side by side on a wide screen (two by two on a phone). */
+const STEP_COLS: Record<number, string> = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-4" };
 
 export interface DeskWizardStep {
   key: "patient" | "services" | "vitals" | "doctor";
@@ -160,72 +164,77 @@ export function DeskWizard({
   };
 
   return (
-    <div ref={root} data-wizard-active={active} onKeyDown={onKeyDown} onInput={() => requestAnimationFrame(read)} onChange={() => requestAnimationFrame(read)} className="scroll-mt-4 space-y-3">
+    <div ref={root} data-wizard-active={active} onKeyDown={onKeyDown} onInput={() => requestAnimationFrame(read)} onChange={() => requestAnimationFrame(read)} className="scroll-mt-4 space-y-4">
       <nav aria-label={t("label")}>
-        <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+        <ol className={`grid grid-cols-2 gap-px overflow-hidden rounded-[10px] bg-border shadow-card ${STEP_COLS[steps.length] ?? "sm:grid-cols-4"}`}>
           {steps.map((s, i) => {
             const state = i === active ? "active" : i < active ? "done" : "todo";
+            const sub = summary[s.key] ?? (state === "active" ? "" : t("pending"));
             return (
-              <li key={s.key} className="min-w-0">
+              <li key={s.key} className="min-w-0 bg-surface">
                 <button
                   type="button"
                   onClick={() => go(i)}
                   aria-current={state === "active" ? "step" : undefined}
-                  className={`flex h-full w-full min-w-0 items-center gap-2.5 rounded-[16px] border px-3 py-2 text-left transition-colors ${
-                    state === "active" ? "border-accent bg-accent-soft" : state === "done" ? "border-border bg-surface hover:border-border-strong" : "border-border bg-surface-2 hover:border-border-strong"
-                  }`}
+                  className={`flex h-full min-h-14 w-full min-w-0 items-center gap-2.5 px-3 py-2 text-left transition-colors sm:px-4 ${state === "active" ? "shadow-[inset_0_-2px_0_var(--brand-ink)]" : "hover:bg-surface-2"}`}
                 >
                   <span
-                    className={`grid size-8 shrink-0 place-items-center rounded-full text-[0.875rem] font-bold tabular-nums ${
+                    className={`grid size-7 shrink-0 place-items-center rounded-full text-[0.8125rem] font-semibold tabular-nums ${
                       state === "active" ? "bg-accent-solid text-on-accent" : state === "done" ? "bg-success-soft text-success" : "bg-sunken text-text-2"
                     }`}
                   >
                     {state === "done" ? <Check aria-hidden className="size-4" /> : i + 1}
                   </span>
-                  <span className="hidden min-w-0 sm:block">
-                    <span className={`block truncate text-[0.84375rem] font-semibold ${state === "todo" ? "text-text-2" : "text-text"}`}>{s.label}</span>
-                    <span className="block truncate text-[0.75rem] text-text-3" title={summary[s.key]}>{summary[s.key] ?? (state === "todo" ? t("pending") : "")}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[0.8125rem] font-semibold">{s.label}</span>
+                    {sub ? (
+                      <span className="block truncate text-[0.75rem] text-text-3" title={summary[s.key]}>
+                        {sub}
+                      </span>
+                    ) : null}
                   </span>
-                  <span className="sr-only sm:hidden">{s.label}</span>
                 </button>
               </li>
             );
           })}
         </ol>
-        <p className="mt-2 text-[0.8125rem] font-semibold sm:hidden">
-          {t("stepOf", { n: active + 1, total: steps.length })} · {steps[active]!.label}
-        </p>
       </nav>
 
-      {active === last && last > 0 ? (
-        // Before the queue number: the whole check-in at a glance; a tap goes back to fix a step.
-        <section aria-label={t("check")} className="grid gap-2 rounded-[var(--radius-card)] bg-surface p-3 shadow-card sm:grid-cols-3">
-          {steps.slice(0, last).map((s, i) => (
-            <button key={s.key} type="button" onClick={() => go(i)} className="min-w-0 rounded-[14px] bg-surface-2 px-3 py-2 text-left hover:bg-sunken">
-              <span className="block text-[0.75rem] text-text-3">{s.label}</span>
-              <span className="block truncate text-[0.875rem] font-semibold">{summary[s.key] ?? t("empty")}</span>
-            </button>
-          ))}
-        </section>
-      ) : null}
-
-      {children}
-
-      {/* Always in reach: the way forward stays at the bottom of the screen however long the step is. */}
-      <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 flex lg:bottom-3 flex-wrap items-center justify-between gap-3 rounded-full bg-surface/95 p-2 shadow-card backdrop-blur">
-        {active > 0 ? (
-          <button type="button" onClick={() => go(active - 1)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-strong bg-surface px-5 text-[0.875rem] font-semibold hover:bg-surface-2">
-            <ArrowLeft aria-hidden className="size-4" /> {t("back")}
-          </button>
-        ) : (
-          <span />
-        )}
-        {summary.services && active > 0 && active < last ? <span className="min-w-0 truncate px-2 text-[0.875rem] font-semibold tabular-nums">{summary.services}</span> : null}
-        {active < last ? (
-          <button type="button" onClick={() => go(active + 1)} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-accent-solid px-6 text-[0.9375rem] font-semibold text-on-accent hover:opacity-90">
-            {t("next", { step: steps[active + 1]!.label })} <ArrowRight aria-hidden className="size-4" />
-          </button>
+      {/* One card for the whole check-in: the visible step, and the way forward docked under it. */}
+      <div className="rounded-[var(--radius-card)] bg-surface shadow-card">
+        {active === last && last > 0 ? (
+          // Before the queue number: the whole check-in at a glance; a tap goes back to fix a step.
+          <section aria-label={t("check")} className="grid gap-2 border-b border-border p-4 sm:grid-cols-3 sm:px-6">
+            {steps.slice(0, last).map((s, i) => (
+              <button key={s.key} type="button" onClick={() => go(i)} className="min-w-0 rounded-[8px] border border-border bg-surface-2 px-3 py-2 text-left transition-colors hover:border-border-strong">
+                <span className="block text-[0.75rem] text-text-3">{s.label}</span>
+                <span className="block truncate text-[0.875rem] font-semibold">{summary[s.key] ?? t("empty")}</span>
+              </button>
+            ))}
+          </section>
         ) : null}
+
+        {children}
+
+        {/* Always in reach: the way forward stays at the bottom of the screen however long the step is. */}
+        <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center justify-between gap-3 rounded-b-[var(--radius-card)] border-t border-border bg-surface-2 px-4 py-3 sm:px-6 lg:bottom-0">
+          <div className="flex min-w-0 items-center gap-3">
+            {active > 0 ? (
+              <button type="button" onClick={() => go(active - 1)} className={buttonClass("secondary", "md")}>
+                <ArrowLeft aria-hidden className="size-4" /> {t("back")}
+              </button>
+            ) : null}
+            <p className="min-w-0 text-[0.8125rem] text-text-2">
+              {t("stepOf", { n: active + 1, total: steps.length })} · {steps[active]!.label}
+              {summary.services && active > 0 && active < last ? <span className="ml-2 font-semibold tabular-nums text-text">{summary.services}</span> : null}
+            </p>
+          </div>
+          {active < last ? (
+            <button type="button" onClick={() => go(active + 1)} className={buttonClass("primary", "md", "max-sm:w-full")}>
+              {t("next", { step: steps[active + 1]!.label })} <ArrowRight aria-hidden className="size-4" />
+            </button>
+          ) : null}
+        </div>
       </div>
     </div>
   );

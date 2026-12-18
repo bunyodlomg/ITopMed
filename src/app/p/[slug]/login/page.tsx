@@ -16,7 +16,7 @@ export default async function PortalLoginPage({ params, searchParams }: { params
   if (p && p.tenant.id === tenant.id) redirect(`/p/${tenant.slug}${then ? `/${then}` : ""}`);
   const t = await getTranslations();
   return (
-    <AuthLayout eyebrow={tenant.name} title={t("portal.login.title")} subtitle={t("portal.login.subtitle")}>
+    <AuthLayout staff={false} eyebrow={tenant.name} title={t("portal.login.title")} subtitle={t("portal.login.subtitle")}>
       {sp.activated ? (
         <div className="mb-5">
           <Alert tone="success">{t("portal.activate.done")}</Alert>

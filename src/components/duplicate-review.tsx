@@ -20,7 +20,7 @@ export function DuplicateReview({ slug }: { slug: string }) {
   const blocking = Boolean(state.data?.blocking);
   if (!duplicates.length) return null;
   return (
-    <div role="alert" className="space-y-3 rounded-[14px] border border-warning/40 bg-warning-soft p-4">
+    <div role="alert" className="space-y-3 rounded-[10px] border border-warning/40 bg-warning-soft p-4">
       <p className="font-semibold text-warning">{t("duplicatesTitle")}</p>
       <p className="text-[0.875rem]">{blocking ? t("duplicateBlocking") : t("duplicatesHint")}</p>
       <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
@@ -39,7 +39,7 @@ export function DuplicateReview({ slug }: { slug: string }) {
         ))}
       </ul>
       {!blocking ? (
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] bg-surface px-3 text-[0.875rem] font-medium">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[8px] bg-surface px-3 text-[0.875rem] font-medium">
           <input type="checkbox" name="confirmNotDuplicate" className="size-4 accent-[var(--accent)]" />
           {t("confirmNew")}
         </label>

@@ -50,7 +50,7 @@ export default async function InventoryPage({ params, searchParams }: { params: 
         {branches.length > 1 ? (
           <label className="text-[0.8125rem] font-medium">
             {t("clinic.inventory.branch")}
-            <select name="branch" defaultValue={branchId} className="mt-1 block h-10 rounded-[10px] border border-border-strong bg-surface px-3 text-[0.875rem]">
+            <select name="branch" defaultValue={branchId} className="mt-1 block h-10 rounded-[8px] border border-border-strong bg-surface px-3 text-[0.875rem]">
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
@@ -63,9 +63,9 @@ export default async function InventoryPage({ params, searchParams }: { params: 
         ) : null}
         <label className="min-w-[220px] flex-1 text-[0.8125rem] font-medium">
           {t("clinic.inventory.search")}
-          <input name="q" defaultValue={q} placeholder={t("clinic.inventory.searchHint")} className="mt-1 block h-10 w-full rounded-[10px] border border-border-strong bg-surface px-3 text-[0.875rem]" />
+          <input name="q" defaultValue={q} placeholder={t("clinic.inventory.searchHint")} className="mt-1 block h-10 w-full rounded-[8px] border border-border-strong bg-surface px-3 text-[0.875rem]" />
         </label>
-        <button className="h-10 rounded-[10px] bg-sunken px-4 text-[0.875rem] font-medium">{t("common.search")}</button>
+        <button className="h-10 rounded-[8px] bg-sunken px-4 text-[0.875rem] font-medium">{t("common.search")}</button>
       </form>
 
       <div className="grid gap-4 sm:grid-cols-3">

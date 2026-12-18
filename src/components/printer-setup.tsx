@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { PRINT_AGENT_VERSION, agentConnected, agentStatus, pairAgent, printErrorKey, rememberAgent, saveAgentSettings, sendToAgent, type AgentSettings, type AgentStatus, type PaperKind } from "@/lib/print-agent";
 import { Alert, Badge, Button, Card, CardBody, CardHeader, buttonClass } from "./ui/primitives";
 
-const field = "block w-full min-w-0 rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-3 py-2.5 text-[0.9375rem] text-text focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
+const field = "block w-full min-w-0 rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-3 py-2.5 text-[0.9375rem] text-text focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 /** Printers page: connect this computer's "ITop Med Printer" program, choose its printers, print a test. */

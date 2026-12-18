@@ -23,7 +23,7 @@ export async function ImportedPapers({ papers, timeZone, slug, patientId, del }:
   return (
     <div className="space-y-3">
       {[...years].map(([year, months], yi) => (
-        <details key={year} open={yi === 0} className="rounded-[12px] border border-border">
+        <details key={year} open={yi === 0} className="rounded-[8px] border border-border">
           <summary className="cursor-pointer px-4 py-2.5 text-[0.9375rem] font-semibold">
             {year} <span className="font-normal text-text-3">· {t("count", { count: [...months.values()].reduce((n, l) => n + l.length, 0) })}</span>
           </summary>
@@ -32,7 +32,7 @@ export async function ImportedPapers({ papers, timeZone, slug, patientId, del }:
               <section key={month} aria-label={month} className="space-y-1.5">
                 <h4 className="text-[0.8125rem] font-semibold capitalize text-text-2">{month}</h4>
                 {list.map((p) => (
-                  <details key={p.id} className="rounded-[10px] bg-surface-2">
+                  <details key={p.id} className="rounded-[8px] bg-surface-2">
                     <summary className="flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2 text-[0.875rem]">
                       <FileText aria-hidden className="size-4 shrink-0 text-accent" />
                       <span className="font-semibold tabular-nums">{format.dateTime(p.paperDate, { day: "numeric", month: "long", timeZone })}</span>

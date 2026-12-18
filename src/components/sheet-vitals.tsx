@@ -94,7 +94,7 @@ export function SheetVitals({
   };
 
   const chip = (r: VitalRow) => (
-    <li key={r.key} className={`inline-flex items-center gap-1 rounded-[8px] px-2 py-0.5 text-[0.8125rem] font-semibold tabular-nums ${r.tone ? TONE_CLASS[r.tone] : "bg-surface-2 text-text"}`} title={r.level ? t(`vitalNorm.level.${r.level}` as never) : undefined}>
+    <li key={r.key} className={`inline-flex min-h-7 items-center gap-1 rounded-[6px] px-2 text-[0.78125rem] font-semibold tabular-nums ${r.tone ? TONE_CLASS[r.tone] : "bg-surface-2 text-text"}`} title={r.level ? t(`vitalNorm.level.${r.level}` as never) : undefined}>
       {r.tone ? <span aria-hidden className="text-[0.5625rem]">{TONE_MARK[r.tone]}</span> : null}
       <span className="font-medium">{t(`sheetVitals.short.${r.key}` as never)}</span>
       {r.value ? num(r.value) : t(`vitalNorm.level.${r.level}` as never)}
@@ -103,15 +103,15 @@ export function SheetVitals({
   );
 
   return (
-    <div className="mt-1.5 space-y-2">
-      <div className="flex flex-wrap items-center gap-1.5">
-        {rows.length ? <ul className="contents" aria-label={t("vitalNorm.title")}>{rows.filter((r) => r.key !== "height").map(chip)}</ul> : <span className="text-[0.8125rem] text-text-3">{t("sheetVitals.none")}</span>}
+    <div className="contents">
+      <div className="contents">
+        {rows.length ? <ul className="contents" aria-label={t("vitalNorm.title")}>{rows.filter((r) => r.key !== "height").map(chip)}</ul> : <span className="inline-flex min-h-7 items-center gap-1.5 rounded-[6px] bg-tile px-2 text-[0.78125rem] font-medium text-text-2"><span aria-hidden className="size-1.5 rounded-full bg-text-3" />{t("sheetVitals.none")}</span>}
         {canEdit ? (
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
-            className="inline-flex min-h-8 items-center gap-1 rounded-[8px] border border-border-strong px-2 text-[0.8125rem] font-medium text-accent hover:bg-accent-soft"
+            className="inline-flex min-h-7 items-center gap-1.5 rounded-[6px] border border-accent/25 bg-accent-soft px-2 text-[0.78125rem] font-medium text-accent transition-colors hover:border-accent/60"
           >
             {rows.length ? <Pencil aria-hidden className="size-3.5" /> : <Activity aria-hidden className="size-3.5" />}
             {rows.length ? t("sheetVitals.edit") : t("sheetVitals.add")}
@@ -124,7 +124,7 @@ export function SheetVitals({
             e.preventDefault();
             save();
           }}
-          className="space-y-2 rounded-[14px] border border-border-strong bg-surface-2 p-3"
+          className="basis-full space-y-2 rounded-[10px] border border-border bg-surface-2 p-3"
         >
           <div className="flex flex-wrap items-end gap-2">
             {FIELDS.map((f) => (
@@ -136,7 +136,7 @@ export function SheetVitals({
                   autoComplete="off"
                   value={draft[f.kind] ?? (values[f.kind] !== undefined ? String(values[f.kind]) : "")}
                   onChange={(e) => setDraft((d) => ({ ...d, [f.kind]: e.target.value }))}
-                  className={`${f.width} h-9 rounded-[10px] border border-border-strong bg-surface px-2 text-[0.9375rem] tabular-nums`}
+                  className={`${f.width} h-9 rounded-[8px] border border-border-strong bg-surface px-2 text-[0.9375rem] tabular-nums`}
                 />
               </label>
             ))}
@@ -144,7 +144,7 @@ export function SheetVitals({
               <legend className="mb-0.5">{t("vitalNorm.row.rhythm")}</legend>
               <div className="flex gap-1">
                 {(["0", "1"] as const).map((v) => (
-                  <label key={v} className={`inline-flex h-9 cursor-pointer items-center gap-1 rounded-[10px] border px-2 text-[0.8125rem] font-medium ${rhythm === v ? "border-accent bg-accent-soft text-accent" : "border-border-strong bg-surface text-text"}`}>
+                  <label key={v} className={`inline-flex h-9 cursor-pointer items-center gap-1 rounded-[8px] border px-2 text-[0.8125rem] font-medium ${rhythm === v ? "border-accent bg-accent-soft text-accent" : "border-border-strong bg-surface text-text"}`}>
                     <input type="radio" name="PULSE_RHYTHM" value={v} checked={rhythm === v} onChange={() => setRhythm(v)} className="sr-only" />
                     {t(`vitalNorm.level.${v === "0" ? "regular" : "irregular"}`)}
                   </label>
@@ -166,10 +166,10 @@ export function SheetVitals({
             </p>
           ) : null}
           <div className="flex gap-2">
-            <button type="submit" disabled={pending} className="inline-flex min-h-9 items-center gap-1 rounded-[10px] bg-accent-solid px-3 text-[0.875rem] font-semibold text-on-accent disabled:opacity-60">
+            <button type="submit" disabled={pending} className="inline-flex min-h-9 items-center gap-1 rounded-[8px] bg-accent-solid px-3 text-[0.875rem] font-semibold text-on-accent disabled:opacity-60">
               <Check aria-hidden className="size-4" /> {t("sheetVitals.save")}
             </button>
-            <button type="button" onClick={() => setOpen(false)} className="inline-flex min-h-9 items-center gap-1 rounded-[10px] px-3 text-[0.875rem] text-text-2 hover:bg-surface">
+            <button type="button" onClick={() => setOpen(false)} className="inline-flex min-h-9 items-center gap-1 rounded-[8px] px-3 text-[0.875rem] text-text-2 hover:bg-surface">
               <X aria-hidden className="size-4" /> {t("common.cancel")}
             </button>
           </div>

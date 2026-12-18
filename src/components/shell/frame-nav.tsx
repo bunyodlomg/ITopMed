@@ -18,8 +18,8 @@ export function isActive(item: NavItem, pathname: string) {
 
 
 /**
- * The ink pill behind the current link that slides to the next one on navigation
- * (a segmented control, spring-eased in CSS). Without JS or before hydration the
+ * The soft marker behind the current link that slides to the next one on navigation
+ * (eased in CSS). Without JS or before hydration the
  * current link keeps its own fill; once placed, the list gets data-pill="on" and
  * the link turns transparent over the pill. The list must be `relative` and its
  * links `relative` (so they paint above the pill) with `data-pill-item`.
@@ -60,34 +60,39 @@ function NavPill({ dep }: { dep: string }) {
   return <li ref={pillRef} aria-hidden className="nav-pill" />;
 }
 
-/** The capsule of primary screens in the top bar; the current one is the ink pill. */
+/** The tab row under the header: an empty corner above the rail, then the tabs. */
+function TabRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div data-tab-row className="flex h-11 border-t border-border">
+      <span aria-hidden className="w-[4.5rem] shrink-0 border-r border-border" />
+      <nav aria-label={label} className="flex min-w-0 flex-1 px-4 sm:px-6 xl:px-8">
+        {children}
+      </nav>
+    </div>
+  );
+}
+
+/** The primary screens as tabs; the current one stands on a navy line. */
 export function TopNav({ items, label }: { items: NavItem[]; label: string }) {
   const pathname = usePathname();
   return (
-    <nav aria-label={label} className="min-w-0">
+    <TabRow label={label}>
       {/* Scrolls sideways only if long labels ever outgrow the bar (never clips). */}
-      <ul className="scroll-quiet relative flex items-center gap-1 overflow-x-auto rounded-full bg-surface p-1.5 shadow-control">
+      <ul data-tabs className="scroll-quiet relative flex items-center gap-1 overflow-x-auto overflow-y-hidden">
         <NavPill dep={pathname} />
         {items.map((item) => {
           const active = isActive(item, pathname);
           return (
             <li key={item.href} className="shrink-0">
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                data-pill-item
-                className={cx(
-                  "relative flex h-11 items-center rounded-full px-5 text-[0.9375rem] whitespace-nowrap transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)] active:scale-[0.97]",
-                  active ? "bg-accent-solid font-semibold text-on-accent" : "font-medium text-text-2 hover:bg-chip hover:text-text",
-                )}
-              >
+              <Link href={item.href} aria-current={active ? "page" : undefined} data-pill-item className={cx(pillClass, active ? "font-semibold text-brand-ink" : "font-medium text-text-2 hover:bg-chip hover:text-text")}>
+                <Icon name={item.icon} className="size-4 shrink-0" />
                 {item.label}
               </Link>
             </li>
           );
         })}
       </ul>
-    </nav>
+    </TabRow>
   );
 }
 
@@ -132,7 +137,7 @@ export function RailTip({ label, children }: { label: string; children: (on: { o
             <span
               aria-hidden
               style={{ left: at.x, top: at.y }}
-              className="animate-tip pointer-events-none fixed z-[60] -translate-y-1/2 rounded-full bg-accent-solid px-3 py-1.5 text-[0.8125rem] font-medium whitespace-nowrap text-on-accent shadow-pop"
+              className="animate-tip pointer-events-none fixed z-[60] -translate-y-1/2 rounded-[8px] bg-accent-solid px-3 py-1.5 text-[0.8125rem] font-medium whitespace-nowrap text-on-accent shadow-pop"
             >
               {label}
             </span>,
@@ -145,6 +150,11 @@ export function RailTip({ label, children }: { label: string; children: (on: { o
 
 /** The group holding the current page (longest matching link wins); else the first group. */
 export function activeGroup(items: NavItem[], groups: NavGroup[], pathname: string): string | undefined {
+  // A visit belongs to the doctor's patients, wherever it was opened from.
+  if (isFocusPage(pathname)) {
+    const queue = items.find((i) => i.href.endsWith("/my-queue"));
+    if (queue?.group) return queue.group;
+  }
   let best: NavItem | undefined;
   for (const i of items) if (isActive(i, pathname) && (!best || i.href.length > best.href.length)) best = i;
   if (best?.group && groups.some((g) => g.id === best.group)) return best.group;
@@ -157,28 +167,48 @@ export function activeGroup(items: NavItem[], groups: NavGroup[], pathname: stri
 }
 
 /**
- * Sections mode, top bar: the pages of the section that holds the current page,
- * labelled with icons, the current one as the ink pill.
+ * Sections mode, tab row: the pages of the section that holds the current page. A visit
+ * leaves the row out (the paper gets the height; FocusCrumb leads back to the patients).
  */
 export function SectionTopNav({ items, groups, label }: { items: NavItem[]; groups: NavGroup[]; label: string }) {
   const pathname = usePathname();
   const gid = activeGroup(items, groups, pathname);
   const group = groups.find((g) => g.id === gid);
   const own = items.filter((i) => i.group === gid);
+  if (isFocusPage(pathname)) return null;
   return (
-    <nav aria-label={group ? `${label}: ${group.label}` : label} className="min-w-0 flex-1">
-      <div className="flex h-14 min-w-0 items-center gap-1 rounded-full bg-surface p-1.5 shadow-control">
-        <FitPills items={own} pathname={pathname} />
-      </div>
-    </nav>
+    <TabRow label={group ? `${label}: ${group.label}` : label}>
+      <FitPills items={own} pathname={pathname} />
+    </TabRow>
+  );
+}
+
+/** A visit being written (/c/<clinic>/encounters/<id>): one task, so the tabs step aside. */
+function isFocusPage(pathname: string) {
+  return /^\/c\/[^/]+\/encounters\/[^/]+$/.test(pathname);
+}
+
+/** On a visit, in place of the tabs: the way back to the patients, beside the logo. */
+export function FocusCrumb({ items }: { items: NavItem[] }) {
+  const pathname = usePathname();
+  if (!isFocusPage(pathname)) return null;
+  const to = items.find((i) => i.href.endsWith("/my-queue")) ?? items.find((i) => i.href.endsWith("/patients")) ?? items[0];
+  if (!to) return null;
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <span aria-hidden className="h-5 w-px shrink-0 bg-border" />
+      <Link href={to.href} className="truncate rounded-[6px] px-1 py-1 text-[0.9375rem] font-medium text-text hover:text-accent">
+        {to.label}
+      </Link>
+    </span>
   );
 }
 
 const pillClass =
-  "relative flex h-11 items-center gap-2 rounded-full pl-3.5 pr-4 text-[0.90625rem] whitespace-nowrap 2xl:gap-2.5 2xl:pl-4 2xl:pr-5 2xl:text-[0.9375rem] transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)] active:scale-[0.97]";
+  "nav-tab relative flex h-11 items-center gap-2 rounded-t-[6px] px-3.5 text-[0.875rem] whitespace-nowrap transition-colors duration-150";
 
 /**
- * The section's pages as pills that never scroll sideways: as many as fit the
+ * The section's pages as tabs that never scroll sideways: as many as fit the
  * bar are shown (the current page always among them) and the rest wait behind
  * a "More N" pill that drops a menu. Widths are measured from an invisible copy
  * of the row, again whenever the bar changes size.
@@ -188,8 +218,6 @@ function FitPills({ items, pathname }: { items: NavItem[]; pathname: string }) {
   const box = useRef<HTMLDivElement>(null);
   const ruler = useRef<HTMLUListElement>(null);
   const [fit, setFit] = useState(items.length);
-  // Second step before "More": the other pages shrink to their icons (named for screen readers and on hover).
-  const [compact, setCompact] = useState(false);
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const activeIndex = items.findIndex((i) => isActive(i, pathname));
@@ -202,23 +230,17 @@ function FitPills({ items, pathname }: { items: NavItem[]; pathname: string }) {
       const widths = Array.from(r.children).map((c) => (c as HTMLElement).offsetWidth);
       const more = widths.pop() ?? 0;
       const gap = 4;
-      const icon = 44;
       const room = el.clientWidth;
       const total = widths.reduce((a, w) => a + w + gap, -gap);
-      if (total <= room) {
-        setCompact(false);
-        return setFit(widths.length);
-      }
+      if (total <= room) return setFit(widths.length);
+      // As many named tabs as fit beside "More N" (the current page always among them).
       const active = widths[Math.max(0, activeIndex)] ?? 0;
-      if (active + (widths.length - 1) * (icon + gap) <= room) {
-        setCompact(true);
-        return setFit(widths.length);
-      }
-      setCompact(true);
       let used = active + gap + more;
       let n = 1;
-      while (n < widths.length && used + gap + icon <= room) {
-        used += gap + icon;
+      for (const [i, w] of widths.entries()) {
+        if (i === activeIndex) continue;
+        if (used + gap + w > room) break;
+        used += gap + w;
         n++;
       }
       setFit(n);
@@ -257,22 +279,19 @@ function FitPills({ items, pathname }: { items: NavItem[]; pathname: string }) {
 
   const pill = (item: NavItem, measuring = false) => {
     const active = !measuring && isActive(item, pathname);
-    const small = !measuring && compact && !active;
     return (
       <Link
         href={item.href}
         tabIndex={measuring ? -1 : undefined}
         aria-current={active ? "page" : undefined}
         data-pill-item={measuring ? undefined : true}
-        title={small ? item.label : undefined}
         className={cx(
           pillClass,
-          small && "w-11 justify-center !px-0",
-          active ? "min-w-0 bg-accent-solid font-semibold text-on-accent" : "font-medium text-text-2 hover:bg-chip hover:text-text",
+          active ? "min-w-0 font-semibold text-brand-ink" : "font-medium text-text-2 hover:bg-chip hover:text-text",
         )}
       >
-        <Icon name={item.icon} className="size-[18px] shrink-0" />
-        {small ? <span className="sr-only">{item.label}</span> : <span className={active ? "min-w-0 truncate" : undefined}>{item.label}</span>}
+        <Icon name={item.icon} className="size-4 shrink-0" />
+        <span className={active ? "min-w-0 truncate" : undefined}>{item.label}</span>
       </Link>
     );
   };
@@ -295,8 +314,8 @@ function FitPills({ items, pathname }: { items: NavItem[]; pathname: string }) {
         </li>
       </ul>
       </div>
-      <ul className="relative flex min-w-0 items-center gap-1">
-        <NavPill dep={`${pathname}|${shown.length}|${compact}`} />
+      <ul data-tabs className="relative flex min-w-0 items-center gap-1">
+        <NavPill dep={`${pathname}|${shown.length}`} />
         {shown.map((item) => (
           <li key={item.href} className={isActive(item, pathname) ? "min-w-0" : "shrink-0"}>
             {pill(item)}
@@ -316,10 +335,10 @@ function FitPills({ items, pathname }: { items: NavItem[]; pathname: string }) {
             <ChevronDown aria-hidden className={cx("size-4 transition-transform duration-[var(--dur-quick)] ease-[var(--ease-out)]", open && "rotate-180")} />
           </button>
           {open ? (
-            <ul className="animate-rise absolute right-0 top-[calc(100%+10px)] z-40 min-w-[240px] space-y-0.5 rounded-[24px] border border-border bg-surface p-2 shadow-pop">
+            <ul className="animate-rise absolute right-0 top-[calc(100%+10px)] z-40 min-w-[240px] space-y-0.5 rounded-[10px] bg-surface p-1.5 shadow-pop">
               {hidden.map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href} className="flex h-11 items-center gap-3 rounded-full px-3.5 text-[0.875rem] font-medium text-text-2 hover:bg-chip hover:text-text">
+                  <Link href={item.href} className="flex h-11 items-center gap-3 rounded-[8px] px-3.5 text-[0.875rem] font-medium text-text-2 hover:bg-chip hover:text-text">
                     <Icon name={item.icon} className="size-[18px] shrink-0" />
                     {item.label}
                   </Link>
@@ -340,7 +359,7 @@ export function SectionRail({ items, groups, label }: { items: NavItem[]; groups
   const shown = groups.filter((g) => items.some((i) => i.group === g.id));
   return (
     <nav aria-label={label}>
-      <ul className="relative flex flex-col items-center gap-1 rounded-full bg-surface p-1.5 shadow-control">
+      <ul className="relative flex flex-col items-center gap-1.5">
         <NavPill dep={gid ?? ""} />
         {shown.map((g) => {
           const first = items.find((i) => i.group === g.id)!;
@@ -370,19 +389,19 @@ export function SectionRail({ items, groups, label }: { items: NavItem[]; groups
 }
 
 const railBase =
-  "grid size-11 place-items-center rounded-full transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)] active:scale-[0.95]";
+  "grid size-10 place-items-center rounded-[8px] transition-colors duration-150";
 /** One colour pair per state (two text colours in one class list would fight over CSS order). */
 export function railButton(state: "idle" | "on" | "pressed" = "idle") {
-  return cx(railBase, state === "on" ? "bg-accent-solid text-on-accent" : state === "pressed" ? "bg-tile text-text" : "text-text-2 hover:bg-chip hover:text-text");
+  return cx(railBase, state === "on" ? "bg-accent-soft text-brand-ink" : state === "pressed" ? "bg-tile text-text" : "text-text-2 hover:bg-chip hover:text-text");
 }
 
-/** The rail's capsule of the remaining sections, one thin divider between groups. */
+/** The rail's list of the remaining sections, one thin divider between groups. */
 export function RailNav({ items, label }: { items: NavItem[]; label: string }) {
   const pathname = usePathname();
   if (!items.length) return null;
   return (
     <nav aria-label={label} className="flex min-h-0 flex-col">
-      <ul className="scroll-quiet flex min-h-0 flex-col items-center gap-1 overflow-y-auto rounded-full bg-surface p-1.5 shadow-control">
+      <ul className="scroll-quiet flex min-h-0 flex-col items-center gap-1 overflow-y-auto">
         {items.map((item, i) => {
           const active = isActive(item, pathname);
           const newGroup = i > 0 && item.group !== items[i - 1]!.group;
@@ -527,7 +546,7 @@ export function RailLanguage() {
               role="group"
               aria-label={t("language")}
               style={{ left: at.x, top: at.y }}
-              className="animate-tip fixed z-[60] flex -translate-y-1/2 gap-1 rounded-full bg-surface p-1.5 shadow-pop"
+              className="animate-tip fixed z-[60] flex -translate-y-1/2 gap-1 rounded-[8px] bg-surface p-1.5 shadow-pop"
             >
               {LOCALES.map((l) => {
                 const on = l === locale;
@@ -539,7 +558,7 @@ export function RailLanguage() {
                     aria-pressed={on}
                     onClick={() => choose(l)}
                     className={cx(
-                      "flex h-11 items-center gap-2 rounded-full pl-2 pr-4 text-[0.875rem] whitespace-nowrap transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)] active:scale-[0.97]",
+                      "flex h-11 items-center gap-2 rounded-[8px] pl-2 pr-4 text-[0.875rem] whitespace-nowrap transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)] active:scale-[0.97]",
                       on ? "bg-accent-solid font-semibold text-on-accent shadow-ink" : "font-medium text-text-2 hover:bg-chip hover:text-text",
                     )}
                   >

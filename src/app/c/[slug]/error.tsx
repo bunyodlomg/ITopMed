@@ -44,8 +44,8 @@ export default function ClinicError({ error, reset }: { error: Error & { digest?
 
   return (
     <div role="alert" className="mx-auto flex max-w-md flex-col items-center px-6 py-16 text-center">
-      <div aria-hidden className="hatch-track mb-5 grid size-24 place-items-center rounded-full">
-        <div className="grid size-14 place-items-center rounded-[18px] bg-surface text-text-2 shadow-raise">
+      <div aria-hidden className="hatch-track mb-5 grid size-24 place-items-center rounded-[8px]">
+        <div className="grid size-14 place-items-center rounded-[12px] bg-surface text-text-2 shadow-raise">
           {offline ? <CloudOff className="size-6" /> : <TriangleAlert className="size-6" />}
         </div>
       </div>

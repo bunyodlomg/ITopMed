@@ -118,7 +118,7 @@ export function useLineSuggest({ el, pool, label, min = 1, onText }: { el: RefOb
     aria: pool?.length ? { "aria-autocomplete": "list", "aria-controls": open ? `${id}-list` : undefined, "aria-activedescendant": open && active >= 0 ? `${id}-${active}` : undefined } : {},
     list:
       open && at ? (
-        <div style={{ top: at.top + 2 }} className="absolute left-0 z-30 w-full min-w-[min(18rem,100%)] max-w-[36rem] overflow-hidden rounded-[12px] border border-border-strong bg-surface text-[0.9375rem] font-normal shadow-pop print:hidden">
+        <div style={{ top: at.top + 2 }} className="absolute left-0 z-30 w-full min-w-[min(18rem,100%)] max-w-[36rem] overflow-hidden rounded-[8px] border border-border-strong bg-surface text-[0.9375rem] font-normal shadow-pop print:hidden">
           <ul id={`${id}-list`} role="listbox" aria-label={t("label", { field: label })} className="max-h-64 overflow-y-auto p-1">
             {items.map((x, i) => (
               <li

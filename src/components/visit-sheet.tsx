@@ -636,8 +636,8 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
       <input type="hidden" name="encounterId" value={encounterId} />
 
       {/* The toolbar, as in Word: edit · insert · view · print · save. Stays on top while writing. */}
-      <div className="sticky top-[var(--chrome-h,4.5rem)] z-20">
-        <div role="group" aria-label={t("ribbon.title")} className="flex flex-wrap items-stretch gap-x-0.5 gap-y-1.5 rounded-[16px] border border-border-strong bg-surface/95 px-1.5 py-1.5 shadow-card backdrop-blur supports-[backdrop-filter]:bg-surface/85">
+      <div className="sticky top-[var(--chrome-h,4.0625rem)] z-20">
+        <div role="group" aria-label={t("ribbon.title")} className="flex flex-wrap items-center gap-x-0.5 gap-y-1.5 rounded-b-[12px] bg-surface px-2.5 py-2 shadow-card">
           <RibbonGroup label={t("ribbon.edit")}>
             <ToolButton label={t("ribbon.undo")} kbd="Ctrl+Z" onMouseDown={keep} onClick={() => edit("undo")} icon={Undo2} />
             <ToolButton label={t("ribbon.numbered")} onMouseDown={keep} onClick={() => listify("num")} icon={ListOrdered} />
@@ -646,8 +646,8 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
           </RibbonGroup>
           <RibbonSep />
           <RibbonGroup label={t("ribbon.insert")}>
-            <button type="button" onClick={() => openRailTab("templates")} title={t("tpl.menu")} className="flex min-h-9 items-center gap-1.5 rounded-[10px] px-2 text-[0.875rem] font-medium text-text hover:bg-surface-2">
-              <FileText aria-hidden className="size-[1.125rem] shrink-0 text-accent" />
+            <button type="button" onClick={() => openRailTab("templates")} title={t("tpl.menu")} className="flex min-h-9 items-center gap-1.5 rounded-[6px] px-2 text-[0.8125rem] font-medium text-text hover:bg-chip">
+              <FileText aria-hidden className="size-4 shrink-0 text-text-2" />
               {t("tpl.menu")}
             </button>
             <RibbonMenu icon={LayoutList} label={t("ribbon.parts")} badge={partsOn || undefined}>
@@ -696,10 +696,10 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
             {assist ? <ToolButton label={t("autoFill")} hint={t("autoFillHint")} help={help?.autofill} onClick={() => runAutoFill(values, false)} icon={Sparkles} /> : null}
           </RibbonGroup>
           {/* Zoom on a wide screen only: on a laptop the toolbar keeps to one row (the text size setting zooms everything). */}
-          <span className="contents max-2xl:[&>*]:hidden">
+          <span className="contents max-[1400px]:[&>*]:hidden">
             <RibbonSep />
           </span>
-          <RibbonGroup label={t("ribbon.view")} className="max-2xl:hidden">
+          <RibbonGroup label={t("ribbon.view")} className="max-[1400px]:hidden">
             <ToolButton label={`${t("ribbon.smaller")} (${zoom}%)`} disabled={zi <= 0} onClick={() => setZoom(ZOOM_STEPS[Math.max(0, zi - 1)]!)} icon={AArrowDown} />
             <span className="sr-only" aria-live="polite">
               {t("ribbon.zoom")} {zoom}%
@@ -723,13 +723,13 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
             </>
           ) : null}
           <div className="ml-auto flex flex-wrap items-center gap-1.5 self-center max-sm:w-full max-sm:[&>button]:flex-1">
-            <button name="op" value="draft" aria-label={t("save")} title={`${t("save")} (Ctrl+S)`} data-help={help?.save} className={buttonClass("secondary", "md", cx("relative px-3", dirty && "ring-2 ring-warning"))}>
+            <button name="op" value="draft" aria-label={t("save")} title={`${t("save")} (Ctrl+S)`} data-help={help?.save} className={buttonClass("secondary", "sm", cx("relative px-2.5", dirty && "border-warning!"))}>
               <Save aria-hidden className="size-[1.125rem]" />
               {dirty ? <span aria-hidden className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-surface bg-warning" /> : null}
               <span className="sm:hidden">{t("save")}</span>
             </button>
             {canFinish ? (
-              <button name="op" value="finish" onClick={askPending} title={`${t("finish")} (Ctrl+Enter)`} data-help={help?.finish} className={buttonClass("primary", "md")}>
+              <button name="op" value="finish" onClick={askPending} title={`${t("finish")} (Ctrl+Enter)`} data-help={help?.finish} className={buttonClass("primary", "sm", "px-4")}>
                 <Check aria-hidden className="size-4" /> {t("finish")}
               </button>
             ) : null}
@@ -738,7 +738,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
       </div>
 
       {asked && pendingToday.length ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-[16px] border border-warning bg-warning-soft px-4 py-3 text-[0.875rem]">
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-[10px] border border-warning bg-warning-soft px-4 py-3 text-[0.875rem]">
           <p className="min-w-0 flex-1">
             <strong className="font-semibold">{t("pending.title")}</strong> {pendingToday.join(", ")}
           </p>
@@ -754,7 +754,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
       {restored ? <p className="px-1 text-[0.8125rem] font-medium text-warning">{t("restored")}</p> : null}
 
       {auto ? (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-border bg-surface-2 px-4 py-1.5 text-[0.84375rem] text-text-2">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-border bg-surface-2 px-4 py-1.5 text-[0.84375rem] text-text-2">
           <span className="flex min-w-0 items-center gap-2">
             <Sparkles aria-hidden className="size-4 shrink-0 text-accent" />
             {auto.parts.length ? t("autoFilled", { list: auto.parts.join(", ") }) : t("autoNothing")}
@@ -769,7 +769,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
 
       {/* A returning patient and a blank sheet: last time's paper in one click, then only what changed is corrected. */}
       {previous && empty && !typed && !restored && !prevTaken && !prevDismissed ? (
-        <div role="region" aria-label={t("prevOffer.title")} className="flex flex-wrap items-center gap-3 rounded-[18px] border border-accent/40 bg-accent-soft px-4 py-3">
+        <div role="region" aria-label={t("prevOffer.title")} className="flex flex-wrap items-center gap-3 rounded-[12px] border border-accent/40 bg-accent-soft px-4 py-3">
           <History aria-hidden className="size-6 shrink-0 text-accent" />
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{t("prevOffer.title")}</p>
@@ -787,7 +787,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
         </div>
       ) : null}
       {prevTaken ? (
-        <div role="status" className="flex flex-wrap items-center gap-2 rounded-[16px] border border-border bg-surface px-4 py-2.5 text-[0.875rem]">
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-[10px] border border-border bg-surface px-4 py-2.5 text-[0.875rem]">
           <Check aria-hidden className="size-4 shrink-0 text-success" />
           <span className="min-w-0 flex-1">
             {t("prevOffer.taken", { date: previous?.when ?? "" })}
@@ -805,11 +805,11 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
 
       {/* The doctor's own paper, as it prints: letterhead, patient and date, diagnosis, the numbered
           recommendations (medicines first, written his way) and his signature. What is seen is what prints. */}
-      <div className="rounded-[22px] bg-surface-sunken/70 p-1.5 sm:p-4 lg:p-6">
+      <div>
         <article
           aria-label={t("layout.page")}
           style={{ zoom: zoom / 100 }}
-          className="mx-auto flex min-h-[min(72rem,calc(100dvh-9rem))] w-full max-w-[50rem] flex-col rounded-[6px] bg-surface px-4 pb-8 pt-6 text-[0.96875rem] leading-[1.6] text-text shadow-[0_0_0_1px_rgb(17_18_20/0.06),0_2px_4px_rgb(17_18_20/0.05),0_18px_40px_-18px_rgb(17_18_20/0.25)] sm:px-[7%] sm:pt-[5%]"
+          className="paper mx-auto flex min-h-[min(72rem,calc(100dvh-9rem))] w-full max-w-[49rem] flex-col rounded-[6px] px-4 pb-8 pt-6 text-[0.96875rem] leading-[1.6] shadow-card sm:px-[7%] sm:pt-[5%]"
         >
           {paper?.letterhead}
           {paper?.title ? <h2 className="mt-5 text-balance text-center text-[1.125rem] font-bold uppercase tracking-[0.06em]">{paper.title}</h2> : null}
@@ -834,7 +834,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
                 {!values.dxPrimary.trim() && frequent.length ? (
                   <div className="flex flex-wrap gap-1.5 pb-1 pl-1">
                     {frequent.slice(0, 6).map((d) => (
-                      <button key={d} type="button" onClick={() => addLine("dxPrimary", d)} className="max-w-full truncate rounded-full border border-border bg-surface-2 px-2.5 py-1 text-left text-[0.78125rem] font-medium text-text-2 hover:border-accent hover:text-accent">
+                      <button key={d} type="button" onClick={() => addLine("dxPrimary", d)} className="max-w-full truncate rounded-[6px] border border-border bg-surface-2 px-2.5 py-1 text-left text-[0.78125rem] font-medium text-text-2 hover:border-accent hover:text-accent">
                         + {d}
                       </button>
                     ))}
@@ -856,7 +856,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
                   <li key={`${i}-${line}`} className="group/rx relative -mx-2 flex gap-2 rounded-[6px] px-2 py-0.5 hover:bg-accent-soft/50">
                     <span className="shrink-0 tabular-nums">{i + 1}.</span>
                     <span className="min-w-0 flex-1">{line}</span>
-                    <button type="button" onClick={() => openRailTab("rx")} title={t("paperRxEdit")} aria-label={`${t("paperRxEdit")}: ${line}`} className="shrink-0 self-center rounded-full px-2 text-[0.75rem] font-medium text-accent opacity-0 transition-opacity focus:opacity-100 group-hover/rx:opacity-100">
+                    <button type="button" onClick={() => openRailTab("rx")} title={t("paperRxEdit")} aria-label={`${t("paperRxEdit")}: ${line}`} className="shrink-0 self-center rounded-[6px] px-2 text-[0.75rem] font-medium text-accent opacity-0 transition-opacity focus:opacity-100 group-hover/rx:opacity-100">
                       <Pill aria-hidden className="size-4" />
                     </button>
                   </li>
@@ -883,7 +883,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
                   min={minNextVisit}
                   value={values.nextVisitDate}
                   onChange={(e) => set("nextVisitDate", e.target.value)}
-                  className="h-9 rounded-[8px] border border-dashed border-border-strong bg-transparent px-2 text-[0.9375rem] text-text hover:border-text-3 focus:border-solid focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+                  className="h-9 rounded-[8px] border border-dashed border-border-strong bg-transparent px-2 text-[0.9375rem] text-text hover:border-text-3 focus:border-solid focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]"
                 />
                 {values.nextVisitDate ? <span className="text-[0.875rem] font-semibold text-accent">{dateInWords(values.nextVisitDate, locale)}</span> : null}
                 <span className="flex flex-wrap gap-1">
@@ -895,7 +895,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
                         type="button"
                         aria-pressed={on}
                         onClick={() => set("nextVisitDate", on ? "" : inDays(q.n))}
-                        className={cx("h-8 rounded-full border px-2.5 text-[0.78125rem] font-medium", on ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface-2 text-text-2 hover:border-accent hover:text-accent")}
+                        className={cx("h-8 rounded-[8px] border px-2.5 text-[0.78125rem] font-medium", on ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface-2 text-text-2 hover:border-accent hover:text-accent")}
                       >
                         {q.label}
                       </button>
@@ -986,17 +986,14 @@ function NoPlan() {
 
 function RibbonGroup({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <div role="group" aria-label={label} className={cx(className, "flex flex-col items-center justify-center gap-0.5 px-0.5")}>
-      <div className="flex flex-wrap items-center gap-0.5">{children}</div>
-      <span aria-hidden className="hidden text-[0.6875rem] leading-none text-text-3 xl:block">
-        {label}
-      </span>
+    <div role="group" aria-label={label} className={cx(className, "flex flex-wrap items-center gap-0.5")}>
+      {children}
     </div>
   );
 }
 
 function RibbonSep() {
-  return <span aria-hidden className="mx-0.5 my-1 w-px self-stretch bg-border max-sm:hidden" />;
+  return <span aria-hidden className="mx-1.5 h-5 w-px bg-border max-sm:hidden" />;
 }
 
 function ToolButton({ label, kbd, hint, help, icon: Icon, onClick, onMouseDown, disabled }: { label: string; kbd?: string; hint?: string; help?: string; icon: typeof FileText; onClick: () => void; onMouseDown?: (e: ReactMouseEvent) => void; disabled?: boolean }) {
@@ -1009,7 +1006,7 @@ function ToolButton({ label, kbd, hint, help, icon: Icon, onClick, onMouseDown, 
       disabled={disabled}
       onMouseDown={onMouseDown}
       onClick={onClick}
-      className="grid size-9 place-items-center rounded-[10px] text-text-2 transition-colors hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40"
+      className="grid size-9 place-items-center rounded-[6px] text-text-2 transition-colors hover:bg-chip hover:text-text disabled:pointer-events-none disabled:opacity-40"
     >
       <Icon aria-hidden className="size-[1.125rem]" />
     </button>
@@ -1044,13 +1041,13 @@ function RibbonMenu({ icon: Icon, label, badge, iconOnly, children }: { icon: ty
         if (e.currentTarget.open) keepOnScreen(e.currentTarget.lastElementChild as HTMLElement | null);
       }}
     >
-      <summary title={label} className="flex min-h-9 cursor-pointer list-none items-center gap-1 rounded-[10px] px-2 text-[0.875rem] font-medium text-text hover:bg-surface-2 group-open/rm:bg-accent-soft group-open/rm:text-accent [&::-webkit-details-marker]:hidden">
+      <summary title={label} className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-[6px] px-2 text-[0.8125rem] font-medium text-text hover:bg-chip group-open/rm:bg-accent-soft group-open/rm:text-accent [&::-webkit-details-marker]:hidden">
         <Icon aria-hidden className="size-[1.125rem] shrink-0" />
         <span className={iconOnly ? "sr-only" : undefined}>{label}</span>
         {badge ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent-solid px-1 text-[0.6875rem] font-bold text-on-accent">{badge}</span> : null}
         <ChevronDown aria-hidden className="size-4 shrink-0 transition-transform group-open/rm:rotate-180" />
       </summary>
-      <div className="animate-drop absolute left-0 top-[calc(100%+6px)] z-40 max-h-[70vh] w-max min-w-64 max-w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-[16px] border border-border bg-surface p-1.5 shadow-pop [transform-origin:top_left]" tabIndex={-1}>
+      <div className="animate-drop absolute left-0 top-[calc(100%+6px)] z-40 max-h-[70vh] w-max min-w-64 max-w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-[10px] bg-surface p-1.5 shadow-pop [transform-origin:top_left]" tabIndex={-1}>
         {children}
       </div>
     </details>
@@ -1120,14 +1117,14 @@ function PaperLine({
           onBlur={suggest.onBlur}
           {...suggest.aria}
           className={cx(
-            "block w-full resize-none overflow-hidden rounded-none border-0 border-b border-dashed border-border-strong bg-transparent px-1 py-[0.1875rem] leading-[1.6] text-text transition-colors placeholder:font-normal placeholder:text-text-3 hover:border-text-3 focus:border-solid focus:border-accent focus:bg-accent-soft/30 focus:outline-none",
+            "block w-full resize-none overflow-hidden rounded-none border-0 border-b border-dashed border-border-strong bg-transparent px-1 py-[0.1875rem] leading-[1.6] text-text transition-colors placeholder:font-normal placeholder:text-text-3 hover:border-text-3 focus:border-solid focus:border-brand-ink focus:bg-accent-soft/30 focus:outline-none",
             strong && "font-semibold",
           )}
         />
         {suggest.list}
         </div>
         {chips?.length && onChip ? (
-          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={`${id}-chips`} title={chipsLabel} className={cx("grid size-8 shrink-0 place-items-center rounded-full text-text-3 hover:bg-accent-soft hover:text-accent", open && "bg-accent-soft text-accent")}>
+          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={`${id}-chips`} title={chipsLabel} className={cx("grid size-8 shrink-0 place-items-center rounded-[8px] text-text-3 hover:bg-accent-soft hover:text-accent", open && "bg-accent-soft text-accent")}>
             <Sparkles aria-hidden className="size-4" />
             <span className="sr-only">{chipsLabel}</span>
           </button>
@@ -1136,7 +1133,7 @@ function PaperLine({
       {open && chips && onChip ? (
         <div id={`${id}-chips`} className="mt-1.5 flex flex-wrap gap-1.5 pl-1">
           {chips.map((p) => (
-            <button key={p} type="button" onClick={() => onChip(name, p)} className="rounded-full border border-border bg-surface-2 px-2.5 py-1 text-[0.78125rem] text-text-2 hover:border-accent hover:text-accent">
+            <button key={p} type="button" onClick={() => onChip(name, p)} className="rounded-[6px] border border-border bg-surface-2 px-2.5 py-1 text-[0.78125rem] text-text-2 hover:border-accent hover:text-accent">
               + {p}
             </button>
           ))}
@@ -1158,7 +1155,7 @@ interface TemplateCard {
 /**
  * The rail's templates, kept as plain as a paper folder: one line saying what a click does, a search,
  * this doctor's own treatments (learned from the visits they signed), the clinic's blanks, then single
- * lines to add; "save the page as a template" folds away at the bottom. Long lists show the first few
+ * lines to add; "save the page as a template" folds away in the tab's foot. Long lists show the first few
  * until asked. The save field belongs to the sheet's form through `form=`.
  */
 const TPL_FIRST = 5;
@@ -1173,7 +1170,7 @@ function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onHideMine, onC
   const m = mine.filter(match);
   const c = clinic.filter(match);
   const heading = (id: string, text: string, count: number) => (
-    <h3 id={id} className="flex items-baseline gap-2 text-[0.9375rem] font-semibold">
+    <h3 id={id} className="flex items-baseline gap-2 text-[0.875rem] font-semibold">
       {text}
       <span className="text-[0.8125rem] font-normal tabular-nums text-text-3">{count}</span>
     </h3>
@@ -1186,12 +1183,12 @@ function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onHideMine, onC
         onClick={() => (kind === "mine" ? onMine(x.key) : onClinic(x.key))}
         aria-pressed={kind === "clinic" ? Boolean(x.on) : undefined}
         className={cx(
-          "block w-full rounded-[14px] border bg-surface px-3 py-2.5 text-left transition-[border-color,background-color] hover:border-accent hover:bg-accent-soft",
-          x.on ? "border-accent bg-accent-soft" : "border-border-strong",
+          "block w-full rounded-[8px] border bg-surface px-3 py-2.5 text-left transition-colors hover:border-brand-ink hover:bg-surface-2",
+          x.on ? "border-accent bg-accent-soft" : "border-border",
         )}
       >
         <span className={cx("flex items-start gap-2", removable(kind) && "pr-7")}>
-          <span className="line-clamp-2 min-w-0 flex-1 text-[0.9375rem] font-semibold leading-snug">{x.title}</span>
+          <span className="line-clamp-2 min-w-0 flex-1 text-[0.875rem] font-semibold leading-snug">{x.title}</span>
           {x.on ? <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" /> : null}
           {x.uses ? <span className="mt-0.5 shrink-0 text-[0.75rem] tabular-nums text-text-3">{t("tpl.uses", { count: x.uses })}</span> : null}
         </span>
@@ -1213,7 +1210,7 @@ function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onHideMine, onC
           onClick={() => onHideMine!(x.key)}
           aria-label={t("tpl.hide", { name: x.title })}
           title={t("tpl.hideHint")}
-          className="absolute right-1.5 top-1.5 grid size-8 place-items-center rounded-full text-text-3 opacity-0 transition-[opacity,background-color,color] hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-hover/card:opacity-100 [@media(hover:none)]:opacity-100"
+          className="absolute right-1.5 top-1.5 grid size-8 place-items-center rounded-[8px] text-text-3 opacity-0 transition-[opacity,background-color,color] hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-hover/card:opacity-100 [@media(hover:none)]:opacity-100"
         >
           <X aria-hidden className="size-4" />
         </button>
@@ -1226,24 +1223,66 @@ function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onHideMine, onC
       <>
         <ul className="space-y-2">{(open ? items : items.slice(0, TPL_FIRST)).map((x) => card(x, kind))}</ul>
         {!open && items.length > TPL_FIRST ? (
-          <button type="button" onClick={() => setAll((v) => ({ ...v, [kind]: true }))} className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-[12px] text-[0.875rem] font-medium text-accent hover:bg-accent-soft">
+          <button type="button" onClick={() => setAll((v) => ({ ...v, [kind]: true }))} className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-[8px] text-[0.875rem] font-medium text-accent hover:bg-accent-soft">
             <ChevronDown aria-hidden className="size-4" /> {t("tpl.showAll", { count: items.length })}
           </button>
         ) : null}
       </>
     );
   };
+  // "Save as a template" stands in the tab's fixed foot, like the buttons of the tests tab.
+  const [foot, setFoot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the rail's foot exists only in the browser
+    setFoot(document.getElementById("rail-foot-templates"));
+  }, []);
+  const save = (
+      <details className="group rounded-[8px] border border-border-strong bg-surface">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-[0.875rem] font-medium text-text-2 hover:text-text [&::-webkit-details-marker]:hidden">
+          <Save aria-hidden className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1">{t("tpl.saveTitle")}</span>
+          <ChevronDown aria-hidden className="size-4 shrink-0 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="space-y-1.5 border-t border-border p-3">
+          <label htmlFor="sheet-tpl-name" className="sr-only">
+            {t("tpl.saveTitle")}
+          </label>
+          <div className="flex gap-1.5">
+            <input
+              id="sheet-tpl-name"
+              form={formId}
+              name="templateName"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  (e.currentTarget.parentElement?.querySelector("button") as HTMLButtonElement | null)?.click();
+                }
+              }}
+              placeholder={t("tpl.namePlaceholder")}
+              maxLength={120}
+              className="h-10 min-w-0 flex-1 rounded-[8px] border border-border-strong bg-surface px-3 text-[0.875rem] focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]"
+            />
+            <button form={formId} name="op" value="template" disabled={name.trim().length < 2 || !pageHasText} className={buttonClass("primary", "sm")}>
+              {t("tpl.save")}
+            </button>
+          </div>
+          <p className="text-[0.75rem] text-text-3">{t("tpl.saveHint")}</p>
+        </div>
+      </details>
+  );
   return (
     <div className="space-y-5">
       <div className="space-y-2">
-        <p className="text-[0.875rem] text-text-2">{t("tpl.intro")}</p>
+        <p className="text-[0.8125rem] text-text-2">{t("tpl.intro")}</p>
         {mine.length + clinic.length > 4 ? (
           <div className="relative">
             <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-3" />
             <label htmlFor="rail-tpl-search" className="sr-only">
               {t("tpl.search")}
             </label>
-            <input id="rail-tpl-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("tpl.search")} className="h-10 w-full rounded-[12px] border border-border-strong bg-surface-2 pl-9 pr-3 text-[0.9375rem] focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
+            <input id="rail-tpl-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("tpl.search")} className="h-10 w-full rounded-[8px] border border-border-strong bg-surface-2 pl-9 pr-3 text-[0.9375rem] focus:border-brand-ink focus:bg-surface focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]" />
           </div>
         ) : null}
       </div>
@@ -1262,7 +1301,7 @@ function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onHideMine, onC
       {b.length ? (
         <section aria-labelledby="rail-tpl-blocks" className="space-y-2">
           <div>
-            <h3 id="rail-tpl-blocks" className="text-[0.9375rem] font-semibold">
+            <h3 id="rail-tpl-blocks" className="text-[0.875rem] font-semibold">
               {t("blocks.title")}
             </h3>
             <p className="text-[0.8125rem] text-text-3">{t("blocks.hint")}</p>
@@ -1274,52 +1313,17 @@ function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onHideMine, onC
                 type="button"
                 onClick={() => onBlock(x.line)}
                 title={x.line}
-                className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-full border border-border-strong bg-surface px-3 text-[0.8125rem] font-medium transition-colors hover:border-accent hover:text-accent"
+                className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-[8px] border border-border-strong bg-surface-2 px-2.5 text-[0.8125rem] font-medium transition-colors hover:border-brand-ink hover:bg-surface"
               >
-                <Plus aria-hidden className="size-3.5 shrink-0 text-accent" />
+                <Plus aria-hidden className="size-3.5 shrink-0 text-text-2" />
                 <span className="min-w-0 truncate">{x.label}</span>
               </button>
             ))}
           </div>
         </section>
       ) : null}
-      {!m.length && !c.length && !b.length ? <p className="rounded-[14px] border border-dashed border-border-strong p-4 text-[0.875rem] text-text-2">{q ? t("tpl.noMatch") : t("tpl.none")}</p> : null}
-      {canSave ? (
-        <details className="group rounded-[14px] border border-border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-[0.875rem] font-medium text-text-2 hover:text-text [&::-webkit-details-marker]:hidden">
-            <Save aria-hidden className="size-4 shrink-0" />
-            <span className="min-w-0 flex-1">{t("tpl.saveTitle")}</span>
-            <ChevronDown aria-hidden className="size-4 shrink-0 transition-transform group-open:rotate-180" />
-          </summary>
-          <div className="space-y-1.5 border-t border-border p-3">
-            <label htmlFor="sheet-tpl-name" className="sr-only">
-              {t("tpl.saveTitle")}
-            </label>
-            <div className="flex gap-1.5">
-              <input
-                id="sheet-tpl-name"
-                form={formId}
-                name="templateName"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    (e.currentTarget.parentElement?.querySelector("button") as HTMLButtonElement | null)?.click();
-                  }
-                }}
-                placeholder={t("tpl.namePlaceholder")}
-                maxLength={120}
-                className="h-10 min-w-0 flex-1 rounded-[10px] border border-border-strong bg-surface px-3 text-[0.875rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
-              />
-              <button form={formId} name="op" value="template" disabled={name.trim().length < 2 || !pageHasText} className={buttonClass("primary", "sm")}>
-                {t("tpl.save")}
-              </button>
-            </div>
-            <p className="text-[0.75rem] text-text-3">{t("tpl.saveHint")}</p>
-          </div>
-        </details>
-      ) : null}
+      {!m.length && !c.length && !b.length ? <p className="rounded-[10px] border border-dashed border-border-strong p-4 text-[0.875rem] text-text-2">{q ? t("tpl.noMatch") : t("tpl.none")}</p> : null}
+      {canSave && foot ? createPortal(save, foot) : null}
     </div>
   );
 }
@@ -1383,7 +1387,7 @@ function SheetArea({
             {label}
           </label>
           {hasChips ? (
-            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-help={chipsHelp} className="ml-auto min-h-10 rounded-full px-2 text-[0.8125rem] font-medium text-accent hover:bg-accent-soft hover:underline">
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-help={chipsHelp} className="ml-auto min-h-10 rounded-[8px] px-2 text-[0.8125rem] font-medium text-accent hover:bg-accent-soft hover:underline">
               {chipsLabel}
             </button>
           ) : null}
@@ -1392,7 +1396,7 @@ function SheetArea({
       {open && chips && onChip ? (
         <div className="mb-2 flex flex-wrap gap-1.5">
           {chips.map((p) => (
-            <button key={p} type="button" onClick={() => onChip(name, p)} className="rounded-full border border-border-strong bg-surface-2 px-3 py-1.5 text-[0.8125rem] text-text hover:border-accent hover:text-accent">
+            <button key={p} type="button" onClick={() => onChip(name, p)} className="rounded-[8px] border border-border-strong bg-surface-2 px-3 py-1.5 text-[0.8125rem] text-text hover:border-accent hover:text-accent">
               + {p}
             </button>
           ))}
@@ -1416,7 +1420,7 @@ function SheetArea({
         spellCheck={false}
         placeholder={placeholder}
         className={cx(
-          "block w-full resize-none overflow-hidden rounded-[10px] border text-text transition-[background-color,border-color] placeholder:text-text-3 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]",
+          "block w-full resize-none overflow-hidden rounded-[8px] border text-text transition-[background-color,border-color] placeholder:text-text-3 hover:border-text-3 focus:border-brand-ink focus:bg-surface focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]",
           page ? "min-h-[14rem] rounded-[6px] border-transparent bg-transparent px-0 py-1 leading-[1.6] hover:!border-transparent focus:!border-transparent focus:!bg-transparent focus:!ring-0 focus-visible:!outline-none" : "border-border-strong bg-surface-2 px-3 py-2.5 text-[1rem] leading-[1.6]",
           strong && "font-semibold",
         )}

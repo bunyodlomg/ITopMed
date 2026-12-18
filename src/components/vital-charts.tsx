@@ -59,7 +59,7 @@ function Chart({ kind, points, title, unit, fmtDate, labels }: { kind: Kind; poi
   const delta = last.v - first.v;
 
   return (
-    <figure className="min-w-0 rounded-[12px] border border-border bg-surface p-3">
+    <figure className="min-w-0 rounded-[8px] border border-border bg-surface p-3">
       <figcaption className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className="text-[0.875rem] font-semibold">
           {title} <span className="font-normal text-text-3">{unit}</span>

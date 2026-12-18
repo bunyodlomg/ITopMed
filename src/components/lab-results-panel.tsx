@@ -25,7 +25,7 @@ export function LabResultsPanel({ rows, t, decimal = "," }: { rows: LabRow[]; t:
   const tests = [...new Set(rows.map((r) => r.test))];
   const out = rows.filter((r) => r.flag !== "NORMAL").length;
   return (
-    <section aria-label={t("clinic.paperLabs.title")} className="lab-panel break-inside-avoid overflow-hidden rounded-[10px] border border-border-strong [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+    <section aria-label={t("clinic.paperLabs.title")} className="lab-panel break-inside-avoid overflow-hidden rounded-[8px] border border-border-strong [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
       <table className="w-full border-collapse text-[0.75rem] leading-tight">
         <caption className="bg-accent-soft px-2 py-1 text-left text-[0.71875rem] font-bold uppercase tracking-[0.05em] text-accent">
           {t("clinic.paperLabs.title")}

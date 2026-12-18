@@ -12,7 +12,7 @@ export default async function PortalActivatePage({ params }: { params: Promise<{
   if (!tenant) notFound();
   const t = await getTranslations();
   return (
-    <AuthLayout eyebrow={tenant.name} title={t("portal.activate.title")} subtitle={t("portal.activate.subtitle")}>
+    <AuthLayout staff={false} eyebrow={tenant.name} title={t("portal.activate.title")} subtitle={t("portal.activate.subtitle")}>
       <Form action={portalActivateAction}>
         <input type="hidden" name="$slug" value={tenant.slug} />
         <TextField name="activationCode" label={t("portal.activate.code")} hint={t("portal.activate.codeHint")} placeholder="XXXX-XXXX-XXXX" autoComplete="one-time-code" required autoFocus />

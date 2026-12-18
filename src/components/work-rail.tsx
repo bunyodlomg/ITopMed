@@ -114,9 +114,9 @@ export function WorkRail({ tabs, initial, label, className }: { tabs: RailTab[];
     <aside
       ref={ref}
       aria-label={label}
-      className={cx(className, "flex min-w-0 scroll-mt-24 flex-col overflow-clip rounded-[22px] border border-border-strong bg-surface shadow-card lg:sticky lg:top-[var(--chrome-h,5.5rem)] lg:h-[calc(100dvh-var(--chrome-h,5.5rem)-2.75rem)]")}
+      className={cx(className, "flex min-w-0 scroll-mt-24 flex-col overflow-clip rounded-[12px] bg-surface shadow-card lg:sticky lg:top-[calc(var(--chrome-h,4.0625rem)+1.25rem)] lg:h-[calc(100dvh-var(--chrome-h,4.0625rem)-2.5rem)]")}
     >
-      <div role="tablist" aria-label={label} className="grid shrink-0 gap-1 border-b border-border bg-surface-2 p-1.5" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+      <div role="tablist" aria-label={label} className="grid shrink-0 border-b border-border" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map((tab) => {
           const Icon = ICONS[tab.key] ?? FileText;
           const on = tab.key === active;
@@ -137,12 +137,12 @@ export function WorkRail({ tabs, initial, label, className }: { tabs: RailTab[];
                 }
               }}
               className={cx(
-                "flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[14px] px-1 text-[0.75rem] font-semibold leading-tight transition-colors",
-                on ? "bg-surface text-text shadow-card" : "text-text-2 hover:bg-surface/60 hover:text-text",
+                "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-1 text-[0.71875rem] font-medium leading-tight transition-colors",
+                on ? "font-semibold text-brand-ink shadow-[inset_0_-2px_0_var(--brand-ink)]" : "text-text-2 hover:bg-surface-2 hover:text-text",
               )}
             >
               <span className="relative grid w-11 place-items-center">
-                <Icon aria-hidden className={cx("size-[1.125rem] shrink-0", on && "text-accent")} />
+                <Icon aria-hidden className={"size-[1.125rem] shrink-0"} />
                 {tab.count ? (
                   <span className="absolute right-0 -top-1.5 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-accent-solid px-1 text-[0.625rem] font-bold tabular-nums text-on-accent">{tab.count}</span>
                 ) : null}
@@ -168,7 +168,7 @@ export function WorkRail({ tabs, initial, label, className }: { tabs: RailTab[];
       ))}
       {/* Each tab's own foot (its save buttons, put here by the tab's content): it never scrolls and never covers a row. */}
       {tabs.map((tab) => (
-        <div key={`foot-${tab.key}`} id={`rail-foot-${tab.key}`} hidden={tab.key !== active} className="shrink-0 border-t border-border bg-surface px-3 py-3 empty:hidden sm:px-4" />
+        <div key={`foot-${tab.key}`} id={`rail-foot-${tab.key}`} hidden={tab.key !== active} className="shrink-0 border-t border-border bg-surface-2 px-3 py-3 empty:hidden sm:px-4" />
       ))}
     </aside>
   );

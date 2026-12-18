@@ -1,8 +1,9 @@
+import { User } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { AuthLayout } from "@/components/shell/auth-layout";
-import { Form, SubmitButton, TextField } from "@/components/ui/form";
+import { Form, PasswordField, SubmitButton, TextField } from "@/components/ui/form";
 import { Alert } from "@/components/ui/primitives";
 import { safeNext } from "@/lib/safe-next";
 import { getClinicPrincipal } from "@/server/auth/guards";
@@ -31,14 +32,19 @@ export default async function ClinicLoginPage({ searchParams }: { searchParams: 
       ) : null}
       <Form action={clinicLoginAction}>
         {next ? <input type="hidden" name="next" value={next} /> : null}
-        <TextField name="username" label={t("auth.username")} autoComplete="username" required autoFocus />
-        <TextField name="password" type="password" label={t("auth.password")} autoComplete="current-password" required />
-        <SubmitButton full>{t("auth.submit")}</SubmitButton>
-        <p className="text-center text-[0.8125rem]">
-          <Link href="/forgot-password" className="text-accent hover:underline">
-            {t("auth.forgot")}
-          </Link>
-        </p>
+        <TextField name="username" label={t("auth.username")} placeholder={t("auth.usernameExample")} icon={<User />} autoComplete="username" required autoFocus />
+        <PasswordField
+          name="password"
+          label={t("auth.password")}
+          autoComplete="current-password"
+          required
+          labelEnd={
+            <Link href="/forgot-password" className="font-medium text-accent hover:underline">
+              {t("auth.forgot")}
+            </Link>
+          }
+        />
+        <SubmitButton full className="min-h-11!">{t("auth.submit")}</SubmitButton>
         {process.env.LOCAL_MODE === "1" ? (
           <p className="text-center text-[0.8125rem]">
             <Link href="/connect" className="text-accent hover:underline">

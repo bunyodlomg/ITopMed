@@ -228,7 +228,7 @@ const PILL_TONES = {
 
 function Pill({ tone, icon, onClick, children }: { tone: keyof typeof PILL_TONES; icon: ReactNode; onClick?: () => void; children: ReactNode }) {
   const cls = cx(
-    "animate-rise pointer-events-auto flex min-h-11 max-w-full items-center gap-2.5 rounded-full px-4 py-2 text-left text-[0.84375rem] leading-tight shadow-raise ring-1 backdrop-blur",
+    "animate-rise pointer-events-auto flex min-h-11 max-w-full items-center gap-2.5 rounded-[8px] px-4 py-2 text-left text-[0.84375rem] leading-tight shadow-raise ring-1 backdrop-blur",
     PILL_TONES[tone],
   );
   const body = (
@@ -269,7 +269,7 @@ function OutboxPanel({ items, online, syncing, onClose, onSync }: { items: Outbo
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-auto w-[min(560px,calc(100vw-1.5rem))] max-w-none rounded-[28px] bg-surface p-0 text-text shadow-card backdrop:bg-black/40"
+      className="m-auto w-[min(560px,calc(100vw-1.5rem))] max-w-none rounded-[12px] bg-surface p-0 text-text shadow-card backdrop:bg-black/40"
     >
       <div className="flex max-h-[min(80dvh,720px)] flex-col">
         <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
@@ -279,7 +279,7 @@ function OutboxPanel({ items, online, syncing, onClose, onSync }: { items: Outbo
             </h2>
             <p className="mt-1 text-pretty text-[0.8125rem] leading-relaxed text-text-2">{t("panelHint")}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label={tc("close")} className="grid size-11 shrink-0 place-items-center rounded-full bg-tile text-text-2 hover:text-text">
+          <button type="button" onClick={onClose} aria-label={tc("close")} className="grid size-11 shrink-0 place-items-center rounded-[8px] bg-tile text-text-2 hover:text-text">
             <X aria-hidden className="size-5" />
           </button>
         </div>
@@ -329,7 +329,7 @@ function OutboxRow({ item }: { item: OutboxItem }) {
   const bad = item.status === "outdated" || item.status === "rejected";
 
   return (
-    <article className="rounded-[18px] bg-surface-2 p-4">
+    <article className="rounded-[12px] bg-surface-2 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-[0.90625rem] font-semibold">{env?.label || t("offline.untitled")}</p>

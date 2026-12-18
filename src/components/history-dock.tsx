@@ -58,7 +58,7 @@ export function HistoryDock({ label, closeLabel, children }: { label: string; cl
     );
   }
   return (
-    <aside aria-label={label} className="hidden min-w-0 xl:sticky xl:top-24 xl:block xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto xl:pb-4" tabIndex={0}>
+    <aside aria-label={label} className="hidden min-w-0 xl:sticky xl:top-[calc(var(--bar-h)+1rem)] xl:block xl:max-h-[calc(100dvh-var(--bar-h)-2rem)] xl:overflow-y-auto xl:pb-4" tabIndex={0}>
       {children}
     </aside>
   );

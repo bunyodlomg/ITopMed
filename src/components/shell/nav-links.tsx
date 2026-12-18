@@ -41,8 +41,8 @@ function ItemList({ items, pathname }: { items: NavItem[]; pathname: string }) {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cx(
-                "flex h-11 items-center gap-3 rounded-full px-4 lg:h-10 text-[0.875rem] font-medium transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)] active:scale-[0.98]",
-                active ? "bg-accent-solid font-semibold text-on-accent" : "text-text-2 hover:bg-surface hover:text-text",
+                "flex h-11 items-center gap-3 rounded-[8px] px-4 lg:h-10 text-[0.875rem] font-medium transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)] active:scale-[0.98]",
+                active ? "bg-accent-soft font-semibold text-brand-ink" : "text-text-2 hover:bg-chip hover:text-text",
               )}
             >
               <Icon name={item.icon} className="size-[18px] shrink-0" />
@@ -73,7 +73,7 @@ export function NavLinks({ items, label, groups = [] }: { items: NavItem[]; labe
           return (
             // key on holdsCurrent: re-opens when navigation lands inside the group.
             <details key={`${g.id}-${holdsCurrent}`} open={holdsCurrent} className="group/nav">
-              <summary className={cx(headingClass, "flex h-8 cursor-pointer list-none items-center justify-between rounded-full hover:text-text [&::-webkit-details-marker]:hidden")}>
+              <summary className={cx(headingClass, "flex h-8 cursor-pointer list-none items-center justify-between rounded-[8px] hover:text-text [&::-webkit-details-marker]:hidden")}>
                 {g.label}
                 <ChevronDown aria-hidden className="size-4 transition-transform duration-[var(--dur-quick)] ease-[var(--ease-out)] group-open/nav:rotate-180" />
               </summary>

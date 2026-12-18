@@ -153,7 +153,7 @@ export function ServicePicker({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("searchServices")}
-            className="h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.875rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+            className="h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.875rem] focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]"
           />
         </label>
       ) : null}
@@ -192,7 +192,7 @@ export function ServicePicker({
                   <input type="checkbox" name="serviceIds" value={s.id} checked={on} onChange={() => toggle(s.id)} className="size-4 shrink-0 accent-[var(--accent)]" />
                   <span className="min-w-0 break-words">
                     <span className="font-medium"><CatalogName name={s.name} /></span>
-                    {popularSet.has(s.id) && !q.trim() ? <span className="ml-1.5 whitespace-nowrap rounded-full bg-tile px-1.5 py-px text-[0.6875rem] font-semibold text-text-2">{t("suggest.popular")}</span> : null}
+                    {popularSet.has(s.id) && !q.trim() ? <span className="ml-1.5 whitespace-nowrap rounded-[6px] bg-tile px-1.5 py-px text-[0.6875rem] font-semibold text-text-2">{t("suggest.popular")}</span> : null}
                     {other ? <span className={`block text-[0.75rem] ${on ? "font-semibold text-danger" : "text-text-2"}`}>{t(sex === "FEMALE" ? "forMenOnly" : "forWomenOnly")}</span> : null}
                   </span>
                 </span>
@@ -233,7 +233,7 @@ export function ServicePicker({
           {mode === "partial" ? (
             <label className="block max-w-xs">
               <span className="mb-1.5 block text-[0.875rem] font-medium">{t("amountNow")}</span>
-              <input name="amount" inputMode="decimal" required placeholder="50 000" className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 text-[0.9375rem] tabular-nums focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
+              <input name="amount" inputMode="decimal" required placeholder="50 000" className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 text-[0.9375rem] tabular-nums focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]" />
             </label>
           ) : null}
           {mode === "split" ? (
@@ -250,7 +250,7 @@ export function ServicePicker({
                       value={split[m] ?? ""}
                       onChange={(e) => setSplit((prev) => ({ ...prev, [m]: e.target.value }))}
                       placeholder="0"
-                      className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 text-[0.9375rem] tabular-nums focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+                      className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 text-[0.9375rem] tabular-nums focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]"
                     />
                   </label>
                 ))}
@@ -275,7 +275,7 @@ export function ServicePicker({
               {METHODS.map((m, i) => (
                 <label key={m} className="cursor-pointer">
                   <input type="radio" name="method" value={m} defaultChecked={i === 0} className="peer sr-only" />
-                  <span className="inline-flex h-9 items-center rounded-full border border-border bg-surface px-3.5 text-[0.8125rem] font-medium peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:text-accent peer-focus-visible:ring-4 peer-focus-visible:ring-[var(--focus)]">{tm(m)}</span>
+                  <span className="inline-flex h-9 items-center rounded-[8px] border border-border bg-surface px-3.5 text-[0.8125rem] font-medium peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:text-accent peer-focus-visible:ring-4 peer-focus-visible:ring-[var(--focus)]">{tm(m)}</span>
                 </label>
               ))}
             </div>

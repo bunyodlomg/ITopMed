@@ -20,7 +20,7 @@ export async function PatientNav({ slug, patientId, active, clinical, counts }: 
   ];
   return (
     <nav aria-label={t("label")} className="max-w-full overflow-x-auto pb-1">
-      <ul className="flex min-w-max gap-1 rounded-full bg-tile p-1">
+      <ul className="flex min-w-max gap-1 rounded-[8px] bg-sunken p-0.5">
         {tabs.map((tab) => {
           const on = tab.key === active;
           const n = counts?.[tab.key];
@@ -29,10 +29,10 @@ export async function PatientNav({ slug, patientId, active, clinical, counts }: 
               <Link
                 href={tab.href}
                 aria-current={on ? "page" : undefined}
-                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-[0.875rem] font-medium transition-colors ${on ? "bg-surface text-text shadow-card" : "text-text-2 hover:bg-surface/60 hover:text-text"}`}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-[6px] px-3.5 text-[0.84375rem] font-medium transition-colors ${on ? "bg-surface font-semibold text-brand-ink shadow-control" : "text-text-2 hover:bg-surface/60 hover:text-text"}`}
               >
                 {t(tab.key)}
-                {n ? <span className={`rounded-full px-1.5 text-[0.75rem] tabular-nums ${on ? "bg-accent-soft text-accent-hover" : "bg-surface text-text-3"}`}>{n}</span> : null}
+                {n ? <span className={`rounded-[6px] px-1.5 text-[0.75rem] tabular-nums ${on ? "bg-accent-soft text-accent-hover" : "bg-surface text-text-3"}`}>{n}</span> : null}
               </Link>
             </li>
           );

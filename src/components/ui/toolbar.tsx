@@ -26,7 +26,7 @@ export interface Chip {
   count?: number;
 }
 
-/** Quick filters of a list: one row of pills, the chosen one in ink. Scrolls sideways on a phone. */
+/** Quick filters of a list: one row of chips, the chosen one outlined in navy. Scrolls sideways on a phone. */
 export function FilterChips({ chips, label }: { chips: Chip[]; label: string }) {
   if (chips.length < 2) return null;
   return (
@@ -39,8 +39,8 @@ export function FilterChips({ chips, label }: { chips: Chip[]; label: string }) 
               scroll={false}
               aria-current={c.active ? "true" : undefined}
               className={cx(
-                "flex h-9 items-center gap-2 rounded-full px-4 text-[0.84375rem] whitespace-nowrap transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)]",
-                c.active ? "bg-accent-solid font-semibold text-on-accent shadow-ink" : "bg-surface font-medium text-text-2 shadow-control hover:text-text",
+                "flex h-9 items-center gap-2 rounded-[8px] border px-3.5 text-[0.84375rem] whitespace-nowrap transition-[background-color,color] duration-[var(--dur-quick)] ease-[var(--ease-out)]",
+                c.active ? "border-brand-ink bg-accent-soft font-semibold text-brand-ink" : "border-border-strong bg-surface font-medium text-text-2 hover:bg-surface-2 hover:text-text",
               )}
             >
               {c.label}

@@ -77,9 +77,9 @@ export default async function MedicinePage({ params, searchParams }: { params: P
             <CardBody className="space-y-4">
               {m.hasPhoto ? (
                 // eslint-disable-next-line @next/next/no-img-element -- private image from our own route
-                <img src={`${base}/${m.id}/photo`} alt={t("medicines.photoAlt", { name: medicineLabel(m) })} className="aspect-square w-full rounded-[12px] border border-border bg-sunken object-contain" />
+                <img src={`${base}/${m.id}/photo`} alt={t("medicines.photoAlt", { name: medicineLabel(m) })} className="aspect-square w-full rounded-[8px] border border-border bg-sunken object-contain" />
               ) : (
-                <div className="grid aspect-square w-full place-items-center rounded-[12px] border border-dashed border-border bg-accent-soft text-accent">
+                <div className="grid aspect-square w-full place-items-center rounded-[8px] border border-dashed border-border bg-accent-soft text-accent">
                   <MedicineFormIcon form={m.form} className="size-14" />
                 </div>
               )}

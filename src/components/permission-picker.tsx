@@ -12,7 +12,7 @@ export async function PermissionPicker({ selected, disabled }: { selected: Set<s
         <fieldset key={g.key} disabled={disabled}>
           <legend className="text-[0.8125rem] font-semibold uppercase tracking-[0.04em] text-text-3">{t(`permissionGroups.${g.key}` as never)}</legend>
           {g.key === "clinical" ? (
-            <p className="mt-2 flex items-start gap-2 rounded-[10px] bg-warning-soft px-3 py-2 text-[0.8125rem] text-warning">
+            <p className="mt-2 flex items-start gap-2 rounded-[8px] bg-warning-soft px-3 py-2 text-[0.8125rem] text-warning">
               <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
               {t("clinic.roles.clinicalWarning")}
             </p>

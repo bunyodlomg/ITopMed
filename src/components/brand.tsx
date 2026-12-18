@@ -3,20 +3,20 @@
  * Both sit on white so the navy lettering keeps its contrast in the dark theme too.
  */
 
-/** The heart emblem in a round white badge (app chrome, boards). */
+/** The heart emblem in a white badge (app chrome, boards). */
 export function BrandMark({ className = "size-10" }: { className?: string }) {
   return (
-    <span aria-hidden className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-white shadow-control ring-1 ring-border ${className}`}>
+    <span aria-hidden className={`grid shrink-0 place-items-center overflow-hidden rounded-[8px] bg-white ring-1 ring-border ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- static brand artwork */}
       <img src="/brand/mark.png?v=2026-12" alt="" className="size-[78%] object-contain" />
     </span>
   );
 }
 
-/** The full logo (emblem + name) on a white chip. `alt` names the brand for screen readers. */
+/** The full logo (emblem + name) on white (unboxed on the light theme). `alt` names the brand for screen readers. */
 export function BrandLogo({ className = "h-11", alt }: { className?: string; alt: string }) {
   return (
-    <span className={`inline-flex shrink-0 items-center rounded-[14px] bg-white px-2.5 py-1 shadow-control ring-1 ring-border ${className}`}>
+    <span className={`inline-flex shrink-0 items-center rounded-[6px] bg-white px-1 py-0.5 ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- static brand artwork */}
       <img src="/brand/logo.png?v=2026-12" alt={alt} className="h-full w-auto object-contain" />
     </span>

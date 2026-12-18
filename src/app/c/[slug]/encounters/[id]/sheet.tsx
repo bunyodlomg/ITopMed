@@ -274,7 +274,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
               {t("clinic.rx.onSheet")}
               <span className="text-[0.8125rem] font-normal tabular-nums text-text-3">{activeRx.length}</span>
             </h3>
-            <ol className="divide-y divide-border overflow-hidden rounded-[14px] border border-border">
+            <ol className="divide-y divide-border overflow-hidden rounded-[10px] border border-border">
               {activeRx.map((p, i) => (
                 <li key={p.id} className="group/rx flex flex-wrap items-start gap-2 px-3 py-2">
                   <TabletFractionPicture dose={p.dose} wholeToo />
@@ -291,7 +291,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
                       <input type="hidden" name="$slug" value={s} />
                       <input type="hidden" name="encounterId" value={e.id} />
                       <input type="hidden" name="prescriptionId" value={p.id} />
-                      <button aria-label={`${rxDrugLabel(p)}: ${t("clinic.rx.cancel")}`} title={t("clinic.rx.cancel")} className="grid size-8 place-items-center rounded-full text-text-3 opacity-0 transition-[opacity,background-color,color] hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-hover/rx:opacity-100 [@media(hover:none)]:opacity-100">
+                      <button aria-label={`${rxDrugLabel(p)}: ${t("clinic.rx.cancel")}`} title={t("clinic.rx.cancel")} className="grid size-8 place-items-center rounded-[8px] text-text-3 opacity-0 transition-[opacity,background-color,color] hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-hover/rx:opacity-100 [@media(hover:none)]:opacity-100">
                         <X aria-hidden className="size-4" />
                       </button>
                     </Form>
@@ -333,7 +333,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
         {sheetOpen ? <PhysioPanel action={physioPhraseAction} slug={s} initial={learned?.physio ?? []} /> : null}
         {canPrescribe ? <RxQuickWrite action={quickRxAction} slug={s} encounterId={e.id} allergies={allergies.map((a) => a.substance)} tabletWord={t("clinic.rx.tabletWord")} /> : null}
         {canPrescribe ? (
-          <details className="group rounded-[14px] border border-border-strong">
+          <details className="group rounded-[10px] border border-border-strong">
             <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-[0.875rem] font-semibold [&::-webkit-details-marker]:hidden">
               <Plus aria-hidden className="size-4 text-accent transition-transform group-open:rotate-45" /> {t("clinic.rx.manualTitle")}
             </summary>
@@ -389,7 +389,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
         ) : (
           <ul className="flex flex-wrap gap-1.5">
             {(referral?.items ?? []).map((k) => (
-              <li key={k} className="rounded-full border border-border-strong bg-surface-2 px-3 py-1 text-[0.8125rem]">
+              <li key={k} className="rounded-[8px] border border-border-strong bg-surface-2 px-3 py-1 text-[0.8125rem]">
                 {labNames[k] ?? k}
               </li>
             ))}
@@ -401,7 +401,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   const todayTasks = open && canWrite ? tasks : [];
   const canCancel = mayCancelServices(ctx);
   const addService = addable.length ? (
-    <details id="add-service" className="group rounded-[14px] border border-border-strong">
+    <details id="add-service" className="group rounded-[10px] border border-border-strong">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-[0.875rem] font-semibold [&::-webkit-details-marker]:hidden">
         <Plus aria-hidden className="size-4 text-accent transition-transform group-open:rotate-45" /> {tv("addService.title")}
       </summary>
@@ -442,7 +442,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
           </div>
         ) : null}
         {doneStudies.length ? (
-          <ul className="divide-y divide-border overflow-hidden rounded-[14px] border border-border">
+          <ul className="divide-y divide-border overflow-hidden rounded-[10px] border border-border">
             {doneStudies.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[0.875rem]">
                 <span className="flex min-w-0 items-center gap-2">
@@ -475,29 +475,70 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
 
   return (
     // The desk: the doctor's paper in the middle of the work, the tool rail beside it (below it on a narrow screen).
-    <div className={rail.length ? "mx-auto w-full max-w-[96rem] lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-5 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]" : "mx-auto w-full max-w-5xl"}>
+    <div className={rail.length ? "mx-auto w-full max-w-[96rem] lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-5 xl:grid-cols-[minmax(0,1fr)_21rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]" : "mx-auto w-full max-w-5xl"}>
       <div className="min-w-0 space-y-3">
-        {/* The patient in one bar */}
-        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[20px] border border-border-strong bg-surface px-4 py-3 shadow-card sm:px-5">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-              <h1 className="text-[1.375rem] font-bold leading-tight tracking-[-0.025em] sm:text-[1.5rem]">{patientName(e.patient)}</h1>
-              <p className="text-[0.875rem] text-text-2">
+        {returnPlan && canWrite ? (
+          <section aria-labelledby="return-plan" className="rounded-[12px] border border-accent/40 bg-accent-soft px-4 py-3">
+            <h2 id="return-plan" className="text-[0.9375rem] font-semibold">
+              {t("returnPlan.title", { date: format.dateTime(new Date(`${returnPlan.plannedOn}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) })}
+            </h2>
+            {returnPlan.services.length ? (
+              <Form action={nextPlanAction} className="mt-2 space-y-2">
+                <input type="hidden" name="$slug" value={s} />
+                <input type="hidden" name="encounterId" value={e.id} />
+                <ul className="flex flex-wrap gap-1.5">
+                  {returnPlan.services.map((x) => (
+                    <li key={x.id} className="inline-flex max-w-full items-center rounded-[6px] border border-border-strong bg-surface pl-3 text-[0.875rem] font-medium">
+                      {x.billed ? <Check aria-hidden className="mr-1.5 size-4 shrink-0 text-success" /> : null}
+                      <span className="min-w-0 break-words py-1">
+                        <CatalogName name={x.name} />
+                        {x.billed ? <span className="ml-1.5 text-[0.78125rem] font-normal text-text-2">{t("returnPlan.billed")}</span> : null}
+                      </span>
+                      <button name="op" value={`decline:${x.id}`} title={t("returnPlan.notNeeded")} aria-label={`${x.name}: ${t("returnPlan.notNeeded")}`} className="grid size-9 shrink-0 place-items-center rounded-[8px] text-text-3 hover:bg-danger-soft hover:text-danger">
+                        <X aria-hidden className="size-4" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {canAddService && returnPlan.services.some((x) => !x.billed) ? (
+                  <button name="op" value="accept" className={buttonClass("primary", "sm")}>
+                    <Plus aria-hidden className="size-4" /> {t("returnPlan.accept")}
+                  </button>
+                ) : null}
+              </Form>
+            ) : null}
+            {returnPlan.labItems.length || returnPlan.note ? (
+              <p className="mt-2 text-[0.875rem]">
+                <span className="font-semibold">{t("returnPlan.bring")}</span> {[...returnPlan.labItems.map((k) => labNames[k] ?? k), returnPlan.note].filter(Boolean).join(", ")}
+              </p>
+            ) : null}
+          </section>
+        ) : null}
+
+        {/* The patient in one bar, the sheet's toolbar right under it: one card */}
+        <div>
+        <header className={cx("flex flex-wrap items-start justify-between gap-x-4 gap-y-2 bg-surface px-4 py-3 shadow-card", sheetOpen ? "rounded-t-[12px]" : "rounded-[12px]")}>
+          <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <h1 className="text-[1.1875rem] font-semibold leading-tight tracking-[-0.01em]">{patientName(e.patient)}</h1>
+              <p className="text-[0.8125rem] text-text-2">
                 {t("clinic.desk.age", { age })} · {t(`sex.${e.patient.sex}`)}
                 {e.patient.address ? ` · ${e.patient.address}` : ""}
               </p>
               {visit.lastEarlier ? (
                 <span className="text-[0.8125rem] text-text-3">{t("clinic.patients.returning", { count: visit.earlier, date: format.dateTime(visit.lastEarlier.at, { dateStyle: "medium", timeZone: tz }), doctor: visit.lastEarlier.doctor })}</span>
               ) : (
-                <span className="inline-flex rounded-full bg-accent-soft px-2.5 py-0.5 text-[0.78125rem] font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>
+                <span className="inline-flex rounded-[6px] bg-accent-soft px-2.5 py-0.5 text-[0.78125rem] font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>
               )}
             </div>
             {mainDx.length ? (
-              <p className="mt-1.5 text-[0.8125rem]">
+              <p className="mt-1 text-[0.8125rem]">
                 <span className="text-text-3">{th("mainDx")}: </span>
                 <span className="font-semibold">{mainDx.map((d) => d.text).join("; ")}</span>
               </p>
             ) : null}
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <AllergyBanner chip allergies={allergies} />
             <SheetVitals
               action={vitalsAction}
               slug={s}
@@ -507,6 +548,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
               sex={e.patient.sex}
               canEdit={isOwn && open && ctx.permissions.has("vitals.write")}
             />
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <span data-help={thp("sheet.patientRecord")} className="contents">
@@ -533,46 +575,6 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             </span>
           </div>
         </header>
-        <AllergyBanner allergies={allergies} />
-
-        {returnPlan && canWrite ? (
-          <section aria-labelledby="return-plan" className="rounded-[18px] border border-accent/40 bg-accent-soft px-4 py-3">
-            <h2 id="return-plan" className="text-[0.9375rem] font-semibold">
-              {t("returnPlan.title", { date: format.dateTime(new Date(`${returnPlan.plannedOn}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) })}
-            </h2>
-            {returnPlan.services.length ? (
-              <Form action={nextPlanAction} className="mt-2 space-y-2">
-                <input type="hidden" name="$slug" value={s} />
-                <input type="hidden" name="encounterId" value={e.id} />
-                <ul className="flex flex-wrap gap-1.5">
-                  {returnPlan.services.map((x) => (
-                    <li key={x.id} className="inline-flex max-w-full items-center rounded-full border border-border-strong bg-surface pl-3 text-[0.875rem] font-medium">
-                      {x.billed ? <Check aria-hidden className="mr-1.5 size-4 shrink-0 text-success" /> : null}
-                      <span className="min-w-0 break-words py-1">
-                        <CatalogName name={x.name} />
-                        {x.billed ? <span className="ml-1.5 text-[0.78125rem] font-normal text-text-2">{t("returnPlan.billed")}</span> : null}
-                      </span>
-                      <button name="op" value={`decline:${x.id}`} title={t("returnPlan.notNeeded")} aria-label={`${x.name}: ${t("returnPlan.notNeeded")}`} className="grid size-9 shrink-0 place-items-center rounded-full text-text-3 hover:bg-danger-soft hover:text-danger">
-                        <X aria-hidden className="size-4" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                {canAddService && returnPlan.services.some((x) => !x.billed) ? (
-                  <button name="op" value="accept" className={buttonClass("primary", "sm")}>
-                    <Plus aria-hidden className="size-4" /> {t("returnPlan.accept")}
-                  </button>
-                ) : null}
-              </Form>
-            ) : null}
-            {returnPlan.labItems.length || returnPlan.note ? (
-              <p className="mt-2 text-[0.875rem]">
-                <span className="font-semibold">{t("returnPlan.bring")}</span> {[...returnPlan.labItems.map((k) => labNames[k] ?? k), returnPlan.note].filter(Boolean).join(", ")}
-              </p>
-            ) : null}
-          </section>
-        ) : null}
-
         {sheetOpen ? (
           <VisitSheet
             formId={SHEET_FORM_ID}
@@ -614,7 +616,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             help={{ autofill: thp("sheet.autofill"), phrases: thp("sheet.phrases"), save: thp("sheet.save"), finish: thp("sheet.finish") }}
           />
         ) : (
-          <>
+          <div className="mt-3 space-y-3">
             {!open ? <Alert tone="success">{tv(canPrintHere ? "finishedPrintHere" : "finishedNote")}</Alert> : canWrite ? null : <Alert tone="neutral">{tv("readOnly")}</Alert>}
             {signed.length || e.diagnoses.length ? (
               <Card>
@@ -650,7 +652,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
               </Card>
             ) : null}
             {canPrintHere && (docTemplates.length || signed.length) ? (
-              <div data-help={thp("sheet.papers")} className="flex flex-wrap items-center gap-2 rounded-[18px] border border-border bg-surface px-4 py-3 sm:px-6">
+              <div data-help={thp("sheet.papers")} className="flex flex-wrap items-center gap-2 rounded-[12px] border border-border bg-surface px-4 py-3 sm:px-6">
                 <span className="mr-1 text-[0.875rem] font-semibold text-text">{tv("papers")}</span>
                 {[...docTemplates.map((d) => ({ key: d.id, path: `document/${d.id}`, name: d.name })), ...(showSummary ? [{ key: "summary", path: "summary", name: summaryTitle }] : [])].map((p) => (
                   <ButtonLink key={p.key} href={`/c/${s}/encounters/${e.id}/${p.path}`} variant="secondary" size="sm">
@@ -659,8 +661,9 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
                 ))}
               </div>
             ) : null}
-          </>
+          </div>
         )}
+        </div>
         {deskOnly && !canPrintHere ? <p className="text-[0.8125rem] text-text-3">{t("clinic.deskPrint.doctorHint")}</p> : null}
       </div>
       {rail.length ? (

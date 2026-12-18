@@ -14,7 +14,7 @@ export function MedicineFormPicker({ label, options, defaultValue }: { label: st
         {options.map((o) => (
           <label
             key={o.value}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border-strong bg-surface-2 px-3.5 text-[0.84375rem] font-medium text-text-2 transition-colors hover:text-text has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-text has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[var(--focus)]"
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[8px] border border-border-strong bg-surface-2 px-3.5 text-[0.84375rem] font-medium text-text-2 transition-colors hover:text-text has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-text has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[var(--focus)]"
           >
             <input type="radio" name="form" value={o.value} defaultChecked={o.value === chosen} className="sr-only" />
             <MedicineFormIcon form={o.value} className="size-[1.125rem] shrink-0" />

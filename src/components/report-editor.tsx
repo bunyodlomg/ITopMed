@@ -177,10 +177,10 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill, l
         </Alert>
       ) : null}
 
-      <div className="rounded-[18px] border border-border bg-surface px-4 py-6 text-text shadow-card sm:px-10 sm:py-8">
+      <div className="rounded-[12px] bg-surface px-4 py-6 text-text shadow-card sm:px-10 sm:py-8">
         <label className="mb-4 block text-center">
           <span className="sr-only">{td("title")}</span>
-          <input name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required className="w-full rounded-[8px] border border-transparent bg-transparent text-center text-[1.1875rem] font-bold uppercase tracking-[0.03em] hover:border-border focus:border-accent focus:outline-none" />
+          <input name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required className="w-full rounded-[8px] border border-transparent bg-transparent text-center text-[1.1875rem] font-bold uppercase tracking-[0.03em] hover:border-border focus:border-brand-ink focus:outline-none" />
         </label>
 
         {freeText === null ? (
@@ -195,11 +195,11 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill, l
               {g && i === g.start ? (
                 <span className="float-right ml-2 flex items-center gap-1 font-sans leading-normal">
                   {notes[gi] === undefined ? (
-                    <button type="button" onClick={() => setNotes((n) => ({ ...n, [gi]: "" }))} title={t("organNote", { organ: g.label })} aria-label={t("organNote", { organ: g.label })} className="grid size-8 place-items-center rounded-full text-text-3 hover:bg-accent-soft hover:text-accent">
+                    <button type="button" onClick={() => setNotes((n) => ({ ...n, [gi]: "" }))} title={t("organNote", { organ: g.label })} aria-label={t("organNote", { organ: g.label })} className="grid size-8 place-items-center rounded-[8px] text-text-3 hover:bg-accent-soft hover:text-accent">
                       <MessageSquarePlus aria-hidden className="size-4" />
                     </button>
                   ) : null}
-                  <button type="button" aria-pressed={!off} onClick={() => setChoice((c) => ({ ...c, [gi]: off }))} aria-label={t(off ? "organOffLabel" : "organOnLabel", { organ: g.label })} className={cx("inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-[0.75rem] font-medium", off ? "bg-surface-2 text-text-2" : "text-text-3 hover:bg-accent-soft hover:text-accent")}>
+                  <button type="button" aria-pressed={!off} onClick={() => setChoice((c) => ({ ...c, [gi]: off }))} aria-label={t(off ? "organOffLabel" : "organOnLabel", { organ: g.label })} className={cx("inline-flex min-h-8 items-center gap-1 rounded-[8px] px-2 text-[0.75rem] font-medium", off ? "bg-surface-2 text-text-2" : "text-text-3 hover:bg-accent-soft hover:text-accent")}>
                     {off ? <EyeOff aria-hidden className="size-3.5" /> : <Eye aria-hidden className="size-3.5" />}
                     {off ? t("organOff") : null}
                   </button>
@@ -235,7 +235,7 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill, l
                   onChange={(e) => setNotes((n) => ({ ...n, [gi]: e.target.value }))}
                   aria-label={t("organNote", { organ: g.label })}
                   placeholder={t("organNotePlaceholder", { organ: g.label })}
-                  className="my-1 block w-full rounded-[8px] border border-border-strong bg-surface px-2.5 py-1.5 font-sans text-[0.9375rem] leading-normal focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+                  className="my-1 block w-full rounded-[8px] border border-border-strong bg-surface px-2.5 py-1.5 font-sans text-[0.9375rem] leading-normal focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]"
                 />
               ) : null}
               </div>
@@ -245,7 +245,7 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill, l
         ) : (
           <label className="block">
             <span className="mb-1 block text-[0.8125rem] font-medium text-text-2">{t("freeTextLabel")}</span>
-            <textarea value={freeText} onChange={(e) => setFreeText(e.target.value)} rows={Math.min(40, freeText.split("\n").length + 2)} maxLength={20_000} className="block w-full rounded-[10px] border border-border-strong bg-surface px-3 py-2 font-[Georgia,'Times_New_Roman',serif] text-[1rem] leading-[1.8] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
+            <textarea value={freeText} onChange={(e) => setFreeText(e.target.value)} rows={Math.min(40, freeText.split("\n").length + 2)} maxLength={20_000} className="block w-full rounded-[8px] border border-border-strong bg-surface px-3 py-2 font-[Georgia,'Times_New_Roman',serif] text-[1rem] leading-[1.8] focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]" />
           </label>
         )}
 
@@ -269,7 +269,7 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill, l
             rows={Math.max(3, shownConclusion.split("\n").length + 1)}
             maxLength={10_000}
             required
-            className="block w-full rounded-[10px] border border-border-strong bg-surface px-3 py-2 font-[Georgia,'Times_New_Roman',serif] text-[1rem] leading-[1.7] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+            className="block w-full rounded-[8px] border border-border-strong bg-surface px-3 py-2 font-[Georgia,'Times_New_Roman',serif] text-[1rem] leading-[1.7] focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]"
           />
           {suggest.list}
           </span>
@@ -281,7 +281,7 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill, l
       </div>
 
       {abnormal.length ? (
-        <p className="rounded-[10px] bg-danger-soft px-3 py-2 text-[0.875rem] font-medium text-danger" role="status">
+        <p className="rounded-[8px] bg-danger-soft px-3 py-2 text-[0.875rem] font-medium text-danger" role="status">
           {td("abnormalList", { list: abnormal.map((f) => `${f.label} ${values[f.key]}`).join(", ") })}
         </p>
       ) : null}
@@ -289,7 +289,7 @@ export function ReportEditor({ template, ageYears = null, sex = null, prefill, l
 
       {/* Nothing the program filled in is final until the doctor has read it: the blank's usual wording,
           computed values and a draft conclusion are confirmed here before the report is saved. */}
-      <label className="flex items-start gap-2.5 rounded-[12px] border border-border bg-surface-2 px-3 py-2.5 text-[0.875rem]">
+      <label className="flex items-start gap-2.5 rounded-[8px] border border-border bg-surface-2 px-3 py-2.5 text-[0.875rem]">
         <input type="checkbox" name="reviewed" value="on" required className="mt-0.5 size-[1.125rem] shrink-0 accent-[var(--accent)]" />
         <span>
           <span className="font-medium">{t("reviewed")}</span>
@@ -324,7 +324,7 @@ function ageColumn(head: string[]): number {
 function RefTables({ tables, ageYears, open }: { tables: ReturnType<typeof parseRefTables>; ageYears: number | null; open: boolean }) {
   const t = useTranslations("reportEditor");
   return (
-    <details className="rounded-[14px] border border-border bg-surface px-4 py-3 shadow-card" open={open}>
+    <details className="rounded-[10px] bg-surface px-4 py-3 shadow-card" open={open}>
       <summary className="flex cursor-pointer items-center gap-2 text-[0.9375rem] font-semibold">
         <Table2 aria-hidden className="size-4 text-accent" /> {t("refsTitle", { count: tables.length })}
       </summary>
@@ -499,7 +499,7 @@ function Blank({
       />
       {options.length ? <ChevronDown aria-hidden className="ml-0.5 inline size-3.5 align-middle text-text-3" /> : null}
       {options.length && open ? (
-        <span id={listId} role="listbox" aria-label={`${choicesLabel}: ${field.label}`} className="absolute left-0 top-full z-30 mt-1 block w-max min-w-[12rem] max-w-[min(26rem,80vw)] rounded-[10px] border border-border bg-surface py-1 font-sans text-[0.875rem] leading-snug shadow-card">
+        <span id={listId} role="listbox" aria-label={`${choicesLabel}: ${field.label}`} className="absolute left-0 top-full z-30 mt-1 block w-max min-w-[12rem] max-w-[min(26rem,80vw)] rounded-[8px] bg-surface py-1 font-sans text-[0.875rem] leading-snug shadow-card">
           {options.map((o, i) => (
             <span
               key={o}

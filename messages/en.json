@@ -40,7 +40,8 @@
     "textXl": "Text: extra large",
     "showAllCount": "Show all ({count})",
     "more": "More",
-    "export": "Export"
+    "export": "Export",
+    "showSecret": "Show what is typed"
   },
   "a11y": {
     "skipToContent": "Skip to main content",
@@ -123,7 +124,11 @@
     "consoleWho": "For SuperAdmin and network admins only. Clinic staff sign in on the clinic sign-in page.",
     "username": "Login",
     "consoleSuperOnly": "The console is for the SuperAdmin only.",
-    "forgotAskAdmin": "Forgot your password? Ask your clinic's Administrator: they set a new one under Team."
+    "forgotAskAdmin": "Forgot your password? Ask your clinic's Administrator: they set a new one under Team.",
+    "usernameExample": "user.name",
+    "panelLabel": "Clinic management system",
+    "panelTitle": "A secure and fast medical workspace",
+    "panelText": "Sign in to the clinic with your personal account."
   },
   "invite": {
     "title": "Activate your account",
@@ -777,7 +782,7 @@
       "alreadyToday": "Note: this patient is already in today's queue — do not add them twice.",
       "addService": "Add a service",
       "reprint": "Papers",
-      "reprintOf": "Print the papers of the visit on {date}"
+      "reprintOf": "Papers: print for the visit on {date}"
     },
     "booking": {
       "title": "Book an appointment",
@@ -1799,7 +1804,9 @@
         "bring": "Ask for the results of: {list}",
         "doctor": "The doctor who left the plan"
       },
-      "willCome": "Will come"
+      "willCome": "Will come",
+      "todayCount": "Today: {count}",
+      "orNew": "Or a new patient"
     },
     "data": {
       "title": "Where the data is kept",
@@ -2760,7 +2767,8 @@
     "install": "Install the app",
     "iosHint": "To install: tap Share, then “Add to Home Screen”.",
     "installed": "The app is installed on this device",
-    "useMenu": "Choose “Install app” or “Add to Home screen” in the browser menu (steps below)."
+    "useMenu": "Choose “Install app” or “Add to Home screen” in the browser menu (steps below).",
+    "installHint": "Install on this device as an app"
   },
   "paymentMethod": {
     "CASH": "Cash",

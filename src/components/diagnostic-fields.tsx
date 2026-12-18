@@ -9,8 +9,8 @@ import { WallMotionEditor } from "@/components/wall-motion";
 import { applyEchoCalculations, echoCalculations } from "@/lib/echo-calc";
 import { DIAGNOSTIC_FIELDS, DIAGNOSTIC_KINDS, unitKey, type DiagnosticKindKey } from "@/lib/diagnostics";
 
-const input = "h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.875rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
-const area = "w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 py-2 text-[0.875rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
+const input = "h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.875rem] focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]";
+const area = "w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 py-2 text-[0.875rem] focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]";
 
 export interface StudyTemplate {
   id: string;
@@ -145,7 +145,7 @@ export function DiagnosticFields({ templates, initialTemplateId = "", initialKin
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[0.8125rem] text-text-2">{t("templateHint")}</p>
             {tpl.fields.some((f) => f.normal) ? (
-              <button type="button" onClick={fillNormal} className="rounded-full border border-border bg-surface-2 px-3 py-1.5 text-[0.8125rem] font-medium hover:border-accent hover:text-accent">
+              <button type="button" onClick={fillNormal} className="rounded-[8px] border border-border bg-surface-2 px-3 py-1.5 text-[0.8125rem] font-medium hover:border-accent hover:text-accent">
                 {t("fillNormal")}
               </button>
             ) : null}
@@ -199,7 +199,7 @@ export function DiagnosticFields({ templates, initialTemplateId = "", initialKin
             })}
           </div>
           {abnormal.length ? (
-            <p className="rounded-[10px] bg-danger-soft px-3 py-2 text-[0.8125rem] font-medium text-danger" role="status">
+            <p className="rounded-[8px] bg-danger-soft px-3 py-2 text-[0.8125rem] font-medium text-danger" role="status">
               {t("abnormalList", { list: abnormal.map((f) => f.label).join(", ") })}
             </p>
           ) : null}
@@ -224,7 +224,7 @@ export function DiagnosticFields({ templates, initialTemplateId = "", initialKin
 
       {tpl ? (
         <div className="flex justify-end">
-          <button type="button" onClick={draftConclusion} className="rounded-full border border-border bg-surface-2 px-3 py-1.5 text-[0.8125rem] font-medium hover:border-accent hover:text-accent">
+          <button type="button" onClick={draftConclusion} className="rounded-[8px] border border-border bg-surface-2 px-3 py-1.5 text-[0.8125rem] font-medium hover:border-accent hover:text-accent">
             {t("draftConclusion")}
           </button>
         </div>

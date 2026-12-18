@@ -195,7 +195,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                     </Form>
                   ) : null}
                   {canWrite && hasDraft ? (
-                    <div className="space-y-3 rounded-[12px] border border-border p-4">
+                    <div className="space-y-3 rounded-[8px] border border-border p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-[0.875rem] font-semibold">{tv("quickTitle")}</p>
                         <Form action={copyPreviousNoteAction} className="space-y-0">
@@ -349,7 +349,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                   {studies.length === 0 ? <p className="text-[0.875rem] text-text-2">{tdg("none")}</p> : null}
                   <ul className="space-y-3">
                     {studies.map((r) => (
-                      <li key={r.id} className={`rounded-[12px] border border-border p-3 ${r.enteredInErrorAt ? "opacity-60" : ""}`}>
+                      <li key={r.id} className={`rounded-[8px] border border-border p-3 ${r.enteredInErrorAt ? "opacity-60" : ""}`}>
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="font-medium">{r.title} {r.enteredInErrorAt ? <Badge tone="danger">{tdg("inError")}</Badge> : null}</p>
@@ -560,7 +560,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                       <p className="text-[0.875rem] font-semibold">{t("clinic.rx.schemes")}</p>
                       <p className="text-[0.78125rem] text-text-3">{t("clinic.rx.schemesHint")}</p>
                       {rxSchemes.map((x) => (
-                        <details key={x.id} className="rounded-[12px] border border-border">
+                        <details key={x.id} className="rounded-[8px] border border-border">
                           <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-4 py-2 font-medium">
                             <span className="min-w-0">{x.name}</span>
                             <Badge tone="neutral">{t("clinic.rx.schemeCount", { count: x.items.length })}</Badge>
@@ -625,7 +625,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                       {paidToday ? (
                         <>
                           {paidToday.lines.map((l) => (
-                            <span key={l.id} className="flex min-h-9 max-w-full items-center rounded-full bg-chip pl-3.5 text-[0.8125rem] font-semibold">
+                            <span key={l.id} className="flex min-h-9 max-w-full items-center rounded-[8px] bg-chip pl-3.5 text-[0.8125rem] font-semibold">
                               <span className={mayCancelServices(ctx) && open && l.serviceId ? "min-w-0 break-words" : "min-w-0 break-words pr-3.5"}>{l.description}</span>
                               {mayCancelServices(ctx) && open && l.serviceId ? <CancelService action={cancelServiceAction} slug={s} name={l.description} amount={money(l.totalMinor, paidToday.currency)} fields={{ patientId: e.patient.id, serviceId: l.serviceId }} /> : null}
                             </span>

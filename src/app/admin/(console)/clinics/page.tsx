@@ -40,7 +40,7 @@ export default async function ClinicsPage({ searchParams }: { searchParams: Prom
             name="q"
             defaultValue={q}
             placeholder={t("admin.clinics.searchPlaceholder")}
-            className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface pl-10 pr-3 text-[0.9375rem] focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+            className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface pl-10 pr-3 text-[0.9375rem] focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]"
           />
         </label>
         <label>

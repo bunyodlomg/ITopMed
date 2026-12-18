@@ -53,11 +53,11 @@ export function SearchBox({ placeholder, label, clearLabel, param = "q", minLeng
           autoComplete="off"
           spellCheck={false}
           placeholder={placeholder}
-          className="h-12 w-full rounded-full border border-border bg-surface pl-11 pr-11 text-[0.9375rem] shadow-control placeholder:text-text-3 focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+          className="h-11 w-full rounded-[8px] border border-border-strong bg-surface pl-11 pr-11 text-[0.9375rem] placeholder:text-text-3 focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]"
         />
       </label>
       {value ? (
-        <button type="button" onClick={() => setValue("")} aria-label={clearLabel} className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-text-3 hover:bg-chip hover:text-text">
+        <button type="button" onClick={() => setValue("")} aria-label={clearLabel} className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-[8px] text-text-3 hover:bg-chip hover:text-text">
           <X aria-hidden className="size-4" />
         </button>
       ) : null}

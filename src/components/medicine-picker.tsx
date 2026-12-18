@@ -13,8 +13,8 @@ import { TabletFractionPicture } from "@/components/tablet-fraction";
 const SLOT_ICON = { morning: Sunrise, noon: Sun, evening: Sunset, bedtime: Moon } as const;
 
 const inputClass =
-  "block h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-4 text-[0.9375rem] text-text placeholder:text-text-3 transition-[background-color,border-color,box-shadow] duration-150 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)] aria-[invalid=true]:border-danger";
-const chipClass = "inline-flex min-h-8 items-center rounded-full border border-border-strong bg-surface-2 px-3 text-[0.78125rem] font-medium text-text hover:border-accent hover:text-accent";
+  "block h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-4 text-[0.9375rem] text-text placeholder:text-text-3 transition-[background-color,border-color,box-shadow] duration-150 hover:border-text-3 focus:border-brand-ink focus:bg-surface focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)] aria-[invalid=true]:border-danger";
+const chipClass = "inline-flex min-h-8 items-center rounded-[8px] border border-border-strong bg-surface-2 px-3 text-[0.78125rem] font-medium text-text hover:border-accent hover:text-accent";
 
 type Fields = { drug: string; inn: string; dose: string; frequency: string; route: string; durationDays: string; times: string; instructions: string };
 const EMPTY: Fields = { drug: "", inn: "", dose: "", frequency: "", route: "", durationDays: "", times: "", instructions: "" };
@@ -448,5 +448,5 @@ export function MedicinePicker({ slug, canManage, doseSuggestions, tabletWord }:
 
 /** A toggle tile: chosen = accent, otherwise a plain bordered tile, clear in light and dark. */
 function pick(on: boolean, extra: string) {
-  return `inline-flex items-center rounded-[12px] border transition-colors ${on ? "border-accent bg-accent-soft text-accent ring-1 ring-accent" : "border-border-strong bg-surface-2 text-text hover:border-accent"} ${extra}`;
+  return `inline-flex items-center rounded-[8px] border transition-colors ${on ? "border-accent bg-accent-soft text-accent ring-1 ring-accent" : "border-border-strong bg-surface-2 text-text hover:border-accent"} ${extra}`;
 }

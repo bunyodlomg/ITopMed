@@ -53,7 +53,7 @@ export async function LabResultsList({
   return (
     <ul className="space-y-3">
       {orders.map((o) => (
-        <li key={o.id} className="rounded-[12px] border border-border p-3">
+        <li key={o.id} className="rounded-[8px] border border-border p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[0.875rem]">
               <span className="font-mono font-semibold">{o.number}</span>

@@ -123,7 +123,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                   <legend className="mb-2 text-[0.8125rem] font-medium">{t("clinic.booking.slots")}</legend>
                   <div className="flex flex-wrap gap-2">
                     {slots.map((s) => (
-                      <button key={s.start.toISOString()} name="startsAt" value={s.start.toISOString()} className="h-10 min-w-20 rounded-[10px] border border-border-strong bg-surface px-3 text-[0.875rem] font-medium tabular-nums hover:border-accent hover:bg-accent-soft hover:text-accent disabled:opacity-50">
+                      <button key={s.start.toISOString()} name="startsAt" value={s.start.toISOString()} className="h-10 min-w-20 rounded-[8px] border border-border-strong bg-surface px-3 text-[0.875rem] font-medium tabular-nums hover:border-accent hover:bg-accent-soft hover:text-accent disabled:opacity-50">
                         {format.dateTime(s.start, { timeStyle: "short", timeZone: tz })}
                       </button>
                     ))}

@@ -75,7 +75,7 @@ export function PaletteTrigger({ compact }: { compact?: boolean }) {
           e.stopPropagation();
           open();
         }}
-        aria-label={t("open")} className="grid size-11 shrink-0 place-items-center rounded-full bg-surface text-text-2 shadow-control hover:text-text">
+        aria-label={t("open")} className="grid size-11 shrink-0 place-items-center rounded-[8px] text-text-2 hover:bg-chip hover:text-text">
         <Search aria-hidden className="size-5" />
       </button>
     );
@@ -85,12 +85,12 @@ export function PaletteTrigger({ compact }: { compact?: boolean }) {
       type="button"
       onClick={open}
       aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
-      className="flex h-14 min-w-14 shrink items-center gap-2.5 overflow-hidden rounded-full bg-surface pl-4 pr-2 text-[0.875rem] text-text-3 shadow-control transition-shadow hover:shadow-raise xl:w-[210px] 2xl:w-[280px]"
+      className="flex h-9 min-w-9 shrink items-center gap-2 overflow-hidden rounded-[8px] border border-border-strong bg-surface px-2 text-[0.84375rem] text-text-3 transition-colors hover:border-text-3 xl:w-[15.5rem] xl:pr-1.5"
     >
-      <Search aria-hidden className="size-[18px] shrink-0" />
+      <Search aria-hidden className="size-4 shrink-0" />
       <span className="hidden min-w-0 flex-1 truncate text-left xl:block">{t("placeholderShort")}</span>
       <span className="sr-only xl:hidden">{t("open")}</span>
-      <kbd className="hidden shrink-0 rounded-full bg-tile px-2.5 py-1 font-sans text-[0.75rem] font-semibold text-text-2 xl:block">{mac ? "⌘K" : "Ctrl K"}</kbd>
+      <kbd className="hidden shrink-0 rounded-[5px] border border-border bg-surface-2 px-1.5 py-0.5 font-sans text-[0.71875rem] font-medium text-text-2 xl:block">{mac ? "⌘K" : "Ctrl K"}</kbd>
     </button>
   );
 }
@@ -223,7 +223,7 @@ export function CommandPalette({ pages, actions = [], patientSearchUrl, patientH
       ref={dialog}
       aria-labelledby={`${id}-title`}
       onClick={(e) => e.target === dialog.current && hide()}
-      className="palette m-0 mx-auto mt-[min(12vh,120px)] max-h-[min(640px,calc(100dvh-2rem))] w-[min(680px,calc(100vw-1.5rem))] max-w-none overflow-hidden rounded-[28px] border border-border bg-surface p-0 text-text shadow-pop backdrop:bg-[rgb(10_11_13/0.45)]"
+      className="palette m-0 mx-auto mt-[min(12vh,120px)] max-h-[min(640px,calc(100dvh-2rem))] w-[min(680px,calc(100vw-1.5rem))] max-w-none overflow-hidden rounded-[12px] border border-border bg-surface p-0 text-text shadow-pop backdrop:bg-[rgb(10_11_13/0.45)]"
     >
       <h2 id={`${id}-title`} className="sr-only">
         {t("title")}
@@ -248,7 +248,7 @@ export function CommandPalette({ pages, actions = [], patientSearchUrl, patientH
           placeholder={patientSearchUrl ? t("placeholder") : t("placeholderPages")}
           className="h-16 min-w-0 flex-1 border-0 bg-transparent text-[1.0625rem] shadow-none outline-none ring-0 placeholder:text-text-3 focus:outline-none focus-visible:outline-none!"
         />
-        <kbd className="hidden shrink-0 rounded-full bg-tile px-2.5 py-1 font-sans text-[0.75rem] font-semibold text-text-2 sm:block">Esc</kbd>
+        <kbd className="hidden shrink-0 rounded-[6px] bg-tile px-2.5 py-1 font-sans text-[0.75rem] font-semibold text-text-2 sm:block">Esc</kbd>
       </div>
 
       <ul ref={list} id={`${id}-list`} role="listbox" aria-label={t("title")} className="max-h-[min(460px,calc(100dvh-12rem))] overflow-y-auto overscroll-contain p-2">
@@ -270,9 +270,9 @@ export function CommandPalette({ pages, actions = [], patientSearchUrl, patientH
                 data-index={i}
                 onMouseMove={() => active !== i && setActive(i)}
                 onClick={() => go(item)}
-                className={cx("flex min-h-12 cursor-pointer items-center gap-3 rounded-[14px] px-3 py-2", on ? "bg-chip" : "")}
+                className={cx("flex min-h-12 cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2", on ? "bg-chip" : "")}
               >
-                <span aria-hidden className={cx("grid size-9 shrink-0 place-items-center rounded-full", on ? "bg-accent-solid text-on-accent" : "bg-tile text-text-2")}>
+                <span aria-hidden className={cx("grid size-9 shrink-0 place-items-center rounded-[8px]", on ? "bg-accent-solid text-on-accent" : "bg-tile text-text-2")}>
                   {item.kind === "patient" ? <UserRound className="size-[18px]" /> : item.icon ? <Icon name={item.icon} className="size-[18px]" /> : <FileText className="size-[18px]" />}
                 </span>
                 <span className="min-w-0 flex-1">

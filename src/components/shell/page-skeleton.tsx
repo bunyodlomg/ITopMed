@@ -12,7 +12,7 @@ function Title({ action }: { action?: boolean }) {
         <Skeleton className="h-9 w-[min(18rem,70%)] sm:h-10" />
         <Skeleton className="h-3.5 w-[min(28rem,90%)]" />
       </div>
-      {action ? <Skeleton className="h-11 w-40 rounded-full" /> : null}
+      {action ? <Skeleton className="h-11 w-40 rounded-[8px]" /> : null}
     </div>
   );
 }
@@ -68,7 +68,7 @@ function SkeletonBody({ shape }: { shape: Shape }) {
           <Title />
           <div className="mb-4 flex gap-2">
             {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-9 w-24 rounded-full" />
+              <Skeleton key={i} className="h-9 w-24 rounded-[8px]" />
             ))}
           </div>
           <Figures />
@@ -116,7 +116,7 @@ function SkeletonBody({ shape }: { shape: Shape }) {
                 </div>
               ))}
             </div>
-            <Skeleton className="ml-auto mt-6 h-11 w-36 rounded-full" />
+            <Skeleton className="ml-auto mt-6 h-11 w-36 rounded-[8px]" />
           </div>
         </>
       );
@@ -124,10 +124,10 @@ function SkeletonBody({ shape }: { shape: Shape }) {
       return (
         <>
           <Title action />
-          <Skeleton className="mb-3 h-12 w-full rounded-full" />
+          <Skeleton className="mb-3 h-12 w-full rounded-[8px]" />
           <div className="mb-4 flex gap-1.5">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-9 w-20 rounded-full" />
+              <Skeleton key={i} className="h-9 w-20 rounded-[8px]" />
             ))}
           </div>
           <div className={panel}>

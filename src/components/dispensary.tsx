@@ -37,7 +37,7 @@ export async function DispensaryCard({ plans, slug, patientId, encounterId, doct
             const due = p.nextDueDate.toISOString().slice(0, 10);
             const mine = canWrite && p.doctorProfileId === doctorProfileId;
             return (
-              <li key={p.id} className="space-y-2 rounded-[12px] border border-border p-3 text-[0.875rem]">
+              <li key={p.id} className="space-y-2 rounded-[8px] border border-border p-3 text-[0.875rem]">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">{t(`groups.${p.group}`)}</span>
                   <Badge tone={due < today ? "danger" : due === today ? "warning" : "neutral"}>{t("nextDue", { date: dmy(p.nextDueDate) })}</Badge>
@@ -70,7 +70,7 @@ export async function DispensaryCard({ plans, slug, patientId, encounterId, doct
           })}
         </ul>
         {canWrite && doctorProfileId ? (
-          <details className="rounded-[12px] border border-border">
+          <details className="rounded-[8px] border border-border">
             <summary className="flex min-h-11 cursor-pointer items-center px-4 py-2 font-medium">{t("enroll")}</summary>
             <Form action={enrollDispensaryAction} className="space-y-3 border-t border-border p-4">
               {hidden}

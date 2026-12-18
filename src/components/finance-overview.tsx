@@ -201,7 +201,7 @@ export function StackedBars({
     <figure className="space-y-5">
       <ul className="flex flex-wrap gap-2" aria-hidden>
         {sums.map((s) => (
-          <li key={s.key} className="flex min-w-0 items-center gap-2 rounded-full bg-sunken px-3 py-1.5 text-[0.8125rem]">
+          <li key={s.key} className="flex min-w-0 items-center gap-2 rounded-[8px] bg-sunken px-3 py-1.5 text-[0.8125rem]">
             <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
             <span className="text-text-2">{names[s.key]}</span>
             {fmt ? <span className="font-semibold tabular-nums">{fmt(s.value)}</span> : null}
@@ -219,17 +219,17 @@ export function StackedBars({
           {items.map((b) => {
             const total = b.cash + b.card + b.other;
             return (
-              <div key={b.key} tabIndex={0} role="img" className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end rounded-t-[12px] outline-none hover:bg-sunken/60 focus-visible:bg-sunken/60" aria-label={`${b.label}: ${b.money(total)}`}>
+              <div key={b.key} tabIndex={0} role="img" className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end rounded-t-[8px] outline-none hover:bg-sunken/60 focus-visible:bg-sunken/60" aria-label={`${b.label}: ${b.money(total)}`}>
                 {labelled && total > 0n ? <span className="mb-1.5 hidden max-w-full px-0.5 text-center text-[0.75rem] font-semibold leading-tight tabular-nums text-text sm:block">{b.money(total)}</span> : null}
                 {/* 2px gaps between the colours; the whole bar is rounded. */}
-                <div className="flex w-full max-w-[44px] flex-col-reverse gap-[2px] overflow-hidden rounded-[10px]">
+                <div className="flex w-full max-w-[44px] flex-col-reverse gap-[2px] overflow-hidden rounded-[8px]">
                   {SERIES.map((s) =>
                     b[s.key] > 0n ? <div key={s.key} className="bar-grow w-full" style={{ height: `${(pct(b[s.key]) / 100) * 12}rem`, background: s.color }} /> : null,
                   )}
                 </div>
                 <div
                   aria-hidden
-                  className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-max max-w-[15rem] -translate-x-1/2 rounded-[14px] border border-border bg-surface px-3.5 py-2.5 text-[0.8125rem] shadow-pop group-hover:block group-focus-visible:block"
+                  className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-max max-w-[15rem] -translate-x-1/2 rounded-[10px] border border-border bg-surface px-3.5 py-2.5 text-[0.8125rem] shadow-pop group-hover:block group-focus-visible:block"
                 >
                   <p className="mb-1 font-semibold">{b.label}</p>
                   {SERIES.map((s) => (

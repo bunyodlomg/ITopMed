@@ -21,18 +21,18 @@ import { cx } from "./ui/primitives";
 
 const ease = "transition-[background-color,border-color,color,box-shadow,transform] duration-[var(--dur-quick)] ease-[var(--ease-out)]";
 const chipBase = cx(
-  "inline-flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-full border px-4 text-[0.875rem] font-medium active:scale-[.97] has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[var(--focus)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]",
+  "inline-flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-[8px] border px-4 text-[0.875rem] font-medium active:scale-[.97] has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[var(--focus)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]",
   ease,
 );
 const chipOff = "border-border-strong bg-surface text-text hover:bg-surface-2";
 const chipOn = "border-accent bg-accent-soft text-accent";
 const smallChip = cx(
-  "inline-flex min-h-9 cursor-pointer select-none items-center rounded-full border px-3 text-[0.8125rem] font-medium tabular-nums active:scale-[.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]",
+  "inline-flex min-h-9 cursor-pointer select-none items-center rounded-[8px] border px-3 text-[0.8125rem] font-medium tabular-nums active:scale-[.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]",
   ease,
 );
-const input = "block h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-3.5 text-[0.9375rem] focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
-const area = "block w-full resize-none [field-sizing:content] rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 py-2.5 text-[0.90625rem] leading-relaxed focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
-const mini = "block h-9 rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-2.5 text-[0.875rem] tabular-nums focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
+const input = "block h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-3.5 text-[0.9375rem] focus:border-brand-ink focus:bg-surface focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]";
+const area = "block w-full resize-none [field-sizing:content] rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 py-2.5 text-[0.90625rem] leading-relaxed focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]";
+const mini = "block h-9 rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-2.5 text-[0.875rem] tabular-nums focus:border-brand-ink focus:bg-surface focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]";
 const labelText = "mb-1.5 block text-[0.8125rem] font-medium text-text-2";
 
 export interface HistoryWizardProps {
@@ -345,8 +345,8 @@ export function HistoryWizard({ vitals, existing, initial }: HistoryWizardProps)
         </Section>
       </div>
 
-      <aside className="h-fit min-w-0 lg:sticky lg:top-24" aria-label={t("previewTitle")}>
-        <div className="flex flex-col overflow-clip rounded-[var(--radius-card)] border border-border bg-surface lg:max-h-[calc(100dvh-8.5rem)]">
+      <aside className="h-fit min-w-0 lg:sticky lg:top-[calc(var(--bar-h)+1rem)]" aria-label={t("previewTitle")}>
+        <div className="flex flex-col overflow-clip rounded-[var(--radius-card)] border border-border bg-surface lg:max-h-[calc(100dvh-var(--bar-h)-2rem)]">
           <div className="shrink-0 space-y-3 border-b border-border bg-surface-2 px-5 py-4">
             <div className="flex items-center justify-between gap-3">
               <p className="flex items-center gap-2 text-[0.9375rem] font-bold">
@@ -365,7 +365,7 @@ export function HistoryWizard({ vitals, existing, initial }: HistoryWizardProps)
                 <User aria-hidden className="size-3.5" />
                 <span className="font-medium">{t("today")}</span>
                 {today.map((x) => (
-                  <span key={x} className="rounded-full bg-surface px-2 py-0.5 font-semibold tabular-nums text-text">
+                  <span key={x} className="rounded-[6px] bg-surface px-2 py-0.5 font-semibold tabular-nums text-text">
                     {x}
                   </span>
                 ))}
@@ -398,7 +398,7 @@ export function HistoryWizard({ vitals, existing, initial }: HistoryWizardProps)
                           </span>
                           <span className="font-mono text-[0.78125rem] text-text-2">{code}</span>
                           <span className="min-w-0 flex-1 text-[0.875rem] text-text">{label}</span>
-                          {on && chosen[0] === code ? <span className="shrink-0 rounded-full bg-accent-solid px-2 py-0.5 text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-on-accent">{t("dxPrimary")}</span> : null}
+                          {on && chosen[0] === code ? <span className="shrink-0 rounded-[6px] bg-accent-solid px-2 py-0.5 text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-on-accent">{t("dxPrimary")}</span> : null}
                         </label>
                       </li>
                     );
@@ -419,7 +419,7 @@ export function HistoryWizard({ vitals, existing, initial }: HistoryWizardProps)
 
       {/* Phone and tablet: Save always at hand above the tab bar. */}
       <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 lg:hidden">
-        <div className="flex items-center gap-3 rounded-full border border-border bg-surface p-1.5 pl-4 shadow-pop">
+        <div className="flex items-center gap-3 rounded-[8px] border border-border bg-surface p-1.5 pl-4 shadow-pop">
           <span className="shrink-0 text-[0.8125rem] font-semibold tabular-nums text-text-2">{t("progress", { done: doneCount, total: done.length })}</span>
           <SubmitButton full pendingLabel={t("saving")}>
             {t("save")}
@@ -438,7 +438,7 @@ function PreviewField({ id, name, label, rows, value, edited, onChange, onRebuil
           {label}
         </label>
         {edited ? (
-          <button type="button" onClick={onRebuild} className="inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-[0.75rem] font-medium text-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]">
+          <button type="button" onClick={onRebuild} className="inline-flex min-h-6 items-center gap-1 rounded-[6px] px-2 text-[0.75rem] font-medium text-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]">
             <RotateCcw aria-hidden className="size-3" />
             {rebuild}
           </button>

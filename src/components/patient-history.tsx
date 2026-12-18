@@ -27,7 +27,7 @@ export async function PatientHistory({ data, slug, patientId, timeZone, canPrint
     <div className="space-y-3 text-[0.875rem]">
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <p className="min-w-0 text-[0.8125rem] text-text-2">{first ? t("firstVisit") : t("summary", { count: data.visitCount, date: data.firstAt ? date(data.firstAt) : "—" })}</p>
-        <Link href={`/c/${slug}/patients/${patientId}/record`} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold text-accent hover:bg-accent-soft">
+        <Link href={`/c/${slug}/patients/${patientId}/record`} className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] px-3 text-[0.8125rem] font-semibold text-accent hover:bg-accent-soft">
           <FileHeart aria-hidden className="size-4" /> {t("fullRecord")}
         </Link>
       </div>
@@ -106,7 +106,7 @@ export async function PatientHistory({ data, slug, patientId, timeZone, canPrint
               return (
                 <li key={v.id}>
                   {/* The last visit is open: what was found and given then is what the doctor compares with today. */}
-                  <details open={vi === 0} className="group rounded-[12px] border border-border open:bg-surface-2">
+                  <details open={vi === 0} className="group rounded-[8px] border border-border open:bg-surface-2">
                     <summary className="flex cursor-pointer list-none items-start gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
                       <span className="w-[4.5rem] shrink-0 pt-px text-[0.78125rem] tabular-nums text-text-3">{short(v.at)}</span>
                       <span className="min-w-0 flex-1">
@@ -186,7 +186,7 @@ export async function StudiesList({ studies, slug, canPrint, timeZone, className
           const keys = [...new Map(numericKeys.map((v) => [v.key, v])).values()];
           const cols = [s, ...older].slice(0, 4);
           return (
-            <li key={s.id} className="rounded-[14px] border border-border p-3">
+            <li key={s.id} className="rounded-[10px] border border-border p-3">
               <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                 <p className="min-w-0 font-semibold leading-snug">{s.title}</p>
                 <p className={cx("text-[0.75rem]", isToday(s.at) ? "font-semibold text-success" : "text-text-3")}>{isToday(s.at) ? t("today") : date(s.at)}</p>
@@ -297,7 +297,7 @@ function DxList({ items, since }: { items: PatientTimeline["activeDx"]; since: (
 
 function Block({ icon, title, aside, children }: { icon: ReactNode; title: string; aside?: string; children: ReactNode }) {
   return (
-    <section className="rounded-[18px] bg-surface px-4 py-3 shadow-card">
+    <section className="rounded-[12px] bg-surface px-4 py-3 shadow-card">
       <h3 className="mb-2 flex items-center gap-2 text-[0.9375rem] font-semibold text-text">
         <span className="text-accent">{icon}</span>
         <span className="min-w-0 flex-1">{title}</span>

@@ -26,7 +26,7 @@ export async function FinanceNav({ ctx, active }: { ctx: ClinicContext; active: 
   if (shown.length < 2) return null;
   return (
     <nav aria-label={t("label")} className="mb-5 max-w-full overflow-x-auto pb-1">
-      <ul className="flex w-max gap-1 rounded-full bg-tile p-1">
+      <ul className="flex w-max gap-1 rounded-[8px] bg-sunken p-0.5">
         {shown.map((x) => {
           const on = x.key === active;
           return (
@@ -34,7 +34,7 @@ export async function FinanceNav({ ctx, active }: { ctx: ClinicContext; active: 
               <Link
                 href={`${base}/${x.key}`}
                 aria-current={on ? "page" : undefined}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-[0.875rem] font-medium transition-colors ${on ? "bg-surface text-text shadow-card" : "text-text-2 hover:bg-surface/60 hover:text-text"}`}
+                className={`inline-flex min-h-9 items-center gap-2 rounded-[6px] px-3.5 text-[0.84375rem] font-medium transition-colors ${on ? "bg-surface font-semibold text-brand-ink shadow-control" : "text-text-2 hover:bg-surface/60 hover:text-text"}`}
               >
                 {x.icon}
                 {t(x.key)}

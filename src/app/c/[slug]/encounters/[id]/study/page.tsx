@@ -174,7 +174,7 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
     </div>
     {related.length ? (
       <HistoryDock label={th("previousOfKind")} closeLabel={t("common.close")}>
-        <section className="space-y-3 rounded-[18px] bg-surface px-4 py-3 shadow-card">
+        <section className="space-y-3 rounded-[12px] bg-surface px-4 py-3 shadow-card">
           <h2 className="flex items-center gap-2 text-[0.8125rem] font-semibold uppercase tracking-[0.04em] text-text-2">
             <Activity aria-hidden className="size-4 text-accent" /> {th("previousOfKind")}
           </h2>

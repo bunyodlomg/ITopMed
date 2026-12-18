@@ -1,9 +1,10 @@
+import { User } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { AuthLayout } from "@/components/shell/auth-layout";
-import { Form, SubmitButton, TextField } from "@/components/ui/form";
+import { Form, PasswordField, SubmitButton, TextField } from "@/components/ui/form";
 import { Alert } from "@/components/ui/primitives";
 import { getPlatformPrincipal } from "@/server/auth/guards";
 import { needsFirstRun } from "@/server/local/first-run";
@@ -25,8 +26,8 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
       ) : null}
       <Form action={adminLoginAction}>
         {sp.activated ? <Alert tone="success">{t("staffActivated")}</Alert> : null}
-        <TextField name="username" label={t("username")} autoComplete="username" required autoFocus />
-        <TextField name="password" type="password" label={t("password")} autoComplete="current-password" required />
+        <TextField name="username" label={t("username")} icon={<User />} autoComplete="username" required autoFocus />
+        <PasswordField name="password" label={t("password")} autoComplete="current-password" required />
         <SubmitButton full>{t("submit")}</SubmitButton>
         <p className="text-center text-[0.8125rem] text-text-2">{t("consoleWho")}</p>
         <p className="text-center text-[0.8125rem]">

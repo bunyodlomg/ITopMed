@@ -7,35 +7,36 @@
    ────────────────────────────────────────────────────────────────────────── */
 :root {
   color-scheme: light;
-  /* "Klinika yo'lagi" (2026-11-21, after the Clientra reference): neutral grey
-     ground, one large rounded frame, white cards with grey inner tiles, ink
-     pills for the active place, one vivid blue for information and the hero. */
-  --bg: #e6e6e8;
-  --frame: #f3f3f4;
+  /* Calm clinical workspace (2026-12-18): a quiet slate canvas, flat white surfaces
+     with hairline edges, deep clinical navy for the one primary action and the active
+     place, blue / amber / green only for status. No heavy shadows; radii 12 / 10 / 8 / 6. */
+  --bg: #f4f6f9;
+  --frame: #f4f6f9;
   --surface: #ffffff;
-  --surface-2: #f3f3f4;
-  --surface-sunken: #e9e9eb;
-  --tile: #f3f3f4;
-  --chip: rgb(17 18 20 / 0.06);
-  --chip-hover: rgb(17 18 20 / 0.1);
-  --text: #111214;
-  --text-2: #4f525a;
-  --text-3: #62656d;
-  --border: rgb(17 18 20 / 0.09);
-  --border-strong: rgb(17 18 20 / 0.2);
-  --accent: #2456d8;
-  --accent-hover: #1c46b8;
-  --accent-soft: rgb(36 86 216 / 0.1);
-  /* Text on *-solid fills: ink-black pills carry white text (>= 4.5:1, WCAG AA). */
+  --surface-2: #f8fafc;
+  --surface-sunken: #e8edf3;
+  --tile: #f1f5f9;
+  --chip: rgb(15 23 42 / 0.05);
+  --chip-hover: rgb(15 23 42 / 0.09);
+  --text: #0f172a;
+  --text-2: #475569;
+  --text-3: #5a6980;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: #eff6ff;
+  /* Text on *-solid fills: deep navy carries white text (>= 4.5:1, WCAG AA). */
   --on-accent: #ffffff;
-  --accent-solid: #111214;
-  --accent-solid-hover: #000000;
-  /* The one hero figure per screen: a blue panel with white text (>= 4.5:1 at both ends). */
-  --hero-from: #3064ee;
-  --hero-to: #1c45c6;
+  --accent-solid: #0b2545;
+  --accent-solid-hover: #0f3159;
+  --brand-ink: #0b2545;
+  /* The one hero figure per screen: a navy panel with white text (>= 4.5:1 at both ends). */
+  --hero-from: #14417a;
+  --hero-to: #0b2545;
   --on-hero: #ffffff;
   --chart-a: #2f63ee;
-  --chart-b: #111214;
+  --chart-b: #0b2545;
   /* Money by payment method (validated categorical set). */
   --chart-cash: #1f9d6b;
   --chart-card: #3d6fe6;
@@ -51,21 +52,22 @@
   --pa-brand-soft: #e7effc;
   --pa-brand-solid: #1c5bd0;
   --pa-on-brand: #ffffff;
-  --danger-solid: #c4243a;
-  --success: #12683a;
-  --success-soft: rgb(22 150 80 / 0.12);
-  --warning: #8a4700;
-  --warning-soft: rgb(196 112 0 / 0.12);
-  --danger: #ad1f36;
-  --danger-soft: rgb(196 36 58 / 0.1);
-  --focus: rgb(36 86 216 / 0.45);
-  --shadow-card: 0 0 0 1px rgb(17 18 20 / 0.025), 0 1px 2px rgb(17 18 20 / 0.04), 0 4px 12px -2px rgb(17 18 20 / 0.045), 0 18px 36px -14px rgb(17 18 20 / 0.08);
-  --shadow-raise: 0 0 0 1px rgb(17 18 20 / 0.03), 0 2px 4px rgb(17 18 20 / 0.05), 0 12px 24px -8px rgb(17 18 20 / 0.1), 0 30px 52px -18px rgb(17 18 20 / 0.14);
-  --shadow-control: 0 0 0 1px rgb(17 18 20 / 0.02), 0 1px 2px rgb(17 18 20 / 0.04), 0 3px 10px -3px rgb(17 18 20 / 0.06);
-  --shadow-ink: 0 1px 2px rgb(17 18 20 / 0.18), 0 6px 14px -4px rgb(17 18 20 / 0.28);
-  --shadow-hero: 0 2px 4px rgb(28 69 198 / 0.18), 0 14px 30px -10px rgb(28 69 198 / 0.45);
-  --shadow-pop: 0 0 0 1px rgb(17 18 20 / 0.04), 0 8px 20px -4px rgb(17 18 20 / 0.12), 0 28px 60px -12px rgb(17 18 20 / 0.2);
-  --sidebar: #f3f3f4;
+  --danger-solid: #b91c1c;
+  --success: #047857;
+  --success-soft: #ecfdf5;
+  --warning: #a84a08;
+  --warning-soft: #fff7ed;
+  --danger: #b91c1c;
+  --danger-soft: #fef2f2;
+  --focus: rgb(29 78 216 / 0.4);
+  --focus-field: rgb(11 37 69 / 0.12);
+  --shadow-card: 0 0 0 1px var(--border), 0 1px 2px rgb(15 23 42 / 0.03);
+  --shadow-raise: 0 0 0 1px var(--border-strong), 0 1px 3px rgb(15 23 42 / 0.06);
+  --shadow-control: 0 0 0 1px var(--border);
+  --shadow-ink: 0 1px 2px rgb(11 37 69 / 0.12);
+  --shadow-hero: 0 1px 2px rgb(11 37 69 / 0.16);
+  --shadow-pop: 0 0 0 1px var(--border), 0 4px 8px -2px rgb(15 23 42 / 0.06), 0 16px 32px -8px rgb(15 23 42 / 0.14);
+  --sidebar: #ffffff;
   /* Motion: felt, not watched. Ease-out for anything entering or answering a touch. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -79,31 +81,32 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #08090b;
-    --frame: #111215;
-    --surface: #1a1b1f;
-    --surface-2: #222328;
-    --surface-sunken: #0d0e10;
-    --tile: #222328;
-    --chip: rgb(255 255 255 / 0.07);
-    --chip-hover: rgb(255 255 255 / 0.12);
-    --text: #f2f2f3;
-    --text-2: #b6b8bf;
-    --text-3: #9c9fa8;
-    --border: rgb(255 255 255 / 0.1);
-    --border-strong: rgb(255 255 255 / 0.24);
-    --accent: #84aaff;
-    --accent-hover: #a2bfff;
-    --accent-soft: rgb(132 170 255 / 0.15);
-    /* Dark: the primary pill turns light, so its text turns ink (>= 4.5:1). */
-    --on-accent: #111214;
-    --accent-solid: #f2f2f3;
-    --accent-solid-hover: #ffffff;
-    --hero-from: #2f5fe6;
-    --hero-to: #1b41b8;
+    --bg: #0b1220;
+    --frame: #0b1220;
+    --surface: #121b2c;
+    --surface-2: #18233a;
+    --surface-sunken: #0a101d;
+    --tile: #1b2740;
+    --chip: rgb(226 236 255 / 0.07);
+    --chip-hover: rgb(226 236 255 / 0.12);
+    --text: #eaf0f8;
+    --text-2: #b7c3d5;
+    --text-3: #96a5bb;
+    --border: #24314a;
+    --border-strong: #3b4b68;
+    --accent: #8fb6ff;
+    --accent-hover: #adc9ff;
+    --accent-soft: rgb(96 150 255 / 0.15);
+    /* Dark: the navy lifts to a mid blue that stands off the dark surface (white text >= 4.5:1). */
+    --on-accent: #ffffff;
+    --accent-solid: #2d5fc4;
+    --accent-solid-hover: #3a6dd3;
+    --brand-ink: #a9c7ff;
+    --hero-from: #1d4f94;
+    --hero-to: #12315f;
     --on-hero: #ffffff;
     --chart-a: #5a86ff;
-    --chart-b: #e9e9eb;
+    --chart-b: #dbe5f3;
     --chart-cash: #3cc48d;
     --chart-card: #6f95ff;
     --chart-other: #b592ff;
@@ -114,43 +117,45 @@
     --warning-soft: rgb(255 179 64 / 0.14);
     --danger: #ff5a6e;
     --danger-soft: rgb(255 90 110 / 0.14);
-    --focus: rgb(132 170 255 / 0.55);
-    --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 0 0 1px rgb(255 255 255 / 0.035), 0 2px 4px rgb(0 0 0 / 0.25), 0 16px 32px -14px rgb(0 0 0 / 0.6);
-    --shadow-raise: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(255 255 255 / 0.05), 0 4px 8px rgb(0 0 0 / 0.3), 0 28px 48px -16px rgb(0 0 0 / 0.7);
-    --shadow-control: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 0 0 1px rgb(255 255 255 / 0.035), 0 2px 8px -2px rgb(0 0 0 / 0.45);
-    --shadow-ink: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 14px -4px rgb(0 0 0 / 0.55);
-    --shadow-hero: 0 2px 4px rgb(0 0 0 / 0.3), 0 14px 30px -10px rgb(20 50 160 / 0.6);
-    --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(255 255 255 / 0.06), 0 12px 40px rgb(0 0 0 / 0.6);
-    --sidebar: #111215;
+    --focus: rgb(143 182 255 / 0.55);
+    --focus-field: rgb(143 182 255 / 0.22);
+    --shadow-card: 0 0 0 1px var(--border);
+    --shadow-raise: 0 0 0 1px var(--border-strong);
+    --shadow-control: 0 0 0 1px var(--border);
+    --shadow-ink: none;
+    --shadow-hero: none;
+    --shadow-pop: 0 0 0 1px var(--border-strong), 0 16px 40px rgb(0 0 0 / 0.5);
+    --sidebar: #121b2c;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #08090b;
-  --frame: #111215;
-  --surface: #1a1b1f;
-  --surface-2: #222328;
-  --surface-sunken: #0d0e10;
-  --tile: #222328;
-  --chip: rgb(255 255 255 / 0.07);
-  --chip-hover: rgb(255 255 255 / 0.12);
-  --text: #f2f2f3;
-  --text-2: #b6b8bf;
-  --text-3: #9c9fa8;
-  --border: rgb(255 255 255 / 0.1);
-  --border-strong: rgb(255 255 255 / 0.24);
-  --accent: #84aaff;
-  --accent-hover: #a2bfff;
-  --accent-soft: rgb(132 170 255 / 0.15);
-  /* Dark: the primary pill turns light, so its text turns ink (>= 4.5:1). */
-  --on-accent: #111214;
-  --accent-solid: #f2f2f3;
-  --accent-solid-hover: #ffffff;
-  --hero-from: #2f5fe6;
-  --hero-to: #1b41b8;
+  --bg: #0b1220;
+  --frame: #0b1220;
+  --surface: #121b2c;
+  --surface-2: #18233a;
+  --surface-sunken: #0a101d;
+  --tile: #1b2740;
+  --chip: rgb(226 236 255 / 0.07);
+  --chip-hover: rgb(226 236 255 / 0.12);
+  --text: #eaf0f8;
+  --text-2: #b7c3d5;
+  --text-3: #96a5bb;
+  --border: #24314a;
+  --border-strong: #3b4b68;
+  --accent: #8fb6ff;
+  --accent-hover: #adc9ff;
+  --accent-soft: rgb(96 150 255 / 0.15);
+  /* Dark: the navy lifts to a mid blue that stands off the dark surface (white text >= 4.5:1). */
+  --on-accent: #ffffff;
+  --accent-solid: #2d5fc4;
+  --accent-solid-hover: #3a6dd3;
+  --brand-ink: #a9c7ff;
+  --hero-from: #1d4f94;
+  --hero-to: #12315f;
   --on-hero: #ffffff;
   --chart-a: #5a86ff;
-  --chart-b: #e9e9eb;
+  --chart-b: #dbe5f3;
   --chart-cash: #3cc48d;
   --chart-card: #6f95ff;
   --chart-other: #b592ff;
@@ -161,14 +166,15 @@
   --warning-soft: rgb(255 179 64 / 0.14);
   --danger: #ff5a6e;
   --danger-soft: rgb(255 90 110 / 0.14);
-  --focus: rgb(132 170 255 / 0.55);
-  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 0 0 1px rgb(255 255 255 / 0.035), 0 2px 4px rgb(0 0 0 / 0.25), 0 16px 32px -14px rgb(0 0 0 / 0.6);
-  --shadow-raise: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(255 255 255 / 0.05), 0 4px 8px rgb(0 0 0 / 0.3), 0 28px 48px -16px rgb(0 0 0 / 0.7);
-  --shadow-control: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 0 0 1px rgb(255 255 255 / 0.035), 0 2px 8px -2px rgb(0 0 0 / 0.45);
-  --shadow-ink: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 14px -4px rgb(0 0 0 / 0.55);
-  --shadow-hero: 0 2px 4px rgb(0 0 0 / 0.3), 0 14px 30px -10px rgb(20 50 160 / 0.6);
-  --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(255 255 255 / 0.06), 0 12px 40px rgb(0 0 0 / 0.6);
-  --sidebar: #111215;
+  --focus: rgb(143 182 255 / 0.55);
+  --focus-field: rgb(143 182 255 / 0.22);
+  --shadow-card: 0 0 0 1px var(--border);
+  --shadow-raise: 0 0 0 1px var(--border-strong);
+  --shadow-control: 0 0 0 1px var(--border);
+  --shadow-ink: none;
+  --shadow-hero: none;
+  --shadow-pop: 0 0 0 1px var(--border-strong), 0 16px 40px rgb(0 0 0 / 0.5);
+  --sidebar: #121b2c;
 }
 
 @theme inline {
@@ -187,6 +193,7 @@
   --color-on-accent: var(--on-accent);
   --color-accent-solid: var(--accent-solid);
   --color-accent-solid-hover: var(--accent-solid-hover);
+  --color-brand-ink: var(--brand-ink);
   --color-danger-solid: var(--danger-solid);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
@@ -217,9 +224,9 @@
   --shadow-hero: var(--shadow-hero);
   --shadow-pop: var(--shadow-pop);
   --font-sans: var(--font-manrope), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --radius-control: 12px;
-  --radius-card: 28px;
-  --radius-tile: 20px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-tile: 10px;
 }
 
 html {
@@ -262,48 +269,50 @@ html[data-telegram] [data-chrome] {
    outranks the dark-theme selectors above. Keep these in step with the light :root block. */
 html:root:has(.patient-app) {
   color-scheme: light;
-  --bg: #e6e6e8;
-  --frame: #f3f3f4;
+  --bg: #f4f6f9;
+  --frame: #f4f6f9;
   --surface: #ffffff;
-  --surface-2: #f3f3f4;
-  --surface-sunken: #e9e9eb;
-  --tile: #f3f3f4;
-  --chip: rgb(17 18 20 / 0.06);
-  --chip-hover: rgb(17 18 20 / 0.1);
-  --text: #111214;
-  --text-2: #4f525a;
-  --text-3: #62656d;
-  --border: rgb(17 18 20 / 0.09);
-  --border-strong: rgb(17 18 20 / 0.2);
-  --accent: #2456d8;
-  --accent-hover: #1c46b8;
-  --accent-soft: rgb(36 86 216 / 0.1);
+  --surface-2: #f8fafc;
+  --surface-sunken: #e8edf3;
+  --tile: #f1f5f9;
+  --chip: rgb(15 23 42 / 0.05);
+  --chip-hover: rgb(15 23 42 / 0.09);
+  --text: #0f172a;
+  --text-2: #475569;
+  --text-3: #5a6980;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: #eff6ff;
   --on-accent: #ffffff;
-  --accent-solid: #111214;
-  --accent-solid-hover: #000000;
-  --hero-from: #3064ee;
-  --hero-to: #1c45c6;
+  --accent-solid: #0b2545;
+  --accent-solid-hover: #0f3159;
+  --brand-ink: #0b2545;
+  --hero-from: #14417a;
+  --hero-to: #0b2545;
   --on-hero: #ffffff;
   --chart-a: #2f63ee;
-  --chart-b: #111214;
+  --chart-b: #0b2545;
   --chart-cash: #1f9d6b;
   --chart-card: #3d6fe6;
   --chart-other: #9a6ae6;
-  --danger-solid: #c4243a;
-  --success: #12683a;
-  --success-soft: rgb(22 150 80 / 0.12);
-  --warning: #8a4700;
-  --warning-soft: rgb(196 112 0 / 0.12);
-  --danger: #ad1f36;
-  --danger-soft: rgb(196 36 58 / 0.1);
-  --focus: rgb(36 86 216 / 0.45);
-  --shadow-card: 0 0 0 1px rgb(17 18 20 / 0.025), 0 1px 2px rgb(17 18 20 / 0.04), 0 4px 12px -2px rgb(17 18 20 / 0.045), 0 18px 36px -14px rgb(17 18 20 / 0.08);
-  --shadow-raise: 0 0 0 1px rgb(17 18 20 / 0.03), 0 2px 4px rgb(17 18 20 / 0.05), 0 12px 24px -8px rgb(17 18 20 / 0.1), 0 30px 52px -18px rgb(17 18 20 / 0.14);
-  --shadow-control: 0 0 0 1px rgb(17 18 20 / 0.02), 0 1px 2px rgb(17 18 20 / 0.04), 0 3px 10px -3px rgb(17 18 20 / 0.06);
-  --shadow-ink: 0 1px 2px rgb(17 18 20 / 0.18), 0 6px 14px -4px rgb(17 18 20 / 0.28);
-  --shadow-hero: 0 2px 4px rgb(28 69 198 / 0.18), 0 14px 30px -10px rgb(28 69 198 / 0.45);
-  --shadow-pop: 0 0 0 1px rgb(17 18 20 / 0.04), 0 8px 20px -4px rgb(17 18 20 / 0.12), 0 28px 60px -12px rgb(17 18 20 / 0.2);
-  --sidebar: #f3f3f4;
+  --danger-solid: #b91c1c;
+  --success: #047857;
+  --success-soft: #ecfdf5;
+  --warning: #a84a08;
+  --warning-soft: #fff7ed;
+  --danger: #b91c1c;
+  --danger-soft: #fef2f2;
+  --focus: rgb(29 78 216 / 0.4);
+  --focus-field: rgb(11 37 69 / 0.12);
+  --shadow-card: 0 0 0 1px var(--border), 0 1px 2px rgb(15 23 42 / 0.03);
+  --shadow-raise: 0 0 0 1px var(--border-strong), 0 1px 3px rgb(15 23 42 / 0.06);
+  --shadow-control: 0 0 0 1px var(--border);
+  --shadow-ink: 0 1px 2px rgb(11 37 69 / 0.12);
+  --shadow-hero: 0 1px 2px rgb(11 37 69 / 0.16);
+  --shadow-pop: 0 0 0 1px var(--border), 0 4px 8px -2px rgb(15 23 42 / 0.06), 0 16px 32px -8px rgb(15 23 42 / 0.14);
+  --sidebar: #ffffff;
 }
 
 
@@ -459,21 +468,38 @@ label > input + span {
   }
 }
 
-/* Sliding nav pill (segmented-control feel): JS sets its box; CSS springs it. */
+/* The marker of the current screen: JS sets its box; it glides to the next one. A soft blue field,
+   with a navy underline in the tab bar ([data-tabs]). */
 .nav-pill {
   position: absolute;
   left: 0;
   top: 0;
-  border-radius: 9999px;
-  background: var(--accent-solid);
-  box-shadow: var(--shadow-ink);
+  border-radius: 8px;
+  background: var(--accent-soft);
   pointer-events: none;
-  transition: transform 420ms var(--ease-spring), width 420ms var(--ease-spring), height 420ms var(--ease-spring);
+  transition: transform 180ms var(--ease-out), width 180ms var(--ease-out), height 180ms var(--ease-out);
+}
+[data-tabs] > .nav-pill,
+.nav-tab[aria-current] {
+  border-radius: 6px 6px 0 0;
+  background: var(--accent-soft);
+  box-shadow: inset 0 -2px 0 var(--brand-ink);
 }
 .nav-pill[data-instant] { transition: none; }
 .nav-pill:not([data-on]) { opacity: 0; }
-/* Once the pill is live, the current link drops its own fill (the pill shows through). */
-[data-pill="on"] [data-pill-item][aria-current] { background: transparent; }
+/* Once the marker is live, the current link drops its own fill (the marker shows through). */
+[data-pill="on"] [data-pill-item][aria-current] { background: transparent; box-shadow: none; }
+
+/* Height of the sticky top bar (utility row + tab row), for everything that sticks under it. */
+[data-shell-root] { --bar-h: calc(6.75rem + 2px); }
+[data-shell-root]:not(:has([data-tab-row])) { --bar-h: calc(4rem + 1px); }
+
+/* The calm side of the sign-in screen: a faint grid on the navy canvas (the same in both themes). */
+.auth-canvas {
+  background-color: #0b1f3a;
+  background-image: linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 42px 42px;
+}
 
 /* Collapsible menus (<details>): the panel eases in under its summary. */
 @keyframes itm-drop {
@@ -488,7 +514,7 @@ details[open] > .animate-drop { animation: itm-drop var(--dur-quick) var(--ease-
   50% { opacity: 0.7; }
 }
 .skeleton {
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--surface-sunken);
   animation: itm-breathe 1.8s var(--ease-in-out) infinite;
 }
@@ -650,7 +676,7 @@ dialog.drawer[open]::backdrop { animation: itm-fade-in var(--dur-panel) var(--ea
 /* Focus Not Obscured (WCAG 2.4.11): a field reached with Tab or scrolled to by a
    link never hides under the sticky header or the sticky save / next bars. */
 html {
-  scroll-padding-top: 7rem;
+  scroll-padding-top: 8rem;
   scroll-padding-bottom: 9rem;
 }
 
@@ -740,7 +766,6 @@ input:is([type="checkbox"], [type="radio"]):not(.sr-only) {
   border: 1.5px solid var(--border-strong);
   border-radius: 0.3125rem;
   background-color: var(--surface);
-  box-shadow: var(--shadow-control);
   cursor: pointer;
   transition:
     background-color var(--dur-quick) var(--ease-out),
@@ -813,8 +838,8 @@ input:is([type="checkbox"], [type="radio"])[aria-invalid="true"]:not(:checked) {
 }
 :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea):not(.paper *, .sr-only, [class*="bg-transparent"], [class*="border-transparent"], [class~="border-0"], [data-bare]):focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px var(--focus);
+  border-color: var(--brand-ink);
+  box-shadow: 0 0 0 3px var(--focus-field);
 }
 :is(input, select, textarea)[aria-invalid="true"]:not(.paper *) {
   border-color: var(--danger);
@@ -868,7 +893,7 @@ select:not([multiple], [size]):not([class*="bg-transparent"], [data-bare]) {
       scrollbar-color: var(--border-strong) transparent;
       padding: 0.375rem;
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 10px;
       background-color: var(--surface);
       color: var(--text);
       box-shadow: var(--shadow-pop);
@@ -879,7 +904,7 @@ select:not([multiple], [size]):not([class*="bg-transparent"], [data-bare]) {
       gap: 0.75rem;
       min-height: 2.25rem;
       padding: 0.375rem 0.625rem;
-      border-radius: 10px;
+      border-radius: 6px;
       font-weight: 500;
       line-height: 1.35;
       white-space: normal;
@@ -951,7 +976,7 @@ input[type="search"]::-webkit-search-cancel-button:hover {
   background-color: var(--text);
 }
 
-/* File pickers: a pill button like the rest of the app. */
+/* File pickers: a button like the rest of the app. */
 input[type="file"] {
   cursor: pointer;
   font-size: 0.875rem;
@@ -960,7 +985,7 @@ input[type="file"] {
 input[type="file"]::file-selector-button {
   margin-right: 0.75rem;
   border: 0;
-  border-radius: 9999px;
+  border-radius: 8px;
   background-color: var(--chip);
   color: var(--text);
   font: inherit;

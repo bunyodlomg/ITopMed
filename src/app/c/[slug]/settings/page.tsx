@@ -142,7 +142,7 @@ export default async function ClinicSettingsPage({ params }: { params: Promise<{
       <Card className="mt-6">
         <CardHeader title={t("clinic.settings.letterheadTitle")} description={t("clinic.settings.letterheadHint")} />
         <CardBody className="space-y-5">
-          <div className="rounded-[12px] border border-border bg-surface p-4">
+          <div className="rounded-[8px] border border-border bg-surface p-4">
             <Letterhead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
           </div>
           {canEdit ? (

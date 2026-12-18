@@ -171,7 +171,7 @@ export function HeaderFooterHint() {
   );
   if (!show) return null;
   return (
-    <p role="note" className="mx-auto max-w-2xl rounded-[12px] bg-warning-soft px-3 py-2 text-[0.8125rem] text-text print:hidden">
+    <p role="note" className="mx-auto max-w-2xl rounded-[8px] bg-warning-soft px-3 py-2 text-[0.8125rem] text-text print:hidden">
       {t("headerFooter")}
     </p>
   );
@@ -386,7 +386,7 @@ export function PrintFit() {
     <>
       <style>{side ? `@page { @bottom-right { content: "${side} / 2"; } }` : '@page { @bottom-right { content: counter(page) " / " counter(pages); } }'}</style>
       <style>{SIDE_CSS}</style>
-      <div role="note" className="mx-auto max-w-2xl space-y-2 rounded-[12px] bg-accent-soft px-3 py-2 text-[0.8125rem] text-text print:hidden">
+      <div role="note" className="mx-auto max-w-2xl space-y-2 rounded-[8px] bg-accent-soft px-3 py-2 text-[0.8125rem] text-text print:hidden">
         <p>{t("twoSided", { pages })}</p>
         {twoSides ? (
           <>

@@ -49,7 +49,7 @@ export async function VitalTrends({ vitals, timeZone, compact = false }: { vital
         const delta = prev ? cur.v - prev.v : 0;
         const f = flag(k, cur);
         return (
-          <li key={k} className={`min-w-0 rounded-[14px] border px-4 py-3 ${f ? "border-warning bg-warning-soft" : "border-border bg-surface"}`}>
+          <li key={k} className={`min-w-0 rounded-[10px] border px-4 py-3 ${f ? "border-warning bg-warning-soft" : "border-border bg-surface"}`}>
             <p className="flex items-center justify-between gap-2 text-[0.78125rem] text-text-2">
               <span className="truncate">{label}</span>
               {f ? <span className="shrink-0 font-semibold text-warning">{t(`clinic.trend.${f}`)}</span> : null}

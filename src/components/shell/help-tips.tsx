@@ -47,9 +47,9 @@ export function HelpToggle({ compact }: { compact?: boolean }) {
       aria-label={t("toggle")}
       title={`${t("toggle")} — ${on ? t("on") : t("off")}`}
       className={cx(
-        "grid shrink-0 place-items-center rounded-full transition-colors",
-        compact ? "size-11" : "size-14 shadow-control hover:shadow-raise",
-        on ? "bg-accent-solid text-on-accent" : "bg-surface text-text-2 hover:text-text",
+        "grid shrink-0 place-items-center rounded-[8px] transition-colors",
+        compact ? "size-11" : "size-9",
+        on ? "bg-accent-soft text-accent ring-1 ring-accent/40" : "text-text-2 hover:bg-chip hover:text-text",
       )}
     >
       <CircleHelp aria-hidden className="size-5" />
@@ -112,7 +112,7 @@ export function HelpTips({ byHref = {} }: { byHref?: Record<string, string> }) {
       role="tooltip"
       style={{ left: tip.x, top: tip.y }}
       className={cx(
-        "pointer-events-none fixed z-[60] w-max max-w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 rounded-[12px] bg-text px-3.5 py-2.5 text-[0.84375rem] font-medium leading-snug text-surface shadow-pop print:hidden",
+        "pointer-events-none fixed z-[60] w-max max-w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 rounded-[8px] bg-text px-3.5 py-2.5 text-[0.84375rem] font-medium leading-snug text-surface shadow-pop print:hidden",
         tip.below ? "" : "-translate-y-full",
       )}
     >

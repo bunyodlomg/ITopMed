@@ -9,21 +9,21 @@ import { cx } from "./ui/primitives";
  */
 export type QueueGroup = "inRoom" | "waiting" | "booked" | "done" | "other";
 
-export const QUEUE_TONE: Record<QueueGroup, { tile: string; text: string; dot: string; edge: string }> = {
-  inRoom: { tile: "bg-accent-soft text-accent", text: "text-accent", dot: "bg-accent", edge: "border-l-accent" },
-  waiting: { tile: "bg-warning-soft text-warning", text: "text-warning", dot: "bg-warning", edge: "border-l-warning" },
-  booked: { tile: "bg-sunken text-text-2", text: "text-text-2", dot: "bg-text-3", edge: "border-l-transparent" },
-  done: { tile: "bg-success-soft text-success", text: "text-success", dot: "bg-success", edge: "border-l-success" },
-  other: { tile: "bg-sunken text-text-3", text: "text-text-3", dot: "bg-danger", edge: "border-l-transparent" },
+export const QUEUE_TONE: Record<QueueGroup, { tile: string; text: string; dot: string; edge: string; line: string }> = {
+  inRoom: { tile: "bg-accent-soft text-accent", text: "text-accent", dot: "bg-accent", edge: "border-l-accent", line: "border-accent/20" },
+  waiting: { tile: "bg-warning-soft text-warning", text: "text-warning", dot: "bg-warning", edge: "border-l-warning", line: "border-warning/20" },
+  booked: { tile: "bg-sunken text-text-2", text: "text-text-2", dot: "bg-text-3", edge: "border-l-border-strong", line: "border-border" },
+  done: { tile: "bg-success-soft text-success", text: "text-success", dot: "bg-success", edge: "border-l-success", line: "border-success/20" },
+  other: { tile: "bg-sunken text-text-3", text: "text-text-3", dot: "bg-danger", edge: "border-l-border-strong", line: "border-border" },
 };
 
 /** The queue number as a large coloured tile (a dot when the visit has no number). */
-export function QueueNumber({ n, group, size = "md", label }: { n: number | null | undefined; group: QueueGroup; size?: "md" | "lg"; label?: string }) {
+export function QueueNumber({ n, group, size = "md", label }: { n: number | null | undefined; group: QueueGroup; size?: "sm" | "md" | "lg"; label?: string }) {
   return (
     <span
       className={cx(
-        "grid shrink-0 place-items-center rounded-[16px] font-extrabold leading-none tracking-[-0.03em] tabular-nums",
-        size === "lg" ? "size-16 text-[1.875rem]" : "size-14 text-[1.5rem]",
+        "grid shrink-0 place-items-center rounded-[8px] font-bold leading-none tabular-nums",
+        size === "lg" ? "size-14 text-[1.625rem]" : size === "sm" ? "size-9 text-[1rem]" : "size-12 text-[1.25rem]",
         QUEUE_TONE[group].tile,
       )}
     >
@@ -34,16 +34,16 @@ export function QueueNumber({ n, group, size = "md", label }: { n: number | null
 }
 
 /** "Qabulda 1 · Kutmoqda 3 · Yakunlangan 5" as three coloured tiles with big numbers. */
-export function QueueSummary({ items, className }: { items: { group: QueueGroup; label: string; count: number }[]; className?: string }) {
+export function QueueSummary({ items, className, roomy }: { /** On a full page: more air and a wider gap. */ roomy?: boolean; items: { group: QueueGroup; label: string; count: number }[]; className?: string }) {
   return (
     // Flex, not three fixed thirds: in the desk's narrow side column a third is ~60px, which split
     // "Kutmoqda" and "Yakunlangan" mid-word. Each tile is at least as wide as its longest word
     // (min-width: auto, capped at the row by max-w-full); when they do not fit, a tile wraps.
-    <dl className={cx("flex flex-wrap gap-1.5", className)}>
+    <dl className={cx("flex flex-wrap", roomy ? "gap-2 sm:gap-4" : "gap-2", className)}>
       {items.map((it) => (
-        <div key={it.group} className={cx("max-w-full flex-1 rounded-[18px] px-2.5 py-2.5", QUEUE_TONE[it.group].tile)}>
-          <dt className="break-words text-[0.78125rem] font-semibold leading-tight">{it.label}</dt>
-          <dd className="text-[1.75rem] font-extrabold leading-tight tracking-[-0.03em] tabular-nums">{it.count}</dd>
+        <div key={it.group} className={cx("max-w-full flex-1 rounded-[10px] border", roomy ? "px-3 py-3 sm:px-4" : "px-3 py-2", QUEUE_TONE[it.group].tile, QUEUE_TONE[it.group].line)}>
+          <dt className="break-words text-[0.75rem] font-medium leading-tight">{it.label}</dt>
+          <dd className="mt-1 text-[1.375rem] font-bold leading-none tabular-nums">{it.count}</dd>
         </div>
       ))}
     </dl>
@@ -53,10 +53,10 @@ export function QueueSummary({ items, className }: { items: { group: QueueGroup;
 /** A group heading: coloured dot, plain-case name, count. */
 export function QueueGroupHeading({ group, count, children }: { group: QueueGroup; count: number; children: ReactNode }) {
   return (
-    <h3 className="flex items-center gap-2 px-4 py-2.5 text-[0.875rem] font-semibold sm:px-6">
-      <span aria-hidden className={cx("size-2.5 shrink-0 rounded-full", QUEUE_TONE[group].dot)} />
-      <span className={QUEUE_TONE[group].text}>{children}</span>
-      <span className={cx("ml-auto grid min-w-7 place-items-center rounded-full px-2 text-[0.8125rem] font-bold tabular-nums", QUEUE_TONE[group].tile)}>{count}</span>
+    <h3 className="flex items-center gap-2 bg-surface-2 px-4 py-2.5 text-[0.875rem] font-semibold">
+      <span aria-hidden className={cx("size-2 shrink-0 rounded-full", QUEUE_TONE[group].dot)} />
+      <span>{children}</span>
+      <span className={"ml-auto grid h-5 min-w-6 place-items-center rounded-full border border-border bg-surface px-1.5 text-[0.75rem] font-medium tabular-nums text-text-2"}>{count}</span>
     </h3>
   );
 }

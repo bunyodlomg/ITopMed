@@ -56,7 +56,7 @@ export function DoctorCodeInput({ doctors, selectName = "doctorProfileId" }: { d
         onKeyDown={onKeyDown}
         onBlur={(e) => choose(e.currentTarget)}
         aria-describedby={`${id}-status`}
-        className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 text-[0.9375rem] tabular-nums focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+        className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 text-[0.9375rem] tabular-nums focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]"
       />
       <p id={`${id}-status`} aria-live="polite" className={`mt-1 min-h-[1.25em] text-[0.78125rem] ${status ? (status.ok ? "font-medium text-success" : "text-danger") : "text-text-3"}`}>
         {status ? status.text : t("doctorCodeHint")}

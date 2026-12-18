@@ -39,11 +39,11 @@ export function MoreMenu({ label, children, className }: { label: string; childr
   }, []);
   return (
     <details ref={ref} className={cx("group/more relative", className)} onToggle={(e) => e.currentTarget.open && keepOnScreen(e.currentTarget.lastElementChild as HTMLElement | null)}>
-      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3.5 text-[0.875rem] font-medium text-text hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-[8px] border border-border-strong bg-surface px-3 text-[0.8125rem] font-medium text-text hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
         <MoreHorizontal aria-hidden className="size-4" />
         {label}
       </summary>
-      <div className="animate-drop absolute right-0 top-[calc(100%+6px)] z-40 w-max min-w-56 max-w-[min(20rem,calc(100vw-2rem))] space-y-0.5 rounded-[16px] border border-border bg-surface p-1.5 shadow-pop [transform-origin:top_right]">{children}</div>
+      <div className="animate-drop absolute right-0 top-[calc(100%+6px)] z-40 w-max min-w-56 max-w-[min(20rem,calc(100vw-2rem))] space-y-0.5 rounded-[10px] bg-surface p-1.5 shadow-pop [transform-origin:top_right]">{children}</div>
     </details>
   );
 }

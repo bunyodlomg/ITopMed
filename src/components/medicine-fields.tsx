@@ -19,7 +19,7 @@ export async function MedicineFields({ m }: { m?: MedicineOption }) {
         <TextField name="drugGroup" label={t("group")} hint={t("groupHint")} defaultValue={m?.drugGroup ?? ""} optionalLabel={opt} />
         <TextField name="manufacturer" label={t("manufacturer")} defaultValue={m?.manufacturer ?? ""} optionalLabel={opt} />
       </div>
-      <fieldset className="space-y-4 rounded-[12px] border border-border p-4">
+      <fieldset className="space-y-4 rounded-[8px] border border-border p-4">
         <legend className="px-1 text-[0.875rem] font-semibold">{t("defaults")}</legend>
         <p className="text-[0.78125rem] text-text-3">{t("defaultsHint")}</p>
         <div className="grid gap-4 sm:grid-cols-2">

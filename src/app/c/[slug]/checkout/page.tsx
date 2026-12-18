@@ -72,7 +72,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
       </div>
       {shifts ? (
         shifts.length ? (
-          <Link href={`/c/${ctx.tenant.slug}/cash`} className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-[var(--radius-card)] border border-border bg-surface px-5 py-3 text-[0.875rem] shadow-card hover:border-border-strong">
+          <Link href={`/c/${ctx.tenant.slug}/cash`} className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-[var(--radius-card)] bg-surface px-5 py-3 text-[0.875rem] shadow-card hover:border-border-strong">
             <span className="flex items-center gap-2 font-semibold text-success"><span aria-hidden className="size-2 rounded-full bg-success" />{t("clinic.cash.shiftOpen")}</span>
             {shifts.map((s) => (
               <span key={s.id} className="text-text-2">
@@ -233,7 +233,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                       <SubmitButton full pendingLabel={t("clinic.checkout.paying")}>{t("clinic.checkout.pay")}</SubmitButton>
                     </Form>
                     {account.open.some((i) => !i.debtApproved) ? (
-                      <details className="rounded-[12px] border border-border px-4 py-3">
+                      <details className="rounded-[8px] border border-border px-4 py-3">
                         <summary className="cursor-pointer text-[0.875rem] font-medium">{t("clinic.checkout.leaveOwing")}</summary>
                         <Form action={approvePatientDebtAction} className="mt-3 space-y-3">
                           <input type="hidden" name="$slug" value={ctx.tenant.slug} />

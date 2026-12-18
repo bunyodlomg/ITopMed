@@ -38,7 +38,7 @@ export default async function DiscountsPage({ params }: { params: Promise<{ slug
         <CardHeader title={t("clinic.pricing.benefitsTitle")} description={t("clinic.pricing.benefitsHint")} />
         <CardBody className="space-y-4">
           {benefits.length ? (
-            <ul className="divide-y divide-border rounded-[12px] border border-border">
+            <ul className="divide-y divide-border rounded-[8px] border border-border">
               {benefits.map((b) => (
                 <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <span className="min-w-0 font-medium">{b.name}</span>
@@ -75,7 +75,7 @@ export default async function DiscountsPage({ params }: { params: Promise<{ slug
         <CardHeader title={t("clinic.pricing.packagesTitle")} description={t("clinic.pricing.packagesHint")} />
         <CardBody className="space-y-4">
           {packages.length ? (
-            <ul className="divide-y divide-border rounded-[12px] border border-border">
+            <ul className="divide-y divide-border rounded-[8px] border border-border">
               {packages.map((p) => {
                 const full = p.items.reduce((s, i) => s + i.service.priceMinor, 0n);
                 const cur = p.items[0]?.service.currency ?? ctx.tenant.currency;

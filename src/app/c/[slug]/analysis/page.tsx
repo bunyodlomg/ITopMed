@@ -88,7 +88,7 @@ export default async function AnalysisPage({ params, searchParams }: { params: P
       <div className="flex flex-wrap items-end gap-3">
         <nav aria-label={t("period")} className="flex flex-wrap gap-1.5">
           {(["month", "quarter", "year"] as const).map((p) => (
-            <Link key={p} href={href({ p, from: undefined, to: undefined }, { drop: true })} aria-current={!custom && sp.p === p ? "page" : undefined} className={cx("inline-flex min-h-10 items-center rounded-full px-4 text-[0.875rem] font-semibold", !custom && sp.p === p ? "bg-accent-solid text-on-accent" : "bg-surface text-text shadow-card hover:bg-chip")}>
+            <Link key={p} href={href({ p, from: undefined, to: undefined }, { drop: true })} aria-current={!custom && sp.p === p ? "page" : undefined} className={cx("inline-flex min-h-10 items-center rounded-[8px] px-4 text-[0.875rem] font-semibold", !custom && sp.p === p ? "bg-accent-solid text-on-accent" : "bg-surface text-text shadow-card hover:bg-chip")}>
               {t(`p.${p}`)}
             </Link>
           ))}
@@ -107,9 +107,9 @@ export default async function AnalysisPage({ params, searchParams }: { params: P
           <button className={buttonClass(custom ? "primary" : "secondary", "md")}>{t("show")}</button>
         </form>
         {a.canClinic ? (
-          <nav aria-label={t("scope")} className="ml-auto flex rounded-full bg-surface p-1 shadow-card">
+          <nav aria-label={t("scope")} className="ml-auto flex rounded-[8px] bg-surface p-1 shadow-card">
             {(["mine", "clinic"] as const).map((s) => (
-              <Link key={s} href={scopeHref(s)} aria-current={a.scope === s ? "page" : undefined} className={cx("inline-flex min-h-9 items-center rounded-full px-4 text-[0.84375rem] font-semibold", a.scope === s ? "bg-accent-solid text-on-accent" : "text-text-2 hover:text-text")}>
+              <Link key={s} href={scopeHref(s)} aria-current={a.scope === s ? "page" : undefined} className={cx("inline-flex min-h-9 items-center rounded-[8px] px-4 text-[0.84375rem] font-semibold", a.scope === s ? "bg-accent-solid text-on-accent" : "text-text-2 hover:text-text")}>
                 {t(`scope_${s}`)}
               </Link>
             ))}
@@ -129,7 +129,7 @@ export default async function AnalysisPage({ params, searchParams }: { params: P
             ["studies", a.totals.studies],
           ] as const
         ).map(([k, val]) => (
-          <div key={k} className="rounded-[18px] bg-surface px-4 py-3 shadow-card">
+          <div key={k} className="rounded-[12px] bg-surface px-4 py-3 shadow-card">
             <dt className="text-[0.8125rem] text-text-2">{t(`total.${k}`)}</dt>
             <dd className="text-[1.75rem] font-bold tabular-nums tracking-[-0.03em]">{n(val)}</dd>
           </div>
@@ -255,7 +255,7 @@ export default async function AnalysisPage({ params, searchParams }: { params: P
                 {a.studies.map((g) => {
                   const numeric = g.fields.filter((f) => f.n > 0);
                   return (
-                    <details key={g.group} open={sp.sg === g.group || a.studies.length <= 2 || undefined} className="group rounded-[16px] border border-border">
+                    <details key={g.group} open={sp.sg === g.group || a.studies.length <= 2 || undefined} className="group rounded-[10px] border border-border">
                       <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-2 [&::-webkit-details-marker]:hidden">
                         <span className="font-semibold">{g.title}</span>
                         <span className="text-[0.8125rem] text-text-2">{t("studyCount", { count: g.count, patients: g.patients })}</span>

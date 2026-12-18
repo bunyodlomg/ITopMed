@@ -111,9 +111,9 @@ export default async function MedicinesPage({ params, searchParams }: { params: 
                     <Link href={`${path}/${m.id}`} className="flex min-w-0 items-center gap-3 hover:text-accent">
                       {m.hasPhoto ? (
                         // eslint-disable-next-line @next/next/no-img-element -- private thumbnail from our own route
-                        <img src={`${path}/${m.id}/photo`} alt="" className="size-11 shrink-0 rounded-[12px] border border-border object-cover" loading="lazy" />
+                        <img src={`${path}/${m.id}/photo`} alt="" className="size-11 shrink-0 rounded-[8px] border border-border object-cover" loading="lazy" />
                       ) : (
-                        <span className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-accent-soft text-accent"><MedicineFormIcon form={m.form} className="size-5" /></span>
+                        <span className="grid size-11 shrink-0 place-items-center rounded-[8px] bg-accent-soft text-accent"><MedicineFormIcon form={m.form} className="size-5" /></span>
                       )}
                       <span className="min-w-0">
                         <span className="block break-words font-semibold">{medicineLabel(m)}</span>

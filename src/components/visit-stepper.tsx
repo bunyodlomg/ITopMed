@@ -83,7 +83,7 @@ export function VisitStepper({ storageKey, steps, labels }: { storageKey: string
                   type="button"
                   onClick={() => go(i)}
                   aria-current={i === active ? "step" : undefined}
-                  className="group flex min-w-0 flex-col items-center gap-1.5 rounded-[12px] px-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="group flex min-w-0 flex-col items-center gap-1.5 rounded-[8px] px-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <span
                     className={
@@ -101,7 +101,7 @@ export function VisitStepper({ storageKey, steps, labels }: { storageKey: string
                   <span className="sr-only">{`${labels.step} ${i + 1}: ${s.title}${s.done ? " ✓" : ""}`}</span>
                 </button>
                 {i < last ? (
-                  <span aria-hidden className="mx-1 mt-[18px] h-[2px] min-w-2 flex-1 overflow-hidden rounded-full bg-tile">
+                  <span aria-hidden className="mx-1 mt-[18px] h-[2px] min-w-2 flex-1 overflow-hidden rounded-[6px] bg-tile">
                     <span className="block h-full bg-accent transition-[width] duration-300 motion-reduce:transition-none" style={{ width: i < active ? "100%" : "0%" }} />
                   </span>
                 ) : null}

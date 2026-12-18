@@ -20,7 +20,7 @@ export function PaperOptionsBar({ slug, options }: { slug: string; options: Part
   const keys = Object.keys(options) as PaperOptionKey[];
   if (!keys.length) return null;
   return (
-    <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[12px] border border-border bg-surface px-3 py-2 text-[0.8125rem] print:hidden" disabled={pending}>
+    <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[8px] border border-border bg-surface px-3 py-2 text-[0.8125rem] print:hidden" disabled={pending}>
       <legend className="sr-only">{t("legend")}</legend>
       <span aria-hidden className="font-semibold text-text-2">{t("legend")}</span>
       {keys.map((k) => (

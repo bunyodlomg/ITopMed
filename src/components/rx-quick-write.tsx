@@ -29,7 +29,7 @@ type Props = { slug: string; encounterId: string; allergies: string[]; tabletWor
 
 export function RxQuickWrite({ action, ...props }: Props & { action: (s: FormState, fd: FormData) => Promise<FormState> }) {
   return (
-    <Form action={action} className="space-y-3 rounded-[14px] border border-border-strong p-3">
+    <Form action={action} className="space-y-3 rounded-[10px] border border-border-strong p-3">
       <QuickWrite {...props} />
     </Form>
   );
@@ -109,7 +109,7 @@ function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
   }, [text]);
 
   const chip =
-    "inline-flex min-h-9 items-center rounded-full border border-border-strong bg-surface px-3 text-[0.8125rem] font-medium text-text hover:border-accent hover:text-accent";
+    "inline-flex min-h-9 items-center rounded-[8px] border border-border-strong bg-surface px-3 text-[0.8125rem] font-medium text-text hover:border-accent hover:text-accent";
   const group = (label: string, items: string[]) => (
     <div className="flex flex-wrap items-center gap-1.5">
       <span className="w-full text-[0.8125rem] font-medium text-text-3">{label}</span>
@@ -148,7 +148,7 @@ function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
         rows={2}
         spellCheck={false}
         placeholder={t("quick.placeholder")}
-        className="block min-h-[5.75rem] w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 py-2.5 text-[0.9375rem] leading-relaxed text-text placeholder:text-text-3 focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+        className="block min-h-[5.75rem] w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 py-2.5 text-[0.9375rem] leading-relaxed text-text placeholder:text-text-3 focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]"
       />
       {/* The word buttons come once there is a line to add them to: an empty box stays a plain box. */}
       {text.trim() ? (
@@ -163,7 +163,7 @@ function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
       {meds.length || advice.length ? (
         <div className="space-y-2" aria-live="polite">
           {meds.length ? (
-            <ol className="divide-y divide-border rounded-[12px] border border-border bg-surface">
+            <ol className="divide-y divide-border rounded-[8px] border border-border bg-surface">
               {meds.map((l, i) => (
                 <li key={i} className="px-3 py-2">
                   <p className="text-[0.90625rem] font-semibold">
@@ -176,7 +176,7 @@ function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
             </ol>
           ) : null}
           {advice.length ? (
-            <div className="rounded-[12px] border border-border bg-surface px-3 py-2">
+            <div className="rounded-[8px] border border-border bg-surface px-3 py-2">
               <p className="flex items-center gap-1.5 text-[0.8125rem] font-semibold text-text-2">
                 <ClipboardList aria-hidden className="size-4" /> {t("quick.adviceTitle")}
               </p>

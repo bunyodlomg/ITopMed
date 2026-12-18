@@ -70,7 +70,7 @@ export function LabReferralPicker({
         </p>
         {chosen.length ? (
           <span className="flex gap-1">
-            <button type="button" aria-pressed={only} onClick={() => setOnly((o) => !o)} className={cx("min-h-9 rounded-full px-2.5 text-[0.8125rem] font-medium", only ? "bg-accent-soft text-accent" : "text-text-2 hover:text-accent")}>
+            <button type="button" aria-pressed={only} onClick={() => setOnly((o) => !o)} className={cx("min-h-9 rounded-[8px] px-2.5 text-[0.8125rem] font-medium", only ? "bg-accent-soft text-accent" : "text-text-2 hover:text-accent")}>
               {t("onlyChosen")}
             </button>
             <button
@@ -113,7 +113,7 @@ export function LabReferralPicker({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={t("search")}
-          className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 pl-9 pr-3 text-[0.9375rem] text-text placeholder:text-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]"
+          className="h-11 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 pl-9 pr-3 text-[0.9375rem] text-text placeholder:text-text-3 focus:border-brand-ink focus:bg-surface focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]"
         />
       </label>
 
@@ -121,11 +121,11 @@ export function LabReferralPicker({
       {shown.length ? (
         <div className="space-y-3">
           {shown.map((g) => ({ ...g, tests: only && chosen.length ? g.tests.filter(isOn) : g.tests })).filter((g) => g.tests.length).map((g) => (
-            <fieldset key={g.key} className="rounded-[14px] border border-border-strong bg-surface">
+            <fieldset key={g.key} className="rounded-[10px] border border-border-strong bg-surface">
               <legend className="sr-only">{g.label}</legend>
-              <p aria-hidden className="rounded-t-[13px] bg-accent-soft px-3 py-1.5 text-[0.78125rem] font-bold uppercase tracking-[0.04em] text-accent">
+              <p aria-hidden className="rounded-t-[8px] bg-accent-soft px-3 py-1.5 text-[0.78125rem] font-bold uppercase tracking-[0.04em] text-accent">
                 {g.label}
-                {g.tests.some(isOn) ? <span className="ml-2 rounded-full bg-accent-solid px-2 py-0.5 text-[0.75rem] tabular-nums text-on-accent">{g.tests.filter(isOn).length}</span> : null}
+                {g.tests.some(isOn) ? <span className="ml-2 rounded-[6px] bg-accent-solid px-2 py-0.5 text-[0.75rem] tabular-nums text-on-accent">{g.tests.filter(isOn).length}</span> : null}
               </p>
               <ul className="divide-y divide-border">
                 {g.tests.map((x) =>
@@ -142,7 +142,7 @@ export function LabReferralPicker({
                               aria-pressed={has(k)}
                               aria-label={t("variantOf", { name: x.label, variant: v.label })}
                               onClick={() => toggle(k)}
-                              className={cx("inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-[0.75rem] font-semibold", has(k) ? "border-accent bg-accent-solid text-on-accent" : "border-border-strong bg-surface-2 text-text-2 hover:border-accent")}
+                              className={cx("inline-flex min-h-8 items-center gap-1 rounded-[8px] border px-2.5 text-[0.75rem] font-semibold", has(k) ? "border-accent bg-accent-solid text-on-accent" : "border-border-strong bg-surface-2 text-text-2 hover:border-accent")}
                             >
                               {has(k) ? <Check aria-hidden className="size-3" /> : null}
                               {v.label}
@@ -172,7 +172,7 @@ export function LabReferralPicker({
       )}
 
       {/* Tests not on the blank: rarely needed, folded away (open when there already is one). */}
-      <details open={Boolean(initialNote)} className="group rounded-[14px] border border-border">
+      <details open={Boolean(initialNote)} className="group rounded-[10px] border border-border">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-[0.875rem] font-medium text-text-2 hover:text-text [&::-webkit-details-marker]:hidden">
           <Plus aria-hidden className="size-4 shrink-0 text-accent transition-transform group-open:rotate-45" />
           <span className="min-w-0 flex-1">{t("note")}</span>
@@ -180,7 +180,7 @@ export function LabReferralPicker({
         <div className="border-t border-border p-3">
           <label className="block">
             <span className="sr-only">{t("note")}</span>
-            <textarea name="note" defaultValue={initialNote} rows={2} maxLength={1000} className="block w-full rounded-[10px] border border-border-strong bg-surface-2 px-3 py-2 text-[0.9375rem] text-text focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
+            <textarea name="note" defaultValue={initialNote} rows={2} maxLength={1000} className="block w-full rounded-[8px] border border-border-strong bg-surface-2 px-3 py-2 text-[0.9375rem] text-text focus:border-brand-ink focus:bg-surface focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]" />
           </label>
         </div>
       </details>

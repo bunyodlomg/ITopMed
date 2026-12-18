@@ -170,7 +170,7 @@ export default async function QueuePage({ params, searchParams }: { params: Prom
                   {canManage && (a.status === "BOOKED" || a.status === "CHECKED_IN") ? (
                     <details className="w-full sm:w-auto">
                       <summary className={buttonClass("ghost", "sm", "cursor-pointer list-none text-danger")}>{t("clinic.queue.cancel")}</summary>
-                      <Form action={queueAction} className="mt-2 space-y-2 rounded-[12px] border border-border bg-surface-2 p-3">
+                      <Form action={queueAction} className="mt-2 space-y-2 rounded-[8px] border border-border bg-surface-2 p-3">
                         {hidden(a.id)}
                         <label className="block text-[0.75rem] text-text-3">
                           {t("clinic.queue.cancelReason")}

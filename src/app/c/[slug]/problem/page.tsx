@@ -22,7 +22,7 @@ export default async function ProblemPage({ params, searchParams }: { params: Pr
   const Icon = kind === "permission" ? ShieldAlert : kind === "missing" ? SearchX : TriangleAlert;
   return (
     <div role="alert" className="mx-auto flex max-w-lg flex-col items-center px-6 py-14 text-center">
-      <div aria-hidden className="mb-5 grid size-16 place-items-center rounded-[20px] bg-warning-soft text-warning">
+      <div aria-hidden className="mb-5 grid size-16 place-items-center rounded-[12px] bg-warning-soft text-warning">
         <Icon className="size-7" />
       </div>
       <h1 className="text-[1.375rem] font-semibold tracking-[-0.02em]">{t("clinic.problem.title")}</h1>
@@ -30,7 +30,7 @@ export default async function ProblemPage({ params, searchParams }: { params: Pr
       {need ? <p className="mt-2 text-[0.9375rem] text-text-2">{t("clinic.problem.need", { permission: t(`permissions.${need.replace(/\./g, "_")}` as never) })}</p> : null}
       <p className="mt-3 text-[0.875rem] text-text-2">{t(`clinic.problem.hint.${kind}`)}</p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
-        <BackButton className="inline-flex min-h-11 items-center gap-2 rounded-[12px] border border-border-strong bg-surface px-4 text-[0.9375rem] font-medium hover:bg-surface-2">
+        <BackButton className="inline-flex min-h-11 items-center gap-2 rounded-[8px] border border-border-strong bg-surface px-4 text-[0.9375rem] font-medium hover:bg-surface-2">
           <ArrowLeft aria-hidden className="size-4" />
           {t("clinic.problem.back")}
         </BackButton>

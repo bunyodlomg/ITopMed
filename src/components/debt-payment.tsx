@@ -9,7 +9,7 @@ const SPLIT_METHODS = ["CASH", "CARD", "BANK_TRANSFER"] as const;
 type Mode = "all" | "split" | "partial";
 
 const inputClass =
-  "h-12 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 text-[1.0625rem] tabular-nums focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
+  "h-12 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 text-[1.0625rem] tabular-nums focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]";
 
 /**
  * How the patient pays what they owe at the cashier: everything with one
@@ -82,7 +82,7 @@ export function DebtPayment({ owedMinor, currency }: { owedMinor: string; curren
             {METHODS.map((m, i) => (
               <label key={m} className="cursor-pointer">
                 <input type="radio" name="method" value={m} defaultChecked={i === 0} className="peer sr-only" />
-                <span className="inline-flex h-10 items-center rounded-full border border-border bg-surface px-4 text-[0.875rem] font-medium peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:text-accent peer-focus-visible:ring-4 peer-focus-visible:ring-[var(--focus)]">{tm(m)}</span>
+                <span className="inline-flex h-10 items-center rounded-[8px] border border-border bg-surface px-4 text-[0.875rem] font-medium peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:text-accent peer-focus-visible:ring-4 peer-focus-visible:ring-[var(--focus)]">{tm(m)}</span>
               </label>
             ))}
           </div>

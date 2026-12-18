@@ -88,7 +88,7 @@ export function WordImport({ slug, patientId, canCreate }: { slug: string; patie
         </label>
       ) : null}
       {rows.length ? (
-        <ul className="divide-y divide-border rounded-[12px] border border-border">
+        <ul className="divide-y divide-border rounded-[8px] border border-border">
           {rows.map((r, i) => {
             const ok = r.outcome?.status === "added" || r.outcome?.status === "duplicate";
             return (

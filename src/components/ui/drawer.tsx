@@ -46,7 +46,7 @@ export function Drawer({ title, description, closeHref, children, wide }: { titl
       className="drawer m-0 ml-auto h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-text backdrop:bg-[rgb(10_11_13/0.45)] sm:p-3"
       style={{ maxWidth: wide ? 760 : 560 }}
     >
-      <div className="drawer-panel flex h-full flex-col overflow-clip bg-surface shadow-pop sm:rounded-[28px]">
+      <div className="drawer-panel flex h-full flex-col overflow-clip bg-surface shadow-pop sm:rounded-[12px]">
         <header className="flex shrink-0 items-start gap-3 border-b border-border px-5 pb-4 pt-5 sm:px-6">
           <div className="min-w-0 flex-1">
             <h2 id={titleId} className="text-balance text-[1.25rem] font-semibold tracking-[-0.02em]">
@@ -54,7 +54,7 @@ export function Drawer({ title, description, closeHref, children, wide }: { titl
             </h2>
             {description ? <p className="mt-1 text-pretty text-[0.84375rem] text-text-3">{description}</p> : null}
           </div>
-          <button type="button" onClick={close} aria-label={t("common.close")} className="grid size-10 shrink-0 place-items-center rounded-full bg-chip text-text-2 hover:bg-chip-hover hover:text-text">
+          <button type="button" onClick={close} aria-label={t("common.close")} className="grid size-10 shrink-0 place-items-center rounded-[8px] bg-chip text-text-2 hover:bg-chip-hover hover:text-text">
             <X aria-hidden className="size-[18px]" />
           </button>
         </header>

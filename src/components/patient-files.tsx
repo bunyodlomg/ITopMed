@@ -83,7 +83,7 @@ export function PatientFiles({
         {list.length ? <span className="text-[0.8125rem] font-normal tabular-nums text-text-3">{list.length}</span> : null}
       </h3>
       {list.length ? (
-        <ul className="divide-y divide-border overflow-hidden rounded-[14px] border border-border">
+        <ul className="divide-y divide-border overflow-hidden rounded-[10px] border border-border">
           {(all ? list : list.slice(0, first)).map((x) => (
             <li key={x.id} className="flex items-center gap-1 pr-1">
               <a href={`/c/${slug}/patient-files/${x.id}`} target="_blank" rel="noreferrer" className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 px-3 py-2 hover:bg-surface-2">
@@ -101,7 +101,7 @@ export function PatientFiles({
                 </span>
               </a>
               {x.canRemove ? (
-                <button type="button" onClick={() => void remove(x)} aria-label={t("remove", { name: x.title || t(`kind.${x.kind}`) })} title={t("removeHint")} className="grid size-9 shrink-0 place-items-center rounded-full text-text-3 hover:bg-danger-soft hover:text-danger">
+                <button type="button" onClick={() => void remove(x)} aria-label={t("remove", { name: x.title || t(`kind.${x.kind}`) })} title={t("removeHint")} className="grid size-9 shrink-0 place-items-center rounded-[8px] text-text-3 hover:bg-danger-soft hover:text-danger">
                   <X aria-hidden className="size-4" />
                 </button>
               ) : null}
@@ -112,22 +112,22 @@ export function PatientFiles({
         <p className="text-[0.8125rem] text-text-2">{t("empty")}</p>
       )}
       {!all && list.length > first ? (
-        <button type="button" onClick={() => setAll(true)} className="min-h-9 w-full rounded-[10px] text-[0.8125rem] font-medium text-accent hover:bg-accent-soft">
+        <button type="button" onClick={() => setAll(true)} className="min-h-9 w-full rounded-[8px] text-[0.8125rem] font-medium text-accent hover:bg-accent-soft">
           {t("showAll", { count: list.length })}
         </button>
       ) : null}
       {canAdd ? (
-        <div className="space-y-2 rounded-[14px] border border-dashed border-border-strong p-3">
+        <div className="space-y-2 rounded-[10px] border border-dashed border-border-strong p-3">
           <div role="group" aria-label={t("kindLabel")} className="flex flex-wrap gap-1.5">
             {(["LAB", "IMAGE", "OTHER"] as const).map((k) => (
-              <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={cx("min-h-9 rounded-full border px-3 text-[0.8125rem] font-medium", kind === k ? "border-accent bg-accent-soft text-accent" : "border-border-strong text-text-2 hover:border-accent")}>
+              <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={cx("min-h-9 rounded-[8px] border px-3 text-[0.8125rem] font-medium", kind === k ? "border-accent bg-accent-soft text-accent" : "border-border-strong text-text-2 hover:border-accent")}>
                 {t(`kind.${k}`)}
               </button>
             ))}
           </div>
           <label className="block">
             <span className="sr-only">{t("name")}</span>
-            <input value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder={t("name")} className="h-10 w-full rounded-[10px] border border-border-strong bg-surface-2 px-3 text-[0.875rem] focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
+            <input value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder={t("name")} className="h-10 w-full rounded-[8px] border border-border-strong bg-surface-2 px-3 text-[0.875rem] focus:border-brand-ink focus:bg-surface focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]" />
           </label>
           <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => void upload(e.target.files)} className="hidden" aria-label={t("add")} />
           <button type="button" disabled={state.busy} onClick={() => input.current?.click()} className={buttonClass("secondary", "md", "w-full")}>

@@ -10,7 +10,7 @@ import type { FormState } from "@/lib/form-state";
 import { parseTimes } from "@/lib/rx-schedule";
 import type { RxLine } from "@/lib/treatment-assist";
 
-const input = "h-10 w-full rounded-[10px] border border-border-strong bg-surface-2 px-3 text-[0.9375rem] text-text focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)]";
+const input = "h-10 w-full rounded-[8px] border border-border-strong bg-surface-2 px-3 text-[0.9375rem] text-text focus:border-brand-ink focus:bg-surface focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]";
 
 /**
  * Changes a medicine already on the sheet: the hours, the dose, the days, the
@@ -31,10 +31,10 @@ export function RxEdit({ action, slug, encounterId, prescriptionId, line, label,
   };
   return (
     <details className="group/ed basis-full">
-      <summary aria-label={t("editOf", { name: label })} className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-full px-2 text-[0.78125rem] font-medium text-accent hover:bg-accent-soft [&::-webkit-details-marker]:hidden">
+      <summary aria-label={t("editOf", { name: label })} className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-[8px] px-2 text-[0.78125rem] font-medium text-accent hover:bg-accent-soft [&::-webkit-details-marker]:hidden">
         <Pencil aria-hidden className="size-3.5" /> {t("edit")}
       </summary>
-      <Form action={action} className="mt-2 space-y-3 rounded-[12px] border border-border bg-surface-2/60 p-3">
+      <Form action={action} className="mt-2 space-y-3 rounded-[8px] border border-border bg-surface-2/60 p-3">
         <input type="hidden" name="$slug" value={slug} />
         <input type="hidden" name="encounterId" value={encounterId} />
         <input type="hidden" name="prescriptionId" value={prescriptionId} />

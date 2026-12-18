@@ -39,7 +39,7 @@ export default async function ConnectPage() {
         {connectUrl ? (
           <div className="space-y-4 text-center">
             <p className="text-[0.875rem] text-text-2">{t("typeHint")}</p>
-            <p className="break-all rounded-[10px] bg-surface-2 px-3 py-2 font-mono text-[1rem]">{connectUrl}</p>
+            <p className="break-all rounded-[8px] bg-surface-2 px-3 py-2 font-mono text-[1rem]">{connectUrl}</p>
             {ips.length > 1 ? <p className="break-all text-[0.75rem] text-text-3">{ips.slice(1).map((ip) => `http://${ip}:${LOCAL_PUBLIC_PORT}/connect`).join(" · ")}</p> : null}
           </div>
         ) : (

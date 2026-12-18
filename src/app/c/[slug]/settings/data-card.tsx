@@ -15,7 +15,7 @@ export async function DataCard({ ctx }: { ctx: ClinicContext }) {
   const local = d.install === "local";
 
   const option = (value: "LOCAL" | "CONNECTED", disabled: boolean) => (
-    <label className={`flex items-start gap-3 rounded-[12px] border border-border p-4 ${disabled ? "opacity-60" : "cursor-pointer"}`}>
+    <label className={`flex items-start gap-3 rounded-[8px] border border-border p-4 ${disabled ? "opacity-60" : "cursor-pointer"}`}>
       <input type="radio" name="mode" value={value} defaultChecked={d.mode === value} disabled={disabled} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
       <span className="min-w-0">
         <span className="block text-[0.90625rem] font-medium">{t(value === "LOCAL" ? "clinic.data.local" : "clinic.data.connected")}</span>

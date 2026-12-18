@@ -23,7 +23,7 @@ export function QuickPhrases({ groups }: { groups: { field: string; label: strin
           <p className="mb-1.5 text-[0.8125rem] font-medium text-text-2">{g.label}</p>
           <div className="flex flex-wrap gap-1.5">
             {g.phrases.map((p) => (
-              <button key={p} type="button" onClick={() => appendTo(g.field, p)} className="rounded-full border border-border bg-surface-2 px-3 py-1.5 text-[0.8125rem] hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]">
+              <button key={p} type="button" onClick={() => appendTo(g.field, p)} className="rounded-[8px] border border-border bg-surface-2 px-3 py-1.5 text-[0.8125rem] hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]">
                 + {p}
               </button>
             ))}
@@ -57,7 +57,7 @@ export function DiagnosisChips({ title, items }: { title: string; items: { code:
       <ul className="flex flex-wrap gap-1.5">
         {items.map((d) => (
           <li key={`${d.code}|${d.text}`}>
-            <button type="button" onClick={() => fill(d.code, d.text)} title={d.hint} className="rounded-full border border-border bg-surface-2 px-3 py-1.5 text-left text-[0.8125rem] hover:border-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]">
+            <button type="button" onClick={() => fill(d.code, d.text)} title={d.hint} className="rounded-[8px] border border-border bg-surface-2 px-3 py-1.5 text-left text-[0.8125rem] hover:border-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]">
               {d.code ? <span className="mr-1 font-mono font-semibold">{d.code}</span> : null}
               {d.text}
               {d.hint ? <span className="block text-[0.71875rem] text-text-3">{d.hint}</span> : null}
@@ -97,7 +97,7 @@ function NumField({ label, value, onChange, unit }: { label: string; value: stri
         {label}
         {unit ? <span className="font-normal text-text-3"> ({unit})</span> : null}
       </span>
-      <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} className="h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.875rem] tabular-nums focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--focus)]" />
+      <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} className="h-10 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 text-[0.875rem] tabular-nums focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]" />
     </label>
   );
 }
@@ -121,11 +121,11 @@ function InsertButton({ show, label, line }: { show: boolean; label: string; lin
 
 function Result<T>({ r, render, missingLabel }: { r: Calc<T>; render: (v: T) => string; missingLabel: (m: string[]) => string }) {
   return r.ok ? (
-    <p className="rounded-[10px] bg-accent-soft px-3 py-2 text-[0.875rem] font-semibold text-accent" role="status">
+    <p className="rounded-[8px] bg-accent-soft px-3 py-2 text-[0.875rem] font-semibold text-accent" role="status">
       {render(r.value)}
     </p>
   ) : (
-    <p className="rounded-[10px] bg-sunken px-3 py-2 text-[0.8125rem] text-text-2">{missingLabel(r.missing)}</p>
+    <p className="rounded-[8px] bg-sunken px-3 py-2 text-[0.8125rem] text-text-2">{missingLabel(r.missing)}</p>
   );
 }
 

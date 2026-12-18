@@ -16,7 +16,7 @@ export async function ScreensCard({ ctx }: { ctx: ClinicContext }) {
       <CardHeader title={t("clinic.screens.title")} description={t("clinic.screens.hint")} />
       <CardBody className="space-y-4">
         {screens.length ? (
-          <ul className="divide-y divide-border rounded-[12px] border border-border">
+          <ul className="divide-y divide-border rounded-[8px] border border-border">
             {screens.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <span className="min-w-0">

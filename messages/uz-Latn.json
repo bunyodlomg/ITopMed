@@ -40,7 +40,8 @@
     "textXl": "Matn: juda katta",
     "showAllCount": "Hammasini koʻrsatish ({count})",
     "more": "Yana",
-    "export": "Eksport"
+    "export": "Eksport",
+    "showSecret": "Yozilganini koʻrsatish"
   },
   "a11y": {
     "skipToContent": "Asosiy mazmunga oʻtish",
@@ -123,7 +124,11 @@
     "consoleWho": "Faqat SuperAdmin va tarmoq adminlari uchun. Klinika xodimlari klinikaga kirish sahifasidan kiradi.",
     "username": "Login",
     "consoleSuperOnly": "Boshqaruv paneli faqat SuperAdmin uchun.",
-    "forgotAskAdmin": "Parolni unutgan bo'lsangiz, klinikangiz administratoriga murojaat qiling: u «Xodimlar» bo'limida sizga yangi parol beradi."
+    "forgotAskAdmin": "Parolni unutgan bo'lsangiz, klinikangiz administratoriga murojaat qiling: u «Xodimlar» bo'limida sizga yangi parol beradi.",
+    "usernameExample": "foydalanuvchi.nomi",
+    "panelLabel": "Klinika boshqaruv tizimi",
+    "panelTitle": "Xavfsiz va tezkor tibbiy ish maydoni",
+    "panelText": "Shaxsiy hisobingiz orqali klinika tizimiga kiring."
   },
   "invite": {
     "title": "Hisobni faollashtirish",
@@ -777,7 +782,7 @@
       "alreadyToday": "Diqqat: bu bemor bugun navbatda bor — ikkinchi marta qoʻshmang.",
       "addService": "Yana xizmat qo'shish",
       "reprint": "Qogʻozlar",
-      "reprintOf": "{date} dagi qabul qogʻozlarini chop etish"
+      "reprintOf": "Qogʻozlar: {date} dagi qabul uchun chop etish"
     },
     "booking": {
       "title": "Qabulga yozish",
@@ -1799,7 +1804,9 @@
         "bring": "Natijasini soʻrang: {list}",
         "doctor": "Reja qoldirgan shifokor"
       },
-      "willCome": "Kelaman degan"
+      "willCome": "Kelaman degan",
+      "todayCount": "Bugun: {count}",
+      "orNew": "Yoki yangi bemor"
     },
     "data": {
       "title": "Maʼlumotlar qayerda saqlanadi",
@@ -2760,7 +2767,8 @@
     "install": "Ilovani oʻrnatish",
     "iosHint": "Oʻrnatish uchun: «Ulashish» tugmasini, soʻng «Bosh ekranga qoʻshish»ni bosing.",
     "installed": "Ilova bu qurilmada oʻrnatilgan",
-    "useMenu": "Brauzer menyusidan «Ilovani oʻrnatish» yoki «Bosh ekranga qoʻshish»ni tanlang (quyidagi qadamlar)."
+    "useMenu": "Brauzer menyusidan «Ilovani oʻrnatish» yoki «Bosh ekranga qoʻshish»ni tanlang (quyidagi qadamlar).",
+    "installHint": "Qurilmangizga ilova sifatida oʻrnatish"
   },
   "paymentMethod": {
     "CASH": "Naqd",

@@ -1,8 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { CloudOff } from "lucide-react";
-import { createContext, useActionState, useContext, useId, useMemo, type ReactNode } from "react";
+import { CloudOff, Eye, EyeOff, Lock } from "lucide-react";
+import { createContext, useActionState, useContext, useId, useMemo, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/form-state";
 import { runOfflineAware } from "@/lib/offline/outbox";
@@ -79,8 +79,8 @@ export function Form({
 }
 
 const inputClass =
-  // Filled well that turns white on focus; the border stays so the field's edge is always visible.
-  "block w-full rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-4 text-[0.9375rem] text-text placeholder:text-text-3 transition-[background-color,border-color,box-shadow] duration-150 hover:border-text-3 focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-[var(--focus)] aria-[invalid=true]:border-danger";
+  // White with a clear edge; the edge turns navy with a quiet halo on focus.
+  "block w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3.5 text-[0.9375rem] text-text placeholder:text-text-3 transition-[border-color,box-shadow] duration-150 hover:border-text-3 focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)] aria-[invalid=true]:border-danger";
 
 interface FieldProps {
   name: string;
@@ -131,8 +131,11 @@ export function TextField({
   list,
   min,
   max,
+  icon,
   ...field
 }: FieldProps & {
+  /** A small icon inside the field's left edge (sign-in). */
+  icon?: ReactNode;
   /** id of a <datalist> with suggested values (the field stays free text). */
   list?: string;
   /** Plausible numeric range for a free-text number (checked by step wizards; the server re-checks). */
@@ -151,6 +154,7 @@ export function TextField({
   const keep = type !== "password";
   return (
     <FieldShell {...field} id={id} error={error}>
+      <FieldIcon icon={icon}>
       <input
         id={id}
         name={field.name}
@@ -166,9 +170,63 @@ export function TextField({
         data-max={max}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : field.hint ? `${id}-hint` : undefined}
-        className={cx(inputClass, "h-11")}
+        className={cx(inputClass, icon ? "h-11 pl-10" : "h-11 sm:h-10")}
       />
+      </FieldIcon>
     </FieldShell>
+  );
+}
+
+function FieldIcon({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
+  if (!icon) return children;
+  return (
+    <div className="relative">
+      <span aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-3 [&_svg]:size-4">
+        {icon}
+      </span>
+      {children}
+    </div>
+  );
+}
+
+/** The sign-in password: a lock, a show / hide button, and a link at the end of the label row (after the field in Tab order). */
+export function PasswordField({ labelEnd, autoComplete, required, ...field }: FieldProps & { labelEnd?: ReactNode; autoComplete?: string; required?: boolean }) {
+  const id = useId();
+  const t = useTranslations();
+  const { error } = useField(field.name);
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="relative">
+      <FieldShell {...field} id={id} error={error}>
+        <div className="relative">
+          <FieldIcon icon={<Lock />}>
+            <input
+              id={id}
+              name={field.name}
+              type={shown ? "text" : "password"}
+              autoComplete={autoComplete}
+              autoCapitalize="none"
+              spellCheck={false}
+              required={required}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${id}-error` : undefined}
+              className={cx(inputClass, "h-11 pl-10 pr-11")}
+            />
+          </FieldIcon>
+          <button
+            type="button"
+            onClick={() => setShown((v) => !v)}
+            aria-pressed={shown}
+            aria-label={t("common.showSecret")}
+            title={t("common.showSecret")}
+            className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-[6px] text-text-3 transition-colors hover:bg-chip hover:text-text"
+          >
+            {shown ? <Eye aria-hidden className="size-[1.125rem]" /> : <EyeOff aria-hidden className="size-[1.125rem]" />}
+          </button>
+        </div>
+      </FieldShell>
+      {labelEnd ? <div className="absolute right-0 top-0 text-[0.8125rem] leading-[1.25rem]">{labelEnd}</div> : null}
+    </div>
   );
 }
 
@@ -185,7 +243,7 @@ export function SelectField({ options, defaultValue, ...field }: FieldProps & { 
         name={field.name}
         defaultValue={value ?? defaultValue}
         aria-invalid={error ? true : undefined}
-        className={cx(inputClass, "h-11 appearance-none bg-[length:16px] bg-[right_12px_center] bg-no-repeat pr-10")}
+        className={cx(inputClass, "inline-flex! h-11 items-center sm:h-10 appearance-none bg-[length:16px] bg-[right_12px_center] bg-no-repeat pr-10")}
         style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2386868b' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")" }}
       >
         {options.map((o) => (

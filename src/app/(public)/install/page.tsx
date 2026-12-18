@@ -44,7 +44,7 @@ export default async function InstallPage() {
             { icon: <CloudOff aria-hidden className="size-4" />, text: t("benefitOffline") },
           ].map((b, i) => (
             <li key={i} className="flex items-start gap-3 text-[0.875rem] leading-snug text-text-2">
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">{b.icon}</span>
+              <span className="grid size-8 shrink-0 place-items-center rounded-[8px] bg-accent-soft text-accent">{b.icon}</span>
               <span className="pt-1.5">{b.text}</span>
             </li>
           ))}
@@ -52,7 +52,7 @@ export default async function InstallPage() {
 
         <div className="space-y-2.5">
           {order.map((p, i) => (
-            <details key={p} open={i === 0} className="group rounded-[18px] bg-surface-2 px-4 py-3">
+            <details key={p} open={i === 0} className="group rounded-[12px] bg-surface-2 px-4 py-3">
               <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 text-[0.9375rem] font-semibold [&::-webkit-details-marker]:hidden">
                 <span className="min-w-0">{guides[p].title}</span>
                 <span aria-hidden className="text-text-3 transition-transform group-open:rotate-90">›</span>
@@ -72,9 +72,9 @@ export default async function InstallPage() {
         </div>
 
         {qr ? (
-          <div className="flex items-center gap-4 rounded-[18px] bg-surface-2 p-4">
+          <div className="flex items-center gap-4 rounded-[12px] bg-surface-2 p-4">
             {/* Generated locally from this page's own address (no external service). */}
-            <div aria-hidden className="size-28 shrink-0 rounded-[12px] bg-white p-1.5 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: qr }} />
+            <div aria-hidden className="size-28 shrink-0 rounded-[8px] bg-white p-1.5 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: qr }} />
             <div className="min-w-0">
               <p className="text-[0.90625rem] font-semibold">{t("qrTitle")}</p>
               <p className="mt-1 text-pretty text-[0.8125rem] leading-relaxed text-text-2">{t("qrHint")}</p>
