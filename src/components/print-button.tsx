@@ -1,11 +1,57 @@
 "use client";
 
-import { Check, PencilLine, Printer } from "lucide-react";
+import { Check, PencilLine, Printer, Settings2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-const noSubscribe = () => () => {};
+import { agentConnected, pageSnapshot, printErrorKey, sendToAgent, type PrintResult } from "@/lib/print-agent";
 import { buttonClass } from "./ui/primitives";
+
+const noSubscribe = () => () => {};
+
+// What happened to the last paper sent to "ITop Med Printer"; shown by the page's print button.
+type PrintState = null | "sending" | PrintResult;
+let printState: PrintState = null;
+const listeners = new Set<() => void>();
+function setPrintState(s: PrintState) {
+  printState = s;
+  listeners.forEach((l) => l());
+}
+function usePrintState(): PrintState {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => printState,
+    () => null,
+  );
+}
+
+/**
+ * Prints the page: through "ITop Med Printer" when this computer is connected to it, otherwise with the
+ * browser's print window. If the program is not running, the browser's window opens instead. Once a
+ * paper was handed over, it is never printed a second time by itself: the user decides.
+ */
+async function printPage(): Promise<void> {
+  if (printState === "sending") return;
+  if (!agentConnected()) {
+    window.print();
+    return;
+  }
+  setPrintState("sending");
+  let result: PrintResult;
+  try {
+    const { kind, html } = await pageSnapshot();
+    result = await sendToAgent(kind, html);
+  } catch {
+    result = { ok: false, error: "unreachable" };
+  }
+  setPrintState(result);
+  if (!result.ok && result.error === "unreachable") window.print();
+}
 
 /**
  * Print button. `editable`: a medical paper the doctor may adjust before printing
@@ -14,7 +60,11 @@ import { buttonClass } from "./ui/primitives";
  */
 export function PrintButton({ label, editable }: { label: string; editable?: boolean }) {
   const t = useTranslations("papers");
+  const tp = useTranslations("printers");
+  const state = usePrintState();
+  const clinic = /^\/c\/[^/]+/.exec(usePathname() ?? "")?.[0];
   const [editing, setEditing] = useState(false);
+  useEffect(() => () => setPrintState(null), []);
   useEffect(() => {
     const paper = document.querySelector<HTMLElement>("article.paper");
     if (!paper || !editable) return;
@@ -69,10 +119,27 @@ export function PrintButton({ label, editable }: { label: string; editable?: boo
           </button>
         </>
       ) : null}
-      <button type="button" onClick={() => window.print()} className={buttonClass(editing ? "secondary" : "primary")}>
+      {clinic ? (
+        <Link href={`${clinic}/printers`} aria-label={tp("open")} title={tp("open")} className={buttonClass("ghost")}>
+          <Settings2 aria-hidden className="size-4" />
+        </Link>
+      ) : null}
+      <button type="button" disabled={state === "sending"} onClick={() => void printPage()} className={buttonClass(editing ? "secondary" : "primary")}>
         <Printer aria-hidden className="size-4" />
-        {label}
+        {state === "sending" ? tp("sending") : label}
       </button>
+      <span role="status" className="contents">
+        {state && state !== "sending" ? (
+          <span className={`order-last flex w-full flex-wrap items-center justify-end gap-2 text-right text-[0.8125rem] ${state.ok ? (state.offline ? "text-warning" : "text-success") : "text-danger"}`}>
+            <span>{state.ok ? tp(state.offline ? "sentOffline" : "sent", { printer: state.printer }) : tp(printErrorKey(state.error))}</span>
+            {state.ok ? null : (
+              <button type="button" onClick={() => window.print()} className={buttonClass("secondary", "sm")}>
+                {tp("browserPrint")}
+              </button>
+            )}
+          </span>
+        ) : null}
+      </span>
     </span>
   );
 }
@@ -81,7 +148,7 @@ export function PrintButton({ label, editable }: { label: string; editable?: boo
 export function AutoPrint() {
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("print") !== "1") return;
-    const id = window.setTimeout(() => window.print(), 350);
+    const id = window.setTimeout(() => void printPage(), 350);
     return () => window.clearTimeout(id);
   }, []);
   return null;
@@ -301,7 +368,14 @@ export function PrintFit() {
       setSide(null);
     };
     window.addEventListener("afterprint", done, { once: true });
-    const id = window.setTimeout(() => window.print(), 50);
+    const id = window.setTimeout(
+      () =>
+        void printPage().then(() => {
+          // Sent to the printer program: the browser says nothing about the end of printing.
+          if (agentConnected()) done();
+        }),
+      50,
+    );
     return () => {
       window.clearTimeout(id);
       window.removeEventListener("afterprint", done);

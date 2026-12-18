@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { PRINT_AGENT_ORIGIN } from "./lib/print-agent-address";
 
 /**
  * Per-request Content-Security-Policy with a nonce (scripts must carry it).
@@ -48,7 +49,8 @@ export function proxy(request: NextRequest) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
-    "connect-src 'self'",
+    // Besides the site itself: the printer program on the user's own computer (print-agent/Agent.cs).
+    `connect-src 'self' ${PRINT_AGENT_ORIGIN}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

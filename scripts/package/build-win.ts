@@ -12,6 +12,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { buildPrintAgent } from "./print-agent";
 import { stripPrivate } from "./strip-private";
 import { MANIFEST_FILE, VERSION_FILE, parseBuildInfo, parseManifest, type BuildInfo, type Manifest } from "../lib/auto-update";
 import { build } from "esbuild";
@@ -122,6 +123,8 @@ async function main() {
   stripPrivate(app);
   copy(path.join(ROOT, ".next-pkg", "static"), path.join(app, ".next-pkg", "static"));
   copy(path.join(ROOT, "public"), path.join(app, "public"));
+  // The printer program, offered on the Printers page (other computers of the clinic download it from here).
+  buildPrintAgent(path.join(app, "public", "downloads"));
   copy(path.join(ROOT, "prisma", "migrations"), path.join(OUT, "migrations"));
   fs.mkdirSync(path.join(OUT, "runtime"), { recursive: true });
   fs.copyFileSync(process.execPath, path.join(OUT, "runtime", "node.exe"));

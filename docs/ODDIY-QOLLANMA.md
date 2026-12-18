@@ -58,7 +58,11 @@ Shifokor registratura va kassa ishlarini ham qilishi uchun: **Xodimlar** → shi
 - **Bosh sahifa**: bugungi va 7 kunlik tushum, bemorlar qarzi, 14 kunlik grafik.
 - **Nazorat markazi**: kassa, chegirmalar, kim nima qildi.
 
-**Printerlar:** oddiy (A4) va chek printeri (80/58 mm) Windows'ga odatdagidek ulanadi; chop etish oynasida kerakli printerni tanlaysiz. Chek **fiskal emas** (OFD/fiskal kassa ulanmagan).
+**Printerlar:** oddiy (A4) va chek printeri (80/58 mm) Windows'ga odatdagidek ulanadi; chop etish oynasida kerakli printerni tanlaysiz.
+
+**Oynasiz chop etish (Windows 10/11):** **Sozlamalar → Printerlar** → **Dasturni yuklab olish** → faylni oching ("More info" → "Run anyway") → saytda **Ulash** (brauzer so'rasa — ruxsat bering) → chek printeri (Xprinter) va oddiy printerni tanlang → **Sinov cheki**. Shundan keyin chek va talonlar Xprinter'dan, A4 qog'ozlar oddiy printerdan o'zi chiqadi. Har bir kompyuterda bir marta qilinadi. Dastur yopiq bo'lsa, avvalgidek brauzer oynasi ochiladi.
+
+ Chek **fiskal emas** (OFD/fiskal kassa ulanmagan).
 
 ## E. Telefon va planshetni ulash (har biriga 2 daqiqa)
 1. Telefon klinika Wi-Fi'siga ulangan bo'lsin.

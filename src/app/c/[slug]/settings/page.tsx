@@ -65,6 +65,10 @@ export default async function ClinicSettingsPage({ params }: { params: Promise<{
       <ScreensCard ctx={ctx} />
 
       <Card className="mt-6">
+        <CardHeader title={t("printers.title")} description={t("printers.subtitle")} action={<ButtonLink href={`/c/${ctx.tenant.slug}/printers`} variant="secondary">{t("printers.open")}</ButtonLink>} />
+      </Card>
+
+      <Card className="mt-6">
         <CardHeader title={t("clinic.policy.title")} description={isOwner ? t("clinic.policy.hint") : t("clinic.policy.ownerOnly")} />
         <CardBody>
           <Form action={policyAction} successMessage="clinic.policy.saved">

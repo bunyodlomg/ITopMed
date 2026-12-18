@@ -4,7 +4,9 @@ import { HeaderFooterHint, PrintFit } from "./print-button";
 /**
  * Paper size for printing: A4/A5 pages, or the 80 mm / 58 mm rolls of receipt
  * (thermal) printers. Thermal printers are ordinary Windows printers: choose
- * the receipt printer in the print dialog (or make it the default).
+ * the receipt printer in the print dialog (or make it the default), or let the
+ * "ITop Med Printer" program print without the dialog (data-paper tells it which
+ * printer a page belongs to, see src/lib/print-agent.ts).
  */
 export type PaperWidth = "a4" | "80" | "58";
 
@@ -20,14 +22,14 @@ export function PaperStyle({ width }: { width: PaperWidth }) {
   if (width === "a4")
     return (
       <>
-        <style>{'@page { size: A4; margin: 11mm 13mm 12mm; @bottom-right { content: "\\00a0"; font: 8pt sans-serif; color: #777; } } @media print { article.paper { zoom: var(--fit, 1); } article.paper p, article.paper li, article.paper tr, article.paper img { break-inside: avoid; } article.paper h1, article.paper h2, article.paper h3 { break-after: avoid; } }'}</style>
+        <style data-paper="a4">{'@page { size: A4; margin: 11mm 13mm 12mm; @bottom-right { content: "\\00a0"; font: 8pt sans-serif; color: #777; } } @media print { article.paper { zoom: var(--fit, 1); } article.paper p, article.paper li, article.paper tr, article.paper img { break-inside: avoid; } article.paper h1, article.paper h2, article.paper h3 { break-after: avoid; } }'}</style>
         <PrintFit />
         <HeaderFooterHint />
       </>
     );
   const mm = Number(width);
   return (
-    <style>{`@page { size: ${mm}mm auto; margin: 2mm; } @media print { html, body { width: ${mm - 4}mm; } body { font-size: ${mm === 58 ? 11 : 12}px; } }`}</style>
+    <style data-paper={width}>{`@page { size: ${mm}mm auto; margin: 2mm; } @media print { html, body { width: ${mm - 4}mm; } body { font-size: ${mm === 58 ? 11 : 12}px; } }`}</style>
   );
 }
 

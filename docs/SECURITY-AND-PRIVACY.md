@@ -25,6 +25,7 @@ Status legend: ✅ implemented & tested · 🟡 partial · ⏳ planned
 | SQL injection | ✅ | Prisma + tagged-template raw SQL only |
 | IDOR | ✅ | RLS hides foreign rows even when queried by id (tested) |
 | Security headers (CSP, HSTS, XFO, nosniff, Referrer, Permissions) | ✅ | `src/proxy.ts`, `next.config.ts` |
+| Printer program on the user's computer | ✅ | `print-agent/Agent.cs`: 127.0.0.1 only, Origin allowlist confirmed by the person in a Windows window, Host check (DNS rebinding), papers laid out without scripts or network, temporary files deleted after each job, no logs, neutral name in the print queue. The paper goes from the page straight to the computer, never through the server. The CSP allows `connect-src` to this one address only |
 | Secrets at rest (AES-256-GCM with AAD) | ✅ | `security/crypto.ts` |
 | Tamper-evident append-only audit (hash chain; UPDATE/DELETE/TRUNCATE blocked even for owner) | ✅ | trigger + `audit_verify_chain` |
 | PHI-free audit metadata and logs | ✅ | `assertSafeMetadata`, `logger` |

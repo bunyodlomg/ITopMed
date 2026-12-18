@@ -38,6 +38,7 @@
     "app:autostart": "tsx scripts/app.ts autostart",
     "docs:pdf": "tsx scripts/docs/build-pdf.ts",
     "package:win": "tsx scripts/package/build-win.ts",
+    "package:printer": "tsx scripts/package/print-agent.ts",
     "package:linux": "tsx scripts/package/build-linux.ts",
     "deploy:vps": "tsx scripts/deploy-vps.ts",
     "ui:audit": "tsx scripts/ui-audit.ts",

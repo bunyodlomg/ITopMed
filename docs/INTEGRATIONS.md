@@ -10,6 +10,7 @@
 | DMED / Digital Health Platform | ⏳ transmission not implemented | — |
 | Payme, Click, Uzum | ⏳ not implemented (payments made through them can be recorded manually at the cash desk with a reference) | — |
 | Telegram | ⏳ not implemented | — |
+| Printing without the browser's window ("ITop Med Printer", a Windows tray program) | ✅ receipts/tickets in ESC/POS on 80/58 mm roll printers, A4 papers through the Windows driver; set up per computer on `/c/{slug}/printers`. Not yet: automatic updates of the program, phones/tablets, cash drawer | `print-agent/Agent.cs`, `src/lib/print-agent.ts` |
 | Fiscal receipts (OFD) | ⏳ not implemented (printed receipts are labelled non-fiscal) | — |
 
 ## Notification pipeline (implemented)

@@ -66,6 +66,8 @@ describe("security headers", () => {
     const csp = res.headers.get("Content-Security-Policy")!;
     expect(csp).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
     for (const d of ["default-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'"]) expect(csp).toContain(d);
+    // Pages may talk to the site and to the printer program on the same computer, to nothing else.
+    expect(csp).toContain("connect-src 'self' http://127.0.0.1:17653;");
     const other = proxy(new NextRequest("http://localhost:3000/login")).headers.get("Content-Security-Policy")!;
     expect(other.match(/nonce-([^']+)/)![1]).not.toBe(csp.match(/nonce-([^']+)/)![1]); // fresh nonce per request
   });
