@@ -103,11 +103,12 @@ export default async function ClinicLayout({ children, params }: { children: Rea
       user={{ name: ctx.principal.user.fullName, detail: ctx.roleKeys.map((r) => roleLabel(t as never, r)).join(", ") }}
       signOut={clinicLogoutAction}
       securityHref={`/account/security?next=${encodeURIComponent(base)}`}
+      printersHref={`${base}/printers`}
       primary={nav.slice(0, 4)}
       help={help}
       palette={{
         // Every screen the user may open (not only this work mode's), so nothing is ever "lost".
-        pages: all.map((i) => ({ href: i.href, label: i.label, icon: i.icon, group: groupLabel[i.group ?? "daily"] })),
+        pages: [...all.map((i) => ({ href: i.href, label: i.label, icon: i.icon, group: groupLabel[i.group ?? "daily"] })), { href: `${base}/printers`, label: t("printers.title"), icon: "printer" as const, group: groupLabel.admin }],
         actions: can("patients.create") ? [{ href: `${base}/patients/new`, label: t("palette.newPatient"), icon: "patients" }] : [],
         patientSearchUrl: can("patients.read") ? `${base}/patients/search` : undefined,
         patientHref: `${base}/patients`,

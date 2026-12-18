@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, LockKeyhole, LogOut, Moon, Sun } from "lucide-react";
+import { ChevronDown, LockKeyhole, LogOut, Moon, Sun, Printer } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
@@ -412,7 +412,7 @@ export function RailNav({ items, label }: { items: NavItem[]; label: string }) {
   );
 }
 
-const RAIL_ICONS = { sun: Sun, moon: Moon, security: LockKeyhole, signOut: LogOut } as const;
+const RAIL_ICONS = { printer: Printer, sun: Sun, moon: Moon, security: LockKeyhole, signOut: LogOut } as const;
 
 /** A rail button that submits a form (theme, sign out); works before hydration too. */
 export function RailForm({ action, label, icon, field, pressed }: { action: (fd: FormData) => void | Promise<void>; label: string; icon: keyof typeof RAIL_ICONS; field?: { name: string; value: string }; pressed?: boolean }) {

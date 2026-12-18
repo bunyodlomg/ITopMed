@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, LogOut, ShieldCheck } from "lucide-react";
+import { ChevronDown, LogOut, Printer, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
@@ -16,7 +16,7 @@ export function initials(name: string) {
  * The person chip at the right of the top bar. A native <details>, so it opens
  * without JavaScript; with it, a click outside or Escape closes it.
  */
-export function AccountMenu({ name, detail, signOut, securityHref, theme, textSize }: { name: string; detail: string; signOut: () => Promise<void>; securityHref?: string; theme?: "light" | "dark" | "system"; textSize?: "normal" | "large" | "xl" }) {
+export function AccountMenu({ name, detail, signOut, securityHref, printersHref, theme, textSize }: { name: string; detail: string; signOut: () => Promise<void>; securityHref?: string; printersHref?: string; theme?: "light" | "dark" | "system"; textSize?: "normal" | "large" | "xl" }) {
   const t = useTranslations();
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -62,6 +62,12 @@ export function AccountMenu({ name, detail, signOut, securityHref, theme, textSi
         {theme ? <Preferences theme={theme} textSize={textSize} /> : null}
         <InstallApp />
         <div className="space-y-1 border-t border-border pt-2">
+          {printersHref ? (
+            <Link href={printersHref} className="flex h-11 items-center gap-3 rounded-full px-3 text-[0.875rem] font-medium text-text-2 hover:bg-chip hover:text-text">
+              <Printer aria-hidden className="size-[18px]" />
+              {t("printers.title")}
+            </Link>
+          ) : null}
           {securityHref ? (
             <Link href={securityHref} className="flex h-11 items-center gap-3 rounded-full px-3 text-[0.875rem] font-medium text-text-2 hover:bg-chip hover:text-text">
               <ShieldCheck aria-hidden className="size-[18px]" />

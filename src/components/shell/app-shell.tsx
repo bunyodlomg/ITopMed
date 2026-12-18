@@ -1,4 +1,4 @@
-import { LogOut, Menu, ShieldCheck } from "lucide-react";
+import { LogOut, Menu, Printer, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
@@ -77,6 +77,7 @@ export async function AppShell({
   user,
   signOut,
   securityHref,
+  printersHref,
   children,
   banner,
   primary,
@@ -95,6 +96,8 @@ export async function AppShell({
   signOut: () => Promise<void>;
   /** Account security page (password). */
   securityHref?: string;
+  /** Printers of this computer: for everyone who prints, whatever their role. */
+  printersHref?: string;
   children: ReactNode;
   banner?: ReactNode;
   /** Up to 4 primary screens for the phone/tablet bottom bar. */
@@ -158,7 +161,7 @@ export async function AppShell({
               {modeSwitch}
             </span>
           ) : null}
-          <AccountMenu name={user.name} detail={user.detail} signOut={signOut} securityHref={securityHref} theme={theme} textSize={textSize} />
+          <AccountMenu name={user.name} detail={user.detail} signOut={signOut} securityHref={securityHref} printersHref={printersHref} theme={theme} textSize={textSize} />
         </header>
 
         {/* Phone / tablet header */}
@@ -190,6 +193,11 @@ export async function AppShell({
                   <p className="truncate text-[0.875rem] font-semibold">{user.name}</p>
                   <p className="truncate text-[0.75rem] text-text-3">{user.detail}</p>
                 </div>
+                {printersHref ? (
+                  <Link href={printersHref} aria-label={t("printers.title")} className="grid size-11 shrink-0 place-items-center rounded-full bg-tile text-text-2 hover:text-text">
+                    <Printer aria-hidden className="size-[18px]" />
+                  </Link>
+                ) : null}
                 {securityHref ? (
                   <Link href={securityHref} aria-label={t("common.accountSecurity")} className="grid size-11 shrink-0 place-items-center rounded-full bg-tile text-text-2 hover:text-text">
                     <ShieldCheck aria-hidden className="size-[18px]" />
@@ -215,6 +223,7 @@ export async function AppShell({
               {sections ? <SectionRail items={nav} groups={navGroups!} label={t("a11y.sectionsNav")} /> : <RailNav items={rail} label={t("a11y.sectionsNav")} />}
             </div>
             <div className="flex flex-col gap-1 rounded-full bg-surface p-1.5 shadow-control">
+              {printersHref ? <RailLink href={printersHref} label={t("printers.title")} icon="printer" /> : null}
               {securityHref ? <RailLink href={securityHref} label={t("common.accountSecurity")} icon="security" /> : null}
               <RailForm action={signOut} label={t("common.signOut")} icon="signOut" />
             </div>
