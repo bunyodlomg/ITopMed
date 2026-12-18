@@ -60,7 +60,7 @@ Status legend: ✅ implemented & tested · 🟡 partial · ⏳ planned
 | Owner self-assignment of doctor / front-desk roles only through the setup assistant (owner only, explicit choice, audited `clinic.owner_clinical_role` / `clinic.owner_front_desk_role`); clinical access still requires a care relationship | ✅ | `clinic/practice.ts`; tested |
 | Dental chart: append-only, treating doctor in an open visit only, no platform or portal grants | ✅ | migration `practice_profiles_dental`; tested |
 | Automated authorization sweep: every page, server action and route handler must call a server-side guard; public entry points are an explicit, minimal allowlist (negative control verified) | ✅ | `tests/authz-sweep.test.ts` |
-| Security headers tested (nonce CSP per request, frame-ancestors none, nosniff, no-referrer, permissions policy, no-store on pages, no x-powered-by) | ✅ | `tests/security-hardening.test.ts` |
+| Security headers tested (nonce CSP per request, frame-ancestors none, nosniff, referrer only to our own site, permissions policy, no-store on pages, no x-powered-by) | ✅ | `tests/security-hardening.test.ts` |
 | Encrypted backups (AES-256-GCM, separate key) with an automated restore drill that re-verifies every audit chain | ✅ | `scripts/lib/backup.ts`, `tests/backup.test.ts` |
 | Dependency audit | 🟡 | production dependencies: 0 known vulnerabilities (2026-11-13). Dev-only: 7 moderate (minimatch ReDoS via typescript-eslint's lint tooling; no fixed release yet; only reachable through our own lint globs) — accepted, re-check monthly |
 | Patient MFA / SMS one-time codes | ⏳ | needs the SMS provider (Phase 8d) |

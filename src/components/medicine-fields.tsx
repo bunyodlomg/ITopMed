@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { SelectField, TextAreaField, TextField } from "@/components/ui/form";
+import { MedicineFormPicker } from "@/components/medicine-form-picker";
+import { TextAreaField, TextField } from "@/components/ui/form";
 import { MEDICINE_FORMS, type MedicineOption } from "@/lib/medicines";
 
 /** The catalog entry's fields (new entry in the drawer, or the entry's own page). */
@@ -12,9 +13,9 @@ export async function MedicineFields({ m }: { m?: MedicineOption }) {
         <TextField name="name" label={t("name")} hint={t("nameHint")} defaultValue={m?.name} />
         <TextField name="strength" label={t("strength")} placeholder="5 mg" defaultValue={m?.strength ?? ""} optionalLabel={opt} />
       </div>
+      <MedicineFormPicker label={t("formLabel")} defaultValue={m?.form ?? "tablet"} options={MEDICINE_FORMS.map((f) => ({ value: f, label: t(`form.${f}`) }))} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField name="inn" label={t("inn")} hint={t("innHint")} defaultValue={m?.inn ?? ""} optionalLabel={opt} />
-        <SelectField name="form" label={t("formLabel")} defaultValue={m?.form ?? "tablet"} options={MEDICINE_FORMS.map((f) => ({ value: f, label: t(`form.${f}`) }))} />
+        <TextField name="inn" label={t("inn")} hint={t("innHint")} defaultValue={m?.inn ?? ""} optionalLabel={opt} className="sm:col-span-2" />
         <TextField name="drugGroup" label={t("group")} hint={t("groupHint")} defaultValue={m?.drugGroup ?? ""} optionalLabel={opt} />
         <TextField name="manufacturer" label={t("manufacturer")} defaultValue={m?.manufacturer ?? ""} optionalLabel={opt} />
       </div>

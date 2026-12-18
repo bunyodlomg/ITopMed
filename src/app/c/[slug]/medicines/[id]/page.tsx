@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
-import { Pill } from "lucide-react";
 import { explain } from "@/server/auth/explain";
 import { getTranslations } from "next-intl/server";
 import { MedicineFields } from "@/components/medicine-fields";
+import { MedicineFormIcon } from "@/components/medicine-form-icon";
 import { Form, SubmitButton } from "@/components/ui/form";
 import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, DescriptionList, PageHeader, buttonClass } from "@/components/ui/primitives";
 import { medicineLabel } from "@/lib/medicines";
@@ -79,8 +79,8 @@ export default async function MedicinePage({ params, searchParams }: { params: P
                 // eslint-disable-next-line @next/next/no-img-element -- private image from our own route
                 <img src={`${base}/${m.id}/photo`} alt={t("medicines.photoAlt", { name: medicineLabel(m) })} className="aspect-square w-full rounded-[12px] border border-border bg-sunken object-contain" />
               ) : (
-                <div className="grid aspect-square w-full place-items-center rounded-[12px] border border-dashed border-border bg-sunken text-text-3">
-                  <Pill aria-hidden className="size-10" />
+                <div className="grid aspect-square w-full place-items-center rounded-[12px] border border-dashed border-border bg-accent-soft text-accent">
+                  <MedicineFormIcon form={m.form} className="size-14" />
                 </div>
               )}
               {canManage && !m.archivedAt ? (

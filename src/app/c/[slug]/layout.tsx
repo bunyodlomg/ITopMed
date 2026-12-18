@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { inMode } from "./mode-pages";
 import { roleLabel } from "@/lib/role-label";
 import { AppShell } from "@/components/shell/app-shell";
 import type { NavItem } from "@/components/shell/nav-links";
@@ -12,7 +13,7 @@ import { clinicLogoutAction } from "../../clinic-actions";
 import { moneyFormatter } from "@/components/money";
 import { Alert } from "@/components/ui/primitives";
 import { subscriptionDue } from "@/server/clinic/subscription";
-import { currentWorkMode, switchableModes, type WorkMode } from "@/server/clinic/work-mode";
+import { currentWorkMode, switchableModes } from "@/server/clinic/work-mode";
 import { ModeSwitch } from "@/components/shell/mode-switch";
 import { OfflineScope } from "@/components/offline-sync";
 import { setWorkModeAction } from "../../clinic-actions";
@@ -48,7 +49,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
     ...(can("queue.manage") ? [{ href: `${base}/queue`, label: t("nav.queue"), icon: "queue" as const, group: "daily" as const }] : []),
     ...(can("appointments.manage") ? [{ href: `${base}/appointments`, label: t("nav.appointments"), icon: "booking" as const, group: "daily" as const }] : []),
     ...(can("diagnostics.record") && can("emr.read") ? [{ href: `${base}/studies`, label: t("nav.studies"), icon: "activity" as const, group: "care" as const }] : []),
-    ...(can("prescriptions.write") || can("medicines.manage") ? [{ href: `${base}/medicines`, label: t("nav.medicines"), icon: "inventory" as const, group: "care" as const }] : []),
+    ...(can("prescriptions.write") || can("medicines.manage") ? [{ href: `${base}/medicines`, label: t("nav.medicines"), icon: "pill" as const, group: "care" as const }] : []),
     ...(can("lab.read") || can("lab.process") ? [{ href: `${base}/lab`, label: t("nav.lab"), icon: "lab" as const, group: "care" as const }] : []),
     ...((isDoctor && can("emr.read")) || can("emr.read_all") ? [{ href: `${base}/dispensary`, label: t("nav.dispensary"), icon: "activity" as const, group: "care" as const }] : []),
     ...((isDoctor && can("emr.read")) || can("emr.read_all") ? [{ href: `${base}/analysis`, label: t("nav.analysis"), icon: "reports" as const, group: "care" as const }] : []),
@@ -141,19 +142,4 @@ const NOT_PREFETCHED = ["dispensary"];
 /** Records and page copies kept on a device for offline use belong to this user in this clinic only (an opaque hash, not an ID). */
 function offlineOwnerOf(ctx: { tenant: { id: string }; principal: { user: { id: string } } }): string {
   return createHash("sha256").update(`itm-offline:${ctx.tenant.id}:${ctx.principal.user.id}`).digest("base64url").slice(0, 32);
-}
-
-/** Screens of each work mode, by the path under /c/<slug> ("" is the dashboard). */
-const MODE_PAGES: Record<Exclude<WorkMode, "general" | "admin">, readonly string[]> = {
-  doctor: ["my-queue", "patients", "analysis", "my-schedule"],
-  desk: ["desk", "queue", "patients", "appointments", "checkout"],
-  cashier: ["checkout", "cash", "billing", "reports"],
-};
-/** Admin: running the clinic — everything except the doctor's own work screens. */
-const NOT_ADMIN = new Set(["my-queue", "my-schedule", "my-earnings", "nurse", "studies", "dispensary"]);
-
-function inMode(mode: WorkMode, page: string): boolean {
-  if (mode === "general") return true;
-  if (mode === "admin") return !NOT_ADMIN.has(page);
-  return MODE_PAGES[mode].includes(page);
 }

@@ -91,7 +91,7 @@ describe("security headers", () => {
     const rules = await config.headers!();
     const all = rules.find((r) => r.source === "/:path*")!.headers;
     const h = Object.fromEntries(all.map((x) => [x.key, x.value]));
-    expect(h).toMatchObject({ "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cross-Origin-Opener-Policy": "same-origin" });
+    expect(h).toMatchObject({ "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "same-origin", "Cross-Origin-Opener-Policy": "same-origin" });
     expect(h["Permissions-Policy"]).toContain("camera=()");
     const pages = rules.find((r) => r.headers.some((x) => x.key === "Cache-Control"))!;
     expect(pages.headers[0]).toEqual({ key: "Cache-Control", value: "no-store" });

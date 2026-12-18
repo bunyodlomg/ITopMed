@@ -15,7 +15,7 @@ async function clinicFrom(fd: FormData) {
 
 const FIELDS = ["name", "strength", "inn", "form", "manufacturer", "drugGroup", "defaultDose", "defaultFrequency", "defaultRoute", "defaultTimes", "defaultDays", "instructions"] as const;
 
-/** Medicine catalog: a new entry opens its page (to add a photo); an edit stays. */
+/** Medicine catalog: a new entry opens its page (to add a photo) or, with "save and add another", an empty form; an edit stays. */
 export async function saveMedicineAction(_: FormState, fd: FormData): Promise<FormState> {
   const { slug, ctx } = await clinicFrom(fd);
   const id = String(fd.get("medicineId") ?? "") || null;
@@ -26,6 +26,7 @@ export async function saveMedicineAction(_: FormState, fd: FormData): Promise<Fo
     return toFormState(e, fd);
   }
   revalidatePath(`/c/${slug}/medicines`);
+  if (!id && fd.get("op") === "another") redirect(`/c/${slug}/medicines?panel=new&added=${saved}`);
   if (!id) redirect(`/c/${slug}/medicines/${saved}?created=1`);
   return { ok: true, message: "medicines.saved", nonce: Date.now() };
 }

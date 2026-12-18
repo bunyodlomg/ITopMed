@@ -3,12 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { MedicineFields } from "@/components/medicine-fields";
+import { MedicineFormIcon } from "@/components/medicine-form-icon";
 import { Drawer } from "@/components/ui/drawer";
 import { Form, SubmitButton } from "@/components/ui/form";
-import { Alert, Badge, ButtonLink, Card, EmptyState, PageHeader, Table, Td, Th } from "@/components/ui/primitives";
+import { Alert, Badge, ButtonLink, Card, EmptyState, PageHeader, Table, Td, Th, buttonClass } from "@/components/ui/primitives";
 import { SearchBox } from "@/components/ui/search-box";
 import { FilterChips, Toolbar, hrefWith } from "@/components/ui/toolbar";
-import { medicineLabel } from "@/lib/medicines";
+import { MEDICINE_FORMS, medicineLabel } from "@/lib/medicines";
 import { requireClinic } from "@/server/auth/guards";
 import { canUseMedicines, countMedicines, listMedicines } from "@/server/emr/medicines";
 import { saveMedicineAction } from "../../../medicine-actions";
@@ -19,7 +20,7 @@ import { saveMedicineAction } from "../../../medicine-actions";
  * form, usual dose and times, a photo of the box). ITop Med ships no
  * medicines or doses of its own.
  */
-export default async function MedicinesPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; panel?: string; show?: string; archived?: string }> }) {
+export default async function MedicinesPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; panel?: string; show?: string; form?: string; added?: string; archived?: string }> }) {
   const { slug } = await params;
   const ctx = await requireClinic(slug);
   if (!canUseMedicines(ctx)) notFound();
@@ -27,9 +28,16 @@ export default async function MedicinesPage({ params, searchParams }: { params: 
   const t = await getTranslations();
   const canManage = ctx.permissions.has("medicines.manage");
   const showArchived = sp.show === "archived" && !sp.q;
-  const [items, total] = await Promise.all([listMedicines(ctx, { q: sp.q, archived: showArchived }), countMedicines(ctx)]);
+  const [found, total] = await Promise.all([listMedicines(ctx, { q: sp.q, archived: showArchived }), countMedicines(ctx)]);
   const path = `/c/${ctx.tenant.slug}/medicines`;
-  const here = { q: sp.q, show: sp.show };
+  // The forms the list holds (tablets, syrups…), the most common first; the chosen one stays even when a search leaves it empty.
+  const form = MEDICINE_FORMS.find((f) => f === sp.form);
+  const items = form ? found.filter((m) => m.form === form) : found;
+  const forms = MEDICINE_FORMS.map((f) => ({ f, count: found.filter((m) => m.form === f).length }))
+    .filter((x) => x.count > 0 || x.f === form)
+    .sort((a, b) => b.count - a.count);
+  const here = { q: sp.q, show: sp.show, form };
+  const addHref = hrefWith(path, here, { panel: "new" });
 
   return (
     <div className="space-y-6">
@@ -39,7 +47,7 @@ export default async function MedicinesPage({ params, searchParams }: { params: 
         count={total}
         action={
           canManage ? (
-            <ButtonLink href={hrefWith(path, here, { panel: "new" })} scroll={false}>
+            <ButtonLink href={addHref} scroll={false}>
               <Plus aria-hidden className="size-4" /> {t("medicines.add")}
             </ButtonLink>
           ) : undefined
@@ -49,20 +57,42 @@ export default async function MedicinesPage({ params, searchParams }: { params: 
       <Toolbar
         search={<SearchBox placeholder={t("medicines.searchPlaceholder")} label={t("common.search")} clearLabel={t("common.clearSearch")} autoFocus />}
         filters={
-          canManage ? (
-            <FilterChips
-              label={t("medicines.title")}
-              chips={[
-                { label: t("medicines.active"), href: hrefWith(path, { q: sp.q }, { show: undefined }), active: !showArchived },
-                { label: t("medicines.archivedList"), href: hrefWith(path, {}, { show: "archived" }), active: showArchived },
-              ]}
-            />
-          ) : undefined
+          <>
+            {canManage ? (
+              <FilterChips
+                label={t("medicines.title")}
+                chips={[
+                  { label: t("medicines.active"), href: hrefWith(path, { q: sp.q }, { show: undefined }), active: !showArchived },
+                  { label: t("medicines.archivedList"), href: hrefWith(path, {}, { show: "archived" }), active: showArchived },
+                ]}
+              />
+            ) : null}
+            {forms.length > 1 || form ? (
+              <FilterChips
+                label={t("medicines.formLabel")}
+                chips={[
+                  { label: t("medicines.allForms"), href: hrefWith(path, here, { form: undefined }), active: !form, count: found.length },
+                  ...forms.map((x) => ({ label: t(`medicines.form.${x.f}`), href: hrefWith(path, here, { form: x.f }), active: x.f === form, count: x.count })),
+                ]}
+              />
+            ) : null}
+          </>
         }
       />
       <Card className="overflow-hidden">
         {items.length === 0 ? (
-          <EmptyState icon={<Pill className="size-6" />} title={sp.q ? t("medicines.noMatch") : t("medicines.empty")} description={canManage && !sp.q ? t("medicines.emptyHint") : undefined} />
+          <EmptyState
+            icon={<Pill className="size-6" />}
+            title={form || showArchived || sp.q ? t("medicines.noMatch") : t("medicines.empty")}
+            description={canManage && total === 0 && !showArchived && !sp.q ? t("medicines.emptyHint") : undefined}
+            action={
+              canManage && !showArchived ? (
+                <ButtonLink href={addHref} variant="secondary" scroll={false}>
+                  <Plus aria-hidden className="size-4" /> {t("medicines.add")}
+                </ButtonLink>
+              ) : undefined
+            }
+          />
         ) : (
           <Table caption={t("medicines.title")}>
             <thead>
@@ -81,9 +111,9 @@ export default async function MedicinesPage({ params, searchParams }: { params: 
                     <Link href={`${path}/${m.id}`} className="flex min-w-0 items-center gap-3 hover:text-accent">
                       {m.hasPhoto ? (
                         // eslint-disable-next-line @next/next/no-img-element -- private thumbnail from our own route
-                        <img src={`${path}/${m.id}/photo`} alt="" className="size-10 shrink-0 rounded-[8px] border border-border object-cover" loading="lazy" />
+                        <img src={`${path}/${m.id}/photo`} alt="" className="size-11 shrink-0 rounded-[12px] border border-border object-cover" loading="lazy" />
                       ) : (
-                        <span className="grid size-10 shrink-0 place-items-center rounded-[8px] bg-sunken text-text-3"><Pill aria-hidden className="size-5" /></span>
+                        <span className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-accent-soft text-accent"><MedicineFormIcon form={m.form} className="size-5" /></span>
                       )}
                       <span className="min-w-0">
                         <span className="block break-words font-semibold">{medicineLabel(m)}</span>
@@ -108,10 +138,17 @@ export default async function MedicinesPage({ params, searchParams }: { params: 
 
       {canManage && sp.panel === "new" ? (
         <Drawer title={t("medicines.add")} description={t("medicines.addHint")} closeHref={hrefWith(path, here, {})} wide>
-          <Form action={saveMedicineAction} className="space-y-5">
+          {/* A new key after "save and add another": the next medicine starts with an empty form. */}
+          <Form key={sp.added ?? "new"} action={saveMedicineAction} className="space-y-5">
+            {sp.added ? <Alert tone="success">{t("medicines.addedNext")}</Alert> : null}
             <input type="hidden" name="$slug" value={ctx.tenant.slug} />
             <MedicineFields />
-            <SubmitButton full>{t("medicines.create")}</SubmitButton>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <SubmitButton full>{t("medicines.create")}</SubmitButton>
+              <button name="op" value="another" className={buttonClass("secondary", "md", "w-full")}>
+                <Plus aria-hidden className="size-4" /> {t("medicines.createAnother")}
+              </button>
+            </div>
           </Form>
         </Drawer>
       ) : null}

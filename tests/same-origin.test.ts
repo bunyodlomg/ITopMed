@@ -17,5 +17,7 @@ describe("POST download origin check", () => {
   it("refuses other sites", () => {
     expect(isSameOriginRequest(req("https://evil.example", { "x-forwarded-host": "127.0.0.1:3000", "x-forwarded-proto": "http" }), APP)).toBe(false);
     expect(isSameOriginRequest(req("http://127.0.0.1:3000"), APP)).toBe(false);
+    // A sandboxed frame or a page that hides its origin.
+    expect(isSameOriginRequest(req("null"), APP)).toBe(false);
   });
 });
