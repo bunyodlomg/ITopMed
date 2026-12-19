@@ -4,8 +4,14 @@ import type { RequestMeta } from "../auth/platform-auth";
 import { auditClinic, inClinic } from "../clinic/context";
 import { sequential } from "../db";
 import { DomainError } from "../errors";
+import { instantToLocalDate } from "../scheduling/time";
 import { uuidv7 } from "../security/crypto";
 import { buildKnowledge, favoriteMeds, type DxKnowledge, type RxLine } from "@/lib/treatment-assist";
+
+/** Days from the visit to the planned next one, counted from the clinic's own calendar day (after midnight UTC is still on the day before). */
+export function daysToNextVisit(startedAt: Date, nextVisitDate: Date, timeZone: string): number {
+  return Math.round((+nextVisitDate - +new Date(`${instantToLocalDate(startedAt, timeZone)}T00:00:00Z`)) / 86_400_000);
+}
 
 /**
  * What the visit sheet's "Auto-fill" learns from: the signed-in doctor's OWN
@@ -46,7 +52,7 @@ export async function doctorTreatmentKnowledge(ctx: ClinicContext): Promise<{ kb
   const encBy = new Map(enc.map((e) => [e.id, e]));
   const visits = notes.map((n) => {
     const e = encBy.get(n.encounterId);
-    const nextDays = e?.nextVisitDate ? Math.round((+e.nextVisitDate - +new Date(e.startedAt.toISOString().slice(0, 10) + "T00:00:00Z")) / 86_400_000) : null;
+    const nextDays = e?.nextVisitDate ? daysToNextVisit(e.startedAt, e.nextVisitDate, ctx.tenant.timezone) : null;
     return {
       dx: (dxBy.get(n.encounterId) ?? []).map((d) => d.description),
       plan: n.plan ?? "",

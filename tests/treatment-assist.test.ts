@@ -4,7 +4,7 @@ import { addStaffMember, listBranches, listStaff } from "@/server/clinic/admin";
 import { saveDoctorProfile } from "@/server/clinic/doctors";
 import { addAllergy, getEncounter, startVisit } from "@/server/emr/record";
 import { addPrescriptions } from "@/server/emr/prescriptions";
-import { doctorTreatmentKnowledge, hideSuggestion, previousTreatment } from "@/server/emr/treatment-assist";
+import { daysToNextVisit, doctorTreatmentKnowledge, hideSuggestion, previousTreatment } from "@/server/emr/treatment-assist";
 import { withAppContext } from "@/server/db";
 import { saveVisitSheet } from "@/server/emr/visit-sheet";
 import { registerPatient } from "@/server/patients/patients";
@@ -81,6 +81,14 @@ async function setup() {
 }
 
 const sheet = (over: Record<string, string>) => ({ complaints: "", history: "", examination: "", plan: "", dxPrimary: "", dxSecondary: "", dxComplication: "", nextVisitDate: "", ...over });
+
+describe("days to the next visit", () => {
+  it("counts from the clinic's calendar day, also between midnight and 05:00 in Tashkent", () => {
+    const next = new Date("2026-01-31T00:00:00Z");
+    expect(daysToNextVisit(new Date("2025-12-31T19:05:00Z"), next, "Asia/Tashkent")).toBe(30);
+    expect(daysToNextVisit(new Date("2026-01-01T18:59:00Z"), next, "Asia/Tashkent")).toBe(30);
+  });
+});
 
 describe("quick treatment and the doctor's own knowledge (database)", () => {
   it("adds several medicines all or nothing, with the allergy screen; learns only from the doctor's own signed visits", async () => {
