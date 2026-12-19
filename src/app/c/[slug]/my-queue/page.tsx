@@ -33,7 +33,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
   const all = profileId ? await listDay(ctx, todayIn(tz), { doctorProfileId: profileId }) : [];
   const mine = all.filter((a) => a.doctorProfileId === profileId).sort((a, b) => ORDER[a.status]! - ORDER[b.status]! || (a.queueNumber ?? 999) - (b.queueNumber ?? 999) || +a.startsAt - +b.startsAt);
   const ids = [...new Set(mine.map((a) => a.patientId))];
-  const [{ today: paid, debt }, vitals, money, history, mainDx, th] = await Promise.all([todayMoney(ctx, ids), todayVitals(ctx, ids), moneyFormatter(), patientVisitSummaries(ctx, ids), lastMainDiagnoses(ctx, ids), getTranslations("history")]);
+  const [{ today: paid, debt, credit }, vitals, money, history, mainDx, th] = await Promise.all([todayMoney(ctx, ids), todayVitals(ctx, ids), moneyFormatter(), patientVisitSummaries(ctx, ids), lastMainDiagnoses(ctx, ids), getTranslations("history")]);
   const year = Number(todayIn(tz).slice(0, 4));
   // What each patient came for, one button each: a study opens its own form, the consultation the visit.
   const tasks = await doctorQueueTasks(ctx, mine.map((a) => ({ appointmentId: a.id, patientId: a.patientId, sex: a.patient.sex, serviceId: a.serviceId, status: a.status })));
@@ -142,6 +142,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                       ) : null}
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         {money_ ? money_.paidMinor >= money_.totalMinor ? <Badge chip tone="success">{t("clinic.desk.payPaid")}</Badge> : <Badge chip tone="warning">{t("clinic.desk.paidOf", { paid: money(money_.paidMinor, ctx.tenant.currency), total: money(money_.totalMinor, ctx.tenant.currency) })}</Badge> : null}
+                        {credit.has(a.patientId) ? <Badge chip tone="accent">{t("credit.badge", { amount: money(credit.get(a.patientId)!, ctx.tenant.currency) })}</Badge> : null}
                         {(debt.get(a.patientId) ?? 0n) > 0n ? <Badge chip tone="danger">{t("clinic.desk.debtShort", { amount: money(debt.get(a.patientId)!, ctx.tenant.currency) })}</Badge> : null}
                       </div>
                     </div>

@@ -8,6 +8,7 @@ import type { RequestMeta } from "../auth/platform-auth";
 import { assertBranch, auditClinic, inClinic, requirePermission } from "../clinic/context";
 import { policyIn } from "../clinic/policy";
 import type { Tx } from "../db";
+import { lockPatientPapers, printedLines } from "../emr/handover";
 import { addDays, instantToLocalDate, localToInstant } from "../scheduling/time";
 import { uuidv7 } from "../security/crypto";
 import { DomainError } from "../tenancy/provisioning";
@@ -187,9 +188,18 @@ export async function voidInvoice(ctx: ClinicContext, invoiceId: string, reason:
     assertBranch(ctx, inv.branchId);
     if (inv.status === "VOID") throw new DomainError("errors.invalidTransition");
     if (inv.paidMinor > 0n) throw new DomainError("errors.refundFirst");
+    if (await printedOn(tx, ctx, inv)) throw new DomainError("errors.servicePrinted");
     await tx.invoice.update({ where: { id: inv.id }, data: { status: "VOID", voidedAt: new Date(), voidReason: r } });
     await auditClinic(tx, ctx, meta, { action: "invoice.voided", entityType: "Invoice", entityId: inv.id, metadata: { reason: r } });
   });
+}
+
+/** What the services of this bill cost whose papers the patient already has. */
+async function printedOn(tx: Tx, ctx: ClinicContext, inv: { id: string; patientId: string }): Promise<bigint> {
+  await lockPatientPapers(tx, inv.patientId);
+  const printed = await printedLines(tx, ctx, inv.patientId);
+  if (!printed.size) return 0n;
+  return (await tx.invoiceLine.findMany({ where: { invoiceId: inv.id, id: { in: [...printed] } }, select: { totalMinor: true } })).reduce((s, l) => s + l.totalMinor, 0n);
 }
 
 // ───────────── Payments & refunds ─────────────
@@ -295,6 +305,8 @@ export async function refundPayment(ctx: ClinicContext, paymentId: string, raw: 
     const amount = parseMoney(input.amount, payment.currency);
     if (amount === null || amount <= 0n) throw new DomainError("errors.invalidAmount");
     if (amount > payment.amountMinor - payment.refundedMinor) throw new DomainError("errors.refundTooLarge");
+    // What was printed stays paid.
+    if (inv.paidMinor - amount < (await printedOn(tx, ctx, inv))) throw new DomainError("errors.servicePrinted");
     const shift = payment.method === "CASH" ? await openShiftFor(tx, ctx, inv.branchId) : null;
     if (payment.method === "CASH" && !shift) throw new DomainError("errors.openShiftFirst");
 
@@ -302,7 +314,9 @@ export async function refundPayment(ctx: ClinicContext, paymentId: string, raw: 
     await tx.refund.create({ data: { id, tenantId: ctx.tenant.id, paymentId: payment.id, invoiceId: inv.id, amountMinor: amount, reason: input.reason, idempotencyKey: input.idempotencyKey, cashShiftId: shift?.id, createdById: ctx.principal.user.id } });
     await tx.payment.update({ where: { id: payment.id }, data: { refundedMinor: payment.refundedMinor + amount } });
     const paid = inv.paidMinor - amount;
-    await tx.invoice.update({ where: { id: inv.id }, data: { paidMinor: paid, status: statusFor(inv.totalMinor, paid) } });
+    // Every service was taken off and now the money is back too: nothing is left of the bill.
+    const empty = paid === 0n && (await tx.invoiceLine.count({ where: { invoiceId: inv.id } })) === 0;
+    await tx.invoice.update({ where: { id: inv.id }, data: { paidMinor: paid, ...(empty ? { status: "VOID", voidedAt: new Date(), voidReason: "SERVICE_CANCELLED" } : { status: statusFor(inv.totalMinor, paid) }) } });
     await auditClinic(tx, ctx, meta, { action: "refund.recorded", entityType: "Invoice", entityId: inv.id, metadata: { paymentId: payment.id, amountMinor: amount.toString(), reason: input.reason } });
   });
 }

@@ -241,6 +241,16 @@ Har bir xodim **login va parol** bilan kiradi (masalan, `dr.karimov`). Login his
 - **Klinik intizom:** 24 soatdan ortiq imzolanmagan yozuvlar (shifokor bo'yicha), ochiq qolgan qabullar, hisob chiqarilmagan qabullar;
 - **Xavfsizlik:** tibbiy kartaga favqulodda kirishlar, yordam xizmatiga berilgan ruxsatlar.
 
+**Kunlik hisobot** (Moliya → Kunlik hisobot, istalgan kun, chop etsa bo'ladi):
+- **Kassa:** shu kungi bemorlar, naqd, karta va boshqa to'lovlar; qaytarilgan pul alohida; qolgan summa (kassir va moliya xodimlari ko'radi);
+- **Registratura:** qabul qilingan bemorlar, shundan qayta ko'rik, to'lov qilganlar, qarzdorlar, to'lovsizlar va summasi;
+- **Solishtirish** (faqat moliya hisobotlariga ruxsati borlar): registratura yozgani, shifokor bajargani va kassaga to'langani, itog farqi va farqi bor bemorlar ro'yxati (masalan: bajarilgan, lekin hisobda yo'q; to'langan, lekin bajarilmagan).
+
+**Xizmatni bekor qilish yoki almashtirish** (xizmat yonidagi ×):
+- Shifokor to'langan xizmatni bekor qilsa yoki arzoniga almashtirsa, bemor kassada ko'k «Pul qaytarilsin» belgisi bilan chiqadi. Kassir pulni beradi va tasdiqlaydi. Qimmatiga almashtirilsa, farqi qarz bo'ladi (qizil «Qarzdor»).
+- Xizmat qog'ozi chop etish uchun ochilgan yoki yuborilgan bo'lsa, u bekor qilinmaydi va puli qaytarilmaydi.
+- Puli qaytarilgan xizmatning qog'ozi chiqmaydi. Bemor qaytib to'lamoqchi bo'lsa: Kassa → bemor → «Yana to'laydi» → to'lov; shundan keyin qog'oz chiqadi (ertasi kuni ham).
+
 **Nazorat qoidalari** (Sozlamalar → Nazorat qoidalari; faqat ega o'zgartiradi):
 - xodim bera oladigan eng katta chegirma foizi (masalan 10%); undan oshsa tizim rad etadi;
 - har bir chegirma uchun sabab yozish majburiyligi. Sabab hisobda va nazorat markazida ko'rinadi.

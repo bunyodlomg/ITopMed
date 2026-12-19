@@ -29,7 +29,7 @@ function period(ctx: ClinicContext, from: string, to: string) {
 async function byDay(tx: Tx, doctorProfileId: string, tz: string, start: Date, end: Date) {
   return tx.$queryRaw<EarningsRow[]>`
     SELECT to_char((p."receivedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS day, p.currency,
-           sum(p."amountMinor" - p."refundedMinor")::bigint AS net, count(*)::int AS payments
+           sum(p."amountMinor" - p."refundedMinor")::bigint AS net, (count(*) FILTER (WHERE p."movedFromId" IS NULL))::int AS payments
       FROM "Payment" p
       JOIN "Invoice" i ON i.id = p."invoiceId"
       JOIN "Appointment" a ON a.id = i."appointmentId"

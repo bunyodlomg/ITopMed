@@ -58,6 +58,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
     ...(can("billing.read") ? [{ href: `${base}/billing`, label: t("nav.billing"), icon: "billing" as const, group: "finance" as const }] : []),
     ...(can("cash.shift") ? [{ href: `${base}/cash`, label: t("nav.cash"), icon: "cash" as const, group: "finance" as const }] : []),
     ...(can("finance.manage") ? [{ href: `${base}/expenses`, label: t("nav.expenses"), icon: "expenses" as const, group: "finance" as const }] : []),
+    ...(can("finance.reports") || can("queue.manage") || can("reports.operational") || (can("cash.shift") && can("billing.read")) ? [{ href: `${base}/day-report`, label: t("nav.dayReport"), icon: "reports" as const, group: "finance" as const }] : []),
     ...(can("finance.reports") || can("reports.operational") ? [{ href: `${base}/reports`, label: t("nav.reports"), icon: "reports" as const, group: "finance" as const }] : []),
     ...(can("schedules.read") ? [{ href: `${base}/doctors`, label: t("nav.doctors"), icon: "doctors" as const, group: "clinic" as const }] : []),
     ...(can("services.read") ? [{ href: `${base}/services`, label: t("nav.services"), icon: "services" as const, group: "clinic" as const }] : []),
@@ -75,7 +76,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
     ...(can("audit.read") ? [{ href: `${base}/audit`, label: t("nav.clinicAudit"), icon: "audit" as const, group: "admin" as const }] : []),
   ];
   // Help mode: what each screen is for (shown when the user turns help on and points at it).
-  const HELP_KEY: Record<string, string> = { "": "dashboard", desk: "desk", checkout: "checkout", "my-queue": "myQueue", nurse: "nurse", patients: "patients", queue: "queue", appointments: "appointments", studies: "studies", medicines: "medicines", lab: "lab", dispensary: "dispensary", analysis: "analysis", "my-schedule": "mySchedule", "my-earnings": "myEarnings", billing: "billing", cash: "cash", expenses: "expenses", reports: "reports", doctors: "doctors", services: "services", inventory: "inventory", hr: "hr", staff: "team", control: "control", settings: "settings", templates: "templates", facilities: "facilities", branches: "branches", roles: "roles", integrations: "integrations", "support-access": "supportAccess", audit: "clinicAudit" };
+  const HELP_KEY: Record<string, string> = { "": "dashboard", desk: "desk", checkout: "checkout", "my-queue": "myQueue", nurse: "nurse", patients: "patients", queue: "queue", appointments: "appointments", studies: "studies", medicines: "medicines", lab: "lab", dispensary: "dispensary", analysis: "analysis", "my-schedule": "mySchedule", "my-earnings": "myEarnings", billing: "billing", cash: "cash", expenses: "expenses", "day-report": "dayReport", reports: "reports", doctors: "doctors", services: "services", inventory: "inventory", hr: "hr", staff: "team", control: "control", settings: "settings", templates: "templates", facilities: "facilities", branches: "branches", roles: "roles", integrations: "integrations", "support-access": "supportAccess", audit: "clinicAudit" };
   const help = Object.fromEntries(
     all.flatMap((i) => {
       const key = HELP_KEY[i.href === base ? "" : i.href.slice(base.length + 1)];

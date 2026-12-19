@@ -32,6 +32,11 @@ const KIND_WORDS: [RegExp, DiagnosticKindKey][] = [
   [/ehokg|exokg|exo\b|эхокг|exokardiografiya/i, "ECHO"],
 ];
 
+/** The built-in kind of study a service name means (ECG, echo…), if any. */
+export function studyKindOf(name: string): DiagnosticKindKey | null {
+  return KIND_WORDS.find(([re]) => re.test(name))?.[1] ?? null;
+}
+
 type TaskRow = { appointmentId: string; patientId: string; sex: string; serviceId: string | null; status: string };
 
 export async function doctorQueueTasks(ctx: ClinicContext, rows: TaskRow[]): Promise<Map<string, VisitTask[]>> {
@@ -80,7 +85,7 @@ export async function visitTasksFor(ctx: ClinicContext, rows: TaskRow[]): Promis
           tasks.push({ serviceId: s.id, name: s.name, target: `template:${forms[0]!.id}`, done: done.some((x) => x.title === forms[0]!.name) });
           continue;
         }
-        const kind = KIND_WORDS.find(([re]) => re.test(s.name))?.[1];
+        const kind = studyKindOf(s.name);
         if (kind && forms.length === 0) {
           tasks.push({ serviceId: s.id, name: s.name, target: `kind:${kind}`, done: done.some((x) => x.kind === kind) });
           continue;

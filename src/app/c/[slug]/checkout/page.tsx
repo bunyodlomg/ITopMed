@@ -1,4 +1,4 @@
-import { CheckCircle2, Printer, Wallet } from "lucide-react";
+import { CheckCircle2, Lock, Printer, Undo2, Wallet } from "lucide-react";
 import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -15,8 +15,8 @@ import { SearchBox } from "@/components/ui/search-box";
 import { requireClinic } from "@/server/auth/guards";
 import { CancelService } from "@/components/cancel-service";
 import { mayCancelServices } from "@/server/billing/cancel-service";
-import { listDebtors, patientAccount, type AccountLine } from "@/server/reception/desk";
-import { approvePatientDebtAction, cancelServiceAction, checkoutPayAction } from "../../../desk-actions";
+import { listCreditors, listDebtors, patientAccount, type AccountLine } from "@/server/reception/desk";
+import { approvePatientDebtAction, cancelServiceAction, checkoutPayAction, extraServicesAction, returnCreditAction } from "../../../desk-actions";
 
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -25,9 +25,11 @@ const UUID = /^[0-9a-f-]{36}$/;
  * owes (today's patients first); on the right, the chosen patient's unpaid
  * services - from the desk, the doctor, the nurse, the lab - with who added
  * each one, the total and one payment for all of it (cash, card, split or a
- * part). Money and service names only, no clinical content.
+ * part). A patient whose paid service was taken off or replaced by a cheaper
+ * one stands above them, in blue: the cashier confirms and hands the money
+ * back. Money and service names only, no clinical content.
  */
-export default async function CheckoutPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; patient?: string; paid?: string }> }) {
+export default async function CheckoutPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; patient?: string; paid?: string; returned?: string }> }) {
   const { slug } = await params;
   const ctx = await requireClinic(slug, "billing.payment");
   const sp = await searchParams;
@@ -36,26 +38,38 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
   const base = `/c/${ctx.tenant.slug}/checkout`;
   const chosen = sp.patient && UUID.test(sp.patient) ? sp.patient : undefined;
   const debtors = await listDebtors(ctx, { q: sp.q });
+  const creditors = await listCreditors(ctx);
+  const creditOf = new Set(creditors.map((c) => c.patient.id));
   // Nobody chosen: the first of today's patients waiting to pay opens at once (one click less per patient).
-  const patientId = chosen ?? (!sp.q && !sp.paid ? debtors.find((d) => d.today)?.patient.id : undefined);
+  const patientId = chosen ?? (!sp.q && !sp.paid && !sp.returned ? (creditors[0]?.patient.id ?? debtors.find((d) => d.today)?.patient.id) : undefined);
   const account = patientId ? await patientAccount(ctx, patientId) : null;
   const todayCount = debtors.filter((d) => d.today).length;
   const keepQ = sp.q ? `&q=${encodeURIComponent(sp.q)}` : "";
   // "120 000" from the payment redirect, shown with the currency like every other sum.
-  const paidMinor = sp.paid && /^[\d ]{1,20}$/.test(sp.paid) ? parseMoney(sp.paid.replace(/ /g, ""), ctx.tenant.currency) : null;
-  const paidMsg = paidMinor !== null ? money(paidMinor, ctx.tenant.currency) : null;
+  const fromUrl = (v: string | undefined) => {
+    const minor = v && /^[\d ]{1,20}$/.test(v) ? parseMoney(v.replace(/ /g, ""), ctx.tenant.currency) : null;
+    return minor !== null ? money(minor, ctx.tenant.currency) : null;
+  };
+  const paidMsg = fromUrl(sp.paid);
+  const returnedMsg = fromUrl(sp.returned);
   // The drawer at a glance: is a shift open (cash needs one) and how much should be in it.
   const shifts = ctx.permissions.has("cash.shift") ? (await myShifts(ctx)).filter((s) => s.status === "OPEN") : null;
 
   const canCancel = mayCancelServices(ctx);
   const cancel = (l: AccountLine) =>
-    canCancel && (l.refundMinor === 0n || ctx.permissions.has("billing.refund")) ? (
+    l.printed ? (
+      // The paper is with the patient: its money is not returned.
+      <span className="-my-2 grid size-8 shrink-0 place-items-center text-text-3" title={t("credit.printed")}>
+        <Lock aria-hidden className="size-4" />
+        <span className="sr-only">{t("credit.printed")}</span>
+      </span>
+    ) : canCancel ? (
       <CancelService
         action={cancelServiceAction}
         slug={ctx.tenant.slug}
         name={l.description}
         amount={money(l.totalMinor, account!.currency)}
-        refund={l.refundMinor > 0n ? money(l.refundMinor, account!.currency) : undefined}
+        refund={l.refundMinor > 0n && ctx.permissions.has("billing.refund") ? money(l.refundMinor, account!.currency) : undefined}
         fields={{ lineId: l.id }}
         className="-my-2"
       />
@@ -91,13 +105,36 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
         )
       ) : null}
 
-      {debtors.length === 0 && !sp.q && !account && !paidMsg ? (
+      {debtors.length === 0 && creditors.length === 0 && !sp.q && !account && !paidMsg && !returnedMsg ? (
         // Nothing to take: one calm message instead of an empty list beside an empty panel.
         <Card>
           <EmptyState icon={<CheckCircle2 className="size-6 text-success" />} title={t("clinic.checkout.nobody")} description={t("clinic.checkout.nobodyHint")} />
         </Card>
       ) : (
       <div className="grid gap-6 xl:grid-cols-[380px_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-6">
+        {creditors.length ? (
+          <Card className="h-fit min-w-0 border-l-[3px] border-accent">
+            <CardHeader title={t("credit.listTitle")} description={t("credit.listHint")} />
+            <ul className="divide-y divide-border border-t border-border" aria-label={t("credit.listTitle")}>
+              {creditors.map((c) => (
+                <li key={c.patient.id}>
+                  <IntentLink
+                    href={`${base}?patient=${c.patient.id}${keepQ}#account`}
+                    aria-current={c.patient.id === patientId ? "true" : undefined}
+                    className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5 py-3 ${c.patient.id === patientId ? "bg-accent-soft" : "hover:bg-surface-2"}`}
+                  >
+                    <span className="min-w-0">
+                      <span className="block break-words text-[0.875rem] font-semibold">{patientName(c.patient)}</span>
+                      <span className="block text-[0.78125rem] text-text-2">{c.patient.mrn}</span>
+                    </span>
+                    <Badge chip tone="accent">{t("credit.badge", { amount: money(c.creditMinor, c.currency) })}</Badge>
+                  </IntentLink>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
         <Card className="h-fit min-w-0">
           <CardHeader title={t("clinic.checkout.owing")} description={todayCount ? t("clinic.checkout.todayCount", { count: todayCount }) : undefined} />
           <CardBody className="space-y-3">
@@ -125,7 +162,9 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-1">
                         <span className="text-[0.9375rem] font-bold tabular-nums text-danger">{money(d.owedMinor, d.currency)}</span>
+                        <Badge chip tone="danger">{t("credit.debtor")}</Badge>
                         {d.approved ? <Badge tone="warning">{t("clinic.checkout.approvedShort")}</Badge> : null}
+                        {creditOf.has(d.patient.id) ? <Badge tone="accent">{t("credit.toReturn")}</Badge> : null}
                       </span>
                     </IntentLink>
                   </li>
@@ -134,6 +173,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
             </ul>
           )}
         </Card>
+        </div>
 
         <div className="min-w-0 space-y-6">
           {paidMsg ? (
@@ -150,12 +190,55 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
             </div>
           ) : null}
 
+          {returnedMsg ? (
+            <p className="flex items-center gap-2 rounded-[var(--radius-card)] border border-accent bg-accent-soft px-5 py-4 text-[0.9375rem] font-semibold" role="status">
+              <CheckCircle2 aria-hidden className="size-5 shrink-0 text-accent" />
+              {t("credit.returnedDone", { amount: returnedMsg })}
+            </p>
+          ) : null}
+
           {!account ? (
             <Card>
               <EmptyState icon={<Wallet className="size-6" />} title={t("clinic.checkout.choose")} description={t("clinic.checkout.chooseHint")} />
             </Card>
           ) : (
             <>
+              {account.creditMinor > 0n ? (
+                <Card className="border-l-[3px] border-accent">
+                  <CardHeader title={t("credit.panelTitle")} description={t("credit.panelHint")} />
+                  <CardBody className="space-y-4">
+                    <ul className="space-y-1.5">
+                      {account.creditLines.map((c) => (
+                        <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-x-4 text-[0.875rem]">
+                          <span className="min-w-0 break-words">
+                            <span className="font-medium line-through">{c.description}</span>
+                            {c.replacedBy ? <span> → {c.replacedBy}</span> : null}
+                            <span className="block text-[0.78125rem] text-text-2">
+                              {t("credit.cancelledBy", { name: c.cancelledBy ?? "—" })} · {format.dateTime(c.cancelledAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}
+                            </span>
+                          </span>
+                          <span className="tabular-nums">{money(c.totalMinor, c.currency)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="flex flex-wrap items-baseline justify-between gap-3 border-t border-border pt-3">
+                      <span className="text-[0.9375rem] font-semibold">{t("credit.toReturn")}</span>
+                      <span className="text-[1.75rem] font-extrabold tabular-nums text-accent">{money(account.creditMinor, account.currency)}</span>
+                    </p>
+                    {ctx.permissions.has("billing.refund") ? (
+                      <Form action={returnCreditAction}>
+                        <input type="hidden" name="$slug" value={ctx.tenant.slug} />
+                        <input type="hidden" name="patientId" value={account.patient.id} />
+                        <SubmitButton full>
+                          <Undo2 aria-hidden className="size-4" /> {t("credit.confirm")}
+                        </SubmitButton>
+                      </Form>
+                    ) : (
+                      <p className="text-[0.8125rem] text-text-2">{t("credit.noRight")}</p>
+                    )}
+                  </CardBody>
+                </Card>
+              ) : null}
               {/* The debtor link jumps here (#account): on a laptop the list pushes this below the fold. */}
               <Card id="account" className="scroll-mt-24">
                 <CardHeader
@@ -246,6 +329,33 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                       <Alert tone="warning">{t("clinic.checkout.approvedLong")}</Alert>
                     )}
                   </CardBody>
+                </Card>
+              ) : null}
+
+              {account.returned.length && canCancel ? (
+                <Card>
+                  <CardHeader title={t("credit.againTitle")} description={t("credit.againHint")} />
+                  <ul className="divide-y divide-border">
+                    {account.returned.map((r) => (
+                      <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 text-[0.875rem]">
+                        <span className="min-w-0 break-words">
+                          <span className="font-medium">{r.description}</span>
+                          <span className="block text-[0.78125rem] text-text-2">
+                            {t("credit.cancelledBy", { name: r.cancelledBy ?? "—" })} · {format.dateTime(r.cancelledAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}
+                          </span>
+                        </span>
+                        <Form action={extraServicesAction} className="space-y-0">
+                          <input type="hidden" name="$slug" value={ctx.tenant.slug} />
+                          <input type="hidden" name="$back" value={base} />
+                          <input type="hidden" name="patientId" value={account.patient.id} />
+                          <input type="hidden" name="branchId" value={r.branchId} />
+                          <input type="hidden" name="serviceIds" value={r.serviceId} />
+                          <input type="hidden" name="payMode" value="debt" />
+                          <SubmitButton variant="secondary">{t("credit.again")}</SubmitButton>
+                        </Form>
+                      </li>
+                    ))}
+                  </ul>
                 </Card>
               ) : null}
 

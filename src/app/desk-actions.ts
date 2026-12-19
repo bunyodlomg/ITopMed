@@ -8,7 +8,8 @@ import { requireClinic } from "@/server/auth/guards";
 import { saveLetterhead } from "@/server/clinic/branding";
 import { importPriceList } from "@/server/clinic/price-list";
 import { requestMeta } from "@/server/http";
-import { cancelService } from "@/server/billing/cancel-service";
+import { cancelService, returnCredit } from "@/server/billing/cancel-service";
+import { replaceService, replacementOptions } from "@/server/billing/replace-service";
 import { addExtraServices, approvePatientDebt, deskCheckIn, payPatientDebt } from "@/server/reception/desk";
 import { minorToDecimalString } from "@/lib/money";
 import { PAYMENT_METHODS } from "@/server/billing/billing";
@@ -142,12 +143,38 @@ export async function sendPapersAction(_: FormState, fd: FormData): Promise<Form
   return { ok: r.failed === 0, message: r.failed ? "clinic.deskPrint.tgPartly" : "clinic.deskPrint.tgSent", messageValues: { sent: r.sent, failed: r.failed }, nonce: Date.now() };
 }
 
-/** The × beside a service (doctor's queue, visit, desk, cashier, bill): off the bill and today's work everywhere. */
+/** Cashier: the money of a service taken off (or replaced by a cheaper one) is handed back. */
+export async function returnCreditAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { slug, ctx } = await clinicFrom(fd);
+  const patientId = String(fd.get("patientId") ?? "");
+  let r: Awaited<ReturnType<typeof returnCredit>>;
+  try {
+    r = await returnCredit(ctx, patientId, await requestMeta());
+  } catch (e) {
+    return toFormState(e);
+  }
+  revalidatePath(`/c/${slug}`, "layout");
+  redirect(`/c/${slug}/checkout?patient=${encodeURIComponent(patientId)}&returned=${encodeURIComponent(plainAmount(r.refundedMinor, r.currency))}`);
+}
+
+/** The services another one can be replaced with, for the × dialog. */
+export async function replacementOptionsAction(slug: string) {
+  const ctx = await requireClinic(slug);
+  return replacementOptions(ctx);
+}
+
+/**
+ * The × beside a service (doctor's queue, visit, desk, cashier, bill): off the bill and today's work
+ * everywhere; with "replaceWith", another service takes its place.
+ */
 export async function cancelServiceAction(_: FormState, fd: FormData): Promise<FormState> {
   const { slug, ctx } = await clinicFrom(fd);
   const lineId = String(fd.get("lineId") ?? "");
+  const replaceWith = String(fd.get("replaceWith") ?? "");
+  const target = lineId ? { lineId } : { patientId: String(fd.get("patientId") ?? ""), serviceId: String(fd.get("serviceId") ?? "") };
   try {
-    await cancelService(ctx, lineId ? { lineId } : { patientId: String(fd.get("patientId") ?? ""), serviceId: String(fd.get("serviceId") ?? "") }, await requestMeta());
+    if (replaceWith) await replaceService(ctx, target, replaceWith, await requestMeta());
+    else await cancelService(ctx, target, await requestMeta());
   } catch (e) {
     return toFormState(e);
   }

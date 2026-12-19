@@ -2,13 +2,14 @@ import "server-only";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { auditClinic, inClinic } from "../clinic/context";
-import { getTemplate, parseNoteContent } from "../clinic/templates";
+import { getTemplate, isVisitPaper, parseNoteContent } from "../clinic/templates";
 import { DomainError } from "../errors";
 import { NOTE_SECTIONS, getEncounter, getMedicalRecord, loadEncounter, saveDraft } from "./record";
 import { printOnlyAtDesk as printOnlyAtDeskFor } from "../clinic/policy";
 import { addDays, instantToLocalDate, localToInstant } from "../scheduling/time";
 import type { Tx } from "../db";
 import { returnVisitOf } from "../appointments/return-visit";
+import { lockPatientPapers, markHandedOver, refuseWithheld, withheldPapers, type PaperMark } from "./handover";
 import { type DeskPrintGate, paidGate, printsAtDesk } from "./print-rules";
 
 export type { DeskPrintGate } from "./print-rules";
@@ -31,6 +32,29 @@ export async function applyNoteTemplate(ctx: ClinicContext, encounterId: string,
 }
 
 /**
+ * The visit's own papers: refused when the consultation was taken off the bill and not paid again,
+ * otherwise remembered as handed over (from then on its money is not returned). Returns what else of
+ * the visit may not be on the paper.
+ */
+export async function handOverVisit(tx: Tx, ctx: ClinicContext, e: { id: string; patientId: string; startedAt: Date }, opts?: PaperVia & { hold?: boolean }) {
+  await lockPatientPapers(tx, e.patientId);
+  const { appointmentId } = await tx.encounter.findUniqueOrThrow({ where: { id: e.id }, select: { appointmentId: true } });
+  const withheld = await withheldPapers(tx, ctx, e.patientId, e.startedAt);
+  refuseWithheld(withheld.visit(appointmentId));
+  const hand = opts?.via !== "portal" && opts?.hold !== true;
+  if (hand) await markHandedOver(tx, ctx, e.patientId, [{ kind: "visit", refId: e.id, resultAt: e.startedAt }]);
+  return { withheld, hand };
+}
+
+/** The lab results that may be on the visit's paper, remembered as handed over with it. */
+async function handOverLabs(tx: Tx, ctx: ClinicContext, patientId: string, rows: PaperLabResult[], h: Awaited<ReturnType<typeof handOverVisit>>): Promise<PaperLabResult[]> {
+  const kept = rows.filter((r) => h.withheld.test(r.serviceId) === null);
+  const marks = new Map(kept.map((r): [string, PaperMark] => [r.itemId, { kind: "lab", refId: r.itemId, serviceId: r.serviceId, resultAt: r.orderedAt }]));
+  if (h.hand) await markHandedOver(tx, ctx, patientId, [...marks.values()]);
+  return kept;
+}
+
+/**
  * Everything a printed document may show for one visit. Access follows the
  * medical-record rules (care relationship, audited); printing is audited too.
  */
@@ -44,6 +68,8 @@ export async function documentForVisit(ctx: ClinicContext, encounterId: string, 
   const desk = await printsAtDesk(ctx, ctx.permissions.has("emr.read"));
   const e = desk ? await deskEncounter(ctx, encounterId) : (await getEncounter(ctx, encounterId, meta)).encounter;
   const extra = await inClinic(ctx, async (tx) => {
+    // A consent or a certificate given while the visit goes on is not the visit's result yet.
+    const handed = await handOverVisit(tx, ctx, e, { ...opts, hold: e.status !== "CLOSED" && !isVisitPaper(template.content) });
     const tenant = await tx.tenant.findUniqueOrThrow({ where: { id: ctx.tenant.id }, select: { name: true, legalName: true, address: true, contactPhone: true } });
     const doctor = e.doctorProfileId
       ? await tx.doctorProfile.findUnique({ where: { id: e.doctorProfileId }, select: { specialty: true, contactPhone: true, contactTelegram: true, membership: { select: { user: { select: { fullName: true } } } } } })
@@ -55,7 +81,7 @@ export async function documentForVisit(ctx: ClinicContext, encounterId: string, 
     const next = await nextVisitOn(tx, e.id, ctx.tenant.timezone);
     // The visit's own lab results, on the visit paper itself when its doctor wants them there.
     const paper = e.doctorProfileId ? await tx.doctorProfile.findUnique({ where: { id: e.doctorProfileId }, select: { paperLabResults: true, paperOneSheet: true } }) : null;
-    const labResults = paper?.paperLabResults === false ? [] : await visitLabResults(tx, { id: e.id, patientId: e.patientId, startedAt: e.startedAt }, ctx.tenant.timezone);
+    const labResults = paper?.paperLabResults === false ? [] : await handOverLabs(tx, ctx, e.patientId, await visitLabResults(tx, { id: e.id, patientId: e.patientId, startedAt: e.startedAt }, ctx.tenant.timezone), handed);
     await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "document.sent_telegram" : opts?.via === "portal" ? "document.kept_portal" : desk ? "document.printed_at_desk" : "document.printed", entityType: "Encounter", entityId: e.id, metadata: { templateId } });
     return { tenant, doctor, ...labs, careSince, ...next, labResults, oneSheet: paper?.paperOneSheet ?? true, labsOnPaper: paper?.paperLabResults ?? true };
   });
@@ -77,16 +103,19 @@ export async function visitSummaryForPrint(ctx: ClinicContext, encounterId: stri
   const tz = ctx.tenant.timezone;
   const day = instantToLocalDate(e.startedAt, tz);
   const extra = await inClinic(ctx, async (tx) => {
+    const handed = await handOverVisit(tx, ctx, e, opts);
     const doctor = e.doctorProfileId
       ? await tx.doctorProfile.findUnique({ where: { id: e.doctorProfileId }, select: { specialty: true, licenseNumber: true, contactPhone: true, contactTelegram: true, membership: { select: { user: { select: { fullName: true } } } } } })
       : null;
     const labs = await labsToTakeIn(tx, e.id);
-    const studies = await tx.diagnosticResult.findMany({
+    const allStudies = await tx.diagnosticResult.findMany({
       where: { patientId: e.patientId, enteredInErrorAt: null, OR: [{ encounterId: e.id }, { performedAt: { gte: localToInstant(day, 0, tz), lt: localToInstant(addDays(day, 1), 0, tz) } }] },
-      select: { id: true, title: true, conclusion: true, performedAt: true },
+      select: { id: true, title: true, kind: true, conclusion: true, performedAt: true },
       orderBy: { performedAt: "asc" },
     });
-    const labResults = await visitLabResults(tx, { id: e.id, patientId: e.patientId, startedAt: e.startedAt }, tz);
+    const studies = allStudies.filter((r) => handed.withheld.study(r) === null);
+    if (handed.hand) await markHandedOver(tx, ctx, e.patientId, studies.map((r) => ({ kind: "study", refId: r.id, resultAt: r.performedAt })));
+    const labResults = await handOverLabs(tx, ctx, e.patientId, await visitLabResults(tx, { id: e.id, patientId: e.patientId, startedAt: e.startedAt }, tz), handed);
     await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "document.sent_telegram" : opts?.via === "portal" ? "document.kept_portal" : desk ? "document.printed_at_desk" : "document.printed", entityType: "Encounter", entityId: e.id, metadata: { paper: "visit_summary" } });
     return { doctor, ...labs, studies, labResults };
   });
@@ -152,6 +181,9 @@ export interface PaperLabResult {
   refHigh: string | null;
   flag: "NORMAL" | "LOW" | "HIGH";
   at: Date;
+  itemId: string;
+  serviceId: string;
+  orderedAt: Date;
 }
 
 const num = (d: { toString(): string } | null) => (d === null ? null : d.toString().replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, ""));
@@ -175,7 +207,7 @@ export async function visitLabResults(tx: Tx, e: { id: string; patientId: string
       orderedAt: true,
       items: {
         orderBy: { name: "asc" },
-        select: { name: true, results: { select: { value: true, unit: true, refLow: true, refHigh: true, flag: true, analyte: { select: { name: true, sortOrder: true } } } } },
+        select: { id: true, serviceId: true, name: true, results: { select: { value: true, unit: true, refLow: true, refHigh: true, flag: true, analyte: { select: { name: true, sortOrder: true } } } } },
       },
     },
   });
@@ -183,7 +215,7 @@ export async function visitLabResults(tx: Tx, e: { id: string; patientId: string
     o.items.flatMap((i) =>
       [...i.results]
         .sort((a, b) => a.analyte.sortOrder - b.analyte.sortOrder || a.analyte.name.localeCompare(b.analyte.name))
-        .map((r) => ({ test: i.name, analyte: r.analyte.name, value: num(r.value)!, unit: r.unit, refLow: num(r.refLow), refHigh: num(r.refHigh), flag: r.flag, at: o.verifiedAt ?? o.orderedAt })),
+        .map((r) => ({ test: i.name, analyte: r.analyte.name, value: num(r.value)!, unit: r.unit, refLow: num(r.refLow), refHigh: num(r.refHigh), flag: r.flag, at: o.verifiedAt ?? o.orderedAt, itemId: i.id, serviceId: i.serviceId, orderedAt: o.orderedAt })),
     ),
   );
 }
@@ -210,11 +242,16 @@ async function labsToTakeIn(tx: Tx, encounterId: string): Promise<AfterVisit> {
 export async function prescriptionForPrint(ctx: ClinicContext, encounterId: string, meta: RequestMeta, opts?: PaperVia) {
   if (!ctx.permissions.has("emr.read") && !ctx.permissions.has("documents.print")) throw new DomainError("errors.forbidden");
   if (!(await printsAtDesk(ctx, ctx.permissions.has("emr.read")))) {
-    const data = await getEncounter(ctx, encounterId, meta);
-    return { encounter: data.encounter, ...(await inClinic(ctx, (tx) => labsToTakeIn(tx, encounterId))) };
+    const { encounter } = await getEncounter(ctx, encounterId, meta);
+    const labs = await inClinic(ctx, async (tx) => {
+      await handOverVisit(tx, ctx, encounter, opts);
+      return labsToTakeIn(tx, encounterId);
+    });
+    return { encounter, ...labs };
   }
   const encounter = await deskEncounter(ctx, encounterId);
   const labs = await inClinic(ctx, async (tx) => {
+    await handOverVisit(tx, ctx, encounter, opts);
     await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "prescription.sent_telegram" : opts?.via === "portal" ? "prescription.kept_portal" : "prescription.printed_at_desk", entityType: "Encounter", entityId: encounter.id });
     return labsToTakeIn(tx, encounter.id);
   });
@@ -244,15 +281,15 @@ export async function deskPrintables(ctx: ClinicContext, appointmentId: string) 
     const enc = await tx.encounter.findFirst({ where: { appointmentId }, select: { id: true, status: true, startedAt: true, _count: { select: { prescriptions: { where: { status: "ACTIVE" } } } } } });
     const tz = ctx.tenant.timezone;
     const day = instantToLocalDate(enc?.startedAt ?? appt.startsAt, tz);
-    const diagnostics = await tx.diagnosticResult.findMany({
+    const studies = await tx.diagnosticResult.findMany({
       where: { patientId: appt.patientId, enteredInErrorAt: null, performedAt: { gte: localToInstant(day, 0, tz), lt: localToInstant(addDays(day, 1), 0, tz) } },
-      select: { id: true, title: true, performedAt: true },
+      select: { id: true, title: true, kind: true, performedAt: true },
       orderBy: { performedAt: "asc" },
     });
     // Lab reports verified that day (results often come later than the visit: the patient collects them at the desk).
-    const labOrders = await tx.labOrder.findMany({
+    const orders = await tx.labOrder.findMany({
       where: { patientId: appt.patientId, status: "VERIFIED", verifiedAt: { gte: localToInstant(day, 0, tz), lt: localToInstant(addDays(day, 1), 0, tz) } },
-      select: { id: true, number: true, verifiedAt: true, items: { select: { name: true }, orderBy: { name: "asc" } } },
+      select: { id: true, number: true, orderedAt: true, verifiedAt: true, items: { select: { name: true, serviceId: true }, orderBy: { name: "asc" } } },
       orderBy: { verifiedAt: "asc" },
     });
     // The lab tests the doctor wrote on the referral (printed for the patient to take to the lab).
@@ -260,7 +297,16 @@ export async function deskPrintables(ctx: ClinicContext, appointmentId: string) 
     // Studies and lab reports print as soon as they are done and paid (their own print pages check
     // exactly that); the visit's papers wait until the doctor has finished the visit too.
     const paid = await paidGate(tx, ctx, appt.patientId, enc?.startedAt ?? appt.startsAt);
-    const gate: DeskPrintGate = enc && enc.status !== "CLOSED" ? "notFinished" : paid;
+    // Taken off the bill and not paid again: that paper stays closed, the others do not wait for it.
+    const withheld = await withheldPapers(tx, ctx, appt.patientId, enc?.startedAt ?? appt.startsAt);
+    const diagnostics = studies.map((r) => ({ id: r.id, title: r.title, performedAt: r.performedAt, withheld: withheld.study(r) }));
+    const labOrders = [];
+    for (const o of orders) {
+      const w = await withheldPapers(tx, ctx, appt.patientId, o.orderedAt);
+      const states = o.items.map((i) => w.test(i.serviceId));
+      labOrders.push({ id: o.id, number: o.number, verifiedAt: o.verifiedAt, items: o.items, withheld: states.length && states.every(Boolean) ? states[0]! : null });
+    }
+    const gate: DeskPrintGate = enc && enc.status !== "CLOSED" ? "notFinished" : paid !== "ok" ? paid : ((enc && withheld.visit(appointmentId)) ?? "ok");
     return { appointment: appt, encounterId: enc?.status === "CLOSED" ? enc.id : null, hasPrescription: (enc?._count.prescriptions ?? 0) > 0, hasReferral: Boolean(referral && (referral.items.length || referral.note?.trim())), diagnostics, labOrders, gate, resultsGate: paid };
   });
 }

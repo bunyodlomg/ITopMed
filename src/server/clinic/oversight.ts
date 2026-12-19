@@ -105,7 +105,7 @@ export async function controlCenter(ctx: ClinicContext) {
       discounts = disc
         .map((d) => ({ userId: d.createdById, name: null, count: d._count._all, amountMinor: d._sum.discountMinor ?? 0n, grossMinor: (d._sum.totalMinor ?? 0n) + (d._sum.discountMinor ?? 0n) }))
         .sort((a, b) => Number(b.amountMinor - a.amountMinor));
-      const ref = await tx.refund.groupBy({ by: ["createdById"], where: { tenantId: t, createdAt: { gte: since30 }, payment: { currency: cur } }, _count: { _all: true }, _sum: { amountMinor: true } });
+      const ref = await tx.refund.groupBy({ by: ["createdById"], where: { tenantId: t, reason: { not: "MOVED_TO_BILL" }, createdAt: { gte: since30 }, payment: { currency: cur } }, _count: { _all: true }, _sum: { amountMinor: true } });
       refunds = ref.map((r) => ({ userId: r.createdById, name: null, count: r._count._all, amountMinor: r._sum.amountMinor ?? 0n })).sort((a, b) => Number(b.amountMinor - a.amountMinor));
       voids = await tx.invoice.count({ where: { tenantId: t, status: "VOID", voidedAt: { gte: since30 } } });
     }

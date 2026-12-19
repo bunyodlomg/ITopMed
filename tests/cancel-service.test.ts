@@ -12,7 +12,7 @@ import { addDiagnosticResult } from "@/server/emr/diagnostics";
 import { startVisit } from "@/server/emr/record";
 import { doctorQueueTasks } from "@/server/emr/visit-tasks";
 import { addAnalyte, createLabOrder } from "@/server/lab/lab";
-import { deskCheckIn, listDebtors, patientAccount, payPatientDebt, todayMoney } from "@/server/reception/desk";
+import { deskCheckIn, listDebtors, patientAccount, todayMoney } from "@/server/reception/desk";
 import { META, PASSWORD, clinicContext, clinicWithOwner, platformActor, uniq } from "./helpers/fixtures";
 
 // The × beside a service: off the bill and today's work everywhere (synthetic data).
@@ -81,10 +81,7 @@ describe("a service taken off", () => {
     await cancelService(s.doctor, { patientId: v.patientId, serviceId: s.sid("EKG") }, META);
     expect((await getInvoice(s.desk, v.invoiceId))!).toMatchObject({ status: "PARTIALLY_PAID", totalMinor: 22_000_000n, paidMinor: 13_000_000n });
     expect(await s.owed(v.patientId)).toBe(9_000_000n);
-    // 130 000 paid, 100 000 left to pay for: the doctor cannot hand money back, nothing changes.
-    await expect(cancelService(s.doctor, { patientId: v.patientId, serviceId: s.sid("EXO") }, META)).rejects.toThrow("errors.planServicePaid");
-    expect(await s.owed(v.patientId)).toBe(9_000_000n);
-    // The cashier can: 30 000 back from the drawer and the bill is settled.
+    // 130 000 paid, 100 000 left to pay for. The cashier takes it off: 30 000 back from the drawer and the bill is settled.
     const line = (await getInvoice(s.desk, v.invoiceId))!.lines.find((l) => l.description === "EXO")!;
     expect((await cancelService(s.desk, { lineId: line.id }, META)).refundedMinor).toBe(3_000_000n);
     expect((await getInvoice(s.desk, v.invoiceId))!).toMatchObject({ status: "PAID", totalMinor: 10_000_000n, paidMinor: 10_000_000n });

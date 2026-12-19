@@ -617,7 +617,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
             done: !open,
             content: (
               <>
-              {canBill || paidToday || owes > 0n ? (
+              {canBill || paidToday || owes > 0n || billing.credit.has(e.patient.id) ? (
                 <Card id="services">
                   <CardHeader title={t("clinic.desk.visitServices")} description={canBill ? t("clinic.desk.visitServicesHint") : undefined} />
                   <CardBody className="space-y-4">
@@ -635,6 +635,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                       ) : (
                         <span className="text-[0.875rem] text-text-2">{t("clinic.desk.noServicesToday")}</span>
                       )}
+                      {billing.credit.has(e.patient.id) ? <Badge tone="accent">{t("credit.badge", { amount: money(billing.credit.get(e.patient.id)!, ctx.tenant.currency) })}</Badge> : null}
                       {owes > 0n ? <Badge tone="danger">{t("clinic.desk.debtShort", { amount: money(owes, ctx.tenant.currency) })}</Badge> : null}
                     </div>
                     {canBill && priced.length ? (

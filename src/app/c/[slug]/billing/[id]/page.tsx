@@ -141,6 +141,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ slug: 
               {inv.cancellations.map((c) => (
                 <li key={c.id}>
                   <span className="line-through">{c.description}</span> · {money(c.totalMinor, inv.currency)} · {c.cancelledBy ?? "—"} · {format.dateTime(c.cancelledAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}
+                  {c.replacedBy ? <> · {t("credit.replacedBy", { name: c.replacedBy })}</> : null}
                   {c.refundedMinor > 0n ? <> · {t("cancelService.refunded", { amount: money(c.refundedMinor, inv.currency) })}</> : null}
                 </li>
               ))}
@@ -152,6 +153,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ slug: 
           {inv.discountMinor > 0n ? <div className="flex justify-between gap-3"><dt className="text-text-2">{t("clinic.billing.discount")}</dt><dd className="text-right tabular-nums">−{money(inv.discountMinor, inv.currency)}</dd></div> : null}
           <div className="flex justify-between gap-3 text-[1rem] font-semibold"><dt>{t("clinic.billing.total")}</dt><dd className="text-right tabular-nums">{money(inv.totalMinor, inv.currency)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-text-2">{t("clinic.billing.paid")}</dt><dd className="text-right tabular-nums">{money(inv.paidMinor, inv.currency)}</dd></div>
+          {inv.paidMinor > inv.totalMinor ? <div className="flex justify-between gap-3 font-semibold text-accent"><dt>{t("credit.toReturn")}</dt><dd className="text-right tabular-nums">{money(inv.paidMinor - inv.totalMinor, inv.currency)}</dd></div> : null}
           {payable ? <div className="flex justify-between gap-3 font-semibold text-accent"><dt>{t("clinic.billing.outstanding")}</dt><dd className="text-right tabular-nums">{money(outstanding, inv.currency)}</dd></div> : null}
         </dl>
 
@@ -207,6 +209,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ slug: 
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[0.875rem]">
                         <span>
                           <span className="font-semibold tabular-nums">{money(p.amountMinor, p.currency)}</span> · {t(`paymentMethod.${p.method}`)}
+                          {p.movedFromId ? <span className="text-text-2"> · {t("credit.movedHere")}</span> : null}
                           {p.externalRef ? <span className="font-mono text-[0.75rem] text-text-3"> · {p.externalRef}</span> : null}
                         </span>
                         <span className="text-[0.78125rem] text-text-3">{format.dateTime(p.receivedAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz })}</span>

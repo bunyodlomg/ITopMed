@@ -120,7 +120,7 @@ describe("the plan for the next visit", () => {
     expect(await c.db((tx) => tx.nextVisitPlan.findUniqueOrThrow({ where: { encounterId: e } }))).toMatchObject({ status: "USED", usedAppointmentId: r.appointmentId });
   });
 
-  it("the doctor adds it or takes a service off: the unpaid bill follows, a paid one is refused", async () => {
+  it("the doctor adds it or takes a service off: the bill follows, paid money waits at the cash desk", async () => {
     const c = await setup();
     const p = await c.patient("Qaytgan");
     const e1 = await c.visit(p);
@@ -135,7 +135,8 @@ describe("the plan for the next visit", () => {
     await declinePlannedService(c.doctor, e2, c.sid("EXO"), META);
     expect(await owed()).toBe(3_000_000n);
     await c.db((tx) => tx.invoice.updateMany({ where: { patientId: p, status: "ISSUED" }, data: { paidMinor: 3_000_000n, status: "PAID" } }));
-    await expect(declinePlannedService(c.doctor, e2, c.sid("EKG"), META)).rejects.toThrow("errors.planServicePaid");
+    await declinePlannedService(c.doctor, e2, c.sid("EKG"), META);
+    expect((await todayMoney(c.desk, [p])).credit.get(p)).toBe(3_000_000n);
   });
 
   it("taking a service off never loses the rest of the bill: the others keep the price they were billed at", async () => {

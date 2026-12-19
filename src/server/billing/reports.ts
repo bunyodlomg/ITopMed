@@ -45,12 +45,12 @@ export async function financialReport(ctx: ClinicContext, from: string, to: stri
     const byDay = await tx.$queryRaw<{ day: string; currency: string; received: bigint; refunded: bigint }[]>`
       WITH p AS (
         SELECT to_char(("receivedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS day, currency, "amountMinor" AS amt
-        FROM "Payment" WHERE "receivedAt" >= ${start} AND "receivedAt" < ${end}
+        FROM "Payment" WHERE "receivedAt" >= ${start} AND "receivedAt" < ${end} AND "movedFromId" IS NULL
           AND (${scoped}::uuid[] IS NULL OR "branchId" = ANY(${scoped}::uuid[]))
       ), r AS (
         SELECT to_char((rf."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS day, pm.currency, rf."amountMinor" AS amt
         FROM "Refund" rf JOIN "Payment" pm ON pm.id = rf."paymentId"
-        WHERE rf."createdAt" >= ${start} AND rf."createdAt" < ${end}
+        WHERE rf.reason <> 'MOVED_TO_BILL' AND rf."createdAt" >= ${start} AND rf."createdAt" < ${end}
           AND (${scoped}::uuid[] IS NULL OR pm."branchId" = ANY(${scoped}::uuid[]))
       )
       SELECT day, currency, COALESCE(sum(received), 0)::bigint AS received, COALESCE(sum(refunded), 0)::bigint AS refunded FROM (
@@ -59,7 +59,7 @@ export async function financialReport(ctx: ClinicContext, from: string, to: stri
       ) x GROUP BY day, currency ORDER BY day`;
 
     const byMethod = await tx.$queryRaw<{ method: string; currency: string; net: bigint; count: number }[]>`
-      SELECT method::text AS method, currency, (sum("amountMinor") - sum("refundedMinor"))::bigint AS net, count(*)::int AS count
+      SELECT method::text AS method, currency, (sum("amountMinor") - sum("refundedMinor"))::bigint AS net, (count(*) FILTER (WHERE "movedFromId" IS NULL))::int AS count
       FROM "Payment" WHERE "receivedAt" >= ${start} AND "receivedAt" < ${end}
         AND (${scoped}::uuid[] IS NULL OR "branchId" = ANY(${scoped}::uuid[]))
       GROUP BY method, currency ORDER BY net DESC`;
@@ -73,7 +73,7 @@ export async function financialReport(ctx: ClinicContext, from: string, to: stri
 
     const cashierRows = await tx.$queryRaw<{ userId: string; cashier: string; method: string; currency: string; net: bigint; count: number }[]>`
       SELECT p."receivedById"::text AS "userId", u."fullName" AS cashier, p.method::text AS method, p.currency,
-             (sum(p."amountMinor") - sum(p."refundedMinor"))::bigint AS net, count(*)::int AS count
+             (sum(p."amountMinor") - sum(p."refundedMinor"))::bigint AS net, (count(*) FILTER (WHERE "movedFromId" IS NULL))::int AS count
       FROM "Payment" p JOIN "User" u ON u.id = p."receivedById"
       WHERE p."receivedAt" >= ${start} AND p."receivedAt" < ${end}
         AND (${scoped}::uuid[] IS NULL OR p."branchId" = ANY(${scoped}::uuid[]))
@@ -172,7 +172,7 @@ export async function methodTotals(ctx: ClinicContext, from: string, to: string)
   const { start, end } = range(ctx, from, to);
   const scoped = ctx.branchIds ?? null;
   return inClinic(ctx, (tx) => tx.$queryRaw<{ method: string; currency: string; net: bigint; count: number }[]>`
-    SELECT method::text AS method, currency, (sum("amountMinor") - sum("refundedMinor"))::bigint AS net, count(*)::int AS count
+    SELECT method::text AS method, currency, (sum("amountMinor") - sum("refundedMinor"))::bigint AS net, (count(*) FILTER (WHERE "movedFromId" IS NULL))::int AS count
     FROM "Payment" WHERE "receivedAt" >= ${start} AND "receivedAt" < ${end}
       AND (${scoped}::uuid[] IS NULL OR "branchId" = ANY(${scoped}::uuid[]))
     GROUP BY method, currency`);

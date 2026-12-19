@@ -37,9 +37,9 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
   const tg = await telegramPapersState(ctx, p.appointment.patientId);
   // The clinic's visit paper already lists the tests to take and the visit's lab results: their own sheets go under "More".
   const onVisitPaper = Boolean(p.encounterId && papers.visitDoc);
-  type Item = { key: string; send?: string; href: string; label: string; icon: ReactNode; main: boolean; /** A finished study or lab report: open once paid, before the visit is finished. */ result?: boolean };
+  type Item = { key: string; send?: string; href: string; label: string; icon: ReactNode; main: boolean; /** A finished study or lab report: open once paid, before the visit is finished. */ result?: boolean; /** Its service was taken off the bill and not paid again. */ withheld?: "refunded" | "unpaid" | null };
   const resultsOk = p.resultsGate === "ok";
-  const open = (i: Item) => (i.result ? resultsOk : ok);
+  const open = (i: Item) => !i.withheld && (i.result ? resultsOk : ok);
   const summary = (main: boolean): Item[] => (p.encounterId ? [{ key: "summary", href: `${base}/encounters/${p.encounterId}/summary`, label: summaryTitle, icon: <FileText aria-hidden className="size-4" />, main }] : []);
   const doc = (tpl: { id: string; name: string }, main: boolean): Item => ({ key: `t-${tpl.id}`, send: `doc:${tpl.id}`, href: `${base}/encounters/${p.encounterId}/document/${tpl.id}?print=1`, label: tpl.name, icon: <FileText aria-hidden className="size-4" />, main });
   // What the doctor did for this patient comes first (the visit paper, the prescription, the referral,
@@ -56,6 +56,7 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
       icon: <ScanLine aria-hidden className="size-4" />,
       main: true,
       result: true,
+      withheld: d.withheld,
     })),
     ...p.labOrders.map((o) => ({
       key: `l-${o.id}`,
@@ -65,6 +66,7 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
       icon: <FlaskConical aria-hidden className="size-4" />,
       main: !onVisitPaper,
       result: true,
+      withheld: o.withheld,
     })),
     ...(p.encounterId ? papers.docs.filter((d) => d.id !== papers.visitDoc?.id).map((d) => doc(d, false)) : []),
     // The built-in summary as on the doctor's sheet: not when the clinic has its own paper for it.
@@ -76,7 +78,10 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
     <li key={i.key} className="flex items-center justify-between gap-3 px-6 py-3">
       <span className="flex min-w-0 items-center gap-2.5 text-[0.875rem] font-medium">
         {i.icon}
-        <span className="min-w-0 break-words">{i.label}</span>
+        <span className="min-w-0 break-words">
+          {i.label}
+          {i.withheld ? <span className="block text-[0.8125rem] font-normal text-danger">{t(`errors.deskPrint.${i.withheld}`)}</span> : null}
+        </span>
       </span>
       {open(i) ? (
         <Link prefetch={false} href={i.href} target="_blank" className={buttonClass(i.main ? "primary" : "secondary", "sm")}>
@@ -106,7 +111,7 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
           <div>
             <p className="font-semibold">{t("clinic.deskPrint.title")}</p>
             <p className="text-text-2">{t(`errors.deskPrint.${p.gate}` as never)}</p>
-            {resultsOk && items.some((i) => i.result) ? <p className="mt-1 font-medium text-success">{t("clinic.deskPrint.resultsReady")}</p> : null}
+            {resultsOk && items.some((i) => i.result && !i.withheld) ? <p className="mt-1 font-medium text-success">{t("clinic.deskPrint.resultsReady")}</p> : null}
           </div>
         </div>
       )}
@@ -145,7 +150,7 @@ export default async function DeskPrintPage({ params }: { params: Promise<{ slug
                 <input type="hidden" name="appointmentId" value={appointmentId} />
                 <fieldset className="space-y-2">
                   <legend className="mb-1 text-[0.875rem] font-medium">{t("clinic.deskPrint.tgWhich")}</legend>
-                  {items.filter((i) => i.send).map((i) => (
+                  {items.filter((i) => i.send && !i.withheld).map((i) => (
                     <label key={i.key} className="flex items-start gap-3 text-[0.875rem]">
                       <input type="checkbox" name="items" value={i.send} defaultChecked={i.main} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
                       <span className="min-w-0 break-words">{i.label}</span>

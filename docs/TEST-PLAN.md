@@ -58,6 +58,7 @@ axe-core 4.14 (WCAG 2.1 A + AA rules) run in the real browser on the dev build, 
 | Accessibility | axe-core in Playwright for every page, keyboard-only walkthroughs |
 | Clinical (Phases 5–6) | Care-relationship ABAC, unauthorised clinical access (acceptance 13), signing/amendment immutability, EMR read auditing |
 | Finance (Phase 7) | invoice/payment transactions, idempotency, refunds, cash shift reconciliation |
+| Money returned at the cash desk (`tests/refund-at-cashier.test.ts`) | paid service cancelled or replaced by the doctor, the cashier's confirmation, printed papers and refunds, paying again the next day, the daily report and its comparison |
 | Security | dependency audit, SAST, secret scanning in CI; authenticated DAST (OWASP ZAP); external penetration test before launch |
 | Performance | k6 load tests on lists and scheduling |
 | Backup/DR (acceptance 17) | scheduled restore of production-like backup into an isolated environment + audit-chain verification after restore |

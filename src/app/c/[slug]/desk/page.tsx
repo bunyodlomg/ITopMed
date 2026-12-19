@@ -92,7 +92,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
   const done = sp.done ? queue.find((a) => a.id === sp.done) : undefined;
   const finished = queue.filter((a) => a.status === "COMPLETED").map((a) => a.id);
   // Independent reads, each in its own transaction: run side by side instead of one after another.
-  const [visitInfo, { today: paidToday, debt }, encounters, suggestions, lastVitals, followUp, doneInvoice] = await Promise.all([
+  const [visitInfo, { today: paidToday, debt, credit }, encounters, suggestions, lastVitals, followUp, doneInvoice] = await Promise.all([
     patientVisitSummaries(ctx, [...(results ?? []).map((r) => r.id), ...(chosen ? [chosen.id] : [])]),
     todayMoney(ctx, [...new Set([...queue.map((a) => a.patientId), ...(chosen ? [chosen.id] : [])])]),
     canPrint && finished.length
@@ -214,8 +214,9 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                 <Badge tone="danger">{t("clinic.desk.notPaid")}</Badge>
               )
             ) : null}
+            {credit.has(a.patientId) ? <Badge tone="accent">{t("credit.badge", { amount: money(credit.get(a.patientId)!, ctx.tenant.currency) })}</Badge> : null}
             {canPay && owes > (m ? m.totalMinor - m.paidMinor : 0n) ? <Badge tone="danger">{t("clinic.desk.debtShort", { amount: money(owes, ctx.tenant.currency) })}</Badge> : null}
-            {owes > 0n && canPay && ctx.permissions.has("billing.read") ? (
+            {(owes > 0n || credit.has(a.patientId)) && canPay && ctx.permissions.has("billing.read") ? (
               <Link href={`${base}/checkout?patient=${a.patientId}`} className="text-[0.8125rem] font-semibold text-accent hover:underline">
                 {t("clinic.checkout.openCheckout")}
               </Link>

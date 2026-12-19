@@ -93,6 +93,8 @@ export const SERVER_ONLY_MESSAGES: readonly string[] = [
   "control.vsPrevMonth",
   "control.waitingOrInRoom",
   "credentialKind",
+  "credit",
+  "dayReport",
   "dxSuggest",
   "employmentType.CONTRACT",
   "employmentType.FULL_TIME",

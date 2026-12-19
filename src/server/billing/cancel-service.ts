@@ -4,6 +4,7 @@ import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { assertBranch, auditClinic, branchWhere, inClinic, requirePermission } from "../clinic/context";
 import type { Tx } from "../db";
+import { lockPatientPapers, printedLines } from "../emr/handover";
 import { visitTasksFor } from "../emr/visit-tasks";
 import { DomainError } from "../errors";
 import { addDays, localToInstant, todayIn } from "../scheduling/time";
@@ -15,7 +16,10 @@ import { uuidv7 } from "../security/crypto";
  *  - the service leaves the bill and the rest of the bill stays exactly as it was (prices,
  *    discounts, payments): the patient owes nothing for it; a bill left empty is voided;
  *  - it leaves today's work: the visit's own service, the plan it came from, an uncollected lab order;
- *  - money already paid for it goes back to the patient, so only who may refund can do that.
+ *  - money already paid for it goes back to the patient: at once when the person may refund,
+ *    otherwise it waits on the bill (paid more than it costs) for the cashier (returnCredit), or
+ *    covers what the patient still owes for today (moveCredit);
+ *  - a service whose paper was already handed over stays: its money is not returned (handover.ts).
  * What was taken off, by whom and when is kept (InvoiceLineCancellation) and audited.
  *
  * Staff who only put services on a bill (doctors) take off today's services of their own patients.
@@ -34,6 +38,8 @@ export type CancelTarget = z.input<typeof targetSchema>;
 export interface CancelResult {
   /** Money to hand back to the patient now. */
   refundedMinor: bigint;
+  /** Money that waits for the patient at the cashier. */
+  creditMinor: bigint;
 }
 
 export function mayCancelServices(ctx: ClinicContext): boolean {
@@ -47,6 +53,12 @@ export function refundFor(inv: { totalMinor: bigint; paidMinor: bigint }, lineTo
 }
 
 export async function cancelService(ctx: ClinicContext, raw: CancelTarget, meta: RequestMeta): Promise<CancelResult> {
+  const r = await takeOffService(ctx, raw, meta);
+  return { refundedMinor: r.refundedMinor, creditMinor: r.creditMinor };
+}
+
+/** `replacedBy`: another service is given instead, so the money stays for it (replace-service.ts). */
+export async function takeOffService(ctx: ClinicContext, raw: CancelTarget, meta: RequestMeta, opts: { replacedBy?: string } = {}) {
   requirePermission(ctx, "billing.invoice", "billing.charge");
   if (!mayCancelServices(ctx)) throw new DomainError("errors.forbidden");
   const parsed = targetSchema.safeParse(raw);
@@ -99,68 +111,172 @@ export async function cancelService(ctx: ClinicContext, raw: CancelTarget, meta:
     if (found.collected || [...tasks.values()].flat().some((x) => x.serviceId === serviceId && x.done)) throw new DomainError("errors.serviceAlreadyDone");
   }
 
+  const hold = opts.replacedBy !== undefined || !ctx.permissions.has("billing.refund");
   // 2. The bill, the money and today's work together, or nothing at all.
   return inClinic(ctx, async (tx) => {
+    await lockPatientPapers(tx, patientId);
+    const printed = await printedLines(tx, ctx, patientId);
+    const lineIds = found.lineIds.filter((id) => !printed.has(id));
+    if (found.lineIds.length && !lineIds.length) throw new DomainError("errors.servicePrinted");
     let refundedMinor = 0n;
+    let creditMinor = 0n;
+    const appointmentIds: string[] = [];
     let removed = 0;
     for (const id of found.invoiceIds) {
-      const r = await takeOffBill(tx, ctx, id, found.lineIds, meta);
+      const r = await takeOffBill(tx, ctx, id, lineIds, meta, { hold, replacedBy: opts.replacedBy });
       refundedMinor += r.refundedMinor;
+      creditMinor += r.creditMinor;
+      if (r.appointmentId) appointmentIds.push(r.appointmentId);
       removed += r.removed;
     }
     // Someone else took it off a moment ago.
     if (found.lineIds.length && !removed) throw new DomainError("errors.notFound");
-    if (serviceId && found.today) await takeOffWork(tx, ctx, { patientId, serviceId, from, to }, meta);
-    return { refundedMinor };
+    const ownVisits = serviceId && found.today ? await takeOffWork(tx, ctx, { patientId, serviceId, from, to }, meta) : [];
+    if (creditMinor > 0n && opts.replacedBy === undefined) creditMinor -= minBig(creditMinor, await moveCredit(tx, ctx, patientId, meta));
+    return { refundedMinor, creditMinor, patientId, serviceId, ownVisits, appointmentIds };
   });
 }
 
-async function takeOffBill(tx: Tx, ctx: ClinicContext, invoiceId: string, lineIds: string[], meta: RequestMeta): Promise<{ removed: number; refundedMinor: bigint }> {
+async function takeOffBill(tx: Tx, ctx: ClinicContext, invoiceId: string, lineIds: string[], meta: RequestMeta, opts: { hold: boolean; replacedBy?: string }) {
   // Lock the bill: the cashier may be taking the money at this moment.
   await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${invoiceId}::uuid FOR UPDATE`;
   const inv = await tx.invoice.findUniqueOrThrow({ where: { id: invoiceId }, include: { lines: { orderBy: { id: "asc" } } } });
   const off = inv.lines.filter((l) => lineIds.includes(l.id));
-  if (inv.status === "VOID" || !off.length) return { removed: 0, refundedMinor: 0n };
+  if (inv.status === "VOID" || !off.length) return { removed: 0, refundedMinor: 0n, creditMinor: 0n, appointmentId: null };
   const rest = inv.lines.filter((l) => !lineIds.includes(l.id));
   const subtotal = rest.reduce((s, l) => s + l.unitPriceMinor * BigInt(l.quantity), 0n);
   const discount = rest.reduce((s, l) => s + l.discountMinor, 0n);
   const total = subtotal - discount;
 
-  // Paid more than what is left on the bill: the difference goes back to the patient now.
-  const refundedMinor = refundFor(inv, inv.totalMinor - total);
+  // Paid more than what is left on the bill: the difference goes back to the patient now, or waits at the cashier.
+  const over = refundFor(inv, inv.totalMinor - total);
+  const refundedMinor = opts.hold ? 0n : over;
   if (refundedMinor > 0n) await giveBack(tx, ctx, inv, refundedMinor, meta);
   const paid = inv.paidMinor - refundedMinor;
 
-  if (!rest.length) {
+  let left = refundedMinor;
+  for (const l of off) {
+    const back = minBig(left, l.totalMinor);
+    left -= back;
+    await tx.invoiceLineCancellation.create({
+      data: {
+        id: uuidv7(),
+        tenantId: ctx.tenant.id,
+        invoiceId: inv.id,
+        lineId: l.id,
+        serviceId: l.serviceId,
+        description: l.description,
+        quantity: l.quantity,
+        totalMinor: l.totalMinor,
+        refundedMinor: back,
+        appointmentId: inv.appointmentId,
+        replacedBy: opts.replacedBy,
+        cancelledById: ctx.principal.user.id,
+      },
+      select: { id: true },
+    });
+  }
+
+  if (!rest.length && paid === 0n) {
     // Nothing left: the bill is void (it keeps its line), and the visit may get a new one.
     await tx.invoice.update({ where: { id: inv.id }, data: { status: "VOID", voidedAt: new Date(), voidReason: "SERVICE_CANCELLED", paidMinor: paid, appointmentId: null }, select: { id: true } });
     await auditClinic(tx, ctx, meta, { action: "invoice.voided", entityType: "Invoice", entityId: inv.id, metadata: { reason: "SERVICE_CANCELLED" } });
   } else {
-    let left = refundedMinor;
-    for (const l of off) {
-      const back = left < l.totalMinor ? left : l.totalMinor;
-      left -= back;
-      await tx.invoiceLineCancellation.create({
-        data: { id: uuidv7(), tenantId: ctx.tenant.id, invoiceId: inv.id, lineId: l.id, serviceId: l.serviceId, description: l.description, quantity: l.quantity, totalMinor: l.totalMinor, refundedMinor: back, cancelledById: ctx.principal.user.id },
-        select: { id: true },
-      });
-    }
     await tx.invoiceLine.deleteMany({ where: { id: { in: off.map((l) => l.id) } } });
     const status = inv.status === "DRAFT" ? "DRAFT" : paid >= total ? "PAID" : paid > 0n ? "PARTIALLY_PAID" : "ISSUED";
-    await tx.invoice.update({ where: { id: inv.id }, data: { subtotalMinor: subtotal, discountMinor: discount, totalMinor: total, paidMinor: paid, status }, select: { id: true } });
+    await tx.invoice.update({ where: { id: inv.id }, data: { subtotalMinor: subtotal, discountMinor: discount, totalMinor: total, paidMinor: paid, status, ...(rest.length ? {} : { appointmentId: null }) }, select: { id: true } });
   }
   await auditClinic(tx, ctx, meta, {
     action: "invoice.service_cancelled",
     entityType: "Invoice",
     entityId: inv.id,
-    metadata: { number: inv.number, services: off.map((l) => l.serviceId ?? "-"), amountMinor: (inv.totalMinor - total).toString(), refundedMinor: refundedMinor.toString(), currency: inv.currency },
+    metadata: { number: inv.number, services: off.map((l) => l.serviceId ?? "-"), amountMinor: (inv.totalMinor - total).toString(), refundedMinor: refundedMinor.toString(), creditMinor: (over - refundedMinor).toString(), currency: inv.currency },
   });
-  return { removed: off.length, refundedMinor };
+  return { removed: off.length, refundedMinor, creditMinor: over - refundedMinor, appointmentId: inv.appointmentId };
+}
+
+const minBig = (a: bigint, b: bigint) => (a < b ? a : b);
+
+/** Bills of the patient that hold more money than they cost (a service left them after it was paid). */
+function creditBills(tx: Tx, ctx: ClinicContext, patientId: string) {
+  return tx.invoice.findMany({ where: { patientId, status: "PAID", paidMinor: { gt: tx.invoice.fields.totalMinor }, ...branchWhere(ctx) }, orderBy: { id: "asc" } });
+}
+
+/**
+ * Money waiting for the patient pays what they owe for today (a replaced service, another one added):
+ * no cash moves, so it is a refund and a payment marked as moved, left out of the day's takings.
+ * Card money moves first, so that cash is what is left to hand back. Returns the amount moved.
+ */
+export async function moveCredit(tx: Tx, ctx: ClinicContext, patientId: string, meta: RequestMeta): Promise<bigint> {
+  const tz = ctx.tenant.timezone;
+  const from = localToInstant(todayIn(tz), 0, tz);
+  await tx.$queryRaw`SELECT id FROM "Invoice" WHERE "patientId" = ${patientId}::uuid AND status IN ('ISSUED', 'PARTIALLY_PAID', 'PAID') ORDER BY id FOR UPDATE`;
+  const sources = await creditBills(tx, ctx, patientId);
+  if (!sources.length) return 0n;
+  const targets = await tx.invoice.findMany({ where: { patientId, status: { in: ["ISSUED", "PARTIALLY_PAID"] }, createdAt: { gte: from }, ...branchWhere(ctx) }, orderBy: { id: "asc" } });
+  let moved = 0n;
+  for (const src of sources) {
+    let credit = src.paidMinor - src.totalMinor;
+    const payments = (await tx.payment.findMany({ where: { invoiceId: src.id }, orderBy: { receivedAt: "desc" } })).sort((a, b) => Number(a.method === "CASH") - Number(b.method === "CASH"));
+    for (const to of targets) {
+      if (to.branchId !== src.branchId || to.currency !== src.currency) continue;
+      for (const p of payments) {
+        const part = minBig(minBig(credit, to.totalMinor - to.paidMinor), p.amountMinor - p.refundedMinor);
+        if (part <= 0n) continue;
+        await tx.refund.create({
+          data: { id: uuidv7(), tenantId: ctx.tenant.id, paymentId: p.id, invoiceId: src.id, amountMinor: part, reason: "MOVED_TO_BILL", idempotencyKey: uuidv7(), createdById: ctx.principal.user.id },
+          select: { id: true },
+        });
+        p.refundedMinor += part;
+        await tx.payment.update({ where: { id: p.id }, data: { refundedMinor: p.refundedMinor }, select: { id: true } });
+        const paymentId = uuidv7();
+        // The same money: the method, the day and the person who took it stay.
+        await tx.payment.create({
+          data: { id: paymentId, tenantId: ctx.tenant.id, invoiceId: to.id, branchId: to.branchId, amountMinor: part, currency: to.currency, method: p.method, idempotencyKey: uuidv7(), receivedById: p.receivedById, receivedAt: p.receivedAt, movedFromId: p.id },
+          select: { id: true },
+        });
+        credit -= part;
+        src.paidMinor -= part;
+        to.paidMinor += part;
+        moved += part;
+        await auditClinic(tx, ctx, meta, { action: "payment.moved", entityType: "Invoice", entityId: to.id, metadata: { fromInvoiceId: src.id, fromPaymentId: p.id, paymentId, amountMinor: part.toString(), currency: to.currency } });
+      }
+      await tx.invoice.update({ where: { id: to.id }, data: { paidMinor: to.paidMinor, status: to.paidMinor >= to.totalMinor ? "PAID" : to.paidMinor > 0n ? "PARTIALLY_PAID" : "ISSUED" }, select: { id: true } });
+    }
+    await settleSource(tx, ctx, src, meta);
+  }
+  return moved;
+}
+
+/** The bill after money left it; one with no service and no money left is void. */
+async function settleSource(tx: Tx, ctx: ClinicContext, inv: { id: string; paidMinor: bigint }, meta: RequestMeta) {
+  const empty = inv.paidMinor === 0n && (await tx.invoiceLine.count({ where: { invoiceId: inv.id } })) === 0;
+  await tx.invoice.update({ where: { id: inv.id }, data: { paidMinor: inv.paidMinor, ...(empty ? { status: "VOID", voidedAt: new Date(), voidReason: "SERVICE_CANCELLED" } : {}) }, select: { id: true } });
+  if (empty) await auditClinic(tx, ctx, meta, { action: "invoice.voided", entityType: "Invoice", entityId: inv.id, metadata: { reason: "SERVICE_CANCELLED" } });
+}
+
+/** The cashier confirms and hands back everything that waits for this patient. */
+export async function returnCredit(ctx: ClinicContext, patientId: string, meta: RequestMeta): Promise<{ refundedMinor: bigint; currency: string }> {
+  requirePermission(ctx, "billing.refund");
+  if (!uuid.safeParse(patientId).success) throw new DomainError("errors.notFound");
+  return inClinic(ctx, async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Invoice" WHERE "patientId" = ${patientId}::uuid AND status = 'PAID' ORDER BY id FOR UPDATE`;
+    const bills = await creditBills(tx, ctx, patientId);
+    if (!bills.length) throw new DomainError("errors.nothingToReturn");
+    let refundedMinor = 0n;
+    for (const inv of bills) {
+      const back = inv.paidMinor - inv.totalMinor;
+      await giveBack(tx, ctx, inv, back, meta);
+      await settleSource(tx, ctx, { id: inv.id, paidMinor: inv.totalMinor }, meta);
+      refundedMinor += back;
+    }
+    return { refundedMinor, currency: bills[0]!.currency };
+  });
 }
 
 /** Refunds of the bill's payments, cash first (it is handed back from the drawer), then the latest ones. */
 async function giveBack(tx: Tx, ctx: ClinicContext, inv: { id: string; branchId: string; currency: string }, amount: bigint, meta: RequestMeta) {
-  if (!ctx.permissions.has("billing.refund")) throw new DomainError("errors.planServicePaid");
+  requirePermission(ctx, "billing.refund");
   const payments = (await tx.payment.findMany({ where: { invoiceId: inv.id }, orderBy: { receivedAt: "desc" } })).sort((a, b) => Number(b.method === "CASH") - Number(a.method === "CASH"));
   let left = amount;
   for (const p of payments) {
@@ -182,11 +298,11 @@ async function giveBack(tx: Tx, ctx: ClinicContext, inv: { id: string; branchId:
   if (left > 0n) throw new DomainError("errors.refundTooLarge");
 }
 
-async function takeOffWork(tx: Tx, ctx: ClinicContext, a: { patientId: string; serviceId: string; from: Date; to: Date }, meta: RequestMeta) {
+async function takeOffWork(tx: Tx, ctx: ClinicContext, a: { patientId: string; serviceId: string; from: Date; to: Date }, meta: RequestMeta): Promise<string[]> {
   const day = { gte: a.from, lt: a.to };
   const still = await tx.invoiceLine.findMany({ where: { serviceId: { not: null }, invoice: { patientId: a.patientId, status: { not: "VOID" }, createdAt: day } }, select: { serviceId: true }, orderBy: { id: "asc" } });
   // Billed twice and taken off once: the work itself stays.
-  if (still.some((l) => l.serviceId === a.serviceId)) return;
+  if (still.some((l) => l.serviceId === a.serviceId)) return [];
   const visits = await tx.appointment.findMany({ where: { patientId: a.patientId, startsAt: day, status: { notIn: ["CANCELLED", "NO_SHOW"] } }, select: { id: true, serviceId: true } });
   const own = visits.filter((v) => v.serviceId === a.serviceId);
   for (const v of own) {
@@ -207,4 +323,5 @@ async function takeOffWork(tx: Tx, ctx: ClinicContext, a: { patientId: string; s
       await auditClinic(tx, ctx, meta, { action: "lab.test_cancelled", entityType: "LabOrder", entityId: o.id, metadata: { serviceId: a.serviceId } });
     }
   }
+  return own.map((v) => v.id);
 }

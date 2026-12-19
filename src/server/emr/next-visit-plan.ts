@@ -139,7 +139,7 @@ async function ownVisitPlan(ctx: ClinicContext, encounterId: string, meta: Reque
 /**
  * "Not needed today": the doctor takes a planned service off - the patient came for something else.
  * If it is already on today's bill it leaves the bill too (cancelService), so nothing is owed for it;
- * one already paid is the cashier's. The bill goes first: if it is refused, the plan stays as it was.
+ * the money of a paid one waits for the patient at the cashier. The bill goes first: if it is refused, the plan stays as it was.
  */
 export async function declinePlannedService(ctx: ClinicContext, encounterId: string, serviceId: string, meta: RequestMeta) {
   if (!ctx.permissions.has("emr.write")) throw new DomainError("errors.forbidden");

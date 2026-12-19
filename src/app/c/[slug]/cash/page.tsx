@@ -1,4 +1,4 @@
-import { Banknote, CreditCard, Smartphone, Wallet } from "lucide-react";
+import { Banknote, CreditCard, Smartphone, Undo2, Wallet } from "lucide-react";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { CountedCash } from "@/components/counted-cash";
 import { BarChart } from "@/components/bar-chart";
@@ -38,7 +38,12 @@ export default async function CashPage({ params }: { params: Promise<{ slug: str
       {open.map((s) => {
         const tk = takings.get(s.id)!;
         const g = { cash: 0n, card: 0n, other: 0n };
-        for (const r of tk.rows) g[methodGroup(r.method)] += r.amount;
+        // What was taken, by method; what was handed back stands apart.
+        let returned = 0n;
+        for (const r of tk.rows) {
+          if (r.refund) returned -= r.amount;
+          else g[methodGroup(r.method)] += r.amount;
+        }
         const total = g.cash + g.card + g.other;
         const span = Math.max(0, tk.lastHour - tk.firstHour);
         const hours = Array.from({ length: Math.min(24, span + 1) }, (_, i) => tk.firstHour + i);
@@ -50,11 +55,13 @@ export default async function CashPage({ params }: { params: Promise<{ slug: str
         });
         return (
           <section key={`tk-${s.id}`} aria-label={t("clinic.cash.takingsTitle")} className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <Stat variant="hero" label={t("clinic.cash.takingsTotal")} value={money(total, s.currency)} icon={<Wallet />} hint={tf("payments", { count: tk.payments })} />
               <Stat label={tf("cash")} value={money(g.cash, s.currency)} icon={<Banknote />} />
               <Stat label={tf("card")} value={money(g.card, s.currency)} icon={<CreditCard />} />
               <Stat label={tf("other")} value={money(g.other, s.currency)} icon={<Smartphone />} />
+              <Stat label={t("clinic.billing.refunded")} value={money(returned, s.currency)} icon={<Undo2 />} hint={t("credit.refunds", { count: tk.refunds })} />
+              <Stat label={t("dayReport.net")} value={money(total - returned, s.currency)} icon={<Wallet />} />
             </div>
             <Card>
               <CardHeader title={t("clinic.cash.takingsTitle")} description={t("clinic.cash.takingsHint")} />

@@ -99,7 +99,8 @@
     "checkout": "Checkout",
     "medicines": "Medicines",
     "studies": "Studies (ultrasound, echo)",
-    "analysis": "Analysis"
+    "analysis": "Analysis",
+    "dayReport": "Daily report"
   },
   "auth": {
     "adminTitle": "ITop Med Administration",
@@ -1091,7 +1092,7 @@
       "surplus": "Surplus",
       "balanced": "Balanced",
       "takingsTitle": "Takings this shift",
-      "takingsHint": "By hour: cash, card and other. Refunds taken off.",
+      "takingsHint": "By hour: cash, card and other. Refunds are taken off in the chart.",
       "takingsTotal": "Total you took",
       "noTakings": "No payments in this shift yet.",
       "historyChart": "Cash counted in recent shifts",
@@ -2165,7 +2166,8 @@
       "cash": "Shift & drawer",
       "billing": "Bills",
       "expenses": "Expenses",
-      "reports": "Reports"
+      "reports": "Reports",
+      "day-report": "Daily report"
     },
     "labFill": {
       "title": "Fill from the report text",
@@ -2539,7 +2541,8 @@
       "notToday": "The day of this visit has not come yet.",
       "unpaid": "The cashier has not confirmed payment yet: the bill must be paid or the cashier must “Allow debt”.",
       "atDesk": "In this clinic documents are printed only at the reception desk, after payment.",
-      "labNotVerified": "The lab result has not been verified yet."
+      "labNotVerified": "The lab result has not been verified yet.",
+      "refunded": "This service was cancelled or its money was returned, so the paper does not print. It prints once the patient pays for it again at the cash desk."
     },
     "freeVisitReasonRequired": "Write the reason for the free follow-up visit.",
     "drugRequired": "Enter the drug.",
@@ -2560,10 +2563,12 @@
     "medicineExists": "A medicine with this name and strength already exists.",
     "photoTooLarge": "The photo is larger than 2 MB.",
     "photoType": "JPG, PNG or WebP photos only.",
-    "planServicePaid": "This service is already paid. The cashier cancels it and returns the money.",
     "serviceAlreadyDone": "This service is done and its result is saved. Only the cashier can cancel it.",
     "noPermission": "This page is not open to your role.",
-    "noDoctorProfile": "You have no doctor profile: this setting is for doctors."
+    "noDoctorProfile": "You have no doctor profile: this setting is for doctors.",
+    "servicePrinted": "The paper of this service has already been given to the patient (printed). It cannot be cancelled or refunded.",
+    "serviceAlreadyOnBill": "This service is already on today's bill. Choose another one.",
+    "nothingToReturn": "There is no money to return to this patient."
   },
   "supportScope": {
     "CONFIGURATION": "Configuration",
@@ -2784,7 +2789,8 @@
     "OVERPAYMENT": "Overpayment",
     "PATIENT_REQUEST": "Patient request",
     "BILLING_ERROR": "Billing error",
-    "OTHER": "Other"
+    "OTHER": "Other",
+    "MOVED_TO_BILL": "Moved to another bill"
   },
   "voidReason": {
     "CREATED_IN_ERROR": "Created in error",
@@ -5113,7 +5119,8 @@
       "roles": "Roles: who may see and do what.",
       "integrations": "Integrations: SMS, Telegram and other services.",
       "supportAccess": "Support access: temporary access for ITop Med staff.",
-      "clinicAudit": "Audit log: history of every important action."
+      "clinicAudit": "Audit log: history of every important action.",
+      "dayReport": "Daily report: cash desk, reception, and both checked against the doctors' work."
     },
     "search": "Search: type a patient's or a screen's name (Ctrl+K).",
     "mode": "Work mode: “Doctor” shows care screens only, “Admin” the clinic's management.",
@@ -5211,12 +5218,16 @@
   "cancelService": {
     "button": "Cancel {name}",
     "title": "Cancel this service?",
-    "text": "The service leaves today's work and the bill. The patient owes nothing for it.",
+    "text": "The service leaves today's work and the bill. If it was paid, the patient gets the money back at the cash desk.",
     "refund": "Give {amount} back to the patient.",
     "keep": "No, keep it",
     "confirm": "Yes, cancel it",
     "listTitle": "Cancelled services",
-    "refunded": "{amount} refunded"
+    "refunded": "{amount} refunded",
+    "instead": "Another service instead",
+    "insteadHint": "The price difference shows at the cash desk: the patient pays the rest or gets the surplus back.",
+    "insteadNone": "No replacement, only cancel",
+    "replace": "Replace"
   },
   "returnPlan": {
     "title": "Planned for {date}",
@@ -5409,6 +5420,86 @@
       "layout": "The paper could not be prepared. Try again.",
       "too_big": "The paper is too large (many pictures). Print it with the browser window.",
       "failed": "The paper was not printed. Check that the printer is on and has paper."
+    }
+  },
+  "credit": {
+    "badge": "Return money: {amount}",
+    "debtor": "Owes",
+    "listTitle": "Patients to pay back",
+    "listHint": "A paid service was cancelled or replaced by a cheaper one.",
+    "panelTitle": "Give money back to the patient",
+    "panelHint": "Hand over the money and confirm. Cash comes out of your shift's drawer.",
+    "toReturn": "To return",
+    "confirm": "Money returned, confirm",
+    "noRight": "A cashier who may refund confirms this.",
+    "returnedDone": "{amount} returned to the patient.",
+    "cancelledBy": "Cancelled by {name}",
+    "replacedBy": "replaced by {name}",
+    "movedHere": "moved from another bill",
+    "refunds": "{count, plural, one {# refund} other {# refunds}}",
+    "printed": "Printed: not refundable",
+    "againTitle": "Cancelled services",
+    "againHint": "Their papers do not print. If the patient wants to pay again, put the service back on the bill and take the payment.",
+    "again": "Pays again"
+  },
+  "dayReport": {
+    "title": "Daily report",
+    "subtitle": "One day of the cash desk and the reception.",
+    "day": "Day",
+    "cash": "Cash desk",
+    "cashHint": "Money taken and returned on this day.",
+    "patients": "Patients",
+    "receivedCash": "Cash",
+    "receivedCard": "Card",
+    "receivedOther": "Other (transfer, Payme, Click…)",
+    "received": "Total taken",
+    "forOlder": "of it, debts of earlier days",
+    "refunded": "Returned",
+    "refundedCash": "returned in cash",
+    "refundedCard": "returned to card",
+    "refundedOther": "returned another way",
+    "net": "Left after returns",
+    "desk": "Reception",
+    "deskHint": "Patients who came on this day and their bills.",
+    "seen": "Patients received",
+    "returning": "Of them, return visits",
+    "paying": "Patients who paid",
+    "owing": "Patients who owe",
+    "free": "Seen without a charge",
+    "paidSum": "Amount paid",
+    "billedSum": "Amount billed",
+    "byCashier": "By cashier",
+    "who": "Staff member",
+    "refundList": "Refunds",
+    "time": "Time",
+    "patient": "Patient",
+    "sum": "Amount",
+    "compare": "Comparison",
+    "compareHint": "This day's bills: what was billed, what the doctors did and what the cash desk took.",
+    "side": "Side",
+    "services": "Services",
+    "sides": {
+      "desk": "Reception: billed",
+      "doctor": "Doctor: done",
+      "cash": "Cash desk: paid"
+    },
+    "notDone": "Billed, not done yet",
+    "credit": "To be returned to patients",
+    "cancelled": "Cancelled services ({count})",
+    "shiftDifference": "Cash difference in closed shifts",
+    "total": "Result: billed minus paid",
+    "balanced": "No difference",
+    "differences": "Patients with differences",
+    "differencesHint": "Check each one.",
+    "noDifferences": "Everything matches.",
+    "what": "What does not match",
+    "issue": {
+      "notBilled": "Seen by the doctor, no bill",
+      "doneNotBilled": "Done but not on the bill: {count}",
+      "paidNotDone": "Paid but not done: {count}",
+      "printedUnpaid": "Unpaid but the paper was given: {count}",
+      "unpaid": "Owes",
+      "toReturn": "Money to return"
     }
   }
 }

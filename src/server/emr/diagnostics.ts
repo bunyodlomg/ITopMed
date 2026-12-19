@@ -13,6 +13,7 @@ import { uuidv7 } from "../security/crypto";
 import { withRecordAccess } from "./access";
 import { loadEncounter } from "./record";
 import { deskDiagnosticGate, type PaperVia } from "./documents";
+import { lockPatientPapers, markHandedOver, refuseWithheld, withheldPapers } from "./handover";
 import { printsAtDesk } from "./print-rules";
 import { printOnlyAtDesk } from "../clinic/policy";
 import { addDays, instantToLocalDate, localToInstant } from "../scheduling/time";
@@ -185,6 +186,9 @@ export async function diagnosticForPrint(ctx: ClinicContext, resultId: string, m
     const result = await tx.diagnosticResult.findUniqueOrThrow({ where: { id: resultId }, include: { files: { select: { id: true, fileName: true, mimeType: true } } } });
     const patient = await tx.patient.findUniqueOrThrow({ where: { id: r.patientId }, select: { mrn: true, lastName: true, firstName: true, middleName: true, birthDate: true, birthYearOnly: true, sex: true } });
     const author = await tx.user.findUnique({ where: { id: result.performedById }, select: { fullName: true } });
+    await lockPatientPapers(tx, r.patientId);
+    refuseWithheld((await withheldPapers(tx, ctx, r.patientId, r.performedAt)).study(result));
+    if (opts?.via !== "portal") await markHandedOver(tx, ctx, r.patientId, [{ kind: "study", refId: resultId, resultAt: r.performedAt }]);
     await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "diagnostic.sent_telegram" : opts?.via === "portal" ? "diagnostic.kept_portal" : desk ? "diagnostic.printed_at_desk" : "diagnostic.printed", entityType: "DiagnosticResult", entityId: resultId });
     return { result: { ...result, data: result.data as Record<string, string | number> }, patient, authorName: author?.fullName ?? "—" };
   };

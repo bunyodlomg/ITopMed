@@ -7,6 +7,7 @@ import type { RequestMeta } from "../auth/platform-auth";
 import { assertBranch, auditClinic, inClinic, requirePermission } from "../clinic/context";
 import type { Tx } from "../db";
 import { withRecordAccess } from "../emr/access";
+import { lockPatientPapers, markHandedOver, refuseWithheld, withheldPapers } from "../emr/handover";
 import { paidGate, printsAtDesk } from "../emr/print-rules";
 import { notifyResultsReady } from "../notifications/notifications";
 import { instantToLocalDate } from "../scheduling/time";
@@ -220,9 +221,15 @@ export async function labOrderForPrint(ctx: ClinicContext, orderId: string, meta
       const gate = await paidGate(tx, ctx, o.patientId, o.verifiedAt);
       if (gate !== "ok") throw new DomainError(`errors.deskPrint.${gate}`);
     }
+    // A test taken off the bill is not on the report; nothing left = no report until it is paid again.
+    await lockPatientPapers(tx, o.patientId);
+    const withheld = await withheldPapers(tx, ctx, o.patientId, o.orderedAt);
+    const items = o.items.filter((i) => withheld.test(i.serviceId) === null);
+    if (!items.length && o.items.length) refuseWithheld(withheld.test(o.items[0]!.serviceId));
+    if (opts?.via !== "portal") await markHandedOver(tx, ctx, o.patientId, items.map((i) => ({ kind: "lab", refId: i.id, serviceId: i.serviceId, resultAt: o.orderedAt })));
     const verifier = o.verifiedById ? await tx.user.findUnique({ where: { id: o.verifiedById }, select: { fullName: true } }) : null;
     await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "lab.sent_telegram" : opts?.via === "portal" ? "lab.kept_portal" : desk ? "lab.printed_at_desk" : "lab.printed", entityType: "LabOrder", entityId: o.id });
-    return { order: o, verifiedBy: verifier?.fullName ?? null };
+    return { order: { ...o, items }, verifiedBy: verifier?.fullName ?? null };
   });
 }
 

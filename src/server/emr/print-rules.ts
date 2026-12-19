@@ -10,7 +10,7 @@ import { addDays, instantToLocalDate, localToInstant } from "../scheduling/time"
  * diagnostic and lab reports). Kept apart from the record services so every
  * kind of paper uses the same rules without import cycles.
  */
-export type DeskPrintGate = "ok" | "notFinished" | "notToday" | "unpaid";
+export type DeskPrintGate = "ok" | "notFinished" | "notToday" | "unpaid" | "refunded";
 
 /**
  * Only once the bills are settled (paid, void or debt approved): for a visit of today every bill since

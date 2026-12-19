@@ -69,6 +69,7 @@ export default async function CheckoutReceiptPage({ params, searchParams }: { pa
           ))}
           <p className="flex justify-between font-semibold"><span>{t("clinic.checkout.paidTotal")}</span><span className="tabular-nums">{money(paid, cur)}</span></p>
           <p className="flex justify-between"><span>{t("clinic.billing.outstanding")}</span><span className="tabular-nums">{money(account.owedMinor, cur)}</span></p>
+          {account.creditMinor > 0n ? <p className="flex justify-between"><span>{t("credit.toReturn")}</span><span className="tabular-nums">{money(account.creditMinor, cur)}</span></p> : null}
         </div>
         <p className="pt-3 text-center text-[0.75rem] text-text-3">{t("clinic.billing.receiptNotFiscal")}</p>
       </article>

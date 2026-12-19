@@ -510,6 +510,11 @@ export async function exportTemplates(ctx: ClinicContext, meta: RequestMeta): Pr
   });
 }
 
+/** The blank is the visit's own paper (diagnosis, treatment), not a consent or a certificate. */
+export function isVisitPaper(content: string): boolean {
+  return visitPaperScore(content) >= 4;
+}
+
 /**
  * The papers of one visit, as the doctor works them: the clinic's own blanks first (the untouched
  * ready-made ones only when the clinic has none of its own), the visit paper (the blank carrying the

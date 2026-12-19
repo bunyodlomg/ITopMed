@@ -99,7 +99,8 @@
     "checkout": "Kassa: to'lov",
     "medicines": "Dori bazasi",
     "studies": "Tekshiruvlar (UTT, EXO)",
-    "analysis": "Tahlil"
+    "analysis": "Tahlil",
+    "dayReport": "Kunlik hisobot"
   },
   "auth": {
     "adminTitle": "ITop Med boshqaruvi",
@@ -1091,7 +1092,7 @@
       "surplus": "Ortiqcha",
       "balanced": "Mos",
       "takingsTitle": "Smena davomida tushum",
-      "takingsHint": "Soatlar boʻyicha: naqd, karta va boshqa. Qaytarilganlar ayirilgan.",
+      "takingsHint": "Soatlar boʻyicha: naqd, karta va boshqa. Diagrammada qaytarilganlar ayirilgan.",
       "takingsTotal": "Siz qabul qilgan jami",
       "noTakings": "Bu smenada hali toʻlov olinmagan.",
       "historyChart": "Oxirgi smenalarda sanalgan naqd pul",
@@ -2165,7 +2166,8 @@
       "cash": "Smena va kassa",
       "billing": "Hisoblar",
       "expenses": "Xarajatlar",
-      "reports": "Hisobotlar"
+      "reports": "Hisobotlar",
+      "day-report": "Kunlik hisobot"
     },
     "labFill": {
       "title": "Tahlil varagʻidagi matndan toʻldirish",
@@ -2539,7 +2541,8 @@
       "notToday": "Bu qabul kuni hali kelmagan.",
       "unpaid": "Kassir toʻlovni hali tasdiqlamagan: hisob toʻlanishi yoki kassir «Qarzga ruxsat» berishi kerak.",
       "atDesk": "Bu klinikada hujjatlar faqat registraturada, toʻlovdan keyin chop etiladi.",
-      "labNotVerified": "Tahlil natijasi hali tasdiqlanmagan."
+      "labNotVerified": "Tahlil natijasi hali tasdiqlanmagan.",
+      "refunded": "Bu xizmat bekor qilingan yoki puli qaytarib olingan, shuning uchun qogʻozi chiqarilmaydi. Bemor kassada qayta toʻlasa, chiqadi."
     },
     "freeVisitReasonRequired": "Bepul qayta koʻrik sababini yozing.",
     "drugRequired": "Dori nomini yozing.",
@@ -2560,10 +2563,12 @@
     "medicineExists": "Bu nom va dozadagi dori bazada bor.",
     "photoTooLarge": "Rasm 2 MB dan katta.",
     "photoType": "Faqat JPG, PNG yoki WebP rasm.",
-    "planServicePaid": "Bu xizmat puli toʻlangan. Uni kassir bekor qiladi va pulni qaytaradi.",
     "serviceAlreadyDone": "Bu xizmat bajarilgan, natijasi saqlangan. Uni faqat kassir bekor qila oladi.",
     "noPermission": "Bu sahifa sizning rolingiz uchun ochiq emas.",
-    "noDoctorProfile": "Sizda shifokor profili yo'q: bu sozlama faqat shifokorlar uchun."
+    "noDoctorProfile": "Sizda shifokor profili yo'q: bu sozlama faqat shifokorlar uchun.",
+    "servicePrinted": "Bu xizmatning qogʻozi bemorga berilgan (chop etilgan). Uni bekor qilib yoki pulini qaytarib boʻlmaydi.",
+    "serviceAlreadyOnBill": "Bu xizmat bugungi hisobda bor. Boshqasini tanlang.",
+    "nothingToReturn": "Bu bemorga qaytariladigan pul yoʻq."
   },
   "supportScope": {
     "CONFIGURATION": "Sozlamalar",
@@ -2784,7 +2789,8 @@
     "OVERPAYMENT": "Ortiqcha toʻlov",
     "PATIENT_REQUEST": "Bemor iltimosi",
     "BILLING_ERROR": "Hisobdagi xato",
-    "OTHER": "Boshqa"
+    "OTHER": "Boshqa",
+    "MOVED_TO_BILL": "Boshqa hisobga oʻtkazildi"
   },
   "voidReason": {
     "CREATED_IN_ERROR": "Xato yaratilgan",
@@ -5113,7 +5119,8 @@
       "roles": "Rollar: kim nimani koʻra va qila olishi.",
       "integrations": "Ulanishlar: SMS, Telegram va boshqa xizmatlar.",
       "supportAccess": "Yordam soʻrovlari: ITop Med xodimlariga vaqtincha kirish ruxsati.",
-      "clinicAudit": "Jurnal: barcha muhim amallar tarixi."
+      "clinicAudit": "Jurnal: barcha muhim amallar tarixi.",
+      "dayReport": "Kunlik hisobot: kassa, registratura va ularni shifokor ishi bilan solishtirish."
     },
     "search": "Qidirish: bemor yoki boʻlim nomini yozing (Ctrl+K).",
     "mode": "Ish rejimi: «Shifokor» — faqat davolash boʻlimlari, «Admin» — klinikani boshqarish.",
@@ -5211,12 +5218,16 @@
   "cancelService": {
     "button": "{name}: bekor qilish",
     "title": "Xizmat bekor qilinsinmi?",
-    "text": "Xizmat bugungi ishdan va hisobdan olib tashlanadi. Bemor u uchun qarzdor boʻlib qolmaydi.",
+    "text": "Xizmat bugungi ishdan va hisobdan olib tashlanadi. Puli toʻlangan boʻlsa, bemor uni kassadan qaytarib oladi.",
     "refund": "Bemorga {amount} qaytarib bering.",
     "keep": "Yoʻq, qolsin",
     "confirm": "Ha, bekor qilish",
     "listTitle": "Bekor qilingan xizmatlar",
-    "refunded": "{amount} qaytarildi"
+    "refunded": "{amount} qaytarildi",
+    "instead": "Oʻrniga boshqa xizmat",
+    "insteadHint": "Narxdagi farq kassada koʻrinadi: bemor qoʻshib toʻlaydi yoki ortiqchasini qaytarib oladi.",
+    "insteadNone": "Almashtirilmaydi, faqat bekor qilinadi",
+    "replace": "Almashtirish"
   },
   "returnPlan": {
     "title": "{date} kuni rejalashtirilgan",
@@ -5409,6 +5420,86 @@
       "layout": "Qogʻozni tayyorlab boʻlmadi. Yana urinib koʻring.",
       "too_big": "Qogʻoz juda katta (rasmlar koʻp). Brauzer oynasi orqali chiqaring.",
       "failed": "Qogʻoz chiqmadi. Printer yoqilganini va qogʻozi borligini tekshiring."
+    }
+  },
+  "credit": {
+    "badge": "Pul qaytarilsin: {amount}",
+    "debtor": "Qarzdor",
+    "listTitle": "Pul qaytariladigan bemorlar",
+    "listHint": "Toʻlangan xizmati bekor qilingan yoki arzoniga almashtirilgan.",
+    "panelTitle": "Bemorga pul qaytarilsin",
+    "panelHint": "Pulni bering va tasdiqlang. Naqd pul smenangizdagi kassadan chiqadi.",
+    "toReturn": "Qaytariladi",
+    "confirm": "Pul qaytarildi, tasdiqlayman",
+    "noRight": "Pulni qaytarish huquqi bor kassir tasdiqlaydi.",
+    "returnedDone": "{amount} bemorga qaytarildi.",
+    "cancelledBy": "Bekor qildi: {name}",
+    "replacedBy": "oʻrniga: {name}",
+    "movedHere": "boshqa hisobdan oʻtkazilgan",
+    "refunds": "{count, plural, one {# ta qaytarish} other {# ta qaytarish}}",
+    "printed": "Chop etilgan: puli qaytarilmaydi",
+    "againTitle": "Bekor qilingan xizmatlar",
+    "againHint": "Ularning qogʻozi chiqarilmaydi. Bemor qayta toʻlamoqchi boʻlsa, hisobga qaytaring va toʻlovni oling.",
+    "again": "Yana toʻlaydi"
+  },
+  "dayReport": {
+    "title": "Kunlik hisobot",
+    "subtitle": "Kassa va registraturaning bir kunlik hisobi.",
+    "day": "Kun",
+    "cash": "Kassa",
+    "cashHint": "Shu kuni olingan va qaytarilgan pul.",
+    "patients": "Bemorlar",
+    "receivedCash": "Naqd",
+    "receivedCard": "Karta",
+    "receivedOther": "Boshqa (oʻtkazma, Payme, Click…)",
+    "received": "Jami olingan",
+    "forOlder": "shundan oldingi kunlar qarzi",
+    "refunded": "Qaytarilgan",
+    "refundedCash": "naqd qaytarilgan",
+    "refundedCard": "kartaga qaytarilgan",
+    "refundedOther": "boshqa usulda qaytarilgan",
+    "net": "Qoldi",
+    "desk": "Registratura",
+    "deskHint": "Shu kuni kelgan bemorlar va ularning hisobi.",
+    "seen": "Qabul qilingan bemorlar",
+    "returning": "Shundan qayta koʻrik",
+    "paying": "Toʻlov qilgan bemorlar",
+    "owing": "Qarzdor bemorlar",
+    "free": "Toʻlovsiz koʻrilganlar",
+    "paidSum": "Toʻlangan summa",
+    "billedSum": "Hisobga yozilgan summa",
+    "byCashier": "Kassirlar boʻyicha",
+    "who": "Xodim",
+    "refundList": "Qaytarilgan pullar",
+    "time": "Vaqt",
+    "patient": "Bemor",
+    "sum": "Summa",
+    "compare": "Solishtirish",
+    "compareHint": "Shu kungi hisoblar: registratura yozgani, shifokor bajargani va kassaga tushgani.",
+    "side": "Boʻlim",
+    "services": "Xizmatlar",
+    "sides": {
+      "desk": "Registratura: hisobga yozilgan",
+      "doctor": "Shifokor: bajarilgan",
+      "cash": "Kassa: toʻlangan"
+    },
+    "notDone": "Hisobda bor, hali bajarilmagan",
+    "credit": "Bemorlarga qaytarilishi kerak",
+    "cancelled": "Bekor qilingan xizmatlar ({count} ta)",
+    "shiftDifference": "Yopilgan smenalardagi kassa farqi",
+    "total": "Itog: yozilgan va toʻlangan farqi",
+    "balanced": "Farq yoʻq",
+    "differences": "Farqi bor bemorlar",
+    "differencesHint": "Har birini tekshirib chiqing.",
+    "noDifferences": "Hammasi mos keldi.",
+    "what": "Nima mos kelmadi",
+    "issue": {
+      "notBilled": "Shifokor koʻrgan, hisob yozilmagan",
+      "doneNotBilled": "Bajarilgan, hisobda yoʻq: {count} ta xizmat",
+      "paidNotDone": "Toʻlangan, bajarilmagan: {count} ta xizmat",
+      "printedUnpaid": "Toʻlanmagan, qogʻozi berilgan: {count} ta xizmat",
+      "unpaid": "Qarz",
+      "toReturn": "Pul qaytarilishi kerak"
     }
   }
 }

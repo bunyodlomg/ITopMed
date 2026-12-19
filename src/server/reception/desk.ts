@@ -6,10 +6,11 @@ import { minorToDecimalString, parseMoney } from "@/lib/money";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { addInvoiceLine, approveDebt, createInvoice, issueInvoice, PAYMENT_METHODS, recordPayment } from "../billing/billing";
-import { refundFor } from "../billing/cancel-service";
+import { moveCredit, refundFor } from "../billing/cancel-service";
 import { openShift } from "../billing/cash";
 import { applyPriceRules } from "../billing/rules";
 import { inClinic, requirePermission } from "../clinic/context";
+import { printedLines } from "../emr/handover";
 import { recordVitals, VITAL_KINDS } from "../emr/record";
 import { DomainError } from "../errors";
 import { registerPatient, type DuplicateCandidate } from "../patients/patients";
@@ -57,7 +58,7 @@ export type DeskResult =
   | { ok: false; duplicates: DuplicateCandidate[]; blocking: boolean };
 
 /** Priced, active services by id, in the order chosen. */
-async function loadPricedServices(ctx: ClinicContext, ids: string[]) {
+export async function loadPricedServices(ctx: ClinicContext, ids: string[]) {
   if (!ids.length) return [];
   const rows = await inClinic(ctx, (tx) => tx.service.findMany({ where: { id: { in: ids }, archivedAt: null }, select: { id: true, name: true, priceMinor: true, currency: true } }));
   const byId = new Map(rows.map((r) => [r.id, r]));
@@ -239,13 +240,19 @@ export async function addExtraServices(ctx: ClinicContext, raw: Record<string, u
   const services = await loadPricedServices(ctx, input.serviceIds);
   if (!services.length) throw new DomainError("errors.noServicesChosen");
   await assertActivePatient(ctx, input.patientId);
-  const attach = input.appointmentId
-    ? await inClinic(ctx, (tx) => tx.invoice.findUnique({ where: { appointmentId: input.appointmentId! }, select: { id: true } })).then((x) => (x ? undefined : input.appointmentId))
-    : undefined;
-  return (await billServices(ctx, { patientId: input.patientId, branchId: input.branchId, appointmentId: attach, billing: input, services }, meta))!;
+  const visit = input.appointmentId
+    ? await inClinic(ctx, (tx) => tx.appointment.findUnique({ where: { id: input.appointmentId! }, select: { serviceId: true, invoice: { select: { id: true } } } }))
+    : null;
+  // The visit's own service comes onto its bill by itself: not when another bill of today already has it.
+  const twice = visit?.serviceId && !input.serviceIds.includes(visit.serviceId) && (await servicesBilledToday(ctx, input.patientId)).has(visit.serviceId);
+  const attach = visit && !visit.invoice && !twice ? input.appointmentId : undefined;
+  const invoiceId = (await billServices(ctx, { patientId: input.patientId, branchId: input.branchId, appointmentId: attach, billing: input, services }, meta))!;
+  // Money of a service taken off earlier covers it first.
+  await inClinic(ctx, (tx) => moveCredit(tx, ctx, input.patientId, meta));
+  return invoiceId;
 }
 
-async function assertActivePatient(ctx: ClinicContext, patientId: string) {
+export async function assertActivePatient(ctx: ClinicContext, patientId: string) {
   const p = await inClinic(ctx, (tx) => tx.patient.findUnique({ where: { id: patientId }, select: { status: true } }));
   if (!p || p.status !== "ACTIVE") throw new DomainError("errors.notFound");
 }
@@ -377,6 +384,20 @@ export interface AccountLine {
   /** Who put it on the bill (desk, doctor, lab…), null if unknown. */
   addedBy: string | null;
   addedAt: Date;
+  /** Its paper is already with the patient: no refund, not taken off. */
+  printed: boolean;
+}
+
+/** A service taken off the bill. */
+export interface ReturnedLine {
+  id: string;
+  serviceId: string | null;
+  description: string;
+  totalMinor: bigint;
+  currency: string;
+  cancelledBy: string | null;
+  cancelledAt: Date;
+  replacedBy: string | null;
 }
 
 export interface PatientAccount {
@@ -389,6 +410,11 @@ export interface PatientAccount {
   paidToday: { invoiceId: string; invoiceNumber: string | null; method: string; amountMinor: bigint; receivedAt: Date }[];
   /** The services of the invoices paid on today. */
   paidTodayLines: AccountLine[];
+  /** Waits for the patient at the cashier (services taken off after they were paid), and for what. */
+  creditMinor: bigint;
+  creditLines: ReturnedLine[];
+  /** Taken off in the last 60 days and not billed again: no papers until the patient pays again. */
+  returned: (ReturnedLine & { serviceId: string; branchId: string })[];
 }
 
 /**
@@ -413,14 +439,26 @@ export async function patientAccount(ctx: ClinicContext, patientId: string): Pro
     });
     const pays = await tx.payment.findMany({
       where: { invoice: { patientId, ...branch }, receivedAt: { gte: from } },
-      select: { invoiceId: true, method: true, amountMinor: true, refundedMinor: true, receivedAt: true, invoice: { select: { number: true } } },
+      select: { movedFromId: true, invoiceId: true, method: true, amountMinor: true, refundedMinor: true, receivedAt: true, invoice: { select: { number: true } } },
       orderBy: { receivedAt: "asc" },
     });
     const paidIds = [...new Set(pays.map((p) => p.invoiceId))];
     const paidInvoices = paidIds.length
       ? await tx.invoice.findMany({ where: { id: { in: paidIds }, status: { not: "VOID" } }, select: { id: true, number: true, totalMinor: true, paidMinor: true, createdById: true, lines: { select: lineSelect, orderBy: { createdAt: "asc" } } }, orderBy: [{ issuedAt: "asc" }, { id: "asc" }] })
       : [];
-    const userIds = [...new Set([...open, ...paidInvoices].flatMap((i) => [i.createdById, ...i.lines.map((l) => l.createdById)]).filter((x): x is string => Boolean(x)))];
+    const creditBills = await tx.invoice.findMany({ where: { patientId, status: "PAID", paidMinor: { gt: tx.invoice.fields.totalMinor }, ...branch }, select: { id: true, totalMinor: true, paidMinor: true, currency: true } });
+    const creditIds = new Set(creditBills.map((i) => i.id));
+    const off = await tx.invoiceLineCancellation.findMany({
+      where: { invoice: { patientId, ...branch }, OR: [{ cancelledAt: { gte: new Date(Date.now() - 60 * 86_400_000) } }, { invoiceId: { in: [...creditIds] } }] },
+      include: { invoice: { select: { currency: true, branchId: true } } },
+      orderBy: { cancelledAt: "desc" },
+      take: 100,
+    });
+    const offServices = [...new Set(off.map((c) => c.serviceId).filter((x): x is string => Boolean(x)))];
+    const sellable = new Set((offServices.length ? await tx.service.findMany({ where: { id: { in: offServices }, archivedAt: null, priceMinor: { gt: 0n } }, select: { id: true } }) : []).map((s) => s.id));
+    const again = offServices.length ? await tx.invoiceLine.findMany({ where: { serviceId: { in: offServices }, invoice: { patientId, status: { in: OPEN } } }, select: { serviceId: true, createdAt: true } }) : [];
+    const printed = await printedLines(tx, ctx, patientId);
+    const userIds = [...new Set([...off.map((c) => c.cancelledById), ...[...open, ...paidInvoices].flatMap((i) => [i.createdById, ...i.lines.map((l) => l.createdById)])].filter((x): x is string => Boolean(x)))];
     // Co-members only (RLS on User): the names of the staff who added the services.
     const users = userIds.length ? await tx.user.findMany({ where: { id: { in: userIds } }, select: { id: true, fullName: true } }) : [];
     const name = new Map(users.map((u) => [u.id, u.fullName]));
@@ -435,15 +473,36 @@ export async function patientAccount(ctx: ClinicContext, patientId: string): Pro
       discountMinor: l.discountMinor,
       addedBy: name.get(l.createdById ?? inv.createdById) ?? null,
       addedAt: l.createdAt,
+      printed: printed.has(l.id),
     });
+    const toReturned = (c: (typeof off)[number]): ReturnedLine => ({
+      id: c.id,
+      serviceId: c.serviceId,
+      description: c.description,
+      totalMinor: c.totalMinor,
+      currency: c.invoice.currency,
+      cancelledBy: name.get(c.cancelledById) ?? null,
+      cancelledAt: c.cancelledAt,
+      replacedBy: c.replacedBy,
+    });
+    const returned: PatientAccount["returned"] = [];
+    for (const c of off) {
+      if (!c.serviceId || c.replacedBy !== null || !sellable.has(c.serviceId) || returned.some((r) => r.serviceId === c.serviceId)) continue;
+      // Billed again since, or billed twice and taken off once.
+      if (again.some((l) => l.serviceId === c.serviceId && (l.createdAt >= c.cancelledAt || l.createdAt >= from))) continue;
+      returned.push({ ...toReturned(c), serviceId: c.serviceId, branchId: c.invoice.branchId });
+    }
     return {
       patient: { id: patient.id, mrn: patient.mrn, lastName: patient.lastName, firstName: patient.firstName, middleName: patient.middleName, phone: patient.phone },
-      currency: open[0]?.currency ?? ctx.tenant.currency,
+      currency: open[0]?.currency ?? creditBills[0]?.currency ?? ctx.tenant.currency,
       open: open.map((i) => ({ id: i.id, number: i.number, issuedAt: i.issuedAt, totalMinor: i.totalMinor, paidMinor: i.paidMinor, debtApproved: Boolean(i.debtApprovedAt), lines: i.lines.map((l) => toLine(i, l)) })),
       owedMinor: open.reduce((s, i) => s + (i.totalMinor - i.paidMinor), 0n),
       // Handed back in full (a service taken off): no longer a payment of today.
       paidToday: pays.filter((p) => p.amountMinor > p.refundedMinor).map((p) => ({ invoiceId: p.invoiceId, invoiceNumber: p.invoice.number, method: p.method, amountMinor: p.amountMinor - p.refundedMinor, receivedAt: p.receivedAt })),
       paidTodayLines: paidInvoices.flatMap((i) => i.lines.map((l) => toLine(i, l))),
+      creditMinor: creditBills.reduce((s, i) => s + (i.paidMinor - i.totalMinor), 0n),
+      creditLines: off.filter((c) => creditIds.has(c.invoiceId)).map(toReturned),
+      returned,
     };
   });
 }
@@ -511,6 +570,32 @@ export async function listDebtors(ctx: ClinicContext, opts: { q?: string; take?:
     .slice(0, opts.take ?? 200);
 }
 
+export interface Creditor {
+  patient: Debtor["patient"];
+  creditMinor: bigint;
+  currency: string;
+}
+
+/** Patients whose money waits at the cashier (a paid service was taken off or replaced by a cheaper one). */
+export async function listCreditors(ctx: ClinicContext): Promise<Creditor[]> {
+  requirePermission(ctx, "billing.read");
+  const rows = await inClinic(ctx, (tx) =>
+    tx.invoice.findMany({
+      where: { status: "PAID", paidMinor: { gt: tx.invoice.fields.totalMinor }, ...(ctx.branchIds ? { branchId: { in: ctx.branchIds } } : {}) },
+      select: { totalMinor: true, paidMinor: true, currency: true, patient: { select: { id: true, mrn: true, lastName: true, firstName: true, middleName: true } } },
+      orderBy: { updatedAt: "desc" },
+      take: 200,
+    }),
+  );
+  const by = new Map<string, Creditor>();
+  for (const r of rows) {
+    const c = by.get(r.patient.id) ?? { patient: r.patient, creditMinor: 0n, currency: r.currency };
+    c.creditMinor += r.paidMinor - r.totalMinor;
+    by.set(r.patient.id, c);
+  }
+  return [...by.values()];
+}
+
 export interface MoneyStatus {
   totalMinor: bigint;
   paidMinor: bigint;
@@ -526,11 +611,13 @@ const OPEN: InvoiceStatus[] = ["ISSUED", "PARTIALLY_PAID", "PAID"];
  * For today's queue (desk and doctor): what each visit's patient chose and
  * paid today, and their total unpaid debt. Requires billing.read.
  */
-export async function todayMoney(ctx: ClinicContext, patientIds: string[]): Promise<{ today: Map<string, MoneyStatus>; debt: Map<string, bigint> }> {
+export async function todayMoney(ctx: ClinicContext, patientIds: string[]): Promise<{ today: Map<string, MoneyStatus>; debt: Map<string, bigint>; credit: Map<string, bigint> }> {
   const today = new Map<string, MoneyStatus>();
   const debt = new Map<string, bigint>();
+  /** Money that waits for the patient at the cashier. */
+  const credit = new Map<string, bigint>();
   // billing.charge: the doctor who adds services sees what is on today's bill and what is owed.
-  if ((!ctx.permissions.has("billing.read") && !ctx.permissions.has("billing.charge")) || !patientIds.length) return { today, debt };
+  if ((!ctx.permissions.has("billing.read") && !ctx.permissions.has("billing.charge")) || !patientIds.length) return { today, debt, credit };
   const day = todayIn(ctx.tenant.timezone);
   const from = localToInstant(day, 0, ctx.tenant.timezone);
   const to = localToInstant(addDays(day, 1), 0, ctx.tenant.timezone);
@@ -541,17 +628,19 @@ export async function todayMoney(ctx: ClinicContext, patientIds: string[]): Prom
     }),
   );
   for (const i of invoices) {
-    debt.set(i.patientId, (debt.get(i.patientId) ?? 0n) + (i.totalMinor - i.paidMinor));
-    if (i.issuedAt && i.issuedAt >= from && i.issuedAt < to) {
+    const over = i.paidMinor - i.totalMinor;
+    if (over > 0n) credit.set(i.patientId, (credit.get(i.patientId) ?? 0n) + over);
+    else debt.set(i.patientId, (debt.get(i.patientId) ?? 0n) - over);
+    if (i.lines.length && i.issuedAt && i.issuedAt >= from && i.issuedAt < to) {
       const m = today.get(i.patientId) ?? { totalMinor: 0n, paidMinor: 0n, currency: i.currency, services: [], lines: [] };
       m.totalMinor += i.totalMinor;
-      m.paidMinor += i.paidMinor;
+      m.paidMinor += minBig(i.paidMinor, i.totalMinor);
       m.services.push(...i.lines.map((l) => l.description));
       m.lines.push(...i.lines.map((l) => ({ ...l, refundMinor: refundFor(i, l.totalMinor) })));
       today.set(i.patientId, m);
     }
   }
-  return { today, debt };
+  return { today, debt, credit };
 }
 
 export interface VitalsSummary {
@@ -609,8 +698,8 @@ export async function incomeSummary(ctx: ClinicContext, days = 14): Promise<Inco
   const from = localToInstant(first, 0, tz);
   const branch = ctx.branchIds;
   return inClinic(ctx, async (tx) => {
-    const pays = await tx.payment.findMany({ where: { receivedAt: { gte: from }, ...(branch ? { branchId: { in: branch } } : {}) }, select: { receivedAt: true, amountMinor: true } });
-    const refunds = await tx.refund.findMany({ where: { createdAt: { gte: from }, ...(branch ? { invoice: { branchId: { in: branch } } } : {}) }, select: { createdAt: true, amountMinor: true } });
+    const pays = await tx.payment.findMany({ where: { receivedAt: { gte: from }, movedFromId: null, ...(branch ? { branchId: { in: branch } } : {}) }, select: { receivedAt: true, amountMinor: true } });
+    const refunds = await tx.refund.findMany({ where: { createdAt: { gte: from }, reason: { not: "MOVED_TO_BILL" }, ...(branch ? { invoice: { branchId: { in: branch } } } : {}) }, select: { createdAt: true, amountMinor: true } });
     const open = await tx.invoice.findMany({ where: { status: { in: ["ISSUED", "PARTIALLY_PAID"] }, ...(branch ? { branchId: { in: branch } } : {}) }, select: { totalMinor: true, paidMinor: true } });
     const byDay = new Map<string, bigint>();
     for (let i = 0; i < days; i++) byDay.set(addDays(first, i), 0n);

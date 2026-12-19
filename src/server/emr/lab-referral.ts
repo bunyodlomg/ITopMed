@@ -7,6 +7,7 @@ import { assertBranch, auditClinic, inClinic } from "../clinic/context";
 import { addDays, instantToLocalDate, localToInstant } from "../scheduling/time";
 import { DomainError } from "../errors";
 import { uuidv7 } from "../security/crypto";
+import { handOverVisit } from "./documents";
 import { paidGate, printsAtDesk } from "./print-rules";
 import { getEncounter, loadEncounter } from "./record";
 
@@ -108,6 +109,8 @@ async function printData(ctx: ClinicContext, encounterId: string, e: { patientId
   return inClinic(ctx, async (tx) => {
     const referral = await tx.labReferral.findUnique({ where: { encounterId }, select: { items: true, note: true, updatedAt: true } });
     if (!referral) throw new DomainError("errors.notFound");
+    // A referral is an order, not a result: it is refused with a cancelled visit but does not end the refund.
+    if (action !== "lab.referral_printed_in_lab") await handOverVisit(tx, ctx, { id: encounterId, patientId, startedAt }, { hold: true });
     const patient = await tx.patient.findUniqueOrThrow({ where: { id: patientId }, select: { lastName: true, firstName: true, middleName: true, birthDate: true, birthYearOnly: true, phone: true, mrn: true } });
     const doctor = doctorProfileId ? await tx.doctorProfile.findUnique({ where: { id: doctorProfileId }, select: { membership: { select: { user: { select: { fullName: true } } } } } }) : null;
     await auditClinic(tx, ctx, meta, { action, entityType: "Encounter", entityId: encounterId });
