@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import { agentConnected, pageSnapshot, printErrorKey, sendToAgent, type PrintResult } from "@/lib/print-agent";
+import { agentConnected, pageSnapshot, printErrorKey, sendToAgent, withDetail, type PrintResult } from "@/lib/print-agent";
 import { buttonClass } from "./ui/primitives";
 
 const noSubscribe = () => () => {};
@@ -131,7 +131,7 @@ export function PrintButton({ label, editable }: { label: string; editable?: boo
       <span role="status" className="contents">
         {state && state !== "sending" ? (
           <span className={`order-last flex w-full flex-wrap items-center justify-end gap-2 text-right text-[0.8125rem] ${state.ok ? (state.offline ? "text-warning" : "text-success") : "text-danger"}`}>
-            <span>{state.ok ? tp(state.offline ? "sentOffline" : "sent", { printer: state.printer }) : tp(printErrorKey(state.error))}</span>
+            <span>{state.ok ? tp(state.offline ? "sentOffline" : "sent", { printer: state.printer }) : withDetail(tp(printErrorKey(state.error)), state.detail)}</span>
             {state.ok ? null : (
               <button type="button" onClick={() => window.print()} className={buttonClass("secondary", "sm")}>
                 {tp("browserPrint")}

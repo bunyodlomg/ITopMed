@@ -5407,7 +5407,7 @@
       "no_browser": "Microsoft Edge or Chrome was not found on this computer: the program needs one of them to prepare papers.",
       "layout": "The paper could not be prepared. Try again.",
       "too_big": "The paper is too large (many pictures). Print it with the browser window.",
-      "failed": "The printer did not accept the paper. Check that it is on and has paper."
+      "failed": "The paper was not printed. Check that the printer is on and has paper."
     }
   }
 }

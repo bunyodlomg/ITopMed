@@ -3,7 +3,7 @@
 import { Download, Printer, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { PRINT_AGENT_VERSION, agentConnected, agentStatus, pairAgent, printErrorKey, rememberAgent, saveAgentSettings, sendToAgent, type AgentSettings, type AgentStatus, type PaperKind } from "@/lib/print-agent";
+import { PRINT_AGENT_VERSION, agentConnected, agentStatus, pairAgent, printErrorKey, rememberAgent, saveAgentSettings, sendToAgent, withDetail, type AgentSettings, type AgentStatus, type PaperKind } from "@/lib/print-agent";
 import { Alert, Badge, Button, Card, CardBody, CardHeader, buttonClass } from "./ui/primitives";
 
 const field = "block w-full min-w-0 rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-3 py-2.5 text-[0.9375rem] text-text focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]";
@@ -53,7 +53,7 @@ export function PrinterSetup({ clinic, downloadUrl }: { clinic: string; download
     if (!form) return false;
     const r = await saveAgentSettings(form);
     if ("error" in r) {
-      setNote({ tone: "danger", text: t(printErrorKey(r.error)) });
+      setNote({ tone: "danger", text: withDetail(t(printErrorKey(r.error)), r.detail) });
       return false;
     }
     show(r);
@@ -70,7 +70,7 @@ export function PrinterSetup({ clinic, downloadUrl }: { clinic: string; download
         kind,
         `<html>${page}<body><main style="font:13px Arial,sans-serif"><h1 style="font-size:18px;text-align:center;margin:4px 0">${esc(clinic)}</h1><p style="text-align:center;margin:4px 0">${esc(t("testTitle"))}</p><hr style="border:0;border-top:1px dashed #000">${row("O‘zbekcha", "g‘o‘sht, shifokor")}${row("Ўзбекча", "қабул, ғўза, ҳақ")}${row("Русский", "приём, объём")}${row("12 345 000", "≈ 14:35 ✓")}<hr style="border:0;border-top:1px dashed #000"><p style="text-align:center;margin:4px 0">${esc(t("testNote"))}</p></main></body></html>`,
       );
-      setNote(r.ok ? (r.offline ? { tone: "warning", text: t("sentOffline", { printer: r.printer }) } : { tone: "success", text: t("sent", { printer: r.printer }) }) : { tone: "danger", text: t(printErrorKey(r.error)) });
+      setNote(r.ok ? (r.offline ? { tone: "warning", text: t("sentOffline", { printer: r.printer }) } : { tone: "success", text: t("sent", { printer: r.printer }) }) : { tone: "danger", text: withDetail(t(printErrorKey(r.error)), r.detail) });
     }
     setBusy(null);
   };

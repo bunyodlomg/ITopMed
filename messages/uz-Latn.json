@@ -5407,7 +5407,7 @@
       "no_browser": "Kompyuterda Microsoft Edge yoki Chrome topilmadi: printer dasturi ularsiz qogʻozni tayyorlay olmaydi.",
       "layout": "Qogʻozni tayyorlab boʻlmadi. Yana urinib koʻring.",
       "too_big": "Qogʻoz juda katta (rasmlar koʻp). Brauzer oynasi orqali chiqaring.",
-      "failed": "Printer qogʻozni qabul qilmadi. Printer yoqilganini va qogʻozi borligini tekshiring."
+      "failed": "Qogʻoz chiqmadi. Printer yoqilganini va qogʻozi borligini tekshiring."
     }
   }
 }

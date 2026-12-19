@@ -61,12 +61,14 @@ namespace ITopMed
     public class AgentException : Exception
     {
         public readonly string Code;
-        public AgentException(string code) : base(code) { Code = code; }
+        /// <summary>A technical code for support (a Windows error number); never anything from the paper.</summary>
+        public readonly string Detail;
+        public AgentException(string code, string detail = null) : base(code) { Code = code; Detail = detail; }
     }
 
     static class Program
     {
-        public const int Version = 1;
+        public const int Version = 2;
         const string Official = "https://itopmed.itoppos.uz";
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string RunName = "ITopMedPrinter";
@@ -84,6 +86,8 @@ namespace ITopMed
         static Settings settings;
         static Form ui;
         static int asking;
+        /// <summary>What this request is doing, so that a failure says where it happened.</summary>
+        [ThreadStatic] static string step;
         static readonly Dictionary<string, DateTime> refused = new Dictionary<string, DateTime>();
 
         [STAThread]
@@ -314,6 +318,7 @@ namespace ITopMed
 
             object answer;
             int status = 200;
+            step = path == "/settings" ? "settings" : "request";
             try
             {
                 bool allowed = Allowed(origin);
@@ -346,9 +351,9 @@ namespace ITopMed
                     }
                 }
             }
-            catch (AgentException e) { status = 422; answer = Error(e.Code); }
-            catch (ArgumentException) { status = 400; answer = Error("bad_request"); }
-            catch (Exception) { status = 500; answer = Error("failed"); }
+            catch (AgentException e) { status = 422; answer = Error(e.Code, e.Detail); }
+            catch (ArgumentException e) { status = 400; answer = Error("bad_request", Describe(e)); }
+            catch (Exception e) { status = 500; answer = Error("failed", Describe(e)); }
             Reply(net, status, origin, answer);
         }
 
@@ -383,7 +388,14 @@ namespace ITopMed
             net.Flush();
         }
 
-        static object Error(string code) { return new Dictionary<string, object> { { "ok", false }, { "error", code } }; }
+        static object Error(string code, string detail = null) { return new Dictionary<string, object> { { "ok", false }, { "error", code }, { "detail", detail ?? "" } }; }
+
+        /// <summary>Where it failed, the kind of error and its Windows number. Not the message: it may hold file paths.</summary>
+        static string Describe(Exception e)
+        {
+            var windows = e as Win32Exception;
+            return step + " " + e.GetType().Name + " " + (windows != null ? windows.NativeErrorCode.ToString() : "0x" + e.HResult.ToString("X8"));
+        }
         static object Closed() { return new Dictionary<string, object> { { "app", "itopmed-printer" }, { "version", Version }, { "allowed", false } }; }
 
         static object Status()
@@ -474,6 +486,7 @@ namespace ITopMed
 
             lock (PrintLock)
             {
+                step = "layout";
                 string job = Path.Combine(Home, "jobs", Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(job);
                 try
@@ -482,7 +495,7 @@ namespace ITopMed
                     {
                         string extra = receipt ? "@page{size:A4;margin:12mm!important}html,body{width:auto!important}main{max-width:90mm!important}" : "";
                         var pages = PdfPages.Render(Layout(job, html, extra), 2480); // A4 at 300 dpi
-                        try { PrintSheets(printer, pages); }
+                        try { step = "print"; PrintSheets(printer, pages); }
                         finally { pages.ForEach(p => p.Dispose()); }
                     }
                     else
@@ -492,7 +505,7 @@ namespace ITopMed
                         string extra = "@page{size:" + mm + "mm 1000mm;margin:0!important}html,body{width:" + mm + "mm!important;margin:0!important}body{padding:0 1mm!important;box-sizing:border-box}"
                             + "*{color:#000!important;border-color:#000!important;background-color:transparent!important}";
                         var pages = PdfPages.Render(Layout(job, html, extra), dots);
-                        try { PrintRoll(printer, pages, cut); }
+                        try { step = "print"; PrintRoll(printer, pages, cut); }
                         finally { pages.ForEach(p => p.Dispose()); }
                     }
                 }
@@ -513,6 +526,8 @@ namespace ITopMed
 
         /// <summary>Whatever a power cut left behind.</summary>
         static void Clean() { Remove(Path.Combine(Home, "jobs")); }
+
+        public static void Step(string name) { step = name; }
 
         static string FindBrowser()
         {
@@ -542,10 +557,10 @@ namespace ITopMed
                 if (!p.WaitForExit(40000))
                 {
                     try { p.Kill(); } catch (InvalidOperationException) { } catch (Win32Exception) { }
-                    throw new AgentException("layout");
+                    throw new AgentException("layout", "layout timeout");
                 }
+                if (!File.Exists(pdf) || new FileInfo(pdf).Length == 0) throw new AgentException("layout", "layout exit " + p.ExitCode);
             }
-            if (!File.Exists(pdf) || new FileInfo(pdf).Length == 0) throw new AgentException("layout");
             return pdf;
         }
 
@@ -642,6 +657,7 @@ namespace ITopMed
     {
         public static List<Bitmap> Render(string file, int width)
         {
+            Program.Step("render");
             var pages = new List<Bitmap>();
             var pdf = Done(Windows.Data.Pdf.PdfDocument.LoadFromFileAsync(Done(Windows.Storage.StorageFile.GetFileFromPathAsync(file))));
             for (uint i = 0; i < pdf.PageCount; i++)
@@ -689,25 +705,28 @@ namespace ITopMed
         public static void Send(string name, byte[] data)
         {
             IntPtr printer;
-            if (!OpenPrinterW(name, out printer, IntPtr.Zero)) throw new AgentException("printer_missing");
+            if (!OpenPrinterW(name, out printer, IntPtr.Zero)) throw new AgentException("printer_missing", "open " + Marshal.GetLastWin32Error());
             try
             {
                 var info = new DocInfo { Name = "ITop Med", Type = "RAW" };
                 if (StartDocPrinterW(printer, 1, ref info) == 0)
                 {
+                    int raw = Marshal.GetLastWin32Error();
                     info.Type = "XPS_PASS"; // what newer ("v4") drivers call the same thing
-                    if (StartDocPrinterW(printer, 1, ref info) == 0) throw new AgentException("failed");
+                    if (StartDocPrinterW(printer, 1, ref info) == 0) throw new AgentException("failed", "start " + raw + "/" + Marshal.GetLastWin32Error());
                 }
                 bool ok = StartPagePrinter(printer);
+                int error = ok ? 0 : Marshal.GetLastWin32Error();
                 for (int at = 0, n; ok && at < data.Length; at += n)
                 {
                     var part = new byte[Math.Min(32768, data.Length - at)];
                     Buffer.BlockCopy(data, at, part, 0, part.Length);
                     ok = WritePrinter(printer, part, part.Length, out n) && n > 0;
+                    if (!ok) error = Marshal.GetLastWin32Error();
                 }
                 EndPagePrinter(printer);
                 EndDocPrinter(printer);
-                if (!ok) throw new AgentException("failed");
+                if (!ok) throw new AgentException("failed", "write " + error);
             }
             finally { ClosePrinter(printer); }
         }

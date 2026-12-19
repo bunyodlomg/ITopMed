@@ -7,7 +7,7 @@
 import { PRINT_AGENT_ORIGIN } from "./print-agent-address";
 
 /** The newest agent version this site knows; an older one is offered an update. */
-export const PRINT_AGENT_VERSION = 1;
+export const PRINT_AGENT_VERSION = 2;
 const FLAG = "itm-print-agent";
 
 export interface AgentStatus {
@@ -23,7 +23,7 @@ export interface AgentStatus {
 export type AgentSettings = { receiptPrinter: string; receiptPaper: string; cut: boolean; sheetPrinter: string };
 export type PaperKind = "receipt" | "sheet";
 /** `unreachable`: nothing was sent; `unknown`: sent, but no answer (it may or may not have printed). */
-export type PrintResult = { ok: true; printer: string; offline: boolean } | { ok: false; error: string };
+export type PrintResult = { ok: true; printer: string; offline: boolean } | { ok: false; error: string; detail?: string };
 
 /** Error codes with their own explanation (messages: printers.error.*); any other one reads "failed". */
 export const PRINT_ERRORS = ["unreachable", "not_allowed", "unknown", "no_receipt_printer", "no_sheet_printer", "printer_missing", "no_browser", "layout", "too_big"] as const;
@@ -31,6 +31,11 @@ export const PRINT_ERRORS = ["unreachable", "not_allowed", "unknown", "no_receip
 export function printErrorKey(code: string) {
   const known = PRINT_ERRORS.find((e) => e === code);
   return `error.${known ?? "failed"}` as const;
+}
+
+/** The program's technical code (where it stopped and the Windows error number) after the explanation, for support. */
+export function withDetail(text: string, detail?: string): string {
+  return detail ? `${text} [${detail}]` : text;
 }
 
 /** Whether this browser was connected to the program on the Printers page. */
@@ -80,9 +85,9 @@ export async function pairAgent(): Promise<AgentStatus | null> {
   }
 }
 
-export async function saveAgentSettings(s: AgentSettings): Promise<AgentStatus | { error: string }> {
+export async function saveAgentSettings(s: AgentSettings): Promise<AgentStatus | { error: string; detail?: string }> {
   try {
-    return await call<AgentStatus | { error: string }>("/settings", 10_000, s);
+    return await call<AgentStatus | { error: string; detail?: string }>("/settings", 10_000, s);
   } catch {
     return { error: "unreachable" };
   }

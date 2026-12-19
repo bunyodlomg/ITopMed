@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PRINT_AGENT_VERSION, PRINT_ERRORS, printErrorKey } from "@/lib/print-agent";
+import { PRINT_AGENT_VERSION, PRINT_ERRORS, printErrorKey, withDetail } from "@/lib/print-agent";
 import { PRINT_AGENT_ORIGIN } from "@/lib/print-agent-address";
 
 const agent = fs.readFileSync("print-agent/Agent.cs", "utf8");
@@ -17,6 +17,10 @@ describe("ITop Med Printer (print-agent/Agent.cs) and the website agree", () => 
     const codes = [...agent.matchAll(/"((?:no_|printer_|too_|not_)\w+|layout)"/g)].map((m) => m[1]!);
     expect(codes.length).toBeGreaterThan(6);
     for (const c of codes) expect([c, (PRINT_ERRORS as readonly string[]).includes(c)]).toEqual([c, true]);
+    // The technical code is shown after the explanation; an older program sends none.
+    expect(withDetail("Text.", "start 1804/1804")).toBe("Text. [start 1804/1804]");
+    expect(withDetail("Text.", "")).toBe("Text.");
+    expect(withDetail("Text.")).toBe("Text.");
     expect(printErrorKey("something new")).toBe("error.failed");
     for (const c of [...PRINT_ERRORS, "failed"]) expect(messages.printers.error[c]).toBeTruthy();
   });
