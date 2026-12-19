@@ -32,7 +32,8 @@ function usePrintState(): PrintState {
 
 /**
  * Prints the page: through "ITop Med Printer" when this computer is connected to it, otherwise with the
- * browser's print window. If the program is not running, the browser's window opens instead. Once a
+ * browser's print window. If the program is not running, or this
+ * Windows cannot prepare A4 papers for it, the browser's window opens instead. Once a
  * paper was handed over, it is never printed a second time by itself: the user decides.
  */
 async function printPage(): Promise<void> {
@@ -50,7 +51,8 @@ async function printPage(): Promise<void> {
     result = { ok: false, error: "unreachable" };
   }
   setPrintState(result);
-  if (!result.ok && result.error === "unreachable") window.print();
+  // Nothing was printed in these two cases, so the browser's window can take over.
+  if (!result.ok && (result.error === "unreachable" || result.error === "no_pdf")) window.print();
 }
 
 /**

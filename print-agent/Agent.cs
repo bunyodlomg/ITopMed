@@ -68,7 +68,7 @@ namespace ITopMed
 
     static class Program
     {
-        public const int Version = 2;
+        public const int Version = 3;
         const string Official = "https://itopmed.itoppos.uz";
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string RunName = "ITopMedPrinter";
@@ -85,6 +85,8 @@ namespace ITopMed
         static readonly object PrintLock = new object();
         static Settings settings;
         static Form ui;
+        /// <summary>This Windows has no PDF reader of its own (some cut-down editions); set when that is found out, or for testing.</summary>
+        static volatile bool noPdf = Environment.GetEnvironmentVariable("ITM_PRINT_NO_PDF") != null;
         static int asking;
         /// <summary>What this request is doing, so that a failure says where it happened.</summary>
         [ThreadStatic] static string step;
@@ -494,7 +496,8 @@ namespace ITopMed
                     if (paper == "a4")
                     {
                         string extra = receipt ? "@page{size:A4;margin:12mm!important}html,body{width:auto!important}main{max-width:90mm!important}" : "";
-                        var pages = PdfPages.Render(Layout(job, html, extra), 2480); // A4 at 300 dpi
+                        var pages = Pages(job, html, extra, 2480); // A4 at 300 dpi
+                        if (pages == null) throw new AgentException("no_pdf"); // nothing was printed: the website opens the browser's window
                         try { step = "print"; PrintSheets(printer, pages); }
                         finally { pages.ForEach(p => p.Dispose()); }
                     }
@@ -504,7 +507,7 @@ namespace ITopMed
                         // Black only: greys on a thermal head come out as dust.
                         string extra = "@page{size:" + mm + "mm 1000mm;margin:0!important}html,body{width:" + mm + "mm!important;margin:0!important}body{padding:0 1mm!important;box-sizing:border-box}"
                             + "*{color:#000!important;border-color:#000!important;background-color:transparent!important}";
-                        var pages = PdfPages.Render(Layout(job, html, extra), dots);
+                        var pages = Pages(job, html, extra, dots) ?? new List<Bitmap> { Picture(job, html, extra, dots) };
                         try { step = "print"; PrintRoll(printer, pages, cut); }
                         finally { pages.ForEach(p => p.Dispose()); }
                     }
@@ -527,6 +530,41 @@ namespace ITopMed
         /// <summary>Whatever a power cut left behind.</summary>
         static void Clean() { Remove(Path.Combine(Home, "jobs")); }
 
+        /// <summary>The paper's pages as pictures, or null when this Windows cannot read PDF.</summary>
+        static List<Bitmap> Pages(string job, string html, string extraCss, int width)
+        {
+            if (noPdf) return null;
+            string pdf = Layout(job, html, extraCss);
+            try { return PdfPages.Render(pdf, width); }
+            catch (TypeLoadException) { noPdf = true; return null; } // the Windows component is not there
+        }
+
+        /// <summary>A roll paper drawn by the browser itself, for a Windows without a PDF reader: one picture, up to a metre long.</summary>
+        static Bitmap Picture(string job, string html, string extraCss, int dots)
+        {
+            step = "picture";
+            // A picture is taken of the screen: the paper's printing styles are made to hold there too.
+            string printed = Regex.Replace(html, @"@media\s+print\b", "@media all");
+            string png = Path.Combine(job, "p.png");
+            // 8 dots per mm = 203.2 dpi. The window is wider than the paper (browsers have a smallest width) and cut to size here.
+            Browse(job, printed, extraCss + "html,body{background:#fff!important}", "--hide-scrollbars --force-device-scale-factor=2.1166667 --window-size=800,3800 --screenshot=\"" + png + "\"", png);
+            using (var shot = new Bitmap(png))
+            {
+                var page = new Bitmap(dots, shot.Height, PixelFormat.Format32bppArgb);
+                using (var g = Graphics.FromImage(page))
+                {
+                    g.Clear(Color.White);
+                    g.DrawImage(shot, new Rectangle(0, 0, shot.Width, shot.Height), 0, 0, shot.Width, shot.Height, GraphicsUnit.Pixel);
+                }
+                int stride = (dots + 7) / 8;
+                byte[] rows = Threshold(page, stride);
+                // Ink on the last line: the paper is longer than the picture. Never print a receipt cut short.
+                for (int i = rows.Length - stride; i < rows.Length; i++)
+                    if (rows[i] != 0) { page.Dispose(); throw new AgentException("too_big"); }
+                return page;
+            }
+        }
+
         public static void Step(string name) { step = name; }
 
         static string FindBrowser()
@@ -544,14 +582,22 @@ namespace ITopMed
         /// <summary>HTML -> PDF with Edge, without scripts and without any network access.</summary>
         static string Layout(string job, string html, string extraCss)
         {
-            string page = Path.Combine(job, "p.html"), pdf = Path.Combine(job, "p.pdf");
+            string pdf = Path.Combine(job, "p.pdf");
+            Browse(job, html, extraCss, "--no-pdf-header-footer --print-to-pdf=\"" + pdf + "\"", pdf);
+            return pdf;
+        }
+
+        /// <summary>Opens the paper in a hidden browser that writes `result`.</summary>
+        static void Browse(string job, string html, string extraCss, string what, string result)
+        {
+            string page = Path.Combine(job, "p.html");
             // The policy comes first: it holds for everything after it.
             string doc = "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'\">"
                 + html + (extraCss == "" ? "" : "<style>" + extraCss + "</style>");
             File.WriteAllText(page, doc, new UTF8Encoding(false));
             string args = "--headless=new --disable-gpu --no-first-run --no-default-browser-check --disable-extensions --disable-sync --disable-background-networking"
-                + " --disable-component-update --no-pdf-header-footer"
-                + " --user-data-dir=\"" + Path.Combine(Home, "browser") + "\" --print-to-pdf=\"" + pdf + "\" \"" + new Uri(page).AbsoluteUri + "\"";
+                + " --disable-component-update " + what
+                + " --user-data-dir=\"" + Path.Combine(Home, "browser") + "\" \"" + new Uri(page).AbsoluteUri + "\"";
             using (var p = Process.Start(new ProcessStartInfo(FindBrowser(), args) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Home }))
             {
                 if (!p.WaitForExit(40000))
@@ -559,9 +605,8 @@ namespace ITopMed
                     try { p.Kill(); } catch (InvalidOperationException) { } catch (Win32Exception) { }
                     throw new AgentException("layout", "layout timeout");
                 }
-                if (!File.Exists(pdf) || new FileInfo(pdf).Length == 0) throw new AgentException("layout", "layout exit " + p.ExitCode);
+                if (!File.Exists(result) || new FileInfo(result).Length == 0) throw new AgentException("layout", "layout exit " + p.ExitCode);
             }
-            return pdf;
         }
 
         static void PrintSheets(string printer, List<Bitmap> pages)

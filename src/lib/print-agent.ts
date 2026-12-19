@@ -7,7 +7,7 @@
 import { PRINT_AGENT_ORIGIN } from "./print-agent-address";
 
 /** The newest agent version this site knows; an older one is offered an update. */
-export const PRINT_AGENT_VERSION = 2;
+export const PRINT_AGENT_VERSION = 3;
 const FLAG = "itm-print-agent";
 
 export interface AgentStatus {
@@ -26,7 +26,7 @@ export type PaperKind = "receipt" | "sheet";
 export type PrintResult = { ok: true; printer: string; offline: boolean } | { ok: false; error: string; detail?: string };
 
 /** Error codes with their own explanation (messages: printers.error.*); any other one reads "failed". */
-export const PRINT_ERRORS = ["unreachable", "not_allowed", "unknown", "no_receipt_printer", "no_sheet_printer", "printer_missing", "no_browser", "layout", "too_big"] as const;
+export const PRINT_ERRORS = ["unreachable", "not_allowed", "unknown", "no_receipt_printer", "no_sheet_printer", "printer_missing", "no_browser", "no_pdf", "layout", "too_big"] as const;
 /** Message key (under "printers") for an error code of the printer program. */
 export function printErrorKey(code: string) {
   const known = PRINT_ERRORS.find((e) => e === code);

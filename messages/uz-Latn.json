@@ -5405,6 +5405,7 @@
       "no_sheet_printer": "Oddiy (A4) printer tanlanmagan: «Printer sozlamalari»ni oching.",
       "printer_missing": "Tanlangan printer Windows’da topilmadi. Printerlarni qayta tanlang.",
       "no_browser": "Kompyuterda Microsoft Edge yoki Chrome topilmadi: printer dasturi ularsiz qogʻozni tayyorlay olmaydi.",
+      "no_pdf": "Bu kompyuterdagi Windows A4 qogʻozni toʻgʻridan-toʻgʻri chiqara olmaydi: brauzer oynasi orqali chiqaring. Cheklar esa toʻgʻridan-toʻgʻri chiqadi.",
       "layout": "Qogʻozni tayyorlab boʻlmadi. Yana urinib koʻring.",
       "too_big": "Qogʻoz juda katta (rasmlar koʻp). Brauzer oynasi orqali chiqaring.",
       "failed": "Qogʻoz chiqmadi. Printer yoqilganini va qogʻozi borligini tekshiring."

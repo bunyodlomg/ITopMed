@@ -5405,6 +5405,7 @@
       "no_sheet_printer": "No ordinary (A4) printer is chosen: open “Printer settings”.",
       "printer_missing": "The chosen printer is no longer in Windows. Choose the printers again.",
       "no_browser": "Microsoft Edge or Chrome was not found on this computer: the program needs one of them to prepare papers.",
+      "no_pdf": "Windows on this computer cannot print A4 papers directly: print them through the browser window. Receipts still print directly.",
       "layout": "The paper could not be prepared. Try again.",
       "too_big": "The paper is too large (many pictures). Print it with the browser window.",
       "failed": "The paper was not printed. Check that the printer is on and has paper."
