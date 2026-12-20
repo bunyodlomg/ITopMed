@@ -11,7 +11,7 @@ import { logger } from "../logger";
 import { storePatientFile } from "../patients/files";
 import { roundUp5 } from "@/lib/queue-eta";
 import { CHECKIN_CALLBACK, MED_RESUME_CALLBACK, MED_STOP_CALLBACK, VISIT_CALLBACK } from "../notifications/notifications";
-import { api, botCall, clinicBotState, downloadBotFile, handleTelegramStart, linkChatByPhone, miniAppUrl, type TgMarkup, type TgReplyKeyboard } from "../notifications/telegram";
+import { api, botCall, clinicBotState, downloadBotFile, handleTelegramStart, linkChatByPhone, miniAppUrl, telegramFailure, type TgMarkup, type TgReplyKeyboard } from "../notifications/telegram";
 import { normalizePhone } from "../patients/patients";
 import { openPortalWithTelegram, saveTelegramContact } from "../portal/auth";
 import { rateLimit } from "../security/rate-limit";
@@ -510,8 +510,9 @@ export async function pollTelegram(tenantId: string, opts: { waitSeconds?: numbe
   let updates: TgUpdate[];
   try {
     updates = await api(state.token, "getUpdates", { offset: Number(state.offset), timeout: wait, allowed_updates: ["message", "callback_query"] }, { timeoutMs: (wait + 10) * 1000, signal: opts.signal });
-  } catch {
-    if (!opts.signal?.aborted) logger.warn("telegram.poll_failed", {});
+  } catch (e) {
+    // 401: the bot's token was revoked - connect the bot again in the console with a new one.
+    if (!opts.signal?.aborted) logger.warn("telegram.poll_failed", { tenantId, reason: telegramFailure(e) });
     return null;
   }
   let linked = 0;

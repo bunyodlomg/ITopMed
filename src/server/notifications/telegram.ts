@@ -35,6 +35,23 @@ export const ctxKey = (tenantId: string) => `telegram:${tenantId}`;
 /** The clinic bot's Mini App (menu button, /start reply). */
 export const miniAppUrl = (slug: string) => new URL(`/tg/${slug}`, env().APP_URL).toString();
 
+/** Telegram answered "no". `code` is its error_code: 401 = token revoked, 409 = another reader or a webhook. */
+export class TelegramApiError extends Error {
+  constructor(
+    method: string,
+    readonly code: number,
+  ) {
+    super(`telegram_${method}_failed`);
+    this.name = "TelegramApiError";
+  }
+}
+
+/** Why a call failed, safe to log: Telegram's code or the error's kind, never its text (it may hold the address with the token). */
+export function telegramFailure(e: unknown): number | string {
+  if (e instanceof TelegramApiError) return e.code;
+  return e instanceof Error ? e.name : "unknown";
+}
+
 /** One Bot API call. `timeoutMs` (default 10 s) must exceed a long poll's wait; `signal` stops it early. */
 export async function api<T>(token: string, method: string, body: Record<string, unknown>, opts: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<T> {
   const timeout = AbortSignal.timeout(opts.timeoutMs ?? 10_000);
@@ -44,8 +61,8 @@ export async function api<T>(token: string, method: string, body: Record<string,
     body: JSON.stringify(body),
     signal: opts.signal ? AbortSignal.any([timeout, opts.signal]) : timeout,
   });
-  const json = (await res.json()) as { ok: boolean; result?: T; description?: string };
-  if (!json.ok) throw new Error(`telegram_${method}_failed`);
+  const json = (await res.json()) as { ok: boolean; result?: T; error_code?: number };
+  if (!json.ok) throw new TelegramApiError(method, json.error_code ?? res.status);
   return json.result as T;
 }
 
