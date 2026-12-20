@@ -1,5 +1,5 @@
 /**
- * One-command manual deploy to the test VPS (fallback when the GitHub Actions
+ * One-command manual deploy to the VPS (fallback when the GitHub Actions
  * "Deploy" workflow is not available). Usage: `npm run deploy:vps`
  *   --skip-pull   deploy the current working tree's HEAD without `git pull`
  *
@@ -12,11 +12,11 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-const HOST = process.env.ITM_VPS_HOST ?? "root@45.138.158.60";
+const HOST = process.env.ITM_VPS_HOST ?? "ubuntu@54.37.75.27";
 const DOMAIN = process.env.ITM_VPS_DOMAIN ?? "itopmed.itoppos.uz";
 const ROOT = process.cwd();
 const TGZ = path.join(ROOT, "dist", "itopmed-linux.tar.gz");
-const REMOTE_TGZ = "/root/itopmed-linux.tar.gz";
+const REMOTE_TGZ = "itopmed-linux.tar.gz"; // in the sign-in user's home; installed with sudo
 const skipPull = process.argv.includes("--skip-pull");
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 
@@ -50,11 +50,11 @@ async function main() {
   run("ssh", [
     "-o", "ServerAliveInterval=15", HOST,
     `set -e; d=$(mktemp -d); tar -xzf ${REMOTE_TGZ} -C "$d" ./server-install.sh; ` +
-      `bash "$d/server-install.sh" ${REMOTE_TGZ} ${DOMAIN}; rm -rf "$d" ${REMOTE_TGZ}`,
+      `sudo bash "$d/server-install.sh" ${REMOTE_TGZ} ${DOMAIN}; rm -rf "$d" ${REMOTE_TGZ}`,
   ]);
 
   step("4/4 Checking the server");
-  const release = out("ssh", [HOST, "cat /opt/itopmed/current/RELEASE"]);
+  const release = out("ssh", [HOST, "sudo cat /opt/itopmed/current/RELEASE"]);
   const res = await fetch(`https://${DOMAIN}/api/health`);
   const health = await res.text();
   process.stdout.write(`RELEASE: ${release}\nhealth:  ${health}\n`);

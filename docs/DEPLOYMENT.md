@@ -59,7 +59,7 @@ For a practice without a hosted server: one Windows/macOS/Linux computer runs th
 
 ## 7. Linux server next to other projects (systemd + Nginx)
 
-Used for `itopmed.itoppos.uz` (Ubuntu 20.04, Nginx + certbot already serving other sites).
+Used for `itopmed.itoppos.uz` and `admin.itoppos.uz`: since 2026-12-20 on the OVH server 54.37.75.27 (Ubuntu 24.04, only ITop Med; sign in as `ubuntu`, then `sudo`). The previous server 45.138.158.60 only forwards visitors until DNS has moved.
 
 1. On a Windows dev machine: `npm run package:linux` → `dist/itopmed-linux.tar.gz` (built here, so the server never runs a memory-hungry build).
 2. Copy it and the installer: `scp dist/itopmed-linux.tar.gz scripts/deploy/server-install.sh scripts/deploy/itopmed-admin.sh root@SERVER:/root/`
@@ -84,7 +84,7 @@ The worker issues each ACTIVE clinic with an ACTIVE subscription one invoice per
 ### Automatic deploy from GitHub (`.github/workflows/deploy.yml`)
 Every push to `main` (or "Run workflow" in the Actions tab): lint, typecheck, i18n, tests → `npm run package:linux` on GitHub's runner → the release is piped over SSH to the server. The deploy key's public half sits in root's `authorized_keys` with `command="/opt/itopmed/bin/itopmed-deploy"` (no shell, no forwarding): it can only hand over a release, which is size- and SHA-256-checked before the bundled installer runs. Repository secret needed: `DEPLOY_SSH_KEY` (private half). The installer puts `itopmed-deploy` in `/opt/itopmed/bin` (releases from 2026-11-20 on); on an older installation copy `scripts/deploy/itopmed-deploy.sh` there once by hand. Without it the workflow still checks and builds, and skips the deploy with a warning. The server's host key is pinned in the workflow.
 
-**One-line update from any device:** `ssh root@45.138.158.60 itopmed-update` (add `--force` to reinstall the same release). After its checks the workflow also publishes the built release to the GitHub release `main-latest` (assets `itopmed-linux.tar.gz` + `.sha256`; no settings or secrets inside — `stripPrivate` refuses to package any `.env`). `itopmed-update` (`scripts/deploy/itopmed-update.sh`, put in `/usr/local/bin` by the installer) downloads it, checks the SHA-256, skips if the server already runs that commit, and installs it through `itopmed-deploy` (same lock, backup before migrating). The server still never builds. From a Windows PC without pushing, `npm run deploy:vps` builds locally and installs over SSH instead.
+**One-line update from any device:** `ssh ubuntu@54.37.75.27 sudo itopmed-update` (add `--force` to reinstall the same release). After its checks the workflow also publishes the built release to the GitHub release `main-latest` (assets `itopmed-linux.tar.gz` + `.sha256`; no settings or secrets inside — `stripPrivate` refuses to package any `.env`). `itopmed-update` (`scripts/deploy/itopmed-update.sh`, put in `/usr/local/bin` by the installer) downloads it, checks the SHA-256, skips if the server already runs that commit, and installs it through `itopmed-deploy` (same lock, backup before migrating). The server still never builds. From a Windows PC without pushing, `npm run deploy:vps` builds locally and installs over SSH instead.
 
 ## 8. Clinic Windows app: automatic updates
 

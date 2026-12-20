@@ -69,10 +69,10 @@ jobs:
           install -d -m 700 ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           # Pinned host key of the server (no trust-on-first-use).
-          echo "45.138.158.60 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIATQ1nylZz37RohdrHeQsdG+06qkSt/hYiDmInDHWtNO" > ~/.ssh/known_hosts
+          echo "54.37.75.27 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIERDG0TKU91tdQMqBM/GhGpCxi5eXlbX9jXxW6z5xcA4" > ~/.ssh/known_hosts
           f=dist/itopmed-linux.tar.gz
           # Header "<bytes> <sha256>" lets the server reject a broken upload before installing.
-          { echo "$(stat -c %s "$f") $(sha256sum "$f" | cut -d' ' -f1)"; cat "$f"; } | ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o ServerAliveInterval=15 root@45.138.158.60
+          { echo "$(stat -c %s "$f") $(sha256sum "$f" | cut -d' ' -f1)"; cat "$f"; } | ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o ServerAliveInterval=15 root@54.37.75.27
           for i in $(seq 1 30); do curl -fsS https://itopmed.itoppos.uz/api/health && exit 0; sleep 4; done
           echo "::error::The site does not answer after the deploy"; exit 1
 
