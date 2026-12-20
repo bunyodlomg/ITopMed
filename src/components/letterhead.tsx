@@ -64,14 +64,14 @@ export function Letterhead({ data, compact = false, locationLabel }: { data: Dat
   const legal = data.legalName && data.legalName.trim().toLowerCase() !== data.name.trim().toLowerCase() ? data.legalName : null;
   if (compact) {
     return (
-      <header className="border-b border-dashed border-border-strong pb-2 text-center">
+      <header className="border-b border-dashed border-border-strong pb-2 text-center print:border-text">
         {data.logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- inline data URL uploaded by the clinic
           <img src={data.logo} alt="" className="mx-auto mb-1 max-h-12 w-auto" />
         ) : null}
         <p className="text-[1rem] font-bold uppercase leading-tight tracking-[0.02em]">{data.name}</p>
         {legal ? <p className="text-[0.6875rem] font-medium leading-snug">{legal}</p> : null}
-        {data.address ? <p className="text-[0.6875rem] leading-snug text-text-2">{data.address}</p> : null}
+        {data.address ? <p className="text-[0.6875rem] leading-snug text-text-2 print:text-text">{data.address}</p> : null}
         {data.phone ? <p className="text-[0.6875rem] font-semibold">{data.phone}</p> : null}
       </header>
     );

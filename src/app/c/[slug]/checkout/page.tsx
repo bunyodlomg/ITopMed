@@ -183,7 +183,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                 {t("clinic.checkout.paidDone", { paid: paidMsg })}
               </p>
               {account ? (
-                <Link prefetch={false} href={`${base}/${account.patient.id}/receipt?w=80&print=1`} target="_blank" className={buttonClass("secondary", "md")}>
+                <Link prefetch={false} href={`${base}/${account.patient.id}/receipt?w=58&print=1`} target="_blank" className={buttonClass("primary", "md")}>
                   <Printer aria-hidden className="size-4" /> {t("clinic.checkout.printReceipt")}
                 </Link>
               ) : null}
@@ -246,7 +246,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                   description={`${account.patient.mrn}${account.patient.phone ? ` · ${account.patient.phone}` : ""}`}
                   action={
                     account.paidToday.length ? (
-                      <Link prefetch={false} href={`${base}/${account.patient.id}/receipt?w=80&print=1`} target="_blank" className={buttonClass("ghost", "sm")}>
+                      <Link prefetch={false} href={`${base}/${account.patient.id}/receipt?w=58&print=1`} target="_blank" className={buttonClass("ghost", "sm")}>
                         <Printer aria-hidden className="size-4" /> {t("clinic.checkout.todayReceipt")}
                       </Link>
                     ) : undefined

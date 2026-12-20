@@ -296,7 +296,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                 <Printer aria-hidden className="size-4" /> {t("clinic.desk.printTicket")}
               </Link>
               {doneInvoice && ctx.permissions.has("billing.read") ? (
-                <Link prefetch={false} href={`${base}/billing/${doneInvoice.id}/receipt?w=80&print=1`} target="_blank" className={buttonClass("secondary", "md")}>
+                <Link prefetch={false} href={`${base}/billing/${doneInvoice.id}/receipt?w=58&print=1`} target="_blank" className={buttonClass("secondary", "md")}>
                   <Receipt aria-hidden className="size-4" /> {t("clinic.desk.printReceipt")}
                 </Link>
               ) : null}

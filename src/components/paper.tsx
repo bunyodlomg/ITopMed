@@ -28,8 +28,10 @@ export function PaperStyle({ width }: { width: PaperWidth }) {
       </>
     );
   const mm = Number(width);
+  // A 58 mm head prints only the middle 48 mm: wider text would lose its edges.
+  const side = mm === 58 ? 5 : 2;
   return (
-    <style data-paper={width}>{`@page { size: ${mm}mm auto; margin: 2mm; } @media print { html, body { width: ${mm - 4}mm; } body { font-size: ${mm === 58 ? 11 : 12}px; } }`}</style>
+    <style data-paper={width}>{`@page { size: ${mm}mm auto; margin: 2mm ${side}mm; } @media print { html, body { width: ${mm - 2 * side}mm; } body { font-size: ${mm === 58 ? 11 : 12}px; } }`}</style>
   );
 }
 

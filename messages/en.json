@@ -2040,6 +2040,7 @@
       "receiptTitle": "Payment receipt",
       "date": "Date",
       "paidTotal": "Paid",
+      "thanks": "Thank you! Stay well!",
       "chargeHint": "The chosen services are added to the patient's bill as unpaid. The patient pays everything at the cashier.",
       "addToBill": "Add to the patient's bill",
       "labChargeHint": "Priced tests are added to the patient's bill (those already billed at the desk today are not added again).",
