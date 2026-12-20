@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { colName, excelDate, writeXlsx } from "@/lib/xlsx";
 import { addStaffMember, listBranches, listStaff } from "@/server/clinic/admin";
 import { getDataSettings, isLocalOnly, saveDataMode, savePatientFiles, syncPatientFiles } from "@/server/clinic/data-mode";
+import { deletePatient } from "@/server/clinic/purge";
 import { saveDoctorProfile } from "@/server/clinic/doctors";
 import { importPriceList } from "@/server/clinic/price-list";
 import { listServices } from "@/server/clinic/resources";
@@ -131,6 +132,12 @@ describe("patient files", () => {
       // The patient changed: only that patient is written again.
       await withAppContext({ tenantId: o.ctx.tenant.id }, (tx) => tx.patient.update({ where: { id: patientId }, data: { address: "Synthetic street 2" } }));
       expect(await syncPatientFiles(o.ctx.tenant.id)).toEqual({ written: 1 });
+      // The patient is deleted: the file goes with them, only the list stays.
+      await deletePatient(head.ctx, patientId, { confirm: "on" }, META);
+      const left = fs.readdirSync(dir);
+      expect(left.filter((f) => f.endsWith(".xlsx"))).toHaveLength(1);
+      expect(left.some((f) => f.includes("Sintetik Bemor"))).toBe(false);
+      expect(fs.readFileSync(path.join(dir, ".itopmed-files.json"), "utf8")).not.toContain(patientId);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

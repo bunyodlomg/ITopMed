@@ -2114,7 +2114,7 @@
     },
     "patientDelete": {
       "title": "Delete patient",
-      "hint": "For a patient entered by mistake or twice. Clinic owner only.",
+      "hint": "Any patient can be deleted, whoever entered them. By a doctor or the clinic owner.",
       "warning": "Their queue entries, visits, notes, diagnoses, prescriptions, lab orders, invoices and payments are deleted with the patient. This cannot be undone.",
       "confirm": "I understand: this patient and all their data will be deleted permanently.",
       "working": "Deleting…",

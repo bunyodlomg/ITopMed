@@ -2114,7 +2114,7 @@
     },
     "patientDelete": {
       "title": "Bemorni o'chirish",
-      "hint": "Xato yoki ikki marta kiritilgan bemor uchun. Faqat klinika egasi.",
+      "hint": "Kim kiritganidan qat'i nazar, istalgan bemorni o'chirish mumkin. Shifokor yoki klinika egasi o'chiradi.",
       "warning": "Bemor bilan birga uning navbatlari, qabullari, ko'rik yozuvlari, tashxislari, retseptlari, tahlillari, hisoblari va to'lovlari ham o'chadi. Qaytarib bo'lmaydi.",
       "confirm": "Tushunaman: bu bemor va uning barcha ma'lumotlari butunlay o'chiriladi.",
       "working": "O'chirilmoqda…",

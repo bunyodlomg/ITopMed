@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import pg from "pg";
 import { describe, expect, it } from "vitest";
 import { registerWalkIn } from "@/server/appointments/appointments";
 import { addInvoiceLine, createInvoice, issueInvoice, recordPayment, refundPayment } from "@/server/billing/billing";
@@ -12,7 +13,12 @@ import { addDiagnosticResult } from "@/server/emr/diagnostics";
 import { saveLabReferral } from "@/server/emr/lab-referral";
 import { addPrescription } from "@/server/emr/prescriptions";
 import { addAllergy, addDiagnosis, recordVitals, signNote, startVisit } from "@/server/emr/record";
+import { diagnosticForPrint } from "@/server/emr/diagnostics";
+import { createItem, issueStock, receiveStock } from "@/server/inventory/inventory";
+import { createLabOrder } from "@/server/lab/lab";
+import { addPatientFile } from "@/server/patients/files";
 import { registerPatient } from "@/server/patients/patients";
+import { deskCheckIn } from "@/server/reception/desk";
 import { META, PASSWORD, clinicContext, clinicWithOwner, platformActor, uniq } from "./helpers/fixtures";
 
 type Clinic = Awaited<ReturnType<typeof clinicWithOwner>>;
@@ -116,8 +122,115 @@ describe("removing test patients before real work", () => {
   });
 });
 
+async function owner<T>(fn: (c: pg.Client) => Promise<T>): Promise<T> {
+  const c = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await c.connect();
+  try {
+    return await fn(c);
+  } finally {
+    await c.end();
+  }
+}
+
+/** Every table (the audit trail aside) whose rows still mention one of the texts. */
+const mentions = (texts: string[]) =>
+  owner(async (c) => {
+    const { rows } = await c.query<{ t: string }>(`SELECT c.relname AS t FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND c.relname <> 'AuditEvent'`);
+    const found: string[] = [];
+    for (const { t } of rows) {
+      const r = await c.query(`SELECT 1 FROM "${t}" x WHERE EXISTS (SELECT 1 FROM unnest($1::text[]) m WHERE x::text LIKE '%' || m || '%') LIMIT 1`, [texts]);
+      if (r.rowCount) found.push(t);
+    }
+    return found.sort();
+  });
+
+describe("a doctor deletes a patient", () => {
+  it("any patient of the clinic, whoever entered them, with medicine, files, lab orders and payments: no trace is left", async () => {
+    const admin = await platformActor();
+    const a = await clinicWithOwner(admin);
+    const b = await clinicWithOwner(admin);
+    const one = await fullVisit(a);
+    const two = await fullVisit(a);
+    const other = await fullVisit(b);
+    const [branch] = await listBranches(a.ctx);
+    const tenantId = a.ctx.tenant.id;
+    const db = { tenantId, userId: a.ctx.principal.user.id };
+
+    // Everything else that may hang on a patient.
+    const pharmacist = (await staff(a, ["pharmacist"])).ctx;
+    const item = await createItem(pharmacist, { code: "PARA", name: "Synthetic tablet", category: "MEDICINE", unit: "tablet" }, META);
+    await receiveStock(pharmacist, item, { branchId: branch!.id, lotNumber: "L1", quantity: "10" }, META);
+    const { mrn } = await withAppContext(db, (tx) => tx.patient.findUniqueOrThrow({ where: { id: one.patientId }, select: { mrn: true } }));
+    await issueStock(pharmacist, item, { branchId: branch!.id, kind: "DISPENSE", patientMrn: mrn, quantity: "4" }, META);
+    await addPatientFile(one.reception.ctx, one.patientId, { kind: "LAB", title: "Synthetic", name: "a.pdf", bytes: new TextEncoder().encode("%PDF-1.4 synthetic") }, META);
+    const test = await createService(a.ctx, { code: "HB", name: "Synthetic test", kind: "LAB_TEST", durationMinutes: 10, price: "40000", currency: "UZS" }, META);
+    const enc = await withAppContext(db, (tx) => tx.encounter.findFirstOrThrow({ where: { patientId: one.patientId }, select: { id: true } }));
+    await createLabOrder(one.doctor.ctx, enc.id, { serviceIds: [test] }, META);
+    const ecg = await withAppContext(db, (tx) => tx.diagnosticResult.findFirstOrThrow({ where: { patientId: one.patientId }, select: { id: true } }));
+    await diagnosticForPrint(one.doctor.ctx, ecg.id, META);
+    const ids = [one.patientId, enc.id, ecg.id];
+    const before = await mentions(ids);
+    for (const t of ["Patient", "Appointment", "Encounter", "Invoice", "LabOrder", "PatientFile", "PaperHandover", "Prescription", "StockMovement"]) expect(before).toContain(t);
+
+    // Reception, pharmacy, another clinic's doctor, no confirmation: nothing happens, in the service and in PostgreSQL.
+    for (const who of [one.reception.ctx, pharmacist]) {
+      await expect(deletePatient(who, one.patientId, { confirm: "on" }, META)).rejects.toThrow("errors.forbidden");
+      await expect(withAppContext({ tenantId, userId: who.principal.user.id }, (tx) => tx.$queryRaw`SELECT app_delete_patient(${one.patientId}::uuid)`)).rejects.toThrow();
+    }
+    await expect(deletePatient(other.doctor.ctx, one.patientId, { confirm: "on" }, META)).rejects.toThrow("errors.notFound");
+    await expect(deletePatient(two.doctor.ctx, one.patientId, {}, META)).rejects.toThrow("validation.confirmRequired");
+    expect(await mentions(ids)).toEqual(before);
+
+    // A doctor who never saw this patient deletes them.
+    expect(await deletePatient(two.doctor.ctx, one.patientId, { confirm: "on" }, META)).toMatchObject({ appointments: 1, encounters: 1 });
+    expect(await mentions(ids)).toEqual([]);
+    expect((await mentions([two.patientId])).length).toBeGreaterThan(5);
+    expect((await mentions([other.patientId])).length).toBeGreaterThan(5);
+    // The stock log keeps the quantity, without the patient; new dispensing still needs one.
+    const moves = await withAppContext(db, (tx) => tx.stockMovement.findMany({ where: { kind: "DISPENSE" }, select: { quantity: true, patientId: true, batchId: true } }));
+    expect(moves).toMatchObject([{ quantity: -4, patientId: null }]);
+    await expect(
+      withAppContext(db, (tx) => tx.stockMovement.create({ data: { id: randomUUID(), tenantId, batchId: moves[0]!.batchId, itemId: item, branchId: branch!.id, kind: "DISPENSE", quantity: -1, createdById: db.userId } })),
+    ).rejects.toThrow();
+    // Who, when, how much money: in the audit trail, without a name.
+    const ev = await withAppContext(db, (tx) => tx.auditEvent.findFirstOrThrow({ where: { action: "patient.deleted", entityId: one.patientId }, select: { actorId: true, metadata: true } }));
+    expect(ev.actorId).toBe(two.doctor.ctx.principal.user.id);
+    expect(ev.metadata).toMatchObject({ encounters: 1, paidMinor: "9000000" });
+  });
+
+  it("a patient just entered at the desk, with nothing done yet, goes too", async () => {
+    const a = await clinicWithOwner(await platformActor());
+    const v = await fullVisit(a);
+    const [branch] = await listBranches(a.ctx);
+    const doctorProfileId = await withAppContext({ tenantId: a.ctx.tenant.id }, async (tx) => (await tx.doctorProfile.findFirstOrThrow({ where: { tenantId: a.ctx.tenant.id }, select: { id: true } })).id);
+    const r = await deskCheckIn(v.reception.ctx, { lastName: "Yangi", firstName: "Sintetik", birthDate: "1990", sex: "FEMALE", doctorProfileId, branchId: branch!.id, serviceIds: [(await listServices(a.ctx))[0]!.id], payMode: "debt" }, META);
+    if (!r.ok) throw new Error("duplicate");
+    await deletePatient(v.doctor.ctx, r.patientId, { confirm: "on" }, META);
+    expect(await mentions([r.patientId, r.appointmentId])).toEqual([]);
+  });
+
+  it("no table can stop it: every foreign key to the patient's data is handled by both delete functions", async () => {
+    await owner(async (c) => {
+      const { rows } = await c.query<{ child: string; parent: string; action: string }>(
+        `SELECT k.conrelid::regclass::text AS child, k.confrelid::regclass::text AS parent, k.confdeltype AS action FROM pg_constraint k WHERE k.contype = 'f'`,
+      );
+      const reached = new Set(['"Patient"']);
+      for (let grew = true; grew; ) {
+        grew = false;
+        for (const r of rows) if (reached.has(r.parent) && r.action !== "n" && !reached.has(r.child)) grew = Boolean(reached.add(r.child));
+      }
+      const blocking = [...new Set(rows.filter((r) => reached.has(r.parent) && (r.action === "a" || r.action === "r")).map((r) => r.child))];
+      expect(blocking.length).toBeGreaterThan(20);
+      for (const fn of ["app_delete_patient", "app_purge_patients"]) {
+        const src = (await c.query<{ s: string }>("SELECT prosrc AS s FROM pg_proc WHERE proname = $1", [fn])).rows[0]!.s;
+        expect(blocking.filter((t) => !src.includes(`DELETE FROM ${t}`) && !src.includes(`UPDATE ${t}`)), fn).toEqual([]);
+      }
+    });
+  });
+});
+
 describe("removing one patient", () => {
-  it("owner only, confirmed; removes that patient with all their data, nothing else; guards stay on", async () => {
+  it("the owner too, confirmed; removes that patient with all their data, nothing else; guards stay on", async () => {
     const admin = await platformActor();
     const a = await clinicWithOwner(admin);
     const b = await clinicWithOwner(admin);
@@ -126,7 +239,7 @@ describe("removing one patient", () => {
     const other = await fullVisit(b);
     const before = await count(a.ctx.tenant.id);
 
-    // Not the owner, no confirmation, another clinic's patient: refused, nothing removed.
+    // The front desk, no confirmation, another clinic's patient: refused, nothing removed.
     await expect(deletePatient(one.reception.ctx, one.patientId, { confirm: "on" }, META)).rejects.toThrow();
     await expect(deletePatient(a.ctx, one.patientId, {}, META)).rejects.toThrow("validation.confirmRequired");
     await expect(deletePatient(a.ctx, other.patientId, { confirm: "on" }, META)).rejects.toThrow("errors.notFound");

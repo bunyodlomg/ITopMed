@@ -61,10 +61,10 @@ export async function purgePatientsAction(_: FormState, fd: FormData): Promise<F
   }
 }
 
-/** Removes one patient with their visits and payments. Owner only, explicit confirmation. */
+/** Removes one patient with their visits and payments. A doctor or the owner (checked in the service), explicit confirmation. */
 export async function deletePatientAction(_: FormState, fd: FormData): Promise<FormState> {
   const slug = String(fd.get("$slug") ?? "");
-  const ctx = await requireClinic(slug, "clinic.settings.manage");
+  const ctx = await requireClinic(slug, "patients.read");
   try {
     await deletePatient(ctx, String(fd.get("patientId") ?? ""), { confirm: fd.get("confirm") }, await requestMeta());
   } catch (e) {

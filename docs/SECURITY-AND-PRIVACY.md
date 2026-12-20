@@ -43,6 +43,7 @@ Status legend: ✅ implemented & tested · 🟡 partial · ⏳ planned
 | Break-the-glass: POST-only, reason category (no free text in the audit trail), 10-minute patient-scoped cookie | ✅ | `care-actions.ts` |
 | Signed notes immutable and undeletable at database level; tamper evidence via SHA-256 content hash shown in the UI | ✅ | trigger `clinical_note_guard`; tested incl. owner-level tampering |
 | No deletion grants on clinical tables; corrections via status (`ENTERED_IN_ERROR`) or amendments | ✅ | migration `patients_appointments_emr` |
+| A patient is deleted with everything that hangs on them only through `app_delete_patient()`: a doctor, head doctor or the clinic owner of that clinic (checked in the service and again in PostgreSQL), explicit confirmation, audited as `patient.deleted` (id, counts, money paid). The Excel copies of the local app are removed too; encrypted backups keep their copy until they are rotated | ✅ | migration `doctor_deletes_patient`; `tests/purge-patients.test.ts` |
 | Clinical and patient tables have no grants for the platform role | ✅ | tested |
 | Search terms and clinical text never written to logs or audit metadata | ✅ | |
 | Laboratory: four-eyes verification (verifier ≠ person who entered results) in the service **and** as a DB CHECK; verified results immutable by trigger; lab staff work from the order and patient header only — no EMR access; values hidden from the clinical views until verified; no lab tables granted to the platform role | ✅ | `lab/lab.ts`, migration `laboratory`; tested |

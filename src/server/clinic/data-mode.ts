@@ -178,7 +178,7 @@ const running = new Set<string>();
 /**
  * Brings the folder up to date: rewrites the files of patients that changed
  * since the last run (all of them with `full`), renames a file when the name
- * changed, removes files of merged patients, and rewrites the patient list.
+ * changed, removes files of merged and deleted patients, and rewrites the patient list.
  * Runs as a system job inside the clinic's tenant context (RLS applies).
  */
 export async function syncPatientFiles(tenantId: string, opts: { full?: boolean } = {}): Promise<{ written: number }> {
@@ -202,6 +202,19 @@ export async function syncPatientFiles(tenantId: string, opts: { full?: boolean 
 
     let written = 0;
     const pending: string[] = [];
+    // Deleted patients: their files go too (one that is open in Excel is tried again next time).
+    const known = Object.keys(index.files);
+    const alive = new Set(known.length ? (await withAppContext({ tenantId }, (tx) => tx.patient.findMany({ where: { tenantId }, select: { id: true } }))).map((p) => p.id) : []);
+    let removed = 0;
+    for (const id of known.filter((k) => !alive.has(k))) {
+      try {
+        fs.rmSync(path.join(dir, index.files[id]!), { force: true });
+        delete index.files[id];
+        removed++;
+      } catch {
+        logger.warn("patient_files.remove_busy", { tenantId });
+      }
+    }
     for (let i = 0; i < ids.length; i += 50) {
       const chunk = ids.slice(i, i + 50);
       const datas = await withAppContext({ tenantId }, async (tx) => {
@@ -231,7 +244,7 @@ export async function syncPatientFiles(tenantId: string, opts: { full?: boolean 
       }
     }
 
-    if (written > 0 || full) {
+    if (written > 0 || removed > 0 || full) {
       const list = await withAppContext({ tenantId }, async (tx) => {
         const patients = await tx.patient.findMany({
           where: { status: { not: "MERGED" } },

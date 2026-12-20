@@ -2,11 +2,12 @@ import { getTranslations } from "next-intl/server";
 import { Form, SubmitButton } from "@/components/ui/form";
 import { Alert, Card, CardBody, CardHeader } from "@/components/ui/primitives";
 import type { ClinicContext } from "@/server/auth/clinic-auth";
+import { canDeletePatient } from "@/server/clinic/purge";
 import { deletePatientAction } from "../../../../data-actions";
 
-/** Remove one patient (entered by mistake or twice) with their visits and payments. Clinic owner only. */
+/** Remove one patient with their whole record, visits and payments. Doctors and the clinic owner. */
 export async function DeletePatientCard({ ctx, patientId }: { ctx: ClinicContext; patientId: string }) {
-  if (!ctx.roleKeys.includes("clinic_owner") || !ctx.permissions.has("clinic.settings.manage")) return null;
+  if (!canDeletePatient(ctx)) return null;
   const t = await getTranslations();
   return (
     <Card className="mt-6">

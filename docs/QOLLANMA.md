@@ -251,6 +251,8 @@ Har bir xodim **login va parol** bilan kiradi (masalan, `dr.karimov`). Login his
 - Xizmat qog'ozi chop etish uchun ochilgan yoki yuborilgan bo'lsa, u bekor qilinmaydi va puli qaytarilmaydi.
 - Puli qaytarilgan xizmatning qog'ozi chiqmaydi. Bemor qaytib to'lamoqchi bo'lsa: Kassa → bemor → «Yana to'laydi» → to'lov; shundan keyin qog'oz chiqadi (ertasi kuni ham).
 
+**Bemorni butunlay o'chirish** (shifokor yoki klinika egasi): Bemorlar → bemor → sahifa pastidagi «Bemorni o'chirish» → belgini qo'ying → tasdiqlang. Bemor bilan birga navbatlari, ko'riklari, natijalari, fayllari, hisoblari va to'lovlari ham o'chadi, qaytarib bo'lmaydi. To'lovi kassa hisobidan ham chiqadi. Kim va qachon o'chirgani audit jurnalida qoladi.
+
 **Nazorat qoidalari** (Sozlamalar → Nazorat qoidalari; faqat ega o'zgartiradi):
 - xodim bera oladigan eng katta chegirma foizi (masalan 10%); undan oshsa tizim rad etadi;
 - har bir chegirma uchun sabab yozish majburiyligi. Sabab hisobda va nazorat markazida ko'rinadi.

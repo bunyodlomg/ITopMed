@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AllergyBanner, DiagnosisList, SignedNote, VitalsTable } from "@/components/clinical";
+import { DeletePatientCard } from "../delete-card";
 import { PatientNav, type PatientTab } from "@/components/patient-nav";
 import { VitalCharts } from "@/components/vital-charts";
 import { VitalTrends } from "@/components/vital-trends";
@@ -443,6 +444,8 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
           </Card>
         </>
       ) : null}
+
+      {tab === "summary" ? <DeletePatientCard ctx={ctx} patientId={patient.id} /> : null}
     </div>
   );
 }
