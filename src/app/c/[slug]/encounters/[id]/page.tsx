@@ -32,6 +32,7 @@ import { todayMoney } from "@/server/reception/desk";
 import { moneyFormatter } from "@/components/money";
 import { CancelService } from "@/components/cancel-service";
 import { mayCancelServices } from "@/server/billing/cancel-service";
+import { priceRulesFor } from "@/server/billing/rules";
 import { freeUntilByService } from "@/lib/free-until";
 import { ServicePicker } from "@/components/service-picker";
 import { cancelServiceAction, extraServicesAction } from "../../../../desk-actions";
@@ -92,10 +93,11 @@ export default async function EncounterPage({ params, searchParams }: { params: 
   // billing.charge (doctors): services go on the patient's bill as unpaid; the cashier takes the money.
   const canBill = ctx.permissions.has("billing.invoice") || ctx.permissions.has("billing.charge");
   const canTakeMoney = ctx.permissions.has("billing.invoice") && ctx.permissions.has("billing.payment");
-  const [priced, money, billing] = await Promise.all([
+  const [priced, money, billing, rules] = await Promise.all([
     canBill ? Promise.all([listServices(ctx), freeUntilByService(ctx, e.patient.id)]).then(([l, free]) => l.filter((x) => x.priceMinor > 0n).map((x) => ({ id: x.id, name: x.name, priceMinor: x.priceMinor.toString(), currency: x.currency, freeUntil: free.get(x.id) }))) : Promise.resolve([]),
     moneyFormatter(),
     todayMoney(ctx, [e.patient.id]),
+    canBill ? priceRulesFor(ctx, e.patient.id) : Promise.resolve(undefined),
   ]);
   const paidToday = billing.today.get(e.patient.id);
   const meta = await requestMeta();
@@ -646,7 +648,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
                         <input type="hidden" name="patientId" value={e.patient.id} />
                         <input type="hidden" name="branchId" value={e.branchId} />
                         {e.appointmentId ? <input type="hidden" name="appointmentId" value={e.appointmentId} /> : null}
-                        <ServicePicker services={priced} withPayment={canTakeMoney} patientSex={e.patient.sex} />
+                        <ServicePicker services={priced} rules={rules} withPayment={canTakeMoney} patientSex={e.patient.sex} />
                         {!canTakeMoney ? <p className="text-[0.8125rem] text-text-2">{t("clinic.checkout.chargeHint")}</p> : null}
                         <SubmitButton>{canTakeMoney ? t("clinic.desk.addExtra") : t("clinic.checkout.addToBill")}</SubmitButton>
                       </Form>

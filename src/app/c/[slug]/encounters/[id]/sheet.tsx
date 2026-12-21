@@ -49,6 +49,7 @@ import { addDays, instantToLocalDate } from "@/server/scheduling/time";
 import { cancelPrescriptionAction, changePrescriptionAction, hideSuggestionAction, nextPlanAction, openTaskAction, physioPhraseAction, prescriptionAction, removePatientFileAction, quickRxAction, visitSheetAction, vitalsAction } from "../../../../care-actions";
 import { labReferralAction } from "../../../../lab-actions";
 import { cancelServiceAction, extraServicesAction } from "../../../../desk-actions";
+import { priceRulesFor } from "@/server/billing/rules";
 import { freeUntilByService } from "@/lib/free-until";
 import { ServicePicker, type PickerService } from "@/components/service-picker";
 import { listServices } from "@/server/clinic/resources";
@@ -94,6 +95,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
         .sort((a, b) => Number(a.kind === "CONSULTATION") - Number(b.kind === "CONSULTATION"))
         .map((x) => ({ id: x.id, name: x.name, priceMinor: x.priceMinor.toString(), currency: x.currency, freeUntil: free.get(x.id) })))
     : [];
+  const priceRules = addable.length ? await priceRulesFor(ctx, e.patient.id) : undefined;
 
   // What the patient came (and paid) for today, as the queue shows it.
   const appt = e.appointmentId ? await withAppContext(db, (tx) => tx.appointment.findUnique({ where: { id: e.appointmentId! }, select: { id: true, serviceId: true, status: true, startsAt: true } })) : null;
@@ -413,7 +415,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
         <input type="hidden" name="patientId" value={e.patient.id} />
         <input type="hidden" name="branchId" value={e.branchId} />
         {e.appointmentId ? <input type="hidden" name="appointmentId" value={e.appointmentId} /> : null}
-        <ServicePicker services={addable} withPayment={canTakeMoney} patientSex={e.patient.sex} dense />
+        <ServicePicker services={addable} rules={priceRules} withPayment={canTakeMoney} patientSex={e.patient.sex} dense />
         <SubmitButton>
           <Plus aria-hidden className="size-4" /> {canTakeMoney ? t("clinic.desk.addExtra") : t("clinic.checkout.addToBill")}
         </SubmitButton>

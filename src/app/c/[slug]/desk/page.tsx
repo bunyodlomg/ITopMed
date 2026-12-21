@@ -27,7 +27,7 @@ import { searchPatients } from "@/server/patients/patients";
 import { CancelService } from "@/components/cancel-service";
 import { mayCancelServices } from "@/server/billing/cancel-service";
 import { todayMoney } from "@/server/reception/desk";
-import { followUpStatus } from "@/server/billing/rules";
+import { followUpStatus, priceRulesFor } from "@/server/billing/rules";
 import { listBenefitCategories } from "@/server/clinic/pricing";
 import { listTemplates } from "@/server/clinic/templates";
 import { todayIn } from "@/server/scheduling/time";
@@ -93,7 +93,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
   const done = sp.done ? queue.find((a) => a.id === sp.done) : undefined;
   const finished = queue.filter((a) => a.status === "COMPLETED").map((a) => a.id);
   // Independent reads, each in its own transaction: run side by side instead of one after another.
-  const [visitInfo, { today: paidToday, debt, credit }, encounters, suggestions, lastVitals, followUp, doneInvoice] = await Promise.all([
+  const [visitInfo, { today: paidToday, debt, credit }, encounters, suggestions, lastVitals, followUp, rules, doneInvoice] = await Promise.all([
     patientVisitSummaries(ctx, [...(results ?? []).map((r) => r.id), ...(chosen ? [chosen.id] : [])]),
     todayMoney(ctx, [...new Set([...queue.map((a) => a.patientId), ...(chosen ? [chosen.id] : [])])]),
     canPrint && finished.length
@@ -108,6 +108,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
         )
       : Promise.resolve(new Map<string, string>()),
     chosen && canBill ? followUpStatus(ctx, chosen.id) : Promise.resolve(null),
+    canBill ? priceRulesFor(ctx, chosen?.id ?? null) : Promise.resolve(undefined),
     done ? withAppContext(db, (tx) => tx.invoice.findUnique({ where: { appointmentId: done.id }, select: { id: true, totalMinor: true, paidMinor: true, currency: true } })).catch(() => null) : Promise.resolve(null),
   ]);
   // What is free for this patient today shows as free, and the total leaves it out.
@@ -314,7 +315,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_22.5rem]">
         <div className="min-w-0">
-        <DeskWizard key={done?.id ?? chosen?.id ?? "new"} steps={wizardSteps} initial={chosen ? 1 : 0} formId="desk-form" patientLabel={chosen ? patientName(chosen) : undefined} prices={Object.fromEntries(priced.map((p) => [p.id, p.freeUntil ? "0" : p.priceMinor]))} consultations={priced.filter((p) => p.consultation).map((p) => p.id)} currency={ctx.tenant.currency}>
+        <DeskWizard key={done?.id ?? chosen?.id ?? "new"} steps={wizardSteps} initial={chosen ? 1 : 0} formId="desk-form" patientLabel={chosen ? patientName(chosen) : undefined} services={priced} rules={rules} currency={ctx.tenant.currency}>
         {!chosen ? (
           <Card data-step={0} className="bg-transparent shadow-none!">
             {/* The step bar above already says "1. Patient"; the field's placeholder says what it finds. */}
@@ -404,6 +405,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                 {planNote}
                 {priced.length ? <ServicePicker
                     initial={planServices}
+                    rules={rules}
                     services={priced}
                     withPayment={canPay && canInvoice}
                     dense

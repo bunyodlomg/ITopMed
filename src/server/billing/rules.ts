@@ -1,5 +1,6 @@
 import "server-only";
 import type { DiscountKind } from "@/generated/prisma/client";
+import { percentOf, type PriceRules } from "@/lib/price-rules";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { auditClinic, inClinic, requirePermission } from "../clinic/context";
@@ -34,11 +35,6 @@ interface Rule {
   discountMinor: bigint;
   reason: string;
   approvedById?: string;
-}
-
-/** Whole so'm (minor units of 100): a percentage never produces tiyin. */
-function percentOf(amount: bigint, percent: number): bigint {
-  return ((amount * BigInt(percent)) / 100n / 100n) * 100n;
 }
 
 async function freeFollowUpDays(tx: Tx, tenantId: string): Promise<number> {
@@ -154,6 +150,21 @@ export async function applyPriceRules(ctx: ClinicContext, invoiceId: string, opt
       }
     }
     return { applied: [...applied].map(([kind, lines]) => ({ kind, lines })) };
+  });
+}
+
+/** The clinic's percentage rules for the screens where services are chosen (see src/lib/price-rules.ts). */
+export async function priceRulesFor(ctx: ClinicContext, patientId: string | null): Promise<PriceRules> {
+  requirePermission(ctx, "billing.read", "billing.invoice", "billing.charge");
+  return inClinic(ctx, async (tx) => {
+    const benefits = await tx.benefitCategory.findMany({ where: { tenantId: ctx.tenant.id, archivedAt: null }, select: { id: true, discountPercent: true } });
+    const packages = await tx.servicePackage.findMany({ where: { tenantId: ctx.tenant.id, archivedAt: null, discountPercent: { gt: 0 } }, select: { discountPercent: true, items: { select: { serviceId: true } } } });
+    const patient = patientId ? await tx.patient.findUnique({ where: { id: patientId }, select: { benefitCategoryId: true } }) : null;
+    return {
+      benefitPercent: benefits.find((b) => b.id === patient?.benefitCategoryId)?.discountPercent ?? 0,
+      benefits: Object.fromEntries(benefits.map((b) => [b.id, b.discountPercent])),
+      packages: packages.map((p) => ({ percent: p.discountPercent, serviceIds: p.items.map((i) => i.serviceId) })),
+    };
   });
 }
 
