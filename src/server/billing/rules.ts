@@ -94,9 +94,10 @@ export async function applyPriceRules(ctx: ClinicContext, invoiceId: string, opt
     const days = await freeFollowUpDays(tx, ctx.tenant.id);
 
     const applied = new Map<DiscountKind, number>();
+    let changed = false;
     for (const line of inv.lines) {
       // A discount the staff typed by hand is never overwritten.
-      if (line.discountKind === "MANUAL" || (line.discountMinor > 0n && line.discountKind === null)) continue;
+      if (line.discountKind === "MANUAL" || (line.discountMinor > 0n && line.discountKind === null) || line.discountKind === "FOLLOW_UP_EXCEPTION") continue;
       const gross = line.unitPriceMinor * BigInt(line.quantity);
       const candidates: Rule[] = [];
       if (benefit) candidates.push({ kind: "BENEFIT", discountMinor: percentOf(gross, benefit.discountPercent), reason: `Imtiyoz: ${benefit.name}` });
@@ -111,8 +112,10 @@ export async function applyPriceRules(ctx: ClinicContext, invoiceId: string, opt
         }
       }
       const best = candidates.filter((c) => c.discountMinor > 0n).sort((a, b) => (b.discountMinor > a.discountMinor ? 1 : b.discountMinor < a.discountMinor ? -1 : 0))[0];
-      if (!best) continue;
-      const discount = best.discountMinor > gross ? gross : best.discountMinor;
+      const discount = !best ? 0n : best.discountMinor > gross ? gross : best.discountMinor;
+      // Already so (the cashier adds lines one by one and the rules run after each). A rule that
+      // holds no longer (a package's other service was taken off) gives the full price back.
+      if (line.discountMinor === discount && line.discountKind === (best?.kind ?? null)) continue;
       // Invoice lines are never updated (insert/delete only, on drafts): replace the line.
       const old = await tx.invoiceLine.findUniqueOrThrow({ where: { id: line.id } });
       await tx.invoiceLine.delete({ where: { id: line.id } });
@@ -128,14 +131,15 @@ export async function applyPriceRules(ctx: ClinicContext, invoiceId: string, opt
           createdById: old.createdById,
           discountMinor: discount,
           totalMinor: gross - discount,
-          discountKind: best.kind,
-          discountReason: best.reason.slice(0, 300),
-          discountApprovedById: best.approvedById ?? null,
+          discountKind: best?.kind ?? null,
+          discountReason: best?.reason.slice(0, 300) ?? null,
+          discountApprovedById: best?.approvedById ?? null,
         },
       });
-      applied.set(best.kind, (applied.get(best.kind) ?? 0) + 1);
+      changed = true;
+      if (best) applied.set(best.kind, (applied.get(best.kind) ?? 0) + 1);
     }
-    if (applied.size) {
+    if (changed) {
       const lines = await tx.invoiceLine.findMany({ where: { invoiceId }, select: { unitPriceMinor: true, quantity: true, discountMinor: true } });
       const subtotal = lines.reduce((s, l) => s + l.unitPriceMinor * BigInt(l.quantity), 0n);
       const discount = lines.reduce((s, l) => s + l.discountMinor, 0n);
@@ -153,20 +157,25 @@ export async function applyPriceRules(ctx: ClinicContext, invoiceId: string, opt
   });
 }
 
-/** Free follow-up visit: is there a paid consultation within the free period? (for the desk hint) */
-export async function followUpStatus(ctx: ClinicContext, patientId: string): Promise<{ days: number; freeUntil: Date | null }> {
-  requirePermission(ctx, "billing.read", "billing.invoice");
+/**
+ * Which consultations are free for this patient today, each with its last free day: the screens
+ * show them as free, so nobody asks the patient for money the bill will not have.
+ */
+export async function followUpStatus(ctx: ClinicContext, patientId: string): Promise<{ days: number; free: { serviceId: string; name: string; until: Date }[] }> {
+  requirePermission(ctx, "billing.read", "billing.invoice", "billing.charge");
   return inClinic(ctx, async (tx) => {
     const days = await freeFollowUpDays(tx, ctx.tenant.id);
-    if (days <= 0) return { days, freeUntil: null };
+    if (days <= 0) return { days, free: [] };
     const tz = ctx.tenant.timezone;
     const since = freePeriodStart(days, tz);
-    const last = await tx.invoiceLine.findFirst({
+    const paid = await tx.invoiceLine.findMany({
       where: { createdAt: { gte: since }, service: { kind: "CONSULTATION" }, OR: [{ discountKind: null }, { discountKind: { in: ["MANUAL", "BENEFIT", "PACKAGE"] } }], invoice: { patientId, status: { in: ["ISSUED", "PARTIALLY_PAID", "PAID"] } } },
       orderBy: { createdAt: "desc" },
-      select: { createdAt: true },
+      select: { createdAt: true, service: { select: { id: true, name: true } } },
     });
-    // Noon of the last free day: shown as a date in the clinic's time zone.
-    return { days, freeUntil: last ? localToInstant(addDays(instantToLocalDate(last.createdAt, tz), days), 12 * 60, tz) : null };
+    // Newest first: the first line of a service is the one that counts. Noon: shown as a date in the clinic's time zone.
+    const free = new Map<string, { serviceId: string; name: string; until: Date }>();
+    for (const l of paid) if (l.service && !free.has(l.service.id)) free.set(l.service.id, { serviceId: l.service.id, name: l.service.name, until: localToInstant(addDays(instantToLocalDate(l.createdAt, tz), days), 12 * 60, tz) });
+    return { days, free: [...free.values()] };
   });
 }

@@ -29,6 +29,7 @@ export function DeskWizard({
   formId,
   patientLabel,
   prices,
+  consultations = [],
   currency,
   children,
 }: {
@@ -39,6 +40,8 @@ export function DeskWizard({
   patientLabel?: string;
   /** Service id -> price in minor units, for the live summary. */
   prices: Record<string, string>;
+  /** Service ids that cost nothing once "exception: free follow-up" is ticked. */
+  consultations?: string[];
   currency: string;
   children: ReactNode;
 }) {
@@ -65,7 +68,8 @@ export function DeskWizard({
     });
     if (ids.size) {
       let total = 0n;
-      for (const id of ids) total += BigInt(prices[id] ?? "0");
+      const exception = f.querySelector<HTMLInputElement>('input[name="freeVisit"]')?.checked;
+      for (const id of ids) if (!(exception && consultations.includes(id))) total += BigInt(prices[id] ?? "0");
       next.services = t("servicesSummary", { count: ids.size, total: formatMoneyText(total, currency, locale) });
     }
     const sys = v("SYSTOLIC_BP");
@@ -77,7 +81,7 @@ export function DeskWizard({
     const label = doctor?.selectedOptions?.[0]?.textContent ?? "";
     if (label) next.doctor = label.split(" · ").find((part, i, all) => (all.length > 2 ? i === 1 : i === 0)) ?? label;
     setSummary(next);
-  }, [form, patientLabel, prices, currency, locale, t]);
+  }, [form, patientLabel, prices, consultations, currency, locale, t]);
 
   const readLater = useRef(read);
   useEffect(() => {

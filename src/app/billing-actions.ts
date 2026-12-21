@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import type { FormState } from "@/lib/form-state";
 import { toFormState } from "@/server/actions-util";
 import { requireClinic } from "@/server/auth/guards";
-import { addInvoiceLine, createInvoice, issueInvoice, recordPayment, refundPayment, removeInvoiceLine, approveDebt, voidInvoice } from "@/server/billing/billing";
+import { issueInvoice, recordPayment, refundPayment, approveDebt, voidInvoice } from "@/server/billing/billing";
 import { closeShift, createExpense, openShift, voidExpense } from "@/server/billing/cash";
+import { addBillLine, openBill, removeBillLine } from "@/server/billing/cashier-bill";
 import { requestMeta } from "@/server/http";
 
 async function clinicFrom(fd: FormData) {
@@ -20,7 +21,7 @@ export async function createInvoiceAction(_: FormState, fd: FormData): Promise<F
   const { slug, ctx } = await clinicFrom(fd);
   let id: string;
   try {
-    id = await createInvoice(ctx, { patientId: str(fd, "patientId"), branchId: str(fd, "branchId"), appointmentId: str(fd, "appointmentId") }, await requestMeta());
+    id = await openBill(ctx, { patientId: str(fd, "patientId"), branchId: str(fd, "branchId"), appointmentId: str(fd, "appointmentId") }, await requestMeta());
   } catch (e) {
     return toFormState(e);
   }
@@ -31,8 +32,8 @@ export async function invoiceLineAction(_: FormState, fd: FormData): Promise<For
   const { slug, ctx } = await clinicFrom(fd);
   const invoiceId = str(fd, "invoiceId");
   try {
-    if (fd.get("op") === "remove") await removeInvoiceLine(ctx, str(fd, "lineId"), await requestMeta());
-    else await addInvoiceLine(ctx, invoiceId, { serviceId: str(fd, "serviceId"), quantity: str(fd, "quantity") || "1", discount: str(fd, "discount"), discountReason: str(fd, "discountReason") }, await requestMeta());
+    if (fd.get("op") === "remove") await removeBillLine(ctx, invoiceId, str(fd, "lineId"), await requestMeta());
+    else await addBillLine(ctx, invoiceId, { serviceId: str(fd, "serviceId"), quantity: str(fd, "quantity") || "1", discount: str(fd, "discount"), discountReason: str(fd, "discountReason") }, await requestMeta());
   } catch (e) {
     return toFormState(e, fd);
   }

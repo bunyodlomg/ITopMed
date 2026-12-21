@@ -25,6 +25,10 @@ export interface PickerService {
   /** Price in minor units as a string (bigint is not serialisable to the client). */
   priceMinor: string;
   currency: string;
+  /** A repeat consultation that is free for this patient: the last free day, already formatted. */
+  freeUntil?: string;
+  /** Free too once the desk ticks "exception: free follow-up" in the same form. */
+  consultation?: boolean;
 }
 
 const METHODS = ["CASH", "CARD", "PAYME", "CLICK", "UZUM", "BANK_TRANSFER"] as const;
@@ -83,12 +87,25 @@ export function ServicePicker({
     return () => document.removeEventListener("change", onChange);
   }, [patientSex]);
   const sex = patientSex ?? formSex;
+  // "Exception: free follow-up" sits outside this box, in the same form (desk only).
+  const [exception, setException] = useState(false);
+  useEffect(() => {
+    const onChange = (ev: Event) => {
+      const el = ev.target as HTMLInputElement | null;
+      if (el?.name === "freeVisit" && el.form && el.form === box.current?.closest("form")) setException(el.checked);
+    };
+    document.addEventListener("change", onChange);
+    return () => document.removeEventListener("change", onChange);
+  }, []);
+  const isFree = (s: PickerService) => Boolean(s.freeUntil) || (exception && Boolean(s.consultation));
   // After a successful submit the same page stays open (e.g. extra services in a visit):
   // clear the choice so a second click cannot bill the same services twice.
   const result = useFormResult();
   const [seenNonce, setSeenNonce] = useState(result.nonce);
   if (result.nonce !== seenNonce) {
     setSeenNonce(result.nonce);
+    // The form's own reset unticks the exception box.
+    setException(false);
     if (result.ok) {
       setChosen(new Set());
       setMode("full");
@@ -102,7 +119,7 @@ export function ServicePicker({
   }
   const currency = services[0]?.currency ?? "UZS";
   const money = (minor: bigint) => formatMoneyText(minor, currency, locale);
-  const total = services.filter((s) => chosen.has(s.id)).reduce((sum, s) => sum + BigInt(s.priceMinor), 0n);
+  const total = services.filter((s) => chosen.has(s.id)).reduce((sum, s) => sum + (isFree(s) ? 0n : BigInt(s.priceMinor)), 0n);
   // Split payment: live sum of the parts; what is left is the patient's debt.
   const splitValues = SPLIT_METHODS.map((m) => (split[m]?.trim() ? parseMoney(split[m]!, currency) : 0n));
   const splitInvalid = splitValues.some((v) => v === null);
@@ -196,7 +213,14 @@ export function ServicePicker({
                     {other ? <span className={`block text-[0.75rem] ${on ? "font-semibold text-danger" : "text-text-2"}`}>{t(sex === "FEMALE" ? "forMenOnly" : "forWomenOnly")}</span> : null}
                   </span>
                 </span>
-                <span className="shrink-0 tabular-nums text-text-2">{money(BigInt(s.priceMinor))}</span>
+                {isFree(s) ? (
+                  <span className="shrink-0 text-right">
+                    <span className="block font-semibold text-success">{t("freeNow")}</span>
+                    {s.freeUntil ? <span className="block text-[0.75rem] text-text-2">{t("freeUntil", { date: s.freeUntil })}</span> : null}
+                  </span>
+                ) : (
+                  <span className="shrink-0 tabular-nums text-text-2">{money(BigInt(s.priceMinor))}</span>
+                )}
               </label>
             );
           })}

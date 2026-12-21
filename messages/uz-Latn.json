@@ -1735,6 +1735,8 @@
       "benefit": "Imtiyozli toifa",
       "noBenefit": "Imtiyoz yoʻq",
       "followUpFree": "Bepul qayta koʻrik: {date} gacha — koʻrik avtomatik bepul hisoblanadi.",
+      "freeNow": "Bepul",
+      "freeUntil": "{date} gacha",
       "freeVisit": "Istisno: bepul qayta koʻrik",
       "freeVisitConfirm": "Bepul qayta koʻrik muddati oʻtgan boʻlsa ham, bu safar koʻrik bepul",
       "freeVisitReason": "Sababi",

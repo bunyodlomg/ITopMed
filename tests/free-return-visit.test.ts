@@ -1,14 +1,17 @@
 import pg from "pg";
 import { describe, expect, it } from "vitest";
+import { getInvoice, issueInvoice } from "@/server/billing/billing";
+import { addBillLine, openBill, removeBillLine } from "@/server/billing/cashier-bill";
 import { cancelService } from "@/server/billing/cancel-service";
 import { followUpStatus } from "@/server/billing/rules";
 import { addStaffMember, listBranches, listStaff } from "@/server/clinic/admin";
 import { saveDoctorProfile } from "@/server/clinic/doctors";
+import { savePackage } from "@/server/clinic/pricing";
 import { importPriceList } from "@/server/clinic/price-list";
 import { listServices } from "@/server/clinic/resources";
 import { listRoles, updateRole } from "@/server/clinic/roles";
 import { withAppContext } from "@/server/db";
-import { deskCheckIn } from "@/server/reception/desk";
+import { addExtraServices, deskCheckIn } from "@/server/reception/desk";
 import { addDays, instantToLocalDate, localToInstant, todayIn } from "@/server/scheduling/time";
 import { META, PASSWORD, clinicContext, clinicWithOwner, platformActor, uniq } from "./helpers/fixtures";
 
@@ -66,11 +69,11 @@ async function setup() {
   };
   /** The last free day the desk shows; null = nothing free. */
   const shown = async () => {
-    const { freeUntil } = await followUpStatus(desk, patientId);
-    return freeUntil ? instantToLocalDate(freeUntil, tz) : null;
+    const f = (await followUpStatus(desk, patientId)).free.find((x) => x.serviceId === sid(CARDIO));
+    return f ? instantToLocalDate(f.until, tz) : null;
   };
   const inDays = (n: number) => addDays(todayIn(tz), n);
-  return { come, billedAt, shown, inDays, sid, registrar, doctor: doctor.ctx, patient: () => patientId };
+  return { come, billedAt, shown, inDays, sid, desk, owner: o.ctx, registrar, doctor: doctor.ctx, branchId: branch!.id, patient: () => patientId };
 }
 
 describe("free return visit within 10 days", () => {
@@ -134,6 +137,43 @@ describe("free return visit within 10 days", () => {
     expect(await s.come([CARDIO], s.registrar)).toMatchObject({ totalMinor: 0n, status: "PAID" });
     await s.billedAt(first.id, 11, 9 * 60);
     expect(await s.come([CARDIO], s.registrar)).toMatchObject({ totalMinor: PRICE, status: "ISSUED" });
+  });
+
+  it("the cashier's own bill follows the rule too, and shows the right sum before it is issued", async () => {
+    const s = await setup();
+    const first = await s.come([CARDIO]);
+    await s.billedAt(first.id, 6, 9 * 60);
+    const id = await openBill(s.desk, { patientId: s.patient(), branchId: s.branchId, appointmentId: "" }, META);
+    await addBillLine(s.desk, id, { serviceId: s.sid(CARDIO), quantity: "1" }, META);
+    await addBillLine(s.desk, id, { serviceId: s.sid("EKG"), quantity: "1" }, META);
+    const draft = (await getInvoice(s.desk, id))!;
+    expect([draft.status, draft.totalMinor, draft.discountMinor]).toEqual(["DRAFT", 3_000_000n, PRICE]);
+    await removeBillLine(s.desk, id, draft.lines.find((l) => l.serviceId === s.sid("EKG"))!.id, META);
+    await issueInvoice(s.desk, id, META);
+    expect(await getInvoice(s.desk, id)).toMatchObject({ status: "PAID", totalMinor: 0n });
+  });
+
+  it("a package broken up on the cashier's draft gives the full price back", async () => {
+    const s = await setup();
+    await savePackage(s.owner, { name: "Synthetic pair", discountPercent: 10, serviceIds: [s.sid(NEURO), s.sid("EKG")] }, META);
+    await s.come([CARDIO]);
+    const id = await openBill(s.desk, { patientId: s.patient(), branchId: s.branchId, appointmentId: "" }, META);
+    await addBillLine(s.desk, id, { serviceId: s.sid(NEURO), quantity: "1" }, META);
+    await addBillLine(s.desk, id, { serviceId: s.sid("EKG"), quantity: "1" }, META);
+    const draft = (await getInvoice(s.desk, id))!;
+    expect(draft.totalMinor).toBe(11_700_000n);
+    await removeBillLine(s.desk, id, draft.lines.find((l) => l.serviceId === s.sid("EKG"))!.id, META);
+    expect(await getInvoice(s.desk, id)).toMatchObject({ totalMinor: PRICE, discountMinor: 0n });
+  });
+
+  it("the doctor sees and adds the repeat consultation as free; the screens name only what is free", async () => {
+    const s = await setup();
+    const first = await s.come([CARDIO]);
+    await s.billedAt(first.id, 2, 9 * 60);
+    expect((await followUpStatus(s.doctor, s.patient())).free.map((f) => f.name)).toEqual([CARDIO]);
+    expect((await followUpStatus(s.registrar, s.patient())).free.map((f) => f.serviceId)).toEqual([s.sid(CARDIO)]);
+    const id = await addExtraServices(s.doctor, { patientId: s.patient(), branchId: s.branchId, serviceIds: [s.sid(CARDIO)], payMode: "debt" }, META);
+    expect(await getInvoice(s.desk, id)).toMatchObject({ status: "PAID", totalMinor: 0n });
   });
 
   it("a consultation taken off the bill opens no free period", async () => {

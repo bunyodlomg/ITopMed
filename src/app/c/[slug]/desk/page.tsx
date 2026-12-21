@@ -7,6 +7,7 @@ import { moneyFormatter } from "@/components/money";
 import { minorToDecimalString } from "@/lib/money";
 import { PatientPicker, formatBirthDate, patientName } from "@/components/patients";
 import { ageOn, patientVisitSummaries } from "@/server/patients/overview";
+import { CatalogName } from "@/components/catalog-name";
 import { ServicePicker } from "@/components/service-picker";
 import { labItemName } from "@/lib/lab-catalog";
 import { deskSuggestions } from "@/server/reception/suggest";
@@ -80,7 +81,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
   const doctorCodes = withProfile
     .filter((d) => d.profile!.code)
     .map((d) => ({ code: d.profile!.code!, profileId: d.profile!.id, label: `${d.fullName} · ${t(`specialties.${d.profile!.specialty}` as never)}${workingIds.has(d.profile!.id) ? "" : ` (${t("clinic.desk.notToday")})`}` }));
-  const priced = services.filter((s) => s.priceMinor > 0n).map((s) => ({ id: s.id, name: s.name, priceMinor: s.priceMinor.toString(), currency: s.currency }));
+  const pricedServices = services.filter((s) => s.priceMinor > 0n);
   const unpriced = services.filter((s) => s.priceMinor === 0n).length;
 
   const chosen = sp.patient
@@ -106,9 +107,12 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
           (rows) => new Map(rows.reverse().map((v) => [v.kind as string, v.value.toString().replace(/.0+$/, "")])),
         )
       : Promise.resolve(new Map<string, string>()),
-    chosen && canInvoice ? followUpStatus(ctx, chosen.id) : Promise.resolve(null),
+    chosen && canBill ? followUpStatus(ctx, chosen.id) : Promise.resolve(null),
     done ? withAppContext(db, (tx) => tx.invoice.findUnique({ where: { appointmentId: done.id }, select: { id: true, totalMinor: true, paidMinor: true, currency: true } })).catch(() => null) : Promise.resolve(null),
   ]);
+  // What is free for this patient today shows as free, and the total leaves it out.
+  const freeUntil = new Map((followUp?.free ?? []).map((f) => [f.serviceId, format.dateTime(f.until, { dateStyle: "medium", timeZone: tz })]));
+  const priced = pricedServices.map((s) => ({ id: s.id, name: s.name, priceMinor: s.priceMinor.toString(), currency: s.currency, freeUntil: freeUntil.get(s.id), consultation: s.kind === "CONSULTATION" }));
   const chosenVisits = chosen ? visitInfo.get(chosen.id) : undefined;
   // Header figures: today's queue, who is still waiting (checked in, not yet called), money.
   const waiting = queue.filter((a) => a.status === "CHECKED_IN" && !a.calledAt);
@@ -310,7 +314,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_22.5rem]">
         <div className="min-w-0">
-        <DeskWizard key={done?.id ?? chosen?.id ?? "new"} steps={wizardSteps} initial={chosen ? 1 : 0} formId="desk-form" patientLabel={chosen ? patientName(chosen) : undefined} prices={Object.fromEntries(priced.map((p) => [p.id, p.priceMinor]))} currency={ctx.tenant.currency}>
+        <DeskWizard key={done?.id ?? chosen?.id ?? "new"} steps={wizardSteps} initial={chosen ? 1 : 0} formId="desk-form" patientLabel={chosen ? patientName(chosen) : undefined} prices={Object.fromEntries(priced.map((p) => [p.id, p.freeUntil ? "0" : p.priceMinor]))} consultations={priced.filter((p) => p.consultation).map((p) => p.id)} currency={ctx.tenant.currency}>
         {!chosen ? (
           <Card data-step={0} className="bg-transparent shadow-none!">
             {/* The step bar above already says "1. Patient"; the field's placeholder says what it finds. */}
@@ -411,7 +415,15 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                     }}
                   /> : <Alert tone="warning">{t("clinic.desk.noPrices")}</Alert>}
                 {unpriced > 0 ? <p className="text-[0.78125rem] text-text-3">{t("clinic.desk.unpriced", { count: unpriced })}</p> : null}
-                {followUp?.freeUntil ? <Alert tone="success">{t("clinic.desk.followUpFree", { date: format.dateTime(followUp.freeUntil, { dateStyle: "medium", timeZone: tz }) })}</Alert> : null}
+                {followUp?.free.length ? (
+                  <Alert tone="success">
+                    {followUp.free.map((f) => (
+                      <p key={f.serviceId}>
+                        <span className="font-semibold"><CatalogName name={f.name} /></span> · {t("clinic.desk.followUpFree", { date: freeUntil.get(f.serviceId)! })}
+                      </p>
+                    ))}
+                  </Alert>
+                ) : null}
                 {canFreeVisit ? (
                   <details className="rounded-[8px] border border-border px-3 py-2">
                     <summary className="cursor-pointer text-[0.8125rem] font-medium">{t("clinic.desk.freeVisit")}</summary>

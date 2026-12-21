@@ -49,6 +49,7 @@ import { addDays, instantToLocalDate } from "@/server/scheduling/time";
 import { cancelPrescriptionAction, changePrescriptionAction, hideSuggestionAction, nextPlanAction, openTaskAction, physioPhraseAction, prescriptionAction, removePatientFileAction, quickRxAction, visitSheetAction, vitalsAction } from "../../../../care-actions";
 import { labReferralAction } from "../../../../lab-actions";
 import { cancelServiceAction, extraServicesAction } from "../../../../desk-actions";
+import { freeUntilByService } from "@/lib/free-until";
 import { ServicePicker, type PickerService } from "@/components/service-picker";
 import { listServices } from "@/server/clinic/resources";
 import { servicesBilledToday } from "@/server/reception/desk";
@@ -87,11 +88,11 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   const canAddService = open && isOwn && (ctx.permissions.has("billing.charge") || ctx.permissions.has("billing.invoice")) && (ctx.permissions.has("services.read") || ctx.permissions.has("services.manage"));
   const canTakeMoney = ctx.permissions.has("billing.invoice") && ctx.permissions.has("billing.payment");
   const addable: PickerService[] = canAddService
-    ? await Promise.all([listServices(ctx), servicesBilledToday(ctx, e.patient.id)]).then(([list, billed]) => list
+    ? await Promise.all([listServices(ctx), servicesBilledToday(ctx, e.patient.id), freeUntilByService(ctx, e.patient.id)]).then(([list, billed, free]) => list
         // Already on today's bill: not offered again (no double charge).
         .filter((x) => x.priceMinor > 0n && !billed.has(x.id))
         .sort((a, b) => Number(a.kind === "CONSULTATION") - Number(b.kind === "CONSULTATION"))
-        .map((x) => ({ id: x.id, name: x.name, priceMinor: x.priceMinor.toString(), currency: x.currency })))
+        .map((x) => ({ id: x.id, name: x.name, priceMinor: x.priceMinor.toString(), currency: x.currency, freeUntil: free.get(x.id) })))
     : [];
 
   // What the patient came (and paid) for today, as the queue shows it.

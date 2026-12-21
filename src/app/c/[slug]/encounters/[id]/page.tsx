@@ -32,6 +32,7 @@ import { todayMoney } from "@/server/reception/desk";
 import { moneyFormatter } from "@/components/money";
 import { CancelService } from "@/components/cancel-service";
 import { mayCancelServices } from "@/server/billing/cancel-service";
+import { freeUntilByService } from "@/lib/free-until";
 import { ServicePicker } from "@/components/service-picker";
 import { cancelServiceAction, extraServicesAction } from "../../../../desk-actions";
 import { Anamnesis } from "@/components/anamnesis";
@@ -92,7 +93,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
   const canBill = ctx.permissions.has("billing.invoice") || ctx.permissions.has("billing.charge");
   const canTakeMoney = ctx.permissions.has("billing.invoice") && ctx.permissions.has("billing.payment");
   const [priced, money, billing] = await Promise.all([
-    canBill ? listServices(ctx).then((l) => l.filter((x) => x.priceMinor > 0n).map((x) => ({ id: x.id, name: x.name, priceMinor: x.priceMinor.toString(), currency: x.currency }))) : Promise.resolve([]),
+    canBill ? Promise.all([listServices(ctx), freeUntilByService(ctx, e.patient.id)]).then(([l, free]) => l.filter((x) => x.priceMinor > 0n).map((x) => ({ id: x.id, name: x.name, priceMinor: x.priceMinor.toString(), currency: x.currency, freeUntil: free.get(x.id) }))) : Promise.resolve([]),
     moneyFormatter(),
     todayMoney(ctx, [e.patient.id]),
   ]);

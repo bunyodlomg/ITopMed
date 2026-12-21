@@ -1735,6 +1735,8 @@
       "benefit": "Privileged category",
       "noBenefit": "No privilege",
       "followUpFree": "Free follow-up until {date} — the visit is free automatically.",
+      "freeNow": "Free",
+      "freeUntil": "until {date}",
       "freeVisit": "Exception: free follow-up",
       "freeVisitConfirm": "This visit is free although the free follow-up period is over",
       "freeVisitReason": "Reason",
