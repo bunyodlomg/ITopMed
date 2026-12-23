@@ -8,6 +8,7 @@ import { requireClinic } from "@/server/auth/guards";
 import { issueInvoice, recordPayment, refundPayment, approveDebt, voidInvoice } from "@/server/billing/billing";
 import { closeShift, createExpense, openShift, voidExpense } from "@/server/billing/cash";
 import { addBillLine, openBill, removeBillLine } from "@/server/billing/cashier-bill";
+import { recordPayout } from "@/server/billing/payouts";
 import { requestMeta } from "@/server/http";
 
 async function clinicFrom(fd: FormData) {
@@ -118,6 +119,17 @@ export async function closeShiftAction(_: FormState, fd: FormData): Promise<Form
   }
   revalidatePath(`/c/${slug}/cash`);
   return ok("clinic.cash.closed");
+}
+
+export async function payoutAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { slug, ctx } = await clinicFrom(fd);
+  try {
+    await recordPayout(ctx, Object.fromEntries(["staffId", "month", "amount", "spentOn", "branchId", "description"].map((k) => [k, str(fd, k)])), await requestMeta());
+  } catch (e) {
+    return toFormState(e, fd);
+  }
+  revalidatePath(`/c/${slug}/payouts`);
+  return ok("payouts.saved");
 }
 
 export async function expenseAction(_: FormState, fd: FormData): Promise<FormState> {

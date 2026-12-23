@@ -23,7 +23,7 @@ const adminNote = z
   .transform((v) => (v === "" ? undefined : v))
   .optional();
 
-async function loadDoctor(tx: Tx, ctx: ClinicContext, doctorProfileId: string) {
+export async function loadDoctor(tx: Tx, ctx: ClinicContext, doctorProfileId: string) {
   const d = await tx.doctorProfile.findUnique({
     where: { id: uuid.parse(doctorProfileId) },
     include: { membership: { select: { status: true, tenantId: true } }, services: { select: { serviceId: true } } },
@@ -38,7 +38,7 @@ async function loadActivePatient(tx: Tx, patientId: string) {
   return p;
 }
 
-async function loadService(tx: Tx, serviceId: string | undefined, doctor: { services: { serviceId: string }[] }) {
+export async function loadService(tx: Tx, serviceId: string | undefined, doctor: { services: { serviceId: string }[] }) {
   if (!serviceId) return null;
   const s = await tx.service.findFirst({ where: { id: uuid.parse(serviceId), archivedAt: null } });
   if (!s) throw new DomainError("errors.notFound");
@@ -156,7 +156,7 @@ export async function registerWalkIn(ctx: ClinicContext, raw: unknown, meta: Req
 }
 
 /** Daily, per-branch ticket numbers (1, 2, 3 …) in the clinic's local day. */
-async function nextQueueNumber(tx: Tx, ctx: ClinicContext, branchId: string, at: Date) {
+export async function nextQueueNumber(tx: Tx, ctx: ClinicContext, branchId: string, at: Date) {
   const day = instantToLocalDate(at, ctx.tenant.timezone);
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`queue:${branchId}:${day}`}, 0))`;
   const from = localToInstant(day, 0, ctx.tenant.timezone);

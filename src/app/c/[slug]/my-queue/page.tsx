@@ -12,6 +12,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { cabinetAction, callNextAction } from "../../../queue-actions";
 import { Alert, Badge, Card, EmptyState, PageHeader, buttonClass, cx } from "@/components/ui/primitives";
 import { listDay } from "@/server/appointments/appointments";
+import { sentBy } from "@/server/appointments/refer";
 import { readyLabResults } from "@/server/lab/lab";
 import { requireClinic } from "@/server/auth/guards";
 import { getMyDoctorProfileId } from "@/server/clinic/doctors";
@@ -35,6 +36,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
   const mine = all.filter((a) => a.doctorProfileId === profileId).sort((a, b) => ORDER[a.status]! - ORDER[b.status]! || (a.queueNumber ?? 999) - (b.queueNumber ?? 999) || +a.startsAt - +b.startsAt);
   const ids = [...new Set(mine.map((a) => a.patientId))];
   const [{ today: paid, debt, credit }, vitals, money, history, mainDx, th] = await Promise.all([todayMoney(ctx, ids), todayVitals(ctx, ids), moneyFormatter(), patientVisitSummaries(ctx, ids), lastMainDiagnoses(ctx, ids), getTranslations("history")]);
+  const from = await sentBy(ctx, mine);
   const year = Number(todayIn(tz).slice(0, 4));
   // The doctor's own lab orders that have come back verified (optional "results_inbox" module).
   const ready = profileId && ctx.modules.has("results_inbox") ? await readyLabResults(ctx, profileId) : [];
@@ -93,6 +95,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                         {a.patient.address ? ` · ${a.patient.address}` : ""}
                         {a.room ? ` · ${a.room.name}` : ""}
                       </p>
+                      {from.has(a.id) ? <p className="text-[0.8125rem] font-semibold text-accent">{t("refer.sentBy", { doctor: from.get(a.id)! })}</p> : null}
                       <p className="text-[0.78125rem] text-text-3">
                         {(() => {
                           const h = historyBefore(history.get(a.patientId), a.startsAt);

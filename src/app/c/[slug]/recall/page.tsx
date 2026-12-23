@@ -3,11 +3,14 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { formatBirthDate, patientName } from "@/components/patients";
-import { Card, CardHeader, EmptyState, PageHeader, Table, Td, Th, buttonClass } from "@/components/ui/primitives";
+import { Form, SubmitButton } from "@/components/ui/form";
+import { Card, CardBody, CardHeader, EmptyState, PageHeader, Table, Td, Th, buttonClass } from "@/components/ui/primitives";
 import { FilterChips } from "@/components/ui/toolbar";
 import { explainCode } from "@/server/auth/explain";
 import { requireClinic } from "@/server/auth/guards";
-import { ABSENT_DAYS, RECALL_LISTS, recallList, type RecallList } from "@/server/patients/recall";
+import { ABSENT_DAYS, INVITE_LISTS, RECALL_LISTS, recallList, recallReach, type RecallList } from "@/server/patients/recall";
+import { INVITE_EVERY_DAYS } from "@/server/notifications/notifications";
+import { inviteAction } from "../../../inpatient-actions";
 
 /** Whom to call back today: ready lists with the phone number and booking one click away. */
 export default async function RecallPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ list?: string }> }) {
@@ -19,6 +22,7 @@ export default async function RecallPage({ params, searchParams }: { params: Pro
   const list: RecallList = offered.find((l) => l === sp.list) ?? "absent";
   const [t, format, money, { rows, total }] = await Promise.all([getTranslations(), getFormatter(), moneyFormatter(), recallList(ctx, list)]);
   const base = `/c/${ctx.tenant.slug}`;
+  const reach = rows.length && INVITE_LISTS.includes(list) && ctx.permissions.has("appointments.manage") ? await recallReach(ctx, list, rows.map((r) => r.id)) : null;
   const births = await Promise.all(rows.map((p) => formatBirthDate(p.birthDate, p.birthYearOnly)));
   const debts = list === "debt" || rows.some((r) => r.debtMinor);
 
@@ -26,6 +30,30 @@ export default async function RecallPage({ params, searchParams }: { params: Pro
     <div className="space-y-6">
       <PageHeader title={t("recall.title")} description={t("recall.subtitle")} />
       <FilterChips label={t("recall.lists")} chips={offered.map((l) => ({ label: t(`recall.list.${l}` as never), href: l === "absent" ? `${base}/recall` : `${base}/recall?list=${l}`, active: l === list }))} />
+      {reach && !reach.off ? (
+        <Card>
+          <CardHeader title={t("recall.inviteTitle")} description={t("recall.inviteHint", { days: INVITE_EVERY_DAYS })} />
+          <CardBody className="space-y-3">
+            <p className="text-[0.875rem]">
+              {t("recall.inviteReady", { ready: reach.ready, total: rows.length })}
+              {reach.recent ? <span className="text-text-2"> {t("recall.inviteRecent", { count: reach.recent, days: INVITE_EVERY_DAYS })}</span> : null}
+            </p>
+            {reach.ready ? (
+              <details>
+                <summary className={buttonClass("secondary", "sm", "w-fit cursor-pointer list-none")}>{t("recall.invite")}</summary>
+                <div className="mt-3 space-y-3 rounded-[var(--radius-tile)] border border-border bg-surface-2 p-4">
+                  <p className="text-[0.875rem]">{t("recall.inviteConfirm", { count: reach.ready })}</p>
+                  <Form action={inviteAction} className="space-y-2">
+                    <input type="hidden" name="$slug" value={ctx.tenant.slug} />
+                    <input type="hidden" name="list" value={list} />
+                    <SubmitButton size="sm">{t("recall.inviteSend")}</SubmitButton>
+                  </Form>
+                </div>
+              </details>
+            ) : null}
+          </CardBody>
+        </Card>
+      ) : null}
       <Card className="overflow-hidden">
         <CardHeader title={t(`recall.list.${list}` as never)} description={`${t(`recall.hint.${list}` as never, { days: ABSENT_DAYS } as never)} ${t("recall.shown", { shown: rows.length, total })}`} />
         {rows.length === 0 ? (

@@ -302,6 +302,16 @@ Shifokor qabul sahifasida: **"Shablondan to'ldirish"** (faqat bo'sh bo'limlar to
 
 **Qayta chaqirish**: 180 kundan beri kelmagan, kelmay qolgan, qabulda bo'lmagan, shu oyda tug'ilgan va qarzdor bemorlar telefoni bilan.
 
+**Taklif yuborish** (birinchi uchta ro'yxatda): xabar faqat reklama xabarlariga rozilik bergan va Telegramga ulangan bemorga ketadi, bir bemorga 30 kunda bir marta. Rozilik bemor kartasida belgilanadi. Integratsiyalar sahifasida o'chirib qo'yish mumkin. SMS hozircha haqiqiy yuborilmaydi (provayder ulanmagan).
+
+**Statsionarda ombordan dori**: shifokor dori yozayotganda "Ombordagi dori"ni tanlasa, hamshira "Berildi"ni bosganda ombordan o'zi ayiriladi. Qoldiq yetmasa, tugma "Berildi (ombordan ayirmasdan)" bo'ladi.
+
+**Filialga ko'chirish** (Ombor → dori → partiya → "Hisobdan chiqarish, ko'chirish, sanash"): partiya raqami, muddati va narxi bilan birga ko'chadi.
+
+**Boshqa shifokorga yuborish** (qabul varag'i → Yana): bemor o'sha shifokorning bugungi navbatiga tushadi, tanlangan konsultatsiya hisobga yoziladi, pulni kassa oladi.
+
+**Oylik to'lovlari** (Moliya): shifokorning oylik ulushi, berilgani va qolgani. Yozilgan to'lov Xarajatlarga ish haqi bo'lib tushadi, xatosi o'sha yerda bekor qilinadi. Shifokor o'ziga to'langanini "Daromadim"da ko'radi.
+
 ## 8. Zaxira nusxa (har kuni!)
 
 ```bash

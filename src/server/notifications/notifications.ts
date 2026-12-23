@@ -7,7 +7,7 @@ import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { auditClinic, inClinic, requirePermission } from "../clinic/context";
 import { isLocalOnly } from "../clinic/data-mode";
-import { withAppContext, type Tx } from "../db";
+import { sequential, withAppContext, type Tx } from "../db";
 import { env } from "../env";
 import { logger } from "../logger";
 import { uuidv7 } from "../security/crypto";
@@ -40,9 +40,12 @@ export const NOTIFICATION_KINDS = [
   "NO_SHOW_REBOOK",
   "VISIT_CHECKIN",
   "MEDICATION_REMINDER",
+  "RECALL_INVITE",
 ] as const satisfies readonly NotificationKind[];
 /** Kinds that need answer buttons or are too frequent for SMS. */
 const TELEGRAM_ONLY: ReadonlySet<NotificationKind> = new Set(["VISIT_CHECKIN", "MEDICATION_REMINDER"]);
+/** Messages that offer to book a visit. */
+const OFFERS: ReadonlySet<NotificationKind> = new Set(["NO_SHOW_REBOOK", "RECALL_INVITE"]);
 /** A medicine reminder later than this after its time is not sent any more (e.g. after an outage). */
 const MED_LATE_MS = 60 * 60_000;
 /** Reminders for a prescription without a duration run this many days. */
@@ -61,6 +64,7 @@ export interface Settings {
   visitCheckIn: boolean;
   checkInDays: number;
   medicationReminders: boolean;
+  recallInvites: boolean;
 }
 const DEFAULTS: Settings = {
   appointmentBooked: true,
@@ -72,6 +76,7 @@ const DEFAULTS: Settings = {
   visitCheckIn: true,
   checkInDays: 5,
   medicationReminders: true,
+  recallInvites: true,
 };
 
 async function settingsIn(tx: Tx, tenantId: string): Promise<Settings> {
@@ -90,6 +95,7 @@ function enabled(s: Settings, kind: NotificationKind) {
     NO_SHOW_REBOOK: s.noShowRebook,
     VISIT_CHECKIN: s.visitCheckIn,
     MEDICATION_REMINDER: s.medicationReminders,
+    RECALL_INVITE: s.recallInvites,
   }[kind];
 }
 
@@ -205,6 +211,67 @@ export async function scheduleVisitCheckIn(tx: Tx, tenantId: string, enc: { id: 
   await tx.visitCheckIn.create({ data: { id, tenantId, patientId: enc.patientId, encounterId: enc.id, doctorProfileId: enc.doctorProfileId, askAt } });
   await enqueue(tx, tenantId, { patientId: enc.patientId, kind: "VISIT_CHECKIN", subjectId: id, dueAt: askAt });
   return id;
+}
+
+// ───────────── Invitations from the call-back lists ─────────────
+
+/** The same patient is not invited again within this many days, whichever list they are on. */
+export const INVITE_EVERY_DAYS = 30;
+
+export interface InviteReach {
+  /** Off in the clinic's settings, or nothing may leave this computer. */
+  off: boolean;
+  ready: { patientId: string; channel: NotificationChannel }[];
+  /** Left out because they were invited recently. */
+  recent: number;
+}
+
+/**
+ * Who of these patients may be sent an invitation now. It is an offer, not a reminder of an agreed
+ * visit, so it needs the patient's MARKETING consent besides the consent for the channel itself.
+ * One channel each: Telegram first, SMS otherwise.
+ */
+export async function inviteReach(tx: Tx, tenantId: string, patientIds: string[]): Promise<InviteReach> {
+  const none = { ready: [], recent: 0 };
+  if (!(await settingsIn(tx, tenantId)).recallInvites || (await isLocalOnly(tx, tenantId))) return { off: true, ...none };
+  const telegram = await telegramReady(tx, tenantId);
+  const sms = smsEnabled();
+  if (!patientIds.length || (!telegram && !sms)) return { off: false, ...none };
+  const [consents, links, phones, recent] = await sequential([
+    tx.patientConsent.findMany({ where: { tenantId, patientId: { in: patientIds }, withdrawnAt: null, purpose: { in: ["MARKETING", "TELEGRAM_NOTIFICATIONS", "SMS_REMINDERS"] } }, select: { patientId: true, purpose: true } }),
+    tx.telegramLink.findMany({ where: { tenantId, patientId: { in: patientIds }, revokedAt: null }, select: { patientId: true } }),
+    tx.patient.findMany({ where: { tenantId, id: { in: patientIds }, status: "ACTIVE", phone: { not: null } }, select: { id: true } }),
+    tx.notification.findMany({
+      where: { tenantId, patientId: { in: patientIds }, kind: "RECALL_INVITE", status: { in: ["PENDING", "SENT"] }, createdAt: { gte: new Date(Date.now() - INVITE_EVERY_DAYS * 86_400_000) } },
+      select: { patientId: true },
+    }),
+  ] as const);
+  const agreed = new Set(consents.map((c) => `${c.purpose}:${c.patientId}`));
+  const linked = new Set(links.map((l) => l.patientId));
+  const phone = new Set(phones.map((p) => p.id));
+  const invited = new Set(recent.map((r) => r.patientId));
+  const reachable = patientIds.flatMap((patientId): InviteReach["ready"] => {
+    if (!agreed.has(`MARKETING:${patientId}`)) return [];
+    if (telegram && linked.has(patientId) && agreed.has(`TELEGRAM_NOTIFICATIONS:${patientId}`)) return [{ patientId, channel: "TELEGRAM" }];
+    if (sms && phone.has(patientId) && agreed.has(`SMS_REMINDERS:${patientId}`)) return [{ patientId, channel: "SMS" }];
+    return [];
+  });
+  return { off: false, ready: reachable.filter((r) => !invited.has(r.patientId)), recent: reachable.filter((r) => invited.has(r.patientId)).length };
+}
+
+/** Queues the invitations; pressed in the evening or at night, they go out at 10:00 the next morning. */
+export async function queueInvites(tx: Tx, tenantId: string, ready: InviteReach["ready"], timeZone: string): Promise<number> {
+  if (!ready.length) return 0;
+  const now = new Date();
+  const day = instantToLocalDate(now, timeZone);
+  const [from, to] = [localToInstant(day, 9 * 60, timeZone), localToInstant(day, 20 * 60, timeZone)];
+  const dueAt = now < from ? localToInstant(day, 10 * 60, timeZone) : now < to ? now : localToInstant(addDays(day, 1), 10 * 60, timeZone);
+  const r = await tx.notification.createMany({
+    // One per patient and day also when two people press the button at the same moment.
+    data: ready.map((x) => ({ id: uuidv7(), tenantId, patientId: x.patientId, channel: x.channel, kind: "RECALL_INVITE" as const, subjectId: x.patientId, dueAt, dedupeKey: `RECALL_INVITE:${x.patientId}:${day}:${x.channel}` })),
+    skipDuplicates: true,
+  });
+  return r.count;
 }
 
 // ───────────── Medicine reminders ─────────────
@@ -332,12 +399,12 @@ async function render(
       }
     : { date: "", time: "" };
   const portal = `${env().APP_URL.replace(/\/$/, "")}/p/${v.slug}`;
-  const values = { clinic: v.clinic, branch: v.branch ?? "", phone: v.branchPhone ?? "", ...when, link: kind === "NO_SHOW_REBOOK" ? `${portal}/book` : portal };
+  const values = { clinic: v.clinic, branch: v.branch ?? "", phone: v.branchPhone ?? "", ...when, link: OFFERS.has(kind) ? `${portal}/book` : portal };
   const k = kind as string;
   const noContact = kind === "RESULTS_READY" || TELEGRAM_ONLY.has(kind);
   const contact = v.branchPhone && !noContact ? ` ${t("contact", { phone: v.branchPhone })}` : "";
-  // The missed-visit offer links to online booking only where the portal is on.
-  const online = kind === "NO_SHOW_REBOOK" && v.online ? ` ${t("NO_SHOW_REBOOK.online", values)}` : "";
+  // Offers to book link to online booking only where the portal is on.
+  const online = OFFERS.has(kind) && v.online ? ` ${t("NO_SHOW_REBOOK.online", values)}` : "";
   const sms = `${t(`${k}.sms` as never, values as never)}${online}${contact}`;
   const text = `${t(`${k}.body` as never, values as never)}${online}${contact}\n\n${t("footer", { clinic: v.clinic })}`;
   let markup: TgMarkup | undefined;
@@ -431,6 +498,17 @@ async function dispatchOne(tx: Tx, tenantId: string, id: string, now: Date): Pro
     online = Boolean(portal?.enabled);
     startsAt = a.startsAt;
     branch = a.branch;
+  } else if (n.kind === "RECALL_INVITE") {
+    if (!(await settingsIn(tx, tenantId)).recallInvites) return skip("disabled");
+    if (now.getTime() - n.dueAt.getTime() > 3 * 86_400_000) return skip("stale");
+    if (!(await tx.patientConsent.findFirst({ where: { tenantId, patientId: n.patientId, purpose: "MARKETING", withdrawnAt: null }, select: { id: true } }))) return skip("no_consent");
+    // Booked in the meantime, or died in the clinic's care: nothing is sent.
+    const booked = await tx.appointment.count({ where: { tenantId, patientId: n.patientId, status: { in: ["BOOKED", "CHECKED_IN"] }, startsAt: { gte: now } } });
+    if (booked > 0) return skip("rebooked");
+    if (await tx.admission.findFirst({ where: { tenantId, patientId: n.patientId, outcome: "DIED" }, select: { id: true } })) return skip("stale");
+    const portal = await tx.tenantModule.findUnique({ where: { tenantId_moduleKey: { tenantId, moduleKey: "patient_portal" } }, select: { enabled: true } });
+    online = Boolean(portal?.enabled);
+    branch = { name: "", phone: tenant.contactPhone };
   } else if (n.kind === "DISPENSARY_REMINDER") {
     const plan = n.subjectId ? await tx.dispensaryPlan.findUnique({ where: { id: n.subjectId }, select: { closedAt: true, nextDueDate: true } }) : null;
     if (!plan) return skip("subject_missing");
@@ -491,6 +569,7 @@ export const settingsSchema = z.object({
   visitCheckIn: z.boolean().default(DEFAULTS.visitCheckIn),
   checkInDays: z.coerce.number().int("validation.invalid").min(1, "validation.range").max(30, "validation.range").default(DEFAULTS.checkInDays),
   medicationReminders: z.boolean().default(DEFAULTS.medicationReminders),
+  recallInvites: z.boolean().default(DEFAULTS.recallInvites),
 });
 
 export async function getNotificationSettings(ctx: ClinicContext): Promise<Settings> {

@@ -1,9 +1,9 @@
-import { Banknote, BarChart3, CalendarCheck, CalendarClock, FileText, HandCoins, Wallet } from "lucide-react";
+import { Banknote, BarChart3, CalendarCheck, CalendarClock, FileText, HandCoins, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ClinicContext } from "@/server/auth/clinic-auth";
 
-export type FinanceTab = "checkout" | "cash" | "billing" | "payment-plans" | "expenses" | "day-report" | "reports";
+export type FinanceTab = "checkout" | "cash" | "billing" | "payment-plans" | "expenses" | "payouts" | "day-report" | "reports";
 
 /**
  * One row of tabs over every money screen, so the cash desk reads as one
@@ -21,6 +21,7 @@ export async function FinanceNav({ ctx, active }: { ctx: ClinicContext; active: 
     { key: "billing", show: can("billing.read"), icon: <FileText aria-hidden className="size-4" /> },
     { key: "payment-plans", show: can("billing.read"), icon: <CalendarClock aria-hidden className="size-4" /> },
     { key: "expenses", show: can("finance.manage"), icon: <HandCoins aria-hidden className="size-4" /> },
+    { key: "payouts", show: can("finance.manage"), icon: <Users aria-hidden className="size-4" /> },
     { key: "day-report", show: can("finance.reports") || can("queue.manage") || can("reports.operational") || (can("cash.shift") && can("billing.read")), icon: <CalendarCheck aria-hidden className="size-4" /> },
     { key: "reports", show: can("finance.reports") || can("reports.operational"), icon: <BarChart3 aria-hidden className="size-4" /> },
   ];

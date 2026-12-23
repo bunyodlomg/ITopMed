@@ -460,6 +460,7 @@ model Membership {
   staffProfile  StaffProfile?
   credentials   StaffCredential[]
   leaves        StaffLeave[]
+  salaries      Expense[]
 
   @@unique([tenantId, userId])
   @@index([userId])
@@ -1096,6 +1097,8 @@ model Appointment {
   patientConfirmedAt  DateTime?
   /// FOLLOW_UP: the visit whose doctor asked the patient to come back (one return visit per visit).
   returnOfEncounterId String?             @db.Uuid
+  /// The visit whose doctor sent the patient to this doctor the same day.
+  referredFromEncounterId String?         @db.Uuid
   cancellationReason  CancellationReason?
   /// Staff member who booked it; empty when the patient booked online in the portal (source = PORTAL).
   createdById         String?             @db.Uuid
@@ -1115,6 +1118,7 @@ model Appointment {
   @@index([tenantId, doctorProfileId, startsAt])
   @@index([tenantId, patientId])
   @@index([returnOfEncounterId])
+  @@index([referredFromEncounterId])
   @@index([tenantId, updatedAt])
 }
 
@@ -1670,11 +1674,17 @@ model Expense {
   createdById String          @db.Uuid
   createdAt   DateTime        @default(now())
   voidedAt    DateTime?
+  /// SALARY only: who was paid, and the month it is for (its first day).
+  staffMembershipId String?   @db.Uuid
+  salaryMonth DateTime?       @db.Date
 
-  tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  tenant Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  branch Branch?     @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  staff  Membership? @relation(fields: [staffMembershipId], references: [id], onDelete: SetNull)
 
   @@index([tenantId, spentOn])
+  @@index([tenantId, salaryMonth])
+  @@index([staffMembershipId])
 }
 
 // ───────────────────────────── Laboratory (Phase 8a) ──────────────────────────
@@ -1889,6 +1899,7 @@ model InventoryItem {
   tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   batches   StockBatch[]
   movements StockMovement[]
+  inpatientOrders InpatientOrder[]
 
   @@unique([tenantId, code])
   @@index([tenantId, name])
@@ -1951,6 +1962,8 @@ enum StockReason {
   LOST
   RECALLED
   OTHER
+  /// Moved to another branch: an ADJUSTMENT out of one batch and into another.
+  TRANSFER
 }
 
 /// Append-only stock ledger. Positive = stock in (receipt, adjustment up), negative = stock out.
@@ -2100,6 +2113,8 @@ enum NotificationKind {
   VISIT_CHECKIN
   /// Medicine intake time from the prescription schedule (Telegram only; the medicine is not named).
   MEDICATION_REMINDER
+  /// "Come and see us" from the call-back lists; needs the patient's MARKETING consent.
+  RECALL_INVITE
 }
 
 enum NotificationStatus {
@@ -2156,6 +2171,8 @@ model NotificationSettings {
   checkInDays          Int      @default(5)
   /// Telegram reminders at the intake times of prescriptions.
   medicationReminders  Boolean  @default(true)
+  /// Invitations from the call-back lists may be sent (always by a person's click).
+  recallInvites        Boolean  @default(true)
   updatedById          String   @db.Uuid
   updatedAt            DateTime @updatedAt
 
@@ -2914,8 +2931,12 @@ model InpatientOrder {
   createdAt   DateTime  @default(now())
   stoppedAt   DateTime?
   stoppedById String?   @db.Uuid
+  /// Stock item given with every dose, and how many units of it.
+  itemId       String?  @db.Uuid
+  itemQuantity Int?
 
   tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  item      InventoryItem?  @relation(fields: [itemId], references: [id], onDelete: Restrict)
   admission Admission       @relation(fields: [admissionId], references: [id], onDelete: Cascade)
   doses     InpatientDose[]
 
@@ -2931,6 +2952,8 @@ model InpatientDose {
   status       DoseStatus
   recordedById String     @db.Uuid
   recordedAt   DateTime   @default(now())
+  /// Units taken from stock for this dose; null = none.
+  stockTaken   Int?
 
   tenant Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   order  InpatientOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)

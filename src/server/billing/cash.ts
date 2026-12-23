@@ -134,7 +134,7 @@ export async function listExpenses(ctx: ClinicContext, from: string, to: string)
   return inClinic(ctx, (tx) =>
     tx.expense.findMany({
       where: { spentOn: { gte: new Date(`${from}T00:00:00Z`), lte: new Date(`${to}T00:00:00Z`) } },
-      include: { branch: { select: { name: true } } },
+      include: { branch: { select: { name: true } }, staff: { select: { user: { select: { fullName: true } } } } },
       orderBy: [{ spentOn: "desc" }, { createdAt: "desc" }],
       take: 300,
     }),

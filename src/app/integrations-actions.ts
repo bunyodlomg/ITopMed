@@ -24,6 +24,7 @@ export async function notificationSettingsAction(_: FormState, fd: FormData): Pr
         visitCheckIn: on("visitCheckIn"),
         checkInDays: String(fd.get("checkInDays") ?? ""),
         medicationReminders: on("medicationReminders"),
+        recallInvites: on("recallInvites"),
       },
       await requestMeta(),
     );

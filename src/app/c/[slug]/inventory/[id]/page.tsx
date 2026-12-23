@@ -147,6 +147,18 @@ export default async function InventoryItemPage({ params, searchParams }: { para
                                   <SubmitButton variant="danger" size="sm">{t("clinic.inventory.writeOff")}</SubmitButton>
                                 </Form>
                               ) : null}
+                              {b.quantity > 0 && !expired && branches.length > 1 ? (
+                                <Form action={stockAction} className="space-y-2">
+                                  <input type="hidden" name="$slug" value={s} />
+                                  <input type="hidden" name="batchId" value={b.id} />
+                                  <input type="hidden" name="op" value="transfer" />
+                                  <div className="grid grid-cols-2 gap-2">
+                                    <TextField name="quantity" label={t("clinic.inventory.quantity")} inputMode="numeric" required />
+                                    <SelectField name="branchId" label={t("clinic.inventory.transferTo")} options={branchOptions.filter((x) => x.value !== b.branchId)} />
+                                  </div>
+                                  <SubmitButton variant="secondary" size="sm">{t("clinic.inventory.transfer")}</SubmitButton>
+                                </Form>
+                              ) : null}
                               <Form action={stockAction} className="space-y-2">
                                 <input type="hidden" name="$slug" value={s} />
                                 <input type="hidden" name="batchId" value={b.id} />
@@ -179,9 +191,9 @@ export default async function InventoryItemPage({ params, searchParams }: { para
               <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 text-[0.875rem]">
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2">
-                    <Badge tone={KIND_TONE[m.kind]}>{t(`stockKind.${m.kind}`)}</Badge>
+                    <Badge tone={KIND_TONE[m.kind]}>{m.reason === "TRANSFER" ? t("stockReason.TRANSFER") : t(`stockKind.${m.kind}`)}</Badge>
                     <span className="font-mono text-[0.8125rem]">{m.batch.lotNumber}</span>
-                    {m.reason ? <span className="text-text-2">· {t(`stockReason.${m.reason}`)}</span> : null}
+                    {m.reason && m.reason !== "TRANSFER" ? <span className="text-text-2">· {t(`stockReason.${m.reason}`)}</span> : null}
                     {m.patient ? <span className="text-text-2">· {m.patient.mrn}</span> : null}
                     {m.documentRef ? <span className="text-text-2">· {m.documentRef}</span> : null}
                   </p>

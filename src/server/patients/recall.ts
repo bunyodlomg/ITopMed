@@ -1,6 +1,9 @@
 import "server-only";
 import type { ClinicContext } from "../auth/clinic-auth";
-import { inClinic, requirePermission } from "../clinic/context";
+import type { RequestMeta } from "../auth/platform-auth";
+import { auditClinic, inClinic, requirePermission } from "../clinic/context";
+import { DomainError } from "../errors";
+import { inviteReach, queueInvites } from "../notifications/notifications";
 import { Prisma } from "@/generated/prisma/client";
 import { todayIn } from "../scheduling/time";
 
@@ -68,4 +71,32 @@ export async function recallList(ctx: ClinicContext, list: RecallList): Promise<
       ORDER BY ${order}, p.id LIMIT ${TAKE}`,
   );
   return { rows, total: rows[0]?.total ?? 0 };
+}
+
+/** Lists whose patients may be invited: a birthday or a debt is not a reason for a "come and see us" message. */
+export const INVITE_LISTS: readonly RecallList[] = ["absent", "no_show", "no_visit"];
+
+function assertInvitable(ctx: ClinicContext, list: RecallList) {
+  requirePermission(ctx, "appointments.manage");
+  if (!INVITE_LISTS.includes(list)) throw new DomainError("errors.invalidInput");
+}
+
+/** How many of the shown patients an invitation would reach (asked before anything is sent). */
+export async function recallReach(ctx: ClinicContext, list: RecallList, patientIds: string[]) {
+  assertInvitable(ctx, list);
+  const r = await inClinic(ctx, (tx) => inviteReach(tx, ctx.tenant.id, patientIds));
+  return { off: r.off, ready: r.ready.length, recent: r.recent };
+}
+
+/** Sends the invitation to everyone on the list who may get one. The list is read again: the browser only names it. */
+export async function inviteRecall(ctx: ClinicContext, list: RecallList, meta: RequestMeta): Promise<{ queued: number }> {
+  assertInvitable(ctx, list);
+  const { rows } = await recallList(ctx, list);
+  return inClinic(ctx, async (tx) => {
+    const reach = await inviteReach(tx, ctx.tenant.id, rows.map((r) => r.id));
+    if (reach.off) throw new DomainError("errors.invitesOff");
+    const queued = await queueInvites(tx, ctx.tenant.id, reach.ready, ctx.tenant.timezone);
+    if (queued) await auditClinic(tx, ctx, meta, { action: "recall.invited", entityType: "Tenant", entityId: ctx.tenant.id, metadata: { list, queued } });
+    return { queued };
+  });
 }

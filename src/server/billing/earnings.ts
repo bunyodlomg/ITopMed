@@ -55,11 +55,11 @@ export async function myEarnings(ctx: ClinicContext, from: string, to: string): 
 
 /** Every doctor's base and share for the period (finance report). */
 export async function doctorsEarnings(ctx: ClinicContext, from: string, to: string) {
-  requirePermission(ctx, "finance.reports");
+  requirePermission(ctx, "finance.reports", "finance.manage");
   const { start, end } = period(ctx, from, to);
   return inClinic(ctx, async (tx) => {
-    const rows = await tx.$queryRaw<{ doctorProfileId: string; doctor: string; percent: number | null; currency: string; net: bigint }[]>`
-      SELECT d.id AS "doctorProfileId", u."fullName" AS doctor, d."commissionPercent" AS percent, p.currency,
+    const rows = await tx.$queryRaw<{ doctorProfileId: string; membershipId: string; doctor: string; percent: number | null; currency: string; net: bigint }[]>`
+      SELECT d.id AS "doctorProfileId", d."membershipId", u."fullName" AS doctor, d."commissionPercent" AS percent, p.currency,
              sum(p."amountMinor" - p."refundedMinor")::bigint AS net
         FROM "Payment" p
         JOIN "Invoice" i ON i.id = p."invoiceId"
@@ -68,7 +68,7 @@ export async function doctorsEarnings(ctx: ClinicContext, from: string, to: stri
         JOIN "Membership" m ON m.id = d."membershipId"
         JOIN "User" u ON u.id = m."userId"
        WHERE p."receivedAt" >= ${start} AND p."receivedAt" < ${end}
-       GROUP BY d.id, u."fullName", d."commissionPercent", p.currency
+       GROUP BY d.id, d."membershipId", u."fullName", d."commissionPercent", p.currency
        ORDER BY net DESC`;
     return rows.map((r) => ({ ...r, share: share(r.net, r.percent) }));
   });

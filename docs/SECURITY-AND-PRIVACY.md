@@ -106,7 +106,7 @@ Engineering checklist, **not legal advice**; each item needs sign-off from a qua
 | Billing | identity, services, payments | contract / tax law |
 | Staff accounts & audit | staff identity, activity | employment / legal obligation |
 | Platform analytics | aggregated, de-identified | legitimate interest |
-| Marketing | contacts | explicit consent only |
+| Marketing (invitations from the call-back lists) | contacts | explicit consent only: `MARKETING` consent, checked when the message is queued and again when it is sent |
 
 Hosting and cross-border transfer are configurable (`Tenant.dataResidency`, default `UZ`); any change needs a documented assessment.
 

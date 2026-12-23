@@ -10,8 +10,9 @@ import { DomainError } from "@/server/errors";
 import { requestMeta } from "@/server/http";
 import { addBeds, addOrder, addRound, admitPatient, billBedDays, dischargePatient, movePatient, recordDose, saveWard, setBed, stopOrder } from "@/server/inpatient/inpatient";
 import { addFeedback, closeFeedback } from "@/server/patients/feedback";
+import { RECALL_LISTS, inviteRecall } from "@/server/patients/recall";
 
-/** Inpatient care, payment plans and patients' feedback. Every service checks its own permission again. */
+/** Inpatient care, payment plans, patients' feedback and invitations. Every service checks its own permission again. */
 async function clinicFrom(fd: FormData) {
   const slug = String(fd.get("$slug") ?? "");
   return { slug, ctx: await requireClinic(slug) };
@@ -75,13 +76,13 @@ export async function stayAction(_: FormState, fd: FormData): Promise<FormState>
         await addRound(ctx, id, fields(fd, ["temperature", "systolic", "diastolic", "pulse", "text", "plan"]), meta);
         break;
       case "order":
-        await addOrder(ctx, id, fields(fd, ["medicine", "dose", "times", "days", "note"]), meta);
+        await addOrder(ctx, id, fields(fd, ["medicine", "dose", "times", "days", "note", "itemId", "itemQuantity"]), meta);
         break;
       case "stop":
         await stopOrder(ctx, str(fd, "orderId"), meta);
         break;
       case "dose":
-        await recordDose(ctx, fields(fd, ["orderId", "dueOn", "dueTime", "status"]), meta);
+        await recordDose(ctx, fields(fd, ["orderId", "dueOn", "dueTime", "status", "stock"]), meta);
         break;
       default:
         return { message: "errors.invalidInput", nonce: Date.now() };
@@ -104,6 +105,20 @@ export async function paymentPlanAction(_: FormState, fd: FormData): Promise<For
   }
   revalidatePath(`/c/${slug}/payment-plans`);
   return ok(close ? "paymentPlan.closed" : "paymentPlan.created");
+}
+
+/** "Invite everyone on this list who may be written to." */
+export async function inviteAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { slug, ctx } = await clinicFrom(fd);
+  try {
+    const list = RECALL_LISTS.find((l) => l === str(fd, "list"));
+    if (!list) return { message: "errors.invalidInput", nonce: Date.now() };
+    const { queued } = await inviteRecall(ctx, list, await requestMeta());
+    revalidatePath(`/c/${slug}/recall`);
+    return ok(queued ? "recall.invited" : "recall.nobody", { count: queued });
+  } catch (e) {
+    return toFormState(e, fd);
+  }
 }
 
 export async function feedbackAction(_: FormState, fd: FormData): Promise<FormState> {

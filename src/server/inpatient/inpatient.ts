@@ -7,6 +7,7 @@ import { addInvoiceLine, createInvoice, issueInvoice, voidInvoice } from "../bil
 import { applyPriceRules } from "../billing/rules";
 import { assertBranch, auditClinic, branchWhere, inClinic, requirePermission } from "../clinic/context";
 import { sequential, type Tx } from "../db";
+import { mapStockError, takeStock } from "../inventory/inventory";
 import { logger } from "../logger";
 import { patientByMrn } from "../patients/patients";
 import { addDays, dbDateToLocalDate, instantToLocalDate, isLocalDate, localDateToDbDate, todayIn, type LocalDate } from "../scheduling/time";
@@ -311,7 +312,10 @@ export function parseTimes(raw: string): string[] | null {
 }
 
 export const orderSchema = z.object({
-  medicine: z.string().trim().min(2, "validation.required").max(160, "validation.tooLong"),
+  /** May stay empty when a stock item is chosen: its name is used. */
+  medicine: z.string().trim().max(160, "validation.tooLong").default(""),
+  itemId: optionalUuid,
+  itemQuantity: optionalInt(1, 1000),
   dose: z.string().trim().min(1, "validation.required").max(100, "validation.tooLong"),
   times: z
     .string()
@@ -324,7 +328,37 @@ export const orderSchema = z.object({
     }),
   days: optionalInt(1, 90),
   note: text(300),
-});
+}).refine((v) => v.itemId || v.medicine.length >= 2, { message: "validation.required", path: ["medicine"] });
+
+const fromStock = (ctx: ClinicContext) => ctx.modules.has("inventory");
+
+/** Units of each item that can be given today in one branch (expired lots left out). */
+async function onHand(tx: Tx, ctx: ClinicContext, branchId: string, itemIds?: string[]): Promise<Map<string, number>> {
+  const today = localDateToDbDate(todayIn(ctx.tenant.timezone));
+  const rows = await tx.stockBatch.groupBy({
+    by: ["itemId"],
+    where: { tenantId: ctx.tenant.id, branchId, quantity: { gt: 0 }, OR: [{ expiresOn: null }, { expiresOn: { gte: today } }], ...(itemIds ? { itemId: { in: itemIds } } : {}) },
+    _sum: { quantity: true },
+  });
+  return new Map(rows.map((r) => [r.itemId, r._sum.quantity ?? 0]));
+}
+
+/** Medicines and consumables the stay's branch has in stock, for the order form (empty without the inventory module). */
+export async function orderableStock(ctx: ClinicContext, branchId: string) {
+  requirePermission(ctx, "inpatient.care");
+  assertBranch(ctx, branchId);
+  if (!fromStock(ctx)) return [];
+  return inClinic(ctx, async (tx) => {
+    const left = await onHand(tx, ctx, branchId);
+    if (!left.size) return [];
+    const items = await tx.inventoryItem.findMany({
+      where: { tenantId: ctx.tenant.id, id: { in: [...left.keys()] }, archivedAt: null, category: { in: ["MEDICINE", "CONSUMABLE"] } },
+      select: { id: true, name: true, strength: true, unit: true },
+      orderBy: { name: "asc" },
+    });
+    return items.map((i) => ({ ...i, left: left.get(i.id)! }));
+  });
+}
 
 /** A medicine for the stay. Needs the right to write prescriptions; nurses record, they do not order. */
 export async function addOrder(ctx: ClinicContext, admissionId: string, raw: unknown, meta: RequestMeta) {
@@ -335,9 +369,17 @@ export async function addOrder(ctx: ClinicContext, admissionId: string, raw: unk
   await inClinic(ctx, async (tx) => {
     const a = await lockAdmission(tx, ctx, admissionId);
     const id = uuidv7();
+    let item: { id: string; name: string; strength: string | null } | null = null;
+    if (input.itemId) {
+      if (!fromStock(ctx)) throw new DomainError("errors.invalidInput");
+      item = await tx.inventoryItem.findFirst({ where: { id: input.itemId, tenantId: ctx.tenant.id, archivedAt: null }, select: { id: true, name: true, strength: true } });
+      if (!item) throw new DomainError("errors.notFound");
+    }
+    const medicine = input.medicine || [item!.name, item!.strength].filter(Boolean).join(" ").slice(0, 160);
     await tx.inpatientOrder.create({
       data: {
-        id, tenantId: ctx.tenant.id, admissionId: a.id, medicine: input.medicine, dose: input.dose, note: input.note, times: input.times,
+        itemId: item?.id, itemQuantity: item ? (input.itemQuantity ?? 1) : undefined,
+        id, tenantId: ctx.tenant.id, admissionId: a.id, medicine, dose: input.dose, note: input.note, times: input.times,
         startsOn: localDateToDbDate(today), endsOn: input.days ? localDateToDbDate(addDays(today, input.days - 1)) : null, createdById: ctx.principal.user.id,
       },
     });
@@ -363,10 +405,15 @@ export async function stopOrder(ctx: ClinicContext, orderId: string, meta: Reque
   });
 }
 
-/** What the nurse did with a dose of today (or yesterday, after midnight). A planned dose is recorded once. */
+/**
+ * What the nurse did with a dose of today (or yesterday, after midnight). A planned dose is recorded once.
+ * An order tied to a stock item takes its units out of the branch's stock in the same transaction: either
+ * both are written or neither. When the shelf is short on paper but the medicine was given, the nurse says
+ * so (`stock: "skip"`) - care is never held up by the stock count.
+ */
 export async function recordDose(ctx: ClinicContext, raw: unknown, meta: RequestMeta) {
   requirePermission(ctx, "inpatient.care");
-  const input = z.object({ orderId: uuid, dueOn: z.string().refine(isLocalDate, "validation.date"), dueTime: z.string().default(""), status: z.enum(["GIVEN", "REFUSED"]) }).parse(raw);
+  const input = z.object({ orderId: uuid, dueOn: z.string().refine(isLocalDate, "validation.date"), dueTime: z.string().default(""), status: z.enum(["GIVEN", "REFUSED"]), stock: z.literal(["", "skip"]).default("") }).parse(raw);
   const today = todayIn(ctx.tenant.timezone);
   await inClinic(ctx, async (tx) => {
     const o = await openOrder(tx, ctx, input.orderId);
@@ -374,11 +421,19 @@ export async function recordDose(ctx: ClinicContext, raw: unknown, meta: Request
     if (!running || input.dueOn > today || input.dueOn < addDays(today, -1)) throw new DomainError("errors.invalidInput");
     if (o.times.length ? !o.times.includes(input.dueTime) : input.dueTime !== "") throw new DomainError("errors.invalidInput");
     const id = uuidv7();
-    await tx.inpatientDose.create({ data: { id, tenantId: ctx.tenant.id, orderId: o.id, dueOn: localDateToDbDate(input.dueOn), dueTime: input.dueTime || null, status: input.status, recordedById: ctx.principal.user.id } });
-    await auditClinic(tx, ctx, meta, { action: "inpatient.dose_recorded", entityType: "InpatientDose", entityId: id, metadata: { status: input.status } });
+    const linked = input.status === "GIVEN" && o.itemId && fromStock(ctx) ? { itemId: o.itemId, quantity: o.itemQuantity! } : null;
+    const take = linked && input.stock !== "skip" ? linked : null;
+    await tx.inpatientDose.create({ data: { id, tenantId: ctx.tenant.id, orderId: o.id, dueOn: localDateToDbDate(input.dueOn), dueTime: input.dueTime || null, status: input.status, stockTaken: take?.quantity, recordedById: ctx.principal.user.id } });
+    if (take) {
+      const a = await tx.admission.findUniqueOrThrow({ where: { id: o.admissionId }, select: { branchId: true, patientId: true } });
+      const batches = await takeStock(tx, ctx, { ...take, branchId: a.branchId, kind: "DISPENSE", patientId: a.patientId });
+      await auditClinic(tx, ctx, meta, { action: "inventory.dispensed", entityType: "Patient", entityId: a.patientId, metadata: { quantity: take.quantity, batches } });
+    }
+    await auditClinic(tx, ctx, meta, { action: "inpatient.dose_recorded", entityType: "InpatientDose", entityId: id, metadata: { status: input.status, ...(linked ? { fromStock: Boolean(take) } : {}) } });
   }).catch((e) => {
+    if (e instanceof DomainError) throw e;
     if (uniqueBroken(e)) throw new DomainError("errors.doseRecorded");
-    throw e;
+    mapStockError(e);
   });
 }
 
@@ -404,11 +459,13 @@ export async function getAdmission(ctx: ClinicContext, id: string, meta: Request
     const [rounds, orders] = care
       ? await sequential([
           tx.inpatientRound.findMany({ where: { admissionId: a.id }, orderBy: { createdAt: "desc" }, take: 100 }),
-          tx.inpatientOrder.findMany({ where: { admissionId: a.id }, orderBy: { createdAt: "asc" }, include: { doses: { orderBy: { recordedAt: "desc" }, take: 60 } } }),
+          tx.inpatientOrder.findMany({ where: { admissionId: a.id }, orderBy: { createdAt: "asc" }, include: { doses: { orderBy: { recordedAt: "desc" }, take: 60 }, item: { select: { unit: true } } } }),
         ] as const)
       : ([[], []] as [never[], never[]]);
     const people = [...new Set([...rounds.map((r) => r.authorId), ...orders.flatMap((o) => o.doses.map((d) => d.recordedById))])];
     const names = new Map((people.length ? await tx.user.findMany({ where: { id: { in: people } }, select: { id: true, fullName: true } }) : []).map((u) => [u.id, u.fullName]));
+    const items = fromStock(ctx) && !a.dischargedAt ? [...new Set(orders.flatMap((o) => (o.itemId ? [o.itemId] : [])))] : [];
+    const left = items.length ? await onHand(tx, ctx, a.branchId, items) : new Map<string, number>();
     if (care) await auditClinic(tx, ctx, meta, { action: "inpatient.viewed", entityType: "Admission", entityId: a.id });
     const due = unbilledDays(a.stays, tz, Boolean(a.dischargedAt));
     return {
@@ -427,7 +484,8 @@ export async function getAdmission(ctx: ClinicContext, id: string, meta: Request
       orders: orders.map((o) => {
         const running = !o.stoppedAt && !a.dischargedAt && (!o.endsOn || dbDateToLocalDate(o.endsOn) >= today);
         const doses = o.doses.map((d) => ({ ...d, by: names.get(d.recordedById) ?? null, on: dbDateToLocalDate(d.dueOn) }));
-        return { ...o, running, doses, today: o.times.map((time) => ({ time, done: doses.find((d) => d.on === today && d.dueTime === time) ?? null })) };
+        const stock = o.itemId && items.includes(o.itemId) ? { quantity: o.itemQuantity!, unit: o.item!.unit, left: left.get(o.itemId) ?? 0 } : null;
+        return { ...o, running, doses, stock, today: o.times.map((time) => ({ time, done: doses.find((d) => d.on === today && d.dueTime === time) ?? null })) };
       }),
       today,
     };

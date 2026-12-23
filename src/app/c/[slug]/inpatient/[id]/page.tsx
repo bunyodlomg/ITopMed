@@ -7,7 +7,7 @@ import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, DescriptionList, 
 import { explainCode } from "@/server/auth/explain";
 import { requireClinic } from "@/server/auth/guards";
 import { requestMeta } from "@/server/http";
-import { DISCHARGE_OUTCOMES, getAdmission, wardBoard } from "@/server/inpatient/inpatient";
+import { DISCHARGE_OUTCOMES, getAdmission, orderableStock, wardBoard } from "@/server/inpatient/inpatient";
 import { ageOn } from "@/server/patients/overview";
 import { stayAction } from "../../../../inpatient-actions";
 
@@ -23,6 +23,8 @@ export default async function AdmissionPage({ params }: { params: Promise<{ slug
   const manage = ctx.permissions.has("inpatient.manage");
   const orders = care && (ctx.permissions.has("prescriptions.write") || ctx.permissions.has("emr.write"));
   const open = !a.dischargedAt;
+  const shelf = open && orders ? await orderableStock(ctx, a.branchId) : [];
+  const units = (n: number, unit: string) => `${n} ${t(`inventoryUnit.${unit}` as never)}`;
   const at = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeStyle: "short", timeZone: ctx.tenant.timezone });
   const freeBeds = (board?.wards ?? []).filter((w) => w.branchId === a.branchId).flatMap((w) => w.beds.filter((b) => !b.stay && b.state === "READY").map((b) => ({ value: b.id, label: `${w.name} — ${t("inpatient.bedN", { name: b.name })}` })));
   const unbilled = a.stays.reduce((s, x) => s + x.unbilled, 0);
@@ -35,12 +37,16 @@ export default async function AdmissionPage({ params }: { params: Promise<{ slug
       {Object.entries(extra).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
     </>
   );
-  const dose = (orderId: string, time: string, status: "GIVEN" | "REFUSED") => (
-    <Form action={stayAction} className="space-y-2">
-      {hidden("dose", { orderId, dueOn: a.today, dueTime: time, status })}
-      <SubmitButton size="sm" variant={status === "GIVEN" ? "primary" : "secondary"}>{t(`status.${status}` as never)}</SubmitButton>
-    </Form>
-  );
+  const dose = (o: (typeof a.orders)[number], time: string, status: "GIVEN" | "REFUSED") => {
+    // The count says there is not enough: the dose can still be recorded, without touching the stock.
+    const short = status === "GIVEN" && o.stock !== null && o.stock.left < o.stock.quantity;
+    return (
+      <Form action={stayAction} className="space-y-2">
+        {hidden("dose", { orderId: o.id, dueOn: a.today, dueTime: time, status, stock: short ? "skip" : "" })}
+        <SubmitButton size="sm" variant={status === "GIVEN" ? "primary" : "secondary"}>{short ? t("inpatient.givenNoStock") : t(`status.${status}` as never)}</SubmitButton>
+      </Form>
+    );
+  };
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
@@ -74,6 +80,11 @@ export default async function AdmissionPage({ params }: { params: Promise<{ slug
                         {o.endsOn ? ` · ${t("inpatient.until", { date: format.dateTime(o.endsOn, { dateStyle: "medium", timeZone: "UTC" }) })}` : ""}
                         {o.note ? ` · ${o.note}` : ""}
                       </p>
+                      {o.running && o.stock ? (
+                        <p className={o.stock.left < o.stock.quantity ? "text-[0.8125rem] font-semibold text-danger" : "text-[0.8125rem] text-text-2"}>
+                          {t("inpatient.stockLine", { take: units(o.stock.quantity, o.stock.unit), left: units(o.stock.left, o.stock.unit) })}
+                        </p>
+                      ) : null}
                     </div>
                     {o.running && orders ? (
                       <Form action={stayAction} className="space-y-2">
@@ -87,10 +98,10 @@ export default async function AdmissionPage({ params }: { params: Promise<{ slug
                       {o.today.map((x) => (
                         <li key={x.time} className="flex flex-wrap items-center gap-2 rounded-[var(--radius-tile)] border border-border bg-surface-2 px-3 py-2">
                           <span className="font-semibold tabular-nums">{x.time}</span>
-                          {x.done ? <Badge tone={x.done.status === "GIVEN" ? "success" : "warning"}>{t(`status.${x.done.status}` as never)}</Badge> : <>{dose(o.id, x.time, "GIVEN")}{dose(o.id, x.time, "REFUSED")}</>}
+                          {x.done ? <Badge tone={x.done.status === "GIVEN" ? "success" : "warning"}>{t(`status.${x.done.status}` as never)}</Badge> : <>{dose(o, x.time, "GIVEN")}{dose(o, x.time, "REFUSED")}</>}
                         </li>
                       ))}
-                      {o.times.length === 0 ? <li>{dose(o.id, "", "GIVEN")}</li> : null}
+                      {o.times.length === 0 ? <li>{dose(o, "", "GIVEN")}</li> : null}
                     </ul>
                   ) : null}
                   {o.doses.length ? (
@@ -98,7 +109,7 @@ export default async function AdmissionPage({ params }: { params: Promise<{ slug
                       <summary className="min-h-6 cursor-pointer">{t("inpatient.doseLog", { count: o.doses.length })}</summary>
                       <ul className="mt-2 space-y-1">
                         {o.doses.map((d) => (
-                          <li key={d.id}>{at(d.recordedAt)}{d.dueTime ? ` (${d.dueTime})` : ""} — {t(`status.${d.status}` as never)}{d.by ? `, ${d.by}` : ""}</li>
+                          <li key={d.id}>{at(d.recordedAt)}{d.dueTime ? ` (${d.dueTime})` : ""} — {t(`status.${d.status}` as never)}{d.stockTaken && o.item ? ` (${t("inpatient.stockTaken", { count: units(d.stockTaken, o.item.unit) })})` : ""}{d.by ? `, ${d.by}` : ""}</li>
                         ))}
                       </ul>
                     </details>
@@ -109,8 +120,14 @@ export default async function AdmissionPage({ params }: { params: Promise<{ slug
             {open && orders ? (
               <Form action={stayAction} className="space-y-4 border-t border-border pt-5">
                 {hidden("order")}
+                {shelf.length ? (
+                  <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+                    <SelectField name="itemId" label={t("inpatient.stockItem")} hint={t("inpatient.stockItemHint")} options={[{ value: "", label: t("inpatient.stockNone") }, ...shelf.map((i) => ({ value: i.id, label: `${[i.name, i.strength].filter(Boolean).join(" ")} (${units(i.left, i.unit)})` }))]} />
+                    <TextField name="itemQuantity" label={t("inpatient.stockPerDose")} inputMode="numeric" placeholder="1" />
+                  </div>
+                ) : null}
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <TextField name="medicine" label={t("inpatient.medicine")} autoComplete="off" required />
+                  <TextField name="medicine" label={t("inpatient.medicine")} hint={shelf.length ? t("inpatient.medicineFromStock") : undefined} autoComplete="off" required={!shelf.length} />
                   <TextField name="dose" label={t("inpatient.doseLabel")} autoComplete="off" required />
                   <TextField name="times" label={t("inpatient.times")} hint={t("inpatient.timesHint")} placeholder="08:00 14:00 20:00" autoComplete="off" />
                   <TextField name="days" label={t("inpatient.daysCount")} inputMode="numeric" optionalLabel={t("common.optional")} />

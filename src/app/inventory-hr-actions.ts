@@ -7,7 +7,7 @@ import { toFormState } from "@/server/actions-util";
 import { requireClinic } from "@/server/auth/guards";
 import { addCredential, archiveCredential, cancelLeave, recordLeave, saveStaffProfile } from "@/server/hr/hr";
 import { requestMeta } from "@/server/http";
-import { archiveItem, createItem, createSupplier, issueStock, receiveStock, recordCount, updateItem, writeOffStock } from "@/server/inventory/inventory";
+import { archiveItem, createItem, createSupplier, issueStock, receiveStock, recordCount, transferStock, updateItem, writeOffStock } from "@/server/inventory/inventory";
 
 async function clinicFrom(fd: FormData) {
   const slug = String(fd.get("$slug") ?? "");
@@ -67,6 +67,10 @@ export async function stockAction(_: FormState, fd: FormData): Promise<FormState
         values = { batches: r.batches };
         break;
       }
+      case "transfer":
+        await transferStock(ctx, str(fd, "batchId"), fields(fd, ["quantity", "branchId"]), meta);
+        message = "clinic.inventory.transferred";
+        break;
       case "writeOff":
         await writeOffStock(ctx, str(fd, "batchId"), fields(fd, ["quantity", "reason"]), meta);
         message = "clinic.inventory.writtenOff";

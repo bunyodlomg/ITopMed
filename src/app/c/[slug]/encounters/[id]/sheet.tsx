@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, FileText, FolderHeart, LayoutGrid, ListChecks, Plus, Printer, Stethoscope, X } from "lucide-react";
+import { ArrowLeft, Check, FileText, FolderHeart, LayoutGrid, ListChecks, Plus, Printer, Stethoscope, UserRoundPlus, X } from "lucide-react";
 import { Letterhead } from "@/components/letterhead";
 import { WorkRail, type RailTab } from "@/components/work-rail";
 import { getLetterhead } from "@/server/clinic/branding";
@@ -28,6 +28,7 @@ import { VisitSheet, type PaperFrame, type SheetTemplate, type SheetValues } fro
 import { bmi as bmiCalc } from "@/lib/calculators";
 import { rxDrugLabel, rxHowText, rxPaperLine } from "@/lib/rx";
 import { dmy, hm, rxPaperWords, rxWords } from "@/server/papers/visit-values";
+import { referralsOf } from "@/server/appointments/refer";
 import { returnVisitOf } from "@/server/appointments/return-visit";
 import type { ClinicContext } from "@/server/auth/clinic-auth";
 import { printOnlyAtDesk } from "@/server/clinic/policy";
@@ -117,6 +118,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     listPatientFiles(ctx, e.patient.id),
     canWrite && (ctx.permissions.has("services.read") || ctx.permissions.has("services.manage")) ? listServices(ctx) : Promise.resolve([]),
   ]);
+  const sentOn = await referralsOf(ctx, e.id);
   const serviceIds = appt?.serviceId ? [appt.serviceId] : [];
   const templates = e.doctorProfileId ? await templatesForVisit(ctx, { doctorProfileId: e.doctorProfileId, serviceIds }) : await listTemplates(ctx);
   // A clinic that brought its own blanks (its Word forms) works from those alone: the untouched
@@ -542,6 +544,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             ) : null}
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <AllergyBanner chip allergies={allergies} />
+            {sentOn.map((r) => <span key={r.id} className="inline-flex rounded-[6px] bg-accent-soft px-2.5 py-0.5 text-[0.78125rem] font-semibold text-accent">{t("refer.sentTo", { doctor: r.doctor, number: r.queueNumber ?? "—" })}</span>)}
             <SheetVitals
               action={vitalsAction}
               slug={s}
@@ -569,6 +572,11 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
                 {canWrite && note ? (
                   <Link href={`/c/${s}/encounters/${e.id}/history`} className={moreItemClass}>
                     <ListChecks aria-hidden className="size-4 text-text-2" /> {tv("historyWizard")}
+                  </Link>
+                ) : null}
+                {canWrite ? (
+                  <Link href={`/c/${s}/encounters/${e.id}/refer`} className={moreItemClass}>
+                    <UserRoundPlus aria-hidden className="size-4 text-text-2" /> {t("refer.menu")}
                   </Link>
                 ) : null}
                 <Link href={`/c/${s}/encounters/${e.id}?view=full`} className={moreItemClass}>

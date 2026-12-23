@@ -4,6 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { Alert, Card, CardHeader, PageHeader, Stat, Table, Td, Th, buttonClass } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
+import { myPayouts } from "@/server/billing/payouts";
 import { myEarnings } from "@/server/billing/earnings";
 import { addDays, isoWeekday, todayIn } from "@/server/scheduling/time";
 
@@ -21,7 +22,8 @@ export default async function MyEarningsPage({ params, searchParams }: { params:
     explain(slug, e);
     throw e;
   });
-  const [t, format, money] = await Promise.all([getTranslations(), getFormatter(), moneyFormatter()]);
+  const [t, format, money, paid] = await Promise.all([getTranslations(), getFormatter(), moneyFormatter(), myPayouts(ctx)]);
+  const monthName = (m: string) => format.dateTime(new Date(`${m}-01T00:00:00Z`), { month: "long", year: "numeric", timeZone: "UTC" });
   const te = (k: string, v?: Record<string, string | number>) => t(`clinic.earnings.${k}` as never, v as never);
   const dayLabel = (d: string) => format.dateTime(new Date(`${d}T12:00:00Z`), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
@@ -44,6 +46,22 @@ export default async function MyEarningsPage({ params, searchParams }: { params:
           </Card>
         ))}
       </div>
+      {paid.length ? (
+        <Card>
+          <CardHeader title={te("paidTitle")} />
+          <ul className="divide-y divide-border">
+            {paid.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-2.5 text-[0.875rem] sm:px-6">
+                <span className="min-w-0">
+                  {p.month ? <span className="font-medium">{monthName(p.month)}</span> : null}
+                  <span className="block text-[0.78125rem] text-text-3">{format.dateTime(p.spentOn, { dateStyle: "medium", timeZone: "UTC" })}</span>
+                </span>
+                <span className="font-semibold tabular-nums">{money(p.amountMinor, p.currency)}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
       <Card className="overflow-hidden">
         <CardHeader title={te("byDay")} />
         {data.days.length === 0 ? (

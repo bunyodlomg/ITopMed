@@ -104,7 +104,8 @@
     "inpatient": "Inpatient",
     "paymentPlans": "Payment plans",
     "feedback": "Feedback",
-    "recall": "Call back"
+    "recall": "Call back",
+    "payouts": "Payouts"
   },
   "auth": {
     "adminTitle": "ITop Med Administration",
@@ -1405,7 +1406,7 @@
       "noBatches": "No batches yet.",
       "source": "Received",
       "actions": "Actions",
-      "batchActions": "Write off / count",
+      "batchActions": "Write off, move, count",
       "reason": "Reason",
       "writeOff": "Write off",
       "writtenOff": "Written off.",
@@ -1428,7 +1429,10 @@
         "DISPENSE": "Dispense to a patient",
         "ISSUE": "Issue to a department"
       },
-      "emptyReadOnly": "No items yet. A staff member with stock rights (e.g. the pharmacist) adds medicines and supplies — if needed, give your role that right under “Roles and permissions”."
+      "emptyReadOnly": "No items yet. A staff member with stock rights (e.g. the pharmacist) adds medicines and supplies — if needed, give your role that right under “Roles and permissions”.",
+      "transfer": "Move",
+      "transferTo": "To branch",
+      "transferred": "Moved to the other branch."
     },
     "hr": {
       "title": "HR",
@@ -2054,7 +2058,8 @@
         "today": "Today",
         "week": "This week",
         "month": "This month"
-      }
+      },
+      "paidTitle": "Paid to you"
     },
     "purge": {
       "title": "Remove test patients",
@@ -2248,7 +2253,8 @@
       "expenses": "Expenses",
       "reports": "Reports",
       "day-report": "Daily report",
-      "payment-plans": "Payment plans"
+      "payment-plans": "Payment plans",
+      "payouts": "Payouts"
     },
     "labFill": {
       "title": "Fill from the report text",
@@ -2665,7 +2671,12 @@
     "doseRecorded": "This dose has already been recorded.",
     "planExists": "This patient already has an open payment plan. Close it first.",
     "planFirstDate": "The first payment must be between today and one year from now.",
-    "planTooSmall": "The debt is too small to split like this."
+    "planTooSmall": "The debt is too small to split like this.",
+    "sameBranch": "The lot is already in this branch.",
+    "referToSelf": "You cannot send the patient to yourself.",
+    "alreadyInQueue": "The patient is already in this doctor's queue today.",
+    "payoutInFuture": "The payment date cannot be after today.",
+    "invitesOff": "Invitations are switched off. They can be switched on in Integrations."
   },
   "supportScope": {
     "CONFIGURATION": "Configuration",
@@ -3116,7 +3127,8 @@
     "DAMAGED": "Damaged",
     "LOST": "Lost",
     "RECALLED": "Recalled",
-    "OTHER": "Other"
+    "OTHER": "Other",
+    "TRANSFER": "Moved between branches"
   },
   "employmentType": {
     "FULL_TIME": "Full time",
@@ -3183,7 +3195,8 @@
     "dispensaryReminder": "Follow-up reminder",
     "noShowRebook": "Offer to book again after a missed visit",
     "visitCheckIn": "\"How are you feeling?\" after a visit (Telegram)",
-    "medicationReminders": "Medicine reminders (Telegram)"
+    "medicationReminders": "Medicine reminders (Telegram)",
+    "recallInvites": "Invitation from the call-back lists (with marketing consent)"
   },
   "notificationStatus": {
     "PENDING": "Waiting",
@@ -3266,6 +3279,11 @@
       "stop": "🔕 Stop reminders",
       "come": "✅ I will come",
       "cannotCome": "❌ I cannot come"
+    },
+    "RECALL_INVITE": {
+      "sms": "{clinic} invites you to a visit. Book a time that suits you.",
+      "subject": "{clinic}: invitation to a visit",
+      "body": "{clinic} invites you to a visit. You can book a time that suits you."
     }
   },
   "moduleHint": {
@@ -4853,7 +4871,11 @@
     "payment_plan_created": "Payment plan created",
     "payment_plan_closed": "Payment plan closed",
     "feedback_recorded": "Patient feedback recorded",
-    "feedback_closed": "Complaint answered"
+    "feedback_closed": "Complaint answered",
+    "inventory_transferred": "Stock moved to another branch",
+    "inventory_dispensed": "Stock dispensed to a patient",
+    "appointment_referred": "Patient sent to another doctor",
+    "recall_invited": "Patients invited"
   },
   "history": {
     "title": "Patient history",
@@ -5241,7 +5263,8 @@
       "inpatient": "Inpatient: wards, beds, admitted patients, rounds and medicines.",
       "paymentPlans": "Payment plans: split a debt into months and see overdue parts.",
       "feedback": "Feedback: record a patient's rating and answer complaints.",
-      "recall": "Call back: patients long absent, in debt or with a birthday this month."
+      "recall": "Call back: patients long absent, in debt or with a birthday this month.",
+      "payouts": "Payouts: who was paid how much and what is left."
     },
     "search": "Search: type a patient's or a screen's name (Ctrl+K).",
     "mode": "Work mode: “Doctor” shows care screens only, “Admin” the clinic's management.",
@@ -5716,7 +5739,15 @@
     "dischargedOn": "Discharged on {date}",
     "dischargedOk": "The patient was discharged.",
     "dischargedBilled": "The patient was discharged and {days} days were billed.",
-    "dischargedNotBilled": "The patient was discharged, but the days were not billed. Check the ward's price, then bill the days."
+    "dischargedNotBilled": "The patient was discharged, but the days were not billed. Check the ward's price, then bill the days.",
+    "stockItem": "Medicine in stock",
+    "stockItemHint": "When chosen, every dose given is taken out of stock.",
+    "stockNone": "Not from stock",
+    "stockPerDose": "Units per dose",
+    "medicineFromStock": "Left empty, the stock name is used.",
+    "stockLine": "From stock: {take} per dose, {left} left",
+    "stockTaken": "{count} from stock",
+    "givenNoStock": "Given (stock not reduced)"
   },
   "paymentPlan": {
     "title": "Payment plans",
@@ -5793,6 +5824,52 @@
     "birth": "Date of birth",
     "lastVisit": "Last visit",
     "noShows": "Missed",
-    "debt": "Debt"
+    "debt": "Debt",
+    "inviteTitle": "Invitation",
+    "inviteHint": "Goes only to patients who agreed to marketing messages and can be reached by Telegram or SMS. One patient gets it once in {days} days.",
+    "inviteReady": "Can be sent to {ready} of {total}.",
+    "inviteRecent": "Another {count} were invited in the last {days} days.",
+    "invite": "Send invitation",
+    "inviteConfirm": "{count} patients will get the message. It cannot be taken back. Pressed in the evening, it goes out at 10:00 in the morning.",
+    "inviteSend": "Yes, send",
+    "invited": "{count} invitations queued.",
+    "nobody": "There is nobody to send it to."
+  },
+  "refer": {
+    "menu": "Send to another doctor",
+    "title": "Send to another doctor",
+    "subtitle": "The patient joins today's queue without going back to the desk.",
+    "back": "Back to the visit",
+    "sentTo": "Sent to {doctor}, No. {number}",
+    "sentBy": "Sent by {doctor}",
+    "doctors": "Doctors",
+    "hint": "The chosen consultation goes on the bill unpaid.",
+    "none": "There is no other doctor to send to",
+    "waiting": "Waiting: {count}",
+    "free": "No queue",
+    "service": "Service for the bill",
+    "noService": "Without a service",
+    "send": "Put in the queue",
+    "done": "The patient is in the queue: No. {number}.",
+    "doneNoBill": "The patient is in the queue: No. {number}. The service is not on the bill; the desk has to add it."
+  },
+  "payouts": {
+    "title": "Staff payouts",
+    "subtitle": "Doctors' share for the month and money paid to staff.",
+    "month": "Month",
+    "tableHint": "The share is counted from the money received in the month at the doctor's current percent.",
+    "empty": "No share and no payouts this month",
+    "person": "Staff member",
+    "received": "Received",
+    "share": "Share",
+    "paid": "Paid",
+    "left": "Left",
+    "over": "{amount} over",
+    "newTitle": "Record a payout: {month}",
+    "newHint": "The payout is listed in Expenses as salary. A mistake is cancelled there.",
+    "amount": "Amount",
+    "date": "Date paid",
+    "save": "Record payout",
+    "saved": "Payout recorded."
   }
 }

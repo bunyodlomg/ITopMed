@@ -118,6 +118,7 @@ export default async function ExpensesPage({ params, searchParams }: { params: P
                   <Td className="whitespace-nowrap text-text-2">{format.dateTime(e.spentOn, { dateStyle: "medium", timeZone: "UTC" })}</Td>
                   <Td>
                     <p className={e.voidedAt ? "font-medium line-through" : "font-medium"}>{t(`expenseCategory.${e.category}`)}</p>
+                    {e.staff ? <p className="text-[0.8125rem] text-text-2">{e.staff.user.fullName}{e.salaryMonth ? ` · ${format.dateTime(e.salaryMonth, { month: "long", year: "numeric", timeZone: "UTC" })}` : ""}</p> : null}
                     {e.description ? <p className="text-[0.78125rem] text-text-3">{e.description}</p> : null}
                   </Td>
                   <Td label={t("clinic.expenses.branch")} className="text-text-2">

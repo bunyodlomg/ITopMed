@@ -104,7 +104,8 @@
     "inpatient": "Statsionar",
     "paymentPlans": "Boʻlib toʻlash",
     "feedback": "Fikr va shikoyatlar",
-    "recall": "Qayta chaqirish"
+    "recall": "Qayta chaqirish",
+    "payouts": "Oylik toʻlovlari"
   },
   "auth": {
     "adminTitle": "ITop Med boshqaruvi",
@@ -1405,7 +1406,7 @@
       "noBatches": "Hozircha partiyalar yoʻq.",
       "source": "Kirim",
       "actions": "Amallar",
-      "batchActions": "Hisobdan chiqarish / sanash",
+      "batchActions": "Hisobdan chiqarish, koʻchirish, sanash",
       "reason": "Sabab",
       "writeOff": "Hisobdan chiqarish",
       "writtenOff": "Hisobdan chiqarildi.",
@@ -1428,7 +1429,10 @@
         "DISPENSE": "Bemorga berish",
         "ISSUE": "Boʻlimga berish"
       },
-      "emptyReadOnly": "Hozircha pozitsiyalar yoʻq. Dori va materiallarni ombor huquqi bor xodim (masalan, dorixonachi) qoʻshadi — kerak boʻlsa, «Rollar va huquqlar» boʻlimida rolingizga «Omborni boshqarish» huquqini bering."
+      "emptyReadOnly": "Hozircha pozitsiyalar yoʻq. Dori va materiallarni ombor huquqi bor xodim (masalan, dorixonachi) qoʻshadi — kerak boʻlsa, «Rollar va huquqlar» boʻlimida rolingizga «Omborni boshqarish» huquqini bering.",
+      "transfer": "Koʻchirish",
+      "transferTo": "Qaysi filialga",
+      "transferred": "Boshqa filialga koʻchirildi."
     },
     "hr": {
       "title": "Kadrlar",
@@ -2054,7 +2058,8 @@
         "today": "Bugun",
         "week": "Shu hafta",
         "month": "Shu oy"
-      }
+      },
+      "paidTitle": "Sizga toʻlangan"
     },
     "purge": {
       "title": "Sinov bemorlarini tozalash",
@@ -2248,7 +2253,8 @@
       "expenses": "Xarajatlar",
       "reports": "Hisobotlar",
       "day-report": "Kunlik hisobot",
-      "payment-plans": "Boʻlib toʻlash"
+      "payment-plans": "Boʻlib toʻlash",
+      "payouts": "Oylik toʻlovlari"
     },
     "labFill": {
       "title": "Tahlil varagʻidagi matndan toʻldirish",
@@ -2665,7 +2671,12 @@
     "doseRecorded": "Bu vaqtdagi dori allaqachon belgilangan.",
     "planExists": "Bu bemorda toʻlanmagan boʻlib toʻlash rejasi bor. Avval uni yoping.",
     "planFirstDate": "Birinchi toʻlov sanasi bugundan boshlab bir yil ichida boʻlsin.",
-    "planTooSmall": "Qarz bunday boʻlish uchun juda kichik."
+    "planTooSmall": "Qarz bunday boʻlish uchun juda kichik.",
+    "sameBranch": "Partiya shu filialning oʻzida turibdi.",
+    "referToSelf": "Bemorni oʻzingizga yubora olmaysiz.",
+    "alreadyInQueue": "Bemor bugun bu shifokor navbatida turibdi.",
+    "payoutInFuture": "Toʻlov sanasi bugundan keyin boʻlmasin.",
+    "invitesOff": "Taklif xabarlari oʻchirilgan. Ularni Integratsiyalar sahifasida yoqish mumkin."
   },
   "supportScope": {
     "CONFIGURATION": "Sozlamalar",
@@ -3116,7 +3127,8 @@
     "DAMAGED": "Shikastlangan",
     "LOST": "Yoʻqolgan",
     "RECALLED": "Qaytarib olingan",
-    "OTHER": "Boshqa"
+    "OTHER": "Boshqa",
+    "TRANSFER": "Filiallararo koʻchirish"
   },
   "employmentType": {
     "FULL_TIME": "Toʻliq stavka",
@@ -3183,7 +3195,8 @@
     "dispensaryReminder": "Nazorat tashrifi eslatmasi",
     "noShowRebook": "Kelmagan bemorga qayta yozilish taklifi",
     "visitCheckIn": "Qabuldan keyin ahvolini soʻrash (Telegram)",
-    "medicationReminders": "Dori ichish eslatmalari (Telegram)"
+    "medicationReminders": "Dori ichish eslatmalari (Telegram)",
+    "recallInvites": "Qayta chaqirish roʻyxatidan taklif (reklama roziligi bilan)"
   },
   "notificationStatus": {
     "PENDING": "Kutilmoqda",
@@ -3266,6 +3279,11 @@
       "stop": "🔕 Eslatmalarni toʻxtatish",
       "come": "✅ Kelaman",
       "cannotCome": "❌ Kela olmayman"
+    },
+    "RECALL_INVITE": {
+      "sms": "{clinic} sizni koʻrikka taklif qiladi. Oʻzingizga qulay vaqtga yoziling.",
+      "subject": "{clinic}: koʻrikka taklif",
+      "body": "{clinic} sizni koʻrikka taklif qiladi. Oʻzingizga qulay vaqtga yozilishingiz mumkin."
     }
   },
   "moduleHint": {
@@ -4853,7 +4871,11 @@
     "payment_plan_created": "Boʻlib toʻlash rejasi tuzildi",
     "payment_plan_closed": "Boʻlib toʻlash rejasi yopildi",
     "feedback_recorded": "Bemor fikri yozildi",
-    "feedback_closed": "Shikoyatga javob berildi"
+    "feedback_closed": "Shikoyatga javob berildi",
+    "inventory_transferred": "Dori boshqa filialga koʻchirildi",
+    "inventory_dispensed": "Bemorga ombordan dori berildi",
+    "appointment_referred": "Bemor boshqa shifokorga yuborildi",
+    "recall_invited": "Bemorlarga taklif yuborildi"
   },
   "history": {
     "title": "Bemor tarixi",
@@ -5241,7 +5263,8 @@
       "inpatient": "Statsionar: palatalar, yotoqlar, yotgan bemorlar, koʻrik va dorilar.",
       "paymentPlans": "Boʻlib toʻlash: qarzni oylarga boʻlish va muddati oʻtganlarni koʻrish.",
       "feedback": "Fikr va shikoyatlar: bemor bahosini yozish va shikoyatga javob berish.",
-      "recall": "Qayta chaqirish: uzoq kelmagan, qarzdor yoki tugʻilgan kuni yaqin bemorlar roʻyxati."
+      "recall": "Qayta chaqirish: uzoq kelmagan, qarzdor yoki tugʻilgan kuni yaqin bemorlar roʻyxati.",
+      "payouts": "Oylik toʻlovlari: kimga qancha berildi va qancha qoldi."
     },
     "search": "Qidirish: bemor yoki boʻlim nomini yozing (Ctrl+K).",
     "mode": "Ish rejimi: «Shifokor» — faqat davolash boʻlimlari, «Admin» — klinikani boshqarish.",
@@ -5716,7 +5739,15 @@
     "dischargedOn": "{date} da chiqarilgan",
     "dischargedOk": "Bemor chiqarildi.",
     "dischargedBilled": "Bemor chiqarildi, {days} kun hisobga yozildi.",
-    "dischargedNotBilled": "Bemor chiqarildi, lekin kunlar hisobga yozilmadi. Palataning narxini tekshirib, «Hisobga yozish»ni bosing."
+    "dischargedNotBilled": "Bemor chiqarildi, lekin kunlar hisobga yozilmadi. Palataning narxini tekshirib, «Hisobga yozish»ni bosing.",
+    "stockItem": "Ombordagi dori",
+    "stockItemHint": "Tanlansa, har doza berilganda ombordan ayiriladi.",
+    "stockNone": "Ombordan emas",
+    "stockPerDose": "Bir dozaga nechta",
+    "medicineFromStock": "Boʻsh qolsa, ombordagi nomi yoziladi.",
+    "stockLine": "Ombordan: dozasiga {take}, qoldiq {left}",
+    "stockTaken": "ombordan {count}",
+    "givenNoStock": "Berildi (ombordan ayirmasdan)"
   },
   "paymentPlan": {
     "title": "Boʻlib toʻlash",
@@ -5793,6 +5824,52 @@
     "birth": "Tugʻilgan sana",
     "lastVisit": "Oxirgi tashrif",
     "noShows": "Kelmagan",
-    "debt": "Qarz"
+    "debt": "Qarz",
+    "inviteTitle": "Taklif xabari",
+    "inviteHint": "Faqat reklama xabarlariga rozilik bergan va Telegram yoki SMS orqali bogʻlanadigan bemorlarga ketadi. Bir bemorga {days} kunda bir marta.",
+    "inviteReady": "Yuborish mumkin: {ready} / {total}.",
+    "inviteRecent": "Yana {count} bemor oxirgi {days} kunda taklif olgan.",
+    "invite": "Taklif yuborish",
+    "inviteConfirm": "{count} bemorga xabar ketadi. Yuborilgan xabarni qaytarib boʻlmaydi. Kechqurun bosilsa, ertalab 10:00 da ketadi.",
+    "inviteSend": "Ha, yuborilsin",
+    "invited": "{count} ta taklif navbatga qoʻyildi.",
+    "nobody": "Yuborish mumkin boʻlgan bemor yoʻq."
+  },
+  "refer": {
+    "menu": "Boshqa shifokorga yuborish",
+    "title": "Boshqa shifokorga yuborish",
+    "subtitle": "Bemor bugungi navbatga qoʻyiladi, registraturaga qaytishi shart emas.",
+    "back": "Qabulga qaytish",
+    "sentTo": "Yuborildi: {doctor}, № {number}",
+    "sentBy": "Yubordi: {doctor}",
+    "doctors": "Shifokorlar",
+    "hint": "Tanlangan konsultatsiya hisobga toʻlanmagan holda yoziladi.",
+    "none": "Yuborish mumkin boʻlgan boshqa shifokor yoʻq",
+    "waiting": "Navbatda: {count}",
+    "free": "Navbat yoʻq",
+    "service": "Hisobga yoziladigan xizmat",
+    "noService": "Xizmatsiz yuborish",
+    "send": "Navbatga qoʻyish",
+    "done": "Bemor navbatga qoʻyildi: № {number}.",
+    "doneNoBill": "Bemor navbatga qoʻyildi: № {number}. Xizmat hisobga yozilmadi, uni registratura qoʻshishi kerak."
+  },
+  "payouts": {
+    "title": "Oylik toʻlovlari",
+    "subtitle": "Shifokorlarning oylik ulushi va xodimlarga berilgan pul.",
+    "month": "Oy",
+    "tableHint": "Ulush shu oyda tushgan puldan, shifokorning hozirgi foizi boʻyicha hisoblanadi.",
+    "empty": "Bu oyda ulush ham, toʻlov ham yoʻq",
+    "person": "Xodim",
+    "received": "Tushum",
+    "share": "Ulushi",
+    "paid": "Toʻlangan",
+    "left": "Qoldi",
+    "over": "{amount} ortiqcha",
+    "newTitle": "Toʻlov yozish: {month}",
+    "newHint": "Toʻlov Xarajatlarga ish haqi boʻlib tushadi. Xato yozilgan boʻlsa, oʻsha yerda bekor qilinadi.",
+    "amount": "Summa",
+    "date": "Berilgan sana",
+    "save": "Toʻlovni yozish",
+    "saved": "Toʻlov yozildi."
   }
 }

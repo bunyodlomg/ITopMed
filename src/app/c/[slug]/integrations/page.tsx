@@ -10,7 +10,7 @@ import { telegramStatus } from "@/server/notifications/telegram";
 
 const STATUS_TONE: Record<IntegrationStatus, "success" | "warning" | "neutral" | "accent"> = { connected: "success", simulated: "warning", off: "neutral", partial: "accent", planned: "neutral" };
 const LOG_TONE = { PENDING: "accent", SENT: "success", FAILED: "danger", SKIPPED: "neutral" } as const;
-const SWITCHES = ["appointmentBooked", "appointmentReminder", "appointmentCancelled", "resultsReady", "noShowRebook", "visitCheckIn", "medicationReminders"] as const;
+const SWITCHES = ["appointmentBooked", "appointmentReminder", "appointmentCancelled", "resultsReady", "noShowRebook", "visitCheckIn", "medicationReminders", "recallInvites"] as const;
 
 export default async function IntegrationsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ status?: string }> }) {
   const { slug } = await params;
@@ -163,4 +163,5 @@ const KIND_KEY = {
   NO_SHOW_REBOOK: "noShowRebook",
   VISIT_CHECKIN: "visitCheckIn",
   MEDICATION_REMINDER: "medicationReminders",
+  RECALL_INVITE: "recallInvites",
 } as const;

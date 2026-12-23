@@ -5,6 +5,7 @@ import type { FormState } from "@/lib/form-state";
 import { toFormState } from "@/server/actions-util";
 import { requireClinic } from "@/server/auth/guards";
 import { requestMeta } from "@/server/http";
+import { referPatient } from "@/server/appointments/refer";
 import { callNextPatient, createScreen, revokeScreen, saveCabinet } from "@/server/queue/board";
 import { env } from "@/server/env";
 
@@ -18,6 +19,19 @@ export async function callNextAction(_: FormState, fd: FormData): Promise<FormSt
     revalidatePath(`/c/${slugOf(fd)}/my-queue`);
     if (!r) return { ok: true, message: "clinic.call.nobody", nonce: Date.now() };
     return { ok: true, message: "clinic.call.called", messageValues: { number: r.queueNumber ?? "—" }, nonce: Date.now() };
+  } catch (e) {
+    return toFormState(e, fd);
+  }
+}
+
+/** Doctor: the patient goes on to another doctor's queue. */
+export async function referAction(_: FormState, fd: FormData): Promise<FormState> {
+  const ctx = await requireClinic(slugOf(fd), "emr.write");
+  const encounterId = String(fd.get("encounterId") ?? "");
+  try {
+    const r = await referPatient(ctx, encounterId, { target: String(fd.get("target") ?? "") }, await requestMeta());
+    revalidatePath(`/c/${slugOf(fd)}/encounters/${encounterId}`, "layout");
+    return { ok: true, message: r.bill === "desk" ? "refer.doneNoBill" : "refer.done", messageValues: { number: r.queueNumber }, nonce: Date.now() };
   } catch (e) {
     return toFormState(e, fd);
   }

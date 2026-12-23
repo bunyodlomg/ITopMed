@@ -71,11 +71,12 @@ export const issueSchema = z
   })
   .refine((v) => v.kind !== "DISPENSE" || Boolean(v.patientMrn), { message: "validation.required", path: ["patientMrn"] });
 
+export const transferSchema = z.object({ quantity: qty, branchId: uuid });
 export const writeOffSchema = z.object({ quantity: qty, reason: z.enum(WRITE_OFF_REASONS) });
 export const countSchema = z.object({ counted: z.coerce.number({ error: "validation.number" }).int("validation.wholeNumber").min(0).max(1_000_000) });
 
 /** Maps the ledger's database guards to user-facing errors. */
-function mapStockError(e: unknown): never {
+export function mapStockError(e: unknown): never {
   if (e instanceof Prisma.PrismaClientKnownRequestError || e instanceof Prisma.PrismaClientUnknownRequestError) {
     const msg = e.message + JSON.stringify((e as { meta?: unknown }).meta ?? {});
     if (/StockBatch_quantity_chk/.test(msg)) throw new DomainError("errors.insufficientStock");
@@ -246,14 +247,53 @@ export async function receiveStock(ctx: ClinicContext, itemId: string, raw: unkn
 }
 
 /**
- * Issues stock to a department or dispenses it to a patient, taking batches
- * first-expiry-first-out. Expired batches are never used. All-or-nothing.
+ * Takes units of an item out of one branch, first-expiry-first-out, inside the
+ * caller's transaction. Expired batches are never used. All-or-nothing: returns
+ * how many batches were touched or throws `errors.insufficientStock`. The caller
+ * checks permissions and writes the audit entry; database errors go through mapStockError.
  */
+export async function takeStock(tx: Tx, ctx: ClinicContext, a: { itemId: string; branchId: string; quantity: number; kind: "ISSUE" | "DISPENSE"; patientId?: string; departmentId?: string }): Promise<number> {
+  const today = todayIn(ctx.tenant.timezone);
+  // Serialise stock-outs per item and branch so concurrent issues allocate from fresh quantities.
+  await lockStock(tx, a.itemId, a.branchId);
+  const batches = await tx.$queryRaw<{ id: string; quantity: number }[]>`
+    SELECT id, quantity FROM "StockBatch"
+     WHERE "tenantId" = ${ctx.tenant.id}::uuid AND "itemId" = ${a.itemId}::uuid AND "branchId" = ${a.branchId}::uuid AND quantity > 0
+       AND ("expiresOn" IS NULL OR "expiresOn" >= ${today}::date)
+     ORDER BY "expiresOn" ASC NULLS LAST, "receivedAt" ASC`;
+  let remaining = a.quantity;
+  const take: { id: string; n: number }[] = [];
+  for (const b of batches) {
+    if (remaining === 0) break;
+    const n = Math.min(b.quantity, remaining);
+    take.push({ id: b.id, n });
+    remaining -= n;
+  }
+  if (remaining > 0) throw new DomainError("errors.insufficientStock");
+  for (const t of take) {
+    await tx.stockMovement.create({
+      data: {
+        id: uuidv7(),
+        tenantId: ctx.tenant.id,
+        batchId: t.id,
+        itemId: a.itemId,
+        branchId: a.branchId,
+        kind: a.kind,
+        quantity: -t.n,
+        patientId: a.kind === "DISPENSE" ? a.patientId : undefined,
+        departmentId: a.kind === "ISSUE" ? a.departmentId : undefined,
+        createdById: ctx.principal.user.id,
+      },
+    });
+  }
+  return take.length;
+}
+
+/** Issues stock to a department or dispenses it to a patient (see takeStock). */
 export async function issueStock(ctx: ClinicContext, itemId: string, raw: unknown, meta: RequestMeta): Promise<{ batches: number }> {
   requirePermission(ctx, "inventory.dispense");
   const input = issueSchema.parse(raw);
   assertBranch(ctx, input.branchId);
-  const today = todayIn(ctx.tenant.timezone);
   try {
     return await inClinic(ctx, async (tx) => {
       const item = await tx.inventoryItem.findUnique({ where: { id: uuid.parse(itemId) } });
@@ -266,45 +306,14 @@ export async function issueStock(ctx: ClinicContext, itemId: string, raw: unknow
       }
       if (input.departmentId && !(await tx.department.findUnique({ where: { id: input.departmentId } }))) throw new DomainError("errors.notFound");
 
-      // Serialise stock-outs per item and branch so concurrent issues allocate from fresh quantities.
-      await lockStock(tx, item.id, input.branchId);
-      const batches = await tx.$queryRaw<{ id: string; quantity: number }[]>`
-        SELECT id, quantity FROM "StockBatch"
-         WHERE "itemId" = ${item.id}::uuid AND "branchId" = ${input.branchId}::uuid AND quantity > 0
-           AND ("expiresOn" IS NULL OR "expiresOn" >= ${today}::date)
-         ORDER BY "expiresOn" ASC NULLS LAST, "receivedAt" ASC`;
-      let remaining = input.quantity;
-      const take: { id: string; n: number }[] = [];
-      for (const b of batches) {
-        if (remaining === 0) break;
-        const n = Math.min(b.quantity, remaining);
-        take.push({ id: b.id, n });
-        remaining -= n;
-      }
-      if (remaining > 0) throw new DomainError("errors.insufficientStock");
-      for (const t of take) {
-        await tx.stockMovement.create({
-          data: {
-            id: uuidv7(),
-            tenantId: ctx.tenant.id,
-            batchId: t.id,
-            itemId: item.id,
-            branchId: input.branchId,
-            kind: input.kind,
-            quantity: -t.n,
-            patientId,
-            departmentId: input.kind === "ISSUE" ? input.departmentId : undefined,
-            createdById: ctx.principal.user.id,
-          },
-        });
-      }
+      const batches = await takeStock(tx, ctx, { itemId: item.id, branchId: input.branchId, quantity: input.quantity, kind: input.kind, patientId, departmentId: input.departmentId });
       await auditClinic(tx, ctx, meta, {
         action: input.kind === "DISPENSE" ? "inventory.dispensed" : "inventory.issued",
         entityType: input.kind === "DISPENSE" ? "Patient" : "InventoryItem",
         entityId: patientId ?? item.id,
-        metadata: { quantity: input.quantity, batches: take.length },
+        metadata: { quantity: input.quantity, batches },
       });
-      return { batches: take.length };
+      return { batches };
     });
   } catch (e) {
     if (e instanceof DomainError) throw e;
@@ -325,6 +334,46 @@ async function loadBatch(tx: Tx, ctx: ClinicContext, batchId: string) {
   if (!b) throw new DomainError("errors.notFound");
   assertBranch(ctx, b.branchId);
   return b;
+}
+
+/**
+ * Moves units of one batch to another branch: the lot, expiry date, cost and supplier go
+ * along, and both ledger entries are written together. The same lot already in the other
+ * branch is topped up instead of being listed twice. Expired stock is written off, not moved.
+ */
+export async function transferStock(ctx: ClinicContext, batchId: string, raw: unknown, meta: RequestMeta) {
+  requirePermission(ctx, "inventory.manage");
+  const input = transferSchema.parse(raw);
+  assertBranch(ctx, input.branchId);
+  try {
+    await inClinic(ctx, async (tx) => {
+      const from = await loadBatch(tx, ctx, batchId);
+      if (from.branchId === input.branchId) throw new DomainError("errors.sameBranch");
+      if (from.expiresOn && from.expiresOn < localDateToDbDate(todayIn(ctx.tenant.timezone))) throw new DomainError("errors.stockExpired");
+      const branch = await tx.branch.findFirst({ where: { id: input.branchId, tenantId: ctx.tenant.id, archivedAt: null }, select: { id: true } });
+      if (!branch) throw new DomainError("errors.notFound");
+      // Always in the same order, so two opposite transfers never wait for each other.
+      for (const b of [from.branchId, branch.id].sort()) await lockStock(tx, from.itemId, b);
+      const same = await tx.stockBatch.findFirst({
+        where: { tenantId: ctx.tenant.id, itemId: from.itemId, branchId: branch.id, lotNumber: from.lotNumber, expiresOn: from.expiresOn, unitCostMinor: from.unitCostMinor, currency: from.currency, supplierId: from.supplierId },
+        orderBy: { receivedAt: "asc" },
+        select: { id: true },
+      });
+      const toId = same?.id ?? uuidv7();
+      if (!same) {
+        await tx.stockBatch.create({
+          data: { id: toId, tenantId: ctx.tenant.id, itemId: from.itemId, branchId: branch.id, supplierId: from.supplierId, lotNumber: from.lotNumber, expiresOn: from.expiresOn, unitCostMinor: from.unitCostMinor, currency: from.currency },
+        });
+      }
+      const move = { tenantId: ctx.tenant.id, itemId: from.itemId, kind: "ADJUSTMENT", reason: "TRANSFER", createdById: ctx.principal.user.id } as const;
+      await tx.stockMovement.create({ data: { ...move, id: uuidv7(), batchId: from.id, branchId: from.branchId, quantity: -input.quantity } });
+      await tx.stockMovement.create({ data: { ...move, id: uuidv7(), batchId: toId, branchId: branch.id, quantity: input.quantity } });
+      await auditClinic(tx, ctx, meta, { action: "inventory.transferred", entityType: "StockBatch", entityId: from.id, metadata: { quantity: input.quantity, fromBranchId: from.branchId, toBranchId: branch.id } });
+    });
+  } catch (e) {
+    if (e instanceof DomainError) throw e;
+    mapStockError(e);
+  }
 }
 
 /** Removes damaged, expired, lost or recalled stock from one batch. */
