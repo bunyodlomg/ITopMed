@@ -15,7 +15,7 @@ import { createNetwork, setTenantNetwork } from "@/server/platform/networks";
 import { connectClinicBot, disconnectClinicBot } from "@/server/telegram/clinic-bot";
 import { generateMonthlyInvoices, recordClinicPayment, suspendExpiredTrials, suspendOverdueClinics, updateBillingSettings, voidClinicInvoice, voidClinicPayment } from "@/server/platform/billing";
 import { updatePlan } from "@/server/platform/plans";
-import { createPlatformAccount } from "@/server/platform/staff";
+import { createPlatformAccount, setPlatformAccountStatus, setPlatformPassword, type PlatformAccountAction } from "@/server/platform/staff";
 import { platformDb } from "@/server/db";
 import { requestMeta } from "@/server/http";
 import { requestSupportAccess } from "@/server/support/access";
@@ -241,6 +241,30 @@ export async function createStaffAccountAction(_: FormState, fd: FormData): Prom
   }
   revalidatePath("/admin/staff");
   return { ok: true, message: "admin.staff.created", messageValues: { username: r.username }, nonce: Date.now() };
+}
+
+export async function platformStatusAction(_: FormState, fd: FormData): Promise<FormState> {
+  const actor = await requirePlatform("staff.manage");
+  const action = String(fd.get("op")) as PlatformAccountAction;
+  if (!["disable", "enable"].includes(action)) return { message: "errors.invalidInput" };
+  try {
+    await setPlatformAccountStatus(actor, String(fd.get("id") ?? ""), action, await requestMeta());
+  } catch (e) {
+    return toFormState(e);
+  }
+  revalidatePath("/admin/staff");
+  return { ok: true, message: action === "enable" ? "admin.staff.enabled" : "admin.staff.disabled", nonce: Date.now() };
+}
+
+export async function platformPasswordAction(_: FormState, fd: FormData): Promise<FormState> {
+  const actor = await requirePlatform("staff.manage");
+  try {
+    await setPlatformPassword(actor, String(fd.get("id") ?? ""), { password: fd.get("password") }, await requestMeta());
+  } catch (e) {
+    return toFormState(e, fd);
+  }
+  revalidatePath("/admin/staff");
+  return { ok: true, message: "admin.staff.passwordSet", nonce: Date.now() };
 }
 
 // ───────────── Audit ─────────────

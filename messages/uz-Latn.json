@@ -267,7 +267,14 @@
       "inviteHint": "Siz bilan bir xil to'liq huquqli yana bir SuperAdmin. Faqat to'liq ishongan odamingizga bering; login va boshlang'ich parolni belgilab, o'zingiz topshiring.",
       "manageNote": "Xodim qo'shish faqat super administratorga ruxsat etilgan.",
       "create": "Hisob yaratish",
-      "created": "Tayyor: hisob yaratildi. Xodim «{username}» logini va siz bergan parol bilan kiradi."
+      "created": "Tayyor: hisob yaratildi. Xodim «{username}» logini va siz bergan parol bilan kiradi.",
+      "disable": "Bloklash",
+      "enable": "Blokdan chiqarish",
+      "resetPassword": "Parolni almashtirish",
+      "you": "Siz",
+      "disabled": "Hisob bloklandi. Bu odam endi kira olmaydi.",
+      "enabled": "Hisob blokdan chiqarildi.",
+      "passwordSet": "Yangi parol belgilandi. Shu odamning ochiq seanslari yopildi."
     },
     "support": {
       "title": "Qoʻllab-quvvatlash kirishi",
@@ -2592,7 +2599,9 @@
     "serviceAlreadyOnBill": "Bu xizmat bugungi hisobda bor. Boshqasini tanlang.",
     "nothingToReturn": "Bu bemorga qaytariladigan pul yoʻq.",
     "planStaffLimit": "Tarifdagi xodimlar chegarasi to'ldi. ITop Med'ga murojaat qiling yoki ishlamayotgan xodimni to'xtating.",
-    "planBranchLimit": "Tarifdagi filiallar chegarasi to'ldi. ITop Med'ga murojaat qiling."
+    "planBranchLimit": "Tarifdagi filiallar chegarasi to'ldi. ITop Med'ga murojaat qiling.",
+    "platformSelf": "O'z hisobingizni xavfsizlik sahifangizda o'zgartiring.",
+    "lastSuperAdmin": "Bu oxirgi faol SuperAdmin: uni bloklab bo'lmaydi, aks holda konsolga kirib bo'lmay qoladi. Avval boshqa SuperAdmin yarating."
   },
   "supportScope": {
     "CONFIGURATION": "Sozlamalar",

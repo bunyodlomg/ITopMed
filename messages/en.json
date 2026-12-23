@@ -267,7 +267,14 @@
       "inviteHint": "Another SuperAdmin with the same full rights as you. Give this only to someone you trust completely; set a login and first password and hand them over in person.",
       "manageNote": "Only a super administrator can add employees.",
       "create": "Create account",
-      "created": "Done: the account was created. They sign in with the login “{username}” and the password you gave."
+      "created": "Done: the account was created. They sign in with the login “{username}” and the password you gave.",
+      "disable": "Block",
+      "enable": "Unblock",
+      "resetPassword": "Change password",
+      "you": "You",
+      "disabled": "Account blocked. The person can no longer sign in.",
+      "enabled": "Account unblocked.",
+      "passwordSet": "New password set. The person's open sessions were signed out."
     },
     "support": {
       "title": "Support access",
@@ -2592,7 +2599,9 @@
     "serviceAlreadyOnBill": "This service is already on today's bill. Choose another one.",
     "nothingToReturn": "There is no money to return to this patient.",
     "planStaffLimit": "Your plan's staff limit is reached. Ask ITop Med to raise it, or suspend a person who no longer works.",
-    "planBranchLimit": "Your plan's branch limit is reached. Ask ITop Med to raise it."
+    "planBranchLimit": "Your plan's branch limit is reached. Ask ITop Med to raise it.",
+    "platformSelf": "Change your own account on your own security page.",
+    "lastSuperAdmin": "This is the last active SuperAdmin: it cannot be blocked, or the console would be locked out. Create another SuperAdmin first."
   },
   "supportScope": {
     "CONFIGURATION": "Configuration",

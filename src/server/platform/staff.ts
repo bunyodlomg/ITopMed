@@ -56,3 +56,53 @@ export async function createPlatformAccount(actor: PlatformPrincipal, raw: unkno
   });
   return { id, username: input.username };
 }
+
+export type PlatformAccountAction = "disable" | "enable";
+
+/**
+ * Blocks or restores another console account. A blocked account cannot sign in
+ * and its open sessions end at once. You cannot block your own account, and the
+ * last active SUPER_ADMIN can never be blocked (so the console is never locked
+ * out of). Only SUPER_ADMIN (staff.manage). Audited.
+ */
+export async function setPlatformAccountStatus(actor: PlatformPrincipal, targetId: string, action: PlatformAccountAction, meta: RequestMeta): Promise<void> {
+  authorize(actor);
+  if (targetId === actor.user.id) throw new DomainError("errors.platformSelf");
+  await withPlatform(async (tx) => {
+    const target = await tx.platformUser.findUnique({ where: { id: targetId }, select: { id: true, role: true, status: true } });
+    if (!target) throw new DomainError("errors.notFound");
+    const next = action === "enable" ? "ACTIVE" : "DISABLED";
+    if (target.status === next) return;
+    if (action === "disable" && target.role === "SUPER_ADMIN") {
+      const others = await tx.platformUser.count({ where: { role: "SUPER_ADMIN", status: "ACTIVE", id: { not: targetId } } });
+      if (others === 0) throw new DomainError("errors.lastSuperAdmin");
+    }
+    await tx.platformUser.update({ where: { id: targetId }, data: { status: next, ...(action === "enable" ? { failedLoginCount: 0, lockedUntil: null } : {}) } });
+    // Blocking takes effect at once: end the person's open sessions.
+    if (action === "disable") await tx.platformSession.updateMany({ where: { platformUserId: targetId, revokedAt: null }, data: { revokedAt: new Date() } });
+    await audit(tx, actor, meta, { action: action === "enable" ? "platform.staff.enabled" : "platform.staff.disabled", entityType: "PlatformUser", entityId: targetId });
+  });
+}
+
+export const platformPasswordSchema = z.object({ password: passwordSchema });
+
+/**
+ * Sets another console account's password (the person forgot theirs). All of
+ * their open sessions end and the Telegram sign-in link is removed, so the new
+ * password takes the account back. You cannot change your own here (use your
+ * own security page). Only SUPER_ADMIN. The password is never stored in clear,
+ * logged or put in a URL. Audited.
+ */
+export async function setPlatformPassword(actor: PlatformPrincipal, targetId: string, raw: unknown, meta: RequestMeta): Promise<void> {
+  authorize(actor);
+  if (targetId === actor.user.id) throw new DomainError("errors.platformSelf");
+  const { password } = platformPasswordSchema.parse(raw);
+  const passwordHash = await hashPassword(password);
+  await withPlatform(async (tx) => {
+    const target = await tx.platformUser.findUnique({ where: { id: targetId }, select: { id: true } });
+    if (!target) throw new DomainError("errors.notFound");
+    await tx.platformUser.update({ where: { id: targetId }, data: { passwordHash, telegramId: null, telegramLinkedAt: null, failedLoginCount: 0, lockedUntil: null } });
+    await tx.platformSession.updateMany({ where: { platformUserId: targetId, revokedAt: null }, data: { revokedAt: new Date() } });
+    await audit(tx, actor, meta, { action: "platform.staff.password_set", entityType: "PlatformUser", entityId: targetId });
+  });
+}
