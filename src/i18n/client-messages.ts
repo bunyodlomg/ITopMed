@@ -2,6 +2,7 @@
 // tests/client-messages.test.ts fails when code that reaches the browser starts using one of these.
 export const SERVER_ONLY_MESSAGES: readonly string[] = [
   "accessMode",
+  "admin.activity",
   "admin.clinicNew",
   "admin.clinics",
   "admin.control",

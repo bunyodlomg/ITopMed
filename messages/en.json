@@ -157,7 +157,8 @@
       "branches": "Branches",
       "recentActivity": "Recent activity",
       "newClinic": "New clinic",
-      "privacyNote": "Platform staff see operational data only. Medical records are not accessible from this console."
+      "privacyNote": "Platform staff see operational data only. Medical records are not accessible from this console.",
+      "activeClinics": "{count} active"
     },
     "clinics": {
       "title": "Clinics",
@@ -437,6 +438,48 @@
       "extendHint": "1 to 90. Counted from today or from the current end, whichever is later.",
       "extend": "Extend trial",
       "trialExtended": "Trial extended."
+    },
+    "activity": {
+      "title": "Recent activity",
+      "hint": "What you and the system have done across the platform.",
+      "viewAll": "Full log",
+      "system": "System",
+      "none": "No activity yet.",
+      "scaleTitle": "Platform at a glance",
+      "collected": "Collected",
+      "collectionRate": "{pct}% collected",
+      "visits30d": "Visits (30 days)",
+      "patients30d": "New patients (30 days)",
+      "totalStaff": "Staff (active, 7 days)",
+      "totalClinics": "Clinics",
+      "events": {
+        "tenant_created": "Clinic created",
+        "tenant_activate": "Clinic activated",
+        "tenant_suspend": "Clinic stopped",
+        "tenant_reactivate": "Clinic reactivated",
+        "tenant_archive": "Clinic archived",
+        "tenant_suspended_for_debt": "Stopped automatically for debt",
+        "tenant_suspended_trial_over": "Stopped automatically, trial over",
+        "tenant_owner_account_created": "Owner account created",
+        "subscription_plan_changed": "Plan changed",
+        "subscription_billing_started": "Billing started",
+        "subscription_trial_extended": "Trial extended",
+        "plan_updated": "Plan price/limits changed",
+        "billing_payment_recorded": "Payment recorded",
+        "billing_payment_voided": "Payment voided",
+        "billing_invoice_voided": "Invoice voided",
+        "billing_invoices_generated": "Monthly invoices issued",
+        "billing_settings_changed": "Billing rules changed",
+        "module_enabled": "Module turned on",
+        "module_disabled": "Module turned off",
+        "platform_staff_created": "Console account created",
+        "platform_staff_disabled": "Account blocked",
+        "platform_staff_enabled": "Account unblocked",
+        "platform_staff_password_set": "Password changed",
+        "membership_login_set": "Clinic member login reset",
+        "network_created": "Network created",
+        "support_access_requested": "Support access requested"
+      }
     }
   },
   "clinic": {

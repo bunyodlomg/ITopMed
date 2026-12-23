@@ -157,7 +157,8 @@
       "branches": "Филиалы",
       "recentActivity": "Последние события",
       "newClinic": "Новая клиника",
-      "privacyNote": "Сотрудники платформы видят только операционные данные. Медицинские записи недоступны из этой консоли."
+      "privacyNote": "Сотрудники платформы видят только операционные данные. Медицинские записи недоступны из этой консоли.",
+      "activeClinics": "{count} активных"
     },
     "clinics": {
       "title": "Клиники",
@@ -437,6 +438,48 @@
       "extendHint": "От 1 до 90. Считается от сегодня или от текущего окончания, что позже.",
       "extend": "Продлить",
       "trialExtended": "Пробный период продлён."
+    },
+    "activity": {
+      "title": "Последние действия",
+      "hint": "Что сделали вы и система по всей платформе.",
+      "viewAll": "Весь журнал",
+      "system": "Система",
+      "none": "Пока нет действий.",
+      "scaleTitle": "Платформа в цифрах",
+      "collected": "Получено",
+      "collectionRate": "{pct}% получено",
+      "visits30d": "Приёмы (30 дней)",
+      "patients30d": "Новые пациенты (30 дней)",
+      "totalStaff": "Сотрудники (активны, 7 дней)",
+      "totalClinics": "Клиники",
+      "events": {
+        "tenant_created": "Клиника создана",
+        "tenant_activate": "Клиника активирована",
+        "tenant_suspend": "Клиника остановлена",
+        "tenant_reactivate": "Клиника возобновлена",
+        "tenant_archive": "Клиника архивирована",
+        "tenant_suspended_for_debt": "Автостоп за долг",
+        "tenant_suspended_trial_over": "Автостоп, пробный закончился",
+        "tenant_owner_account_created": "Создан аккаунт владельца",
+        "subscription_plan_changed": "Тариф изменён",
+        "subscription_billing_started": "Начато выставление счетов",
+        "subscription_trial_extended": "Пробный продлён",
+        "plan_updated": "Цена/лимиты тарифа изменены",
+        "billing_payment_recorded": "Платёж записан",
+        "billing_payment_voided": "Платёж отменён",
+        "billing_invoice_voided": "Счёт отменён",
+        "billing_invoices_generated": "Выставлены месячные счета",
+        "billing_settings_changed": "Правила оплаты изменены",
+        "module_enabled": "Модуль включён",
+        "module_disabled": "Модуль выключен",
+        "platform_staff_created": "Создан аккаунт консоли",
+        "platform_staff_disabled": "Аккаунт заблокирован",
+        "platform_staff_enabled": "Аккаунт разблокирован",
+        "platform_staff_password_set": "Пароль изменён",
+        "membership_login_set": "Сброшен логин сотрудника",
+        "network_created": "Сеть создана",
+        "support_access_requested": "Запрошен доступ поддержки"
+      }
     }
   },
   "clinic": {

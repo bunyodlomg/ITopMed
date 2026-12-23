@@ -157,7 +157,8 @@
       "branches": "Филиаллар",
       "recentActivity": "Сўнгги ҳодисалар",
       "newClinic": "Янги клиника",
-      "privacyNote": "Платформа ходимлари фақат операцион маълумотларни кўради. Тиббий ёзувлар бу консолдан очилмайди."
+      "privacyNote": "Платформа ходимлари фақат операцион маълумотларни кўради. Тиббий ёзувлар бу консолдан очилмайди.",
+      "activeClinics": "{count} та фаол"
     },
     "clinics": {
       "title": "Клиникалар",
@@ -437,6 +438,48 @@
       "extendHint": "1 дан 90 гача. Бугундан ёки ҳозирги тугаш кунидан (қайси бири кейин бўлса) саналади.",
       "extend": "Синовни узайтириш",
       "trialExtended": "Синов узайтирилди."
+    },
+    "activity": {
+      "title": "Сўнгги ҳаракатлар",
+      "hint": "Сиз ва тизим платформа бўйлаб нима қилгани.",
+      "viewAll": "Тўлиқ журнал",
+      "system": "Тизим",
+      "none": "Ҳали ҳаракат йўқ.",
+      "scaleTitle": "Платформа — бир қарашда",
+      "collected": "Йиғилган",
+      "collectionRate": "{pct}% йиғилган",
+      "visits30d": "Қабуллар (30 кун)",
+      "patients30d": "Янги беморлар (30 кун)",
+      "totalStaff": "Ходимлар (фаол, 7 кун)",
+      "totalClinics": "Клиникалар",
+      "events": {
+        "tenant_created": "Клиника яратилди",
+        "tenant_activate": "Клиника фаоллаштирилди",
+        "tenant_suspend": "Клиника тўхтатилди",
+        "tenant_reactivate": "Клиника қайта ёқилди",
+        "tenant_archive": "Клиника архивланди",
+        "tenant_suspended_for_debt": "Қарз учун автоматик тўхтатилди",
+        "tenant_suspended_trial_over": "Синов тугаб автоматик тўхтатилди",
+        "tenant_owner_account_created": "Клиника эгаси ҳисоби яратилди",
+        "subscription_plan_changed": "Тариф ўзгартирилди",
+        "subscription_billing_started": "Ҳисоб чиқариш бошланди",
+        "subscription_trial_extended": "Синов узайтирилди",
+        "plan_updated": "Тариф нархи/чегараси ўзгартирилди",
+        "billing_payment_recorded": "Тўлов ёзилди",
+        "billing_payment_voided": "Тўлов бекор қилинди",
+        "billing_invoice_voided": "Ҳисоб бекор қилинди",
+        "billing_invoices_generated": "Ойлик ҳисоблар чиқди",
+        "billing_settings_changed": "Тўлов қоидалари ўзгартирилди",
+        "module_enabled": "Модул ёқилди",
+        "module_disabled": "Модул ўчирилди",
+        "platform_staff_created": "Ҳисоб яратилди",
+        "platform_staff_disabled": "Ҳисоб блокланди",
+        "platform_staff_enabled": "Ҳисоб блокдан чиқарилди",
+        "platform_staff_password_set": "Парол алмаштирилди",
+        "membership_login_set": "Ходим логини ўзгартирилди",
+        "network_created": "Тармоқ яратилди",
+        "support_access_requested": "Қўллаб-қувватлаш кириши сўралди"
+      }
     }
   },
   "clinic": {

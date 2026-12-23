@@ -157,7 +157,8 @@
       "branches": "Filiallar",
       "recentActivity": "Soʻnggi hodisalar",
       "newClinic": "Yangi klinika",
-      "privacyNote": "Platforma xodimlari faqat operatsion maʼlumotlarni koʻradi. Tibbiy yozuvlar bu konsoldan ochilmaydi."
+      "privacyNote": "Platforma xodimlari faqat operatsion maʼlumotlarni koʻradi. Tibbiy yozuvlar bu konsoldan ochilmaydi.",
+      "activeClinics": "{count} ta faol"
     },
     "clinics": {
       "title": "Klinikalar",
@@ -437,6 +438,48 @@
       "extendHint": "1 dan 90 gacha. Bugundan yoki hozirgi tugash kunidan (qaysi biri keyin bo'lsa) sanaladi.",
       "extend": "Sinovni uzaytirish",
       "trialExtended": "Sinov uzaytirildi."
+    },
+    "activity": {
+      "title": "So'nggi harakatlar",
+      "hint": "Siz va tizim platforma bo'ylab nima qilgani.",
+      "viewAll": "To'liq jurnal",
+      "system": "Tizim",
+      "none": "Hali harakat yo'q.",
+      "scaleTitle": "Platforma — bir qarashda",
+      "collected": "Yig'ilgan",
+      "collectionRate": "{pct}% yig'ilgan",
+      "visits30d": "Qabullar (30 kun)",
+      "patients30d": "Yangi bemorlar (30 kun)",
+      "totalStaff": "Xodimlar (faol, 7 kun)",
+      "totalClinics": "Klinikalar",
+      "events": {
+        "tenant_created": "Klinika yaratildi",
+        "tenant_activate": "Klinika faollashtirildi",
+        "tenant_suspend": "Klinika to'xtatildi",
+        "tenant_reactivate": "Klinika qayta yoqildi",
+        "tenant_archive": "Klinika arxivlandi",
+        "tenant_suspended_for_debt": "Qarz uchun avtomatik to'xtatildi",
+        "tenant_suspended_trial_over": "Sinov tugab avtomatik to'xtatildi",
+        "tenant_owner_account_created": "Klinika egasi hisobi yaratildi",
+        "subscription_plan_changed": "Tarif o'zgartirildi",
+        "subscription_billing_started": "Hisob chiqarish boshlandi",
+        "subscription_trial_extended": "Sinov uzaytirildi",
+        "plan_updated": "Tarif narxi/chegarasi o'zgartirildi",
+        "billing_payment_recorded": "To'lov yozildi",
+        "billing_payment_voided": "To'lov bekor qilindi",
+        "billing_invoice_voided": "Hisob bekor qilindi",
+        "billing_invoices_generated": "Oylik hisoblar chiqdi",
+        "billing_settings_changed": "To'lov qoidalari o'zgartirildi",
+        "module_enabled": "Modul yoqildi",
+        "module_disabled": "Modul o'chirildi",
+        "platform_staff_created": "Hisob yaratildi",
+        "platform_staff_disabled": "Hisob bloklandi",
+        "platform_staff_enabled": "Hisob blokdan chiqarildi",
+        "platform_staff_password_set": "Parol almashtirildi",
+        "membership_login_set": "Xodim logini o'zgartirildi",
+        "network_created": "Tarmoq yaratildi",
+        "support_access_requested": "Qo'llab-quvvatlash kirishi so'raldi"
+      }
     }
   },
   "clinic": {

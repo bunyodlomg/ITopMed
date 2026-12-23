@@ -281,3 +281,44 @@ export async function billingOverview(actor: PlatformPrincipal, now = new Date()
   const debt = rows.reduce((s, r) => s + (r.balance?.debtMinor ?? 0n), 0n);
   return { rows, settings, mrr, debt, inactiveAfterDays: 7 };
 }
+
+export interface PlatformActivityEvent {
+  id: string;
+  action: string;
+  createdAt: Date;
+  actorName: string | null;
+  clinicName: string | null;
+}
+
+/**
+ * The console's recent-activity feed: the latest platform-level and system
+ * actions (clinic lifecycle, billing, plans, modules, console accounts), with
+ * the actor's and clinic's names resolved. Clinical actions by clinic users
+ * never appear here. Counts/labels only — no clinical content.
+ */
+export async function recentPlatformActivity(actor: PlatformPrincipal, take = 8): Promise<PlatformActivityEvent[]> {
+  requireSuperAdmin(actor);
+  const db = platformDb();
+  const events = await db.auditEvent.findMany({
+    // Management actions only: sign-ins/outs are noise in this feed.
+    where: { actorType: { in: ["PLATFORM_USER", "SYSTEM"] }, AND: [{ action: { not: { startsWith: "platform.login" } } }, { action: { not: "platform.logout" } }, { action: { not: { startsWith: "invitation." } } }] },
+    orderBy: { seq: "desc" },
+    take,
+    select: { id: true, action: true, createdAt: true, actorType: true, actorId: true, tenantId: true },
+  });
+  const actorIds = [...new Set(events.filter((e) => e.actorType === "PLATFORM_USER" && e.actorId).map((e) => e.actorId!))];
+  const tenantIds = [...new Set(events.map((e) => e.tenantId).filter((x): x is string => Boolean(x)))];
+  const [actors, tenants] = await Promise.all([
+    actorIds.length ? db.platformUser.findMany({ where: { id: { in: actorIds } }, select: { id: true, fullName: true } }) : [],
+    tenantIds.length ? db.tenant.findMany({ where: { id: { in: tenantIds } }, select: { id: true, name: true } }) : [],
+  ]);
+  const actorName = new Map(actors.map((a) => [a.id, a.fullName]));
+  const clinicName = new Map(tenants.map((x) => [x.id, x.name]));
+  return events.map((e) => ({
+    id: e.id,
+    action: e.action,
+    createdAt: e.createdAt,
+    actorName: e.actorType === "PLATFORM_USER" && e.actorId ? (actorName.get(e.actorId) ?? null) : null,
+    clinicName: e.tenantId ? (clinicName.get(e.tenantId) ?? null) : null,
+  }));
+}
