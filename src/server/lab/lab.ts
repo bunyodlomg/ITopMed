@@ -339,3 +339,36 @@ export function labOrdersForRecord(tx: Tx, patientId: string, encounterId?: stri
     take: 50,
   });
 }
+
+/**
+ * The doctor's "ready results" box (Today screen): lab orders this doctor placed
+ * that are now VERIFIED, newest first, within the last `days`. Read-only; links
+ * the doctor straight to the result. Gated by the `results_inbox` module.
+ */
+export async function readyLabResults(ctx: ClinicContext, doctorProfileId: string, days = 14) {
+  if (!ctx.permissions.has("emr.read")) return [];
+  const since = new Date(Date.now() - days * 86_400_000);
+  const orders = await inClinic(ctx, (tx) =>
+    tx.labOrder.findMany({
+      where: { doctorProfileId, status: "VERIFIED", verifiedAt: { gte: since }, ...(ctx.branchIds ? { branchId: { in: ctx.branchIds } } : {}) },
+      orderBy: { verifiedAt: "desc" },
+      take: 30,
+      select: {
+        id: true,
+        number: true,
+        verifiedAt: true,
+        encounterId: true,
+        patient: { select: { id: true, mrn: true, lastName: true, firstName: true, middleName: true } },
+        items: { select: { results: { select: { flag: true } } } },
+      },
+    }),
+  );
+  return orders.map((o) => ({
+    id: o.id,
+    number: o.number,
+    verifiedAt: o.verifiedAt!,
+    encounterId: o.encounterId,
+    patient: o.patient,
+    abnormal: o.items.some((it) => it.results.some((r) => r.flag && r.flag !== "NORMAL")),
+  }));
+}

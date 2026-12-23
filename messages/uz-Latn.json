@@ -1044,7 +1044,11 @@
       "taskVisit": "Koʻrik",
       "tasksLabel": "Bemor toʻlagan xizmatlar",
       "studyReady": "Tayyor: natija saqlandi va qabulxonada chop etishga tayyor.",
-      "finishedPapers": "Qogʻozlarni chop etish"
+      "finishedPapers": "Qogʻozlarni chop etish",
+      "readyResults": "Tayyor natijalar",
+      "readyResultsHint": "siz buyurgan, tasdiqlangan tahlillar — ochish uchun bosing",
+      "readyAbnormal": "me'yordan chetda",
+      "readyNormal": "me'yorda"
     },
     "record": {
       "title": "Tibbiy karta",
@@ -2438,7 +2442,8 @@
     "patient_portal": "Bemor portali",
     "reports": "Hisobotlar",
     "integrations": "Integratsiyalar",
-    "dental": "Stomatologiya"
+    "dental": "Stomatologiya",
+    "results_inbox": "Tayyor natijalar bo'limi"
   },
   "validation": {
     "required": "Bu maydon toʻldirilishi shart.",
@@ -3252,7 +3257,8 @@
     "hr": "Xodimlar maʼlumotlari, litsenziyalar va taʼtillar.",
     "patient_portal": "Bemorlar oʻz qabullari, ochilgan natijalari va hisoblarini koʻradi.",
     "reports": "Moliyaviy va operatsion hisobotlar.",
-    "dental": "Qabul va tibbiy kartada tish formulasi (odontogramma)."
+    "dental": "Qabul va tibbiy kartada tish formulasi (odontogramma).",
+    "results_inbox": "Shifokorga «Bugun» ekranida o'zi buyurgan, tayyor bo'lgan tahlillarni ko'rsatadi."
   },
   "practiceType": {
     "MULTI_SPECIALTY": {

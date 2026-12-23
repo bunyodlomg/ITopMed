@@ -23,6 +23,8 @@ export const MODULES = [
   { key: "reports", core: false, status: "available", defaultOn: true },
   /** Specialty module: on only for practices that need it (setup assistant or owner). */
   { key: "dental", core: false, status: "available", defaultOn: false },
+  /** Doctor's "ready results" box on the Today screen: lab results verified for the doctor's own orders. */
+  { key: "results_inbox", core: false, status: "available", defaultOn: true },
   { key: "integrations", core: false, status: "planned", defaultOn: false },
 ] as const;
 

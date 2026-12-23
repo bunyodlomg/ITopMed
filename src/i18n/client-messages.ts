@@ -159,6 +159,7 @@ export const SERVER_ONLY_MESSAGES: readonly string[] = [
   "modules.patients",
   "modules.queue",
   "modules.reports",
+  "modules.results_inbox",
   "nav",
   "notificationChannel",
   "notificationKind",

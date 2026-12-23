@@ -1044,7 +1044,11 @@
       "taskVisit": "Visit",
       "tasksLabel": "Services the patient paid for",
       "studyReady": "Done: the result is saved and ready to print at the desk.",
-      "finishedPapers": "Print the papers"
+      "finishedPapers": "Print the papers",
+      "readyResults": "Ready results",
+      "readyResultsHint": "your lab orders, verified — tap to open",
+      "readyAbnormal": "out of range",
+      "readyNormal": "normal"
     },
     "record": {
       "title": "Medical record",
@@ -2438,7 +2442,8 @@
     "patient_portal": "Patient portal",
     "reports": "Reports",
     "integrations": "Integrations",
-    "dental": "Dentistry"
+    "dental": "Dentistry",
+    "results_inbox": "Ready results box"
   },
   "validation": {
     "required": "This field is required.",
@@ -3252,7 +3257,8 @@
     "hr": "Staff records, licences and leave.",
     "patient_portal": "Patients see their appointments, released results and invoices.",
     "reports": "Financial and operational reports.",
-    "dental": "Dental chart (odontogram) in visits and medical records."
+    "dental": "Dental chart (odontogram) in visits and medical records.",
+    "results_inbox": "Shows the doctor, on the Today screen, their own lab orders that have come back."
   },
   "practiceType": {
     "MULTI_SPECIALTY": {

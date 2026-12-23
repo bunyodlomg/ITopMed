@@ -1,5 +1,5 @@
 import { CatalogName } from "@/components/catalog-name";
-import { ArrowRight, ChevronDown, Check, DoorOpen, FileText, Megaphone, Pencil, RefreshCw, Stethoscope } from "lucide-react";
+import { ArrowRight, ChevronDown, Check, DoorOpen, FileText, FlaskConical, Megaphone, Pencil, RefreshCw, Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { lastMainDiagnoses } from "@/server/emr/timeline";
@@ -12,6 +12,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { cabinetAction, callNextAction } from "../../../queue-actions";
 import { Alert, Badge, Card, EmptyState, PageHeader, buttonClass, cx } from "@/components/ui/primitives";
 import { listDay } from "@/server/appointments/appointments";
+import { readyLabResults } from "@/server/lab/lab";
 import { requireClinic } from "@/server/auth/guards";
 import { getMyDoctorProfileId } from "@/server/clinic/doctors";
 import { withAppContext } from "@/server/db";
@@ -35,6 +36,8 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
   const ids = [...new Set(mine.map((a) => a.patientId))];
   const [{ today: paid, debt, credit }, vitals, money, history, mainDx, th] = await Promise.all([todayMoney(ctx, ids), todayVitals(ctx, ids), moneyFormatter(), patientVisitSummaries(ctx, ids), lastMainDiagnoses(ctx, ids), getTranslations("history")]);
   const year = Number(todayIn(tz).slice(0, 4));
+  // The doctor's own lab orders that have come back verified (optional "results_inbox" module).
+  const ready = profileId && ctx.modules.has("results_inbox") ? await readyLabResults(ctx, profileId) : [];
   // What each patient came for, one button each: a study opens its own form, the consultation the visit.
   const tasks = await doctorQueueTasks(ctx, mine.map((a) => ({ appointmentId: a.id, patientId: a.patientId, sex: a.patient.sex, serviceId: a.serviceId, status: a.status })));
   const cabinet = profileId ? (await withAppContext({ tenantId: ctx.tenant.id, userId: ctx.principal.user.id }, (tx) => tx.doctorProfile.findUnique({ where: { id: profileId }, select: { cabinet: true } })))?.cabinet : null;
@@ -224,6 +227,31 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
         </div>
       ) : null}
       <AutoRefresh seconds={5} />
+      {ready.length > 0 ? (
+        <Card className="overflow-hidden">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border bg-surface-2 px-5 py-2.5">
+            <FlaskConical aria-hidden className="size-4 shrink-0 text-accent" />
+            <p className="text-[0.875rem] font-semibold">{t("clinic.visit.readyResults")}</p>
+            <span className="text-[0.78125rem] text-text-3">{t("clinic.visit.readyResultsHint")}</span>
+          </div>
+          <ul className="divide-y divide-border">
+            {ready.map((x) => (
+              <li key={x.id}>
+                <Link
+                  href={x.encounterId ? `/c/${ctx.tenant.slug}/encounters/${x.encounterId}?view=full` : `/c/${ctx.tenant.slug}/lab/${x.id}`}
+                  className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 hover:bg-surface-2"
+                >
+                  <span className="min-w-0">
+                    <span className="font-medium">{patientName(x.patient)}</span>
+                    <span className="block text-[0.78125rem] text-text-3">{x.number} · {format.relativeTime(x.verifiedAt)}</span>
+                  </span>
+                  <Badge tone={x.abnormal ? "danger" : "success"}>{t(x.abnormal ? "clinic.visit.readyAbnormal" : "clinic.visit.readyNormal")}</Badge>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
       {mine.length ? (
         <QueueSummary
           roomy
