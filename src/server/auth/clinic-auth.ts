@@ -121,25 +121,29 @@ export async function resolveClinic(principal: ClinicPrincipal, slug: string): P
   const clinic = principal.clinics.find((c) => c.slug === slug);
   if (!clinic || !USABLE.has(clinic.status)) return null;
   return withAppContext({ userId: principal.user.id, tenantId: clinic.tenantId, sessionId: principal.sessionId }, async (tx) => {
-    const tenant = await tx.tenant.findUnique({ where: { id: clinic.tenantId } });
-    const membership = await tx.membership.findUnique({
-      where: { tenantId_userId: { tenantId: clinic.tenantId, userId: principal.user.id } },
-      include: { roles: { include: { role: { include: { permissions: true } } } }, branches: { select: { branchId: true } } },
-    });
-    if (!tenant || !membership || membership.status !== "ACTIVE" || !USABLE.has(tenant.status)) return null;
-    const permissions = new Set<Permission>();
-    for (const mr of membership.roles) for (const p of mr.role.permissions) if (isPermission(p.permission)) permissions.add(p.permission);
-    const rows = await tx.tenantModule.findMany({ where: { tenantId: tenant.id, enabled: true }, select: { moduleKey: true } });
+    // One statement instead of eight: this runs on every request of every clinic screen.
+    const [m] = await tx.$queryRaw<
+      { id: string; allBranches: boolean; slug: string; name: string; status: string; defaultLocale: string; timezone: string; currency: string; roleKeys: string[]; granted: string[]; branches: string[]; enabled: string[] }[]
+    >`
+      SELECT m.id, m."allBranches", t.slug, t.name, t.status::text AS status, t."defaultLocale", t.timezone, t.currency,
+        ARRAY(SELECT r.key FROM "MembershipRole" mr JOIN "Role" r ON r.id = mr."roleId" WHERE mr."membershipId" = m.id ORDER BY r.key) AS "roleKeys",
+        ARRAY(SELECT DISTINCT rp.permission FROM "MembershipRole" mr JOIN "RolePermission" rp ON rp."roleId" = mr."roleId" WHERE mr."membershipId" = m.id) AS granted,
+        ARRAY(SELECT mb."branchId"::text FROM "MembershipBranch" mb WHERE mb."membershipId" = m.id) AS branches,
+        ARRAY(SELECT tm."moduleKey" FROM "TenantModule" tm WHERE tm."tenantId" = t.id AND tm.enabled) AS enabled
+      FROM "Membership" m JOIN "Tenant" t ON t.id = m."tenantId"
+      WHERE m."tenantId" = ${clinic.tenantId}::uuid AND m."userId" = ${principal.user.id}::uuid AND m.status = 'ACTIVE'`;
+    if (!m || !USABLE.has(m.status)) return null;
+    const permissions = new Set<Permission>(m.granted.filter(isPermission));
     // Core modules are always on; optional ones only when enabled. Disabled modules take their permissions with them.
-    const modules = new Set<string>([...MODULES.filter((m) => m.core).map((m) => m.key), ...rows.map((m) => m.moduleKey)]);
+    const modules = new Set<string>([...MODULES.filter((x) => x.core).map((x) => x.key), ...m.enabled]);
     return {
       principal,
-      tenant: { id: tenant.id, slug: tenant.slug, name: tenant.name, status: tenant.status, defaultLocale: tenant.defaultLocale, timezone: tenant.timezone, currency: tenant.currency },
-      membershipId: membership.id,
-      roleKeys: membership.roles.map((r) => r.role.key),
+      tenant: { id: clinic.tenantId, slug: m.slug, name: m.name, status: m.status, defaultLocale: m.defaultLocale, timezone: m.timezone, currency: m.currency },
+      membershipId: m.id,
+      roleKeys: m.roleKeys,
       permissions: applyModules(permissions, modules),
       modules,
-      branchIds: membership.allBranches ? null : membership.branches.map((b) => b.branchId),
+      branchIds: m.allBranches ? null : m.branches,
     };
   });
 }

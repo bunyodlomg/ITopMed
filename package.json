@@ -24,6 +24,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "admin:create": "tsx --conditions=react-server scripts/create-platform-admin.ts",
     "postinstall": "prisma generate",
+    "bench": "tsx --conditions=react-server scripts/bench.ts",
     "worker": "tsx --conditions=react-server scripts/worker.ts",
     "backup": "tsx scripts/backup.ts",
     "backup:verify": "tsx scripts/restore-verify.ts",

@@ -50,6 +50,11 @@ export const PERMISSIONS = [
   "prescriptions.write",
   /** Write the clinic's medicine catalog (names, INN, forms, defaults, photos). */
   "medicines.manage",
+  // Inpatient (module "inpatient")
+  /** Wards and beds; admit, move and discharge. */
+  "inpatient.manage",
+  /** Rounds, medicine orders and what was given, for admitted patients. */
+  "inpatient.care",
   // Finance
   "billing.read",
   "billing.invoice",
@@ -129,6 +134,7 @@ export const ROLE_TEMPLATES: Record<SystemRoleKey, Permission[]> = {
     "inventory.read",
     "hr.read",
     "medicines.manage",
+    "inpatient.manage",
   ],
   clinic_admin: [
     ...ADMIN_BASE,
@@ -149,6 +155,7 @@ export const ROLE_TEMPLATES: Record<SystemRoleKey, Permission[]> = {
     "billing.read",
     "billing.free_visit",
     "documents.print",
+    "inpatient.manage",
   ],
   branch_manager: [...ADMIN_BASE, "appointments.manage", "queue.manage", "billing.read", "services.read", "schedules.read", "schedules.manage"],
   receptionist: ["patients.read", "patients.create", "patients.update", "appointments.read", "appointments.manage", "queue.manage", "services.read", "schedules.read", "portal.manage", "documents.print"],
@@ -168,6 +175,8 @@ export const ROLE_TEMPLATES: Record<SystemRoleKey, Permission[]> = {
     "medicines.manage",
     "billing.charge",
     "services.read",
+    "inpatient.manage",
+    "inpatient.care",
   ],
   head_doctor: [
     "patients.read",
@@ -186,8 +195,10 @@ export const ROLE_TEMPLATES: Record<SystemRoleKey, Permission[]> = {
     "staff.read",
     "services.read",
     "schedules.read",
+    "inpatient.manage",
+    "inpatient.care",
   ],
-  nurse: ["patients.read", "appointments.read", "emr.read", "vitals.write", "nursing.write", "documents.read", "queue.manage", "schedules.read", "lab.collect", "billing.invoice", "billing.charge", "services.read"],
+  nurse: ["inpatient.manage", "inpatient.care", "patients.read", "appointments.read", "emr.read", "vitals.write", "nursing.write", "documents.read", "queue.manage", "schedules.read", "lab.collect", "billing.invoice", "billing.charge", "services.read"],
   lab_staff: ["patients.read", "lab.read", "lab.process", "lab.verify", "lab.collect", "lab.manage", "billing.charge"],
   cashier: ["patients.read", "billing.read", "billing.invoice", "billing.payment", "billing.refund", "billing.free_visit", "cash.shift", "services.read"],
   accountant: ["billing.read", "finance.reports", "finance.manage", "reports.operational", "services.read"],

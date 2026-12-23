@@ -130,122 +130,132 @@ enum TenantStatus {
 }
 
 model Tenant {
-  id               String       @id @db.Uuid
-  slug             String       @unique
-  name             String
-  legalName        String?
+  id                 String       @id @db.Uuid
+  slug               String       @unique
+  name               String
+  legalName          String?
   /// Uzbekistan taxpayer identification number (STIR/INN) of the legal entity.
-  taxId            String?
-  status           TenantStatus @default(PROVISIONING)
-  defaultLocale    String       @default("uz-Latn")
-  timezone         String       @default("Asia/Tashkent")
-  currency         String       @default("UZS")
-  countryCode      String       @default("UZ")
+  taxId              String?
+  status             TenantStatus @default(PROVISIONING)
+  defaultLocale      String       @default("uz-Latn")
+  timezone           String       @default("Asia/Tashkent")
+  currency           String       @default("UZS")
+  countryCode        String       @default("UZ")
   /// Where this tenant's data must be hosted. Changing it requires a documented legal assessment.
-  dataResidency    String       @default("UZ")
-  contactEmail     String?
-  contactPhone     String?
-  address          String?
+  dataResidency      String       @default("UZ")
+  contactEmail       String?
+  contactPhone       String?
+  address            String?
   /// Kind of practice (setup presets). Clinics can change it any time.
-  practiceType     PracticeType @default(MULTI_SPECIALTY)
+  practiceType       PracticeType @default(MULTI_SPECIALTY)
   /// Set when the owner finished the setup assistant.
-  setupCompletedAt DateTime?
+  setupCompletedAt   DateTime?
   /// Letterhead on printed documents: small logo (data URL, PNG/JPEG/WebP) and licence line.
-  logoDataUrl      String?
-  licenseText      String?
+  logoDataUrl        String?
+  licenseText        String?
   /// Map link (https) printed as a QR code on the letterhead so patients find the clinic.
-  locationUrl      String?
+  locationUrl        String?
   /// The clinic's public Telegram channel (https://t.me/…), printed with its QR code on the visit paper.
   telegramChannelUrl String?
   /// Setup chosen by the platform when the clinic was created; applied when the owner first opens the clinic.
-  setupPreset      Json?
+  setupPreset        Json?
   /// Network (franchise / group of clinics) this clinic belongs to, if any.
-  networkId        String?      @db.Uuid
-  createdById      String?      @db.Uuid
-  activatedAt      DateTime?
-  suspendedAt      DateTime?
-  suspensionReason String?
-  archivedAt       DateTime?
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  networkId          String?      @db.Uuid
+  createdById        String?      @db.Uuid
+  activatedAt        DateTime?
+  suspendedAt        DateTime?
+  suspensionReason   String?
+  archivedAt         DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
 
-  createdBy            PlatformUser?           @relation(fields: [createdById], references: [id])
-  network              Network?                @relation(fields: [networkId], references: [id])
-  branches             Branch[]
-  departments          Department[]
-  memberships          Membership[]
-  roles                Role[]
-  invitations          Invitation[]
-  modules              TenantModule[]
-  subscription         Subscription?
-  clinicInvoices       ClinicInvoice[]
-  clinicPayments       ClinicPayment[]
-  supportGrants        SupportAccessGrant[]
-  rooms                Room[]
-  services             Service[]
-  doctorProfiles       DoctorProfile[]
-  clinicPolicy         ClinicPolicy?
-  telegramBot          TelegramBot?
-  templates            ClinicTemplate[]
-  telegramLinks        TelegramLink[]
-  telegramLinkCodes    TelegramLinkCode[]
-  prescriptions        Prescription[]
-  workSchedules        WorkSchedule[]
-  scheduleExceptions   ScheduleException[]
-  doctorServices       DoctorService[]
-  patients             Patient[]
-  patientIdentifiers   PatientIdentifier[]
-  patientConsents      PatientConsent[]
-  appointments         Appointment[]
-  encounters           Encounter[]
-  clinicalNotes        ClinicalNote[]
-  noteAmendments       ClinicalNoteAmendment[]
-  diagnoses            Diagnosis[]
-  allergies            Allergy[]
-  vitalSigns           VitalSign[]
-  patientHistories     PatientHistory[]
-  nursingRecords       NursingRecord[]
-  diagnosticResults    DiagnosticResult[]
-  diagnosticFiles      DiagnosticFile[]
-  invoices             Invoice[]
-  invoiceLines         InvoiceLine[]
+  createdBy                PlatformUser?             @relation(fields: [createdById], references: [id])
+  network                  Network?                  @relation(fields: [networkId], references: [id])
+  branches                 Branch[]
+  departments              Department[]
+  memberships              Membership[]
+  roles                    Role[]
+  invitations              Invitation[]
+  modules                  TenantModule[]
+  subscription             Subscription?
+  clinicInvoices           ClinicInvoice[]
+  clinicPayments           ClinicPayment[]
+  supportGrants            SupportAccessGrant[]
+  rooms                    Room[]
+  services                 Service[]
+  doctorProfiles           DoctorProfile[]
+  clinicPolicy             ClinicPolicy?
+  telegramBot              TelegramBot?
+  templates                ClinicTemplate[]
+  telegramLinks            TelegramLink[]
+  telegramLinkCodes        TelegramLinkCode[]
+  prescriptions            Prescription[]
+  workSchedules            WorkSchedule[]
+  scheduleExceptions       ScheduleException[]
+  doctorServices           DoctorService[]
+  patients                 Patient[]
+  patientIdentifiers       PatientIdentifier[]
+  patientConsents          PatientConsent[]
+  appointments             Appointment[]
+  encounters               Encounter[]
+  clinicalNotes            ClinicalNote[]
+  noteAmendments           ClinicalNoteAmendment[]
+  diagnoses                Diagnosis[]
+  allergies                Allergy[]
+  vitalSigns               VitalSign[]
+  patientHistories         PatientHistory[]
+  nursingRecords           NursingRecord[]
+  diagnosticResults        DiagnosticResult[]
+  diagnosticFiles          DiagnosticFile[]
+  invoices                 Invoice[]
+  invoiceLines             InvoiceLine[]
   invoiceLineCancellations InvoiceLineCancellation[]
-  payments             Payment[]
-  refunds              Refund[]
-  cashShifts           CashShift[]
-  expenses             Expense[]
-  labAnalytes          LabAnalyte[]
-  labOrders            LabOrder[]
-  labReferrals         LabReferral[]
-  hiddenSuggestions    HiddenSuggestion[]
-  nextVisitPlans       NextVisitPlan[]
-  doctorPhrases        DoctorPhrase[]
-  patientFiles         PatientFile[]
-  labOrderItems        LabOrderItem[]
-  labResults           LabResult[]
-  patientAccounts      PatientAccount[]
-  patientSessions      PatientSession[]
-  inventoryItems       InventoryItem[]
-  suppliers            Supplier[]
-  stockBatches         StockBatch[]
-  stockMovements       StockMovement[]
-  staffProfiles        StaffProfile[]
-  staffCredentials     StaffCredential[]
-  staffLeaves          StaffLeave[]
-  notifications        Notification[]
-  notificationSettings NotificationSettings?
-  dentalChart          DentalChartEntry[]
-  benefitCategories    BenefitCategory[]
-  servicePackages      ServicePackage[]
-  servicePackageItems  ServicePackageItem[]
-  displayScreens       DisplayScreen[]
-  dispensaryPlans      DispensaryPlan[]
-  patientReadings      PatientReading[]
-  patientPapers        PatientPaper[]
-  paperHandovers PaperHandover[]
-  importedPapers       ImportedPaper[]
-  visitCheckIns        VisitCheckIn[]
-  medicines            Medicine[]
+  payments                 Payment[]
+  refunds                  Refund[]
+  cashShifts               CashShift[]
+  expenses                 Expense[]
+  labAnalytes              LabAnalyte[]
+  labOrders                LabOrder[]
+  labReferrals             LabReferral[]
+  hiddenSuggestions        HiddenSuggestion[]
+  nextVisitPlans           NextVisitPlan[]
+  doctorPhrases            DoctorPhrase[]
+  patientFiles             PatientFile[]
+  labOrderItems            LabOrderItem[]
+  labResults               LabResult[]
+  patientAccounts          PatientAccount[]
+  patientSessions          PatientSession[]
+  inventoryItems           InventoryItem[]
+  suppliers                Supplier[]
+  stockBatches             StockBatch[]
+  stockMovements           StockMovement[]
+  staffProfiles            StaffProfile[]
+  staffCredentials         StaffCredential[]
+  staffLeaves              StaffLeave[]
+  notifications            Notification[]
+  notificationSettings     NotificationSettings?
+  dentalChart              DentalChartEntry[]
+  benefitCategories        BenefitCategory[]
+  servicePackages          ServicePackage[]
+  servicePackageItems      ServicePackageItem[]
+  displayScreens           DisplayScreen[]
+  dispensaryPlans          DispensaryPlan[]
+  patientReadings          PatientReading[]
+  patientPapers            PatientPaper[]
+  paperHandovers           PaperHandover[]
+  importedPapers           ImportedPaper[]
+  visitCheckIns            VisitCheckIn[]
+  medicines                Medicine[]
+  wards                    Ward[]
+  beds                     Bed[]
+  admissions               Admission[]
+  bedStays                 BedStay[]
+  inpatientRounds          InpatientRound[]
+  inpatientOrders          InpatientOrder[]
+  inpatientDoses           InpatientDose[]
+  paymentPlans             PaymentPlan[]
+  paymentPlanParts         PaymentPlanPart[]
+  feedback                 PatientFeedback[]
 
   @@index([status])
   @@index([networkId])
@@ -277,6 +287,8 @@ model Branch {
   stockBatches   StockBatch[]
   stockMovements StockMovement[]
   displayScreens DisplayScreen[]
+  wards          Ward[]
+  admissions     Admission[]
 
   @@unique([tenantId, name])
   @@index([tenantId])
@@ -686,6 +698,7 @@ model Service {
   labItems            LabOrderItem[]
   servicePackageItems ServicePackageItem[]
   templates           ClinicTemplate[]
+  wards               Ward[]
 
   @@unique([tenantId, code])
   @@index([tenantId])
@@ -734,6 +747,7 @@ model DoctorProfile {
   encounters      Encounter[]
   labOrders       LabOrder[]
   dispensaryPlans DispensaryPlan[]
+  admissions      Admission[]
 
   @@unique([tenantId, code])
   @@index([tenantId])
@@ -919,6 +933,8 @@ model Patient {
   referralDetail    String?
   /// Privileged category (e.g. veteran, disabled person): automatic discount set by the clinic.
   benefitCategoryId String?         @db.Uuid
+  /// Name in the search alphabet; GENERATED by the database (migration 20261224090000), read in raw SQL only.
+  searchKey         String?         @ignore
   createdById       String          @db.Uuid
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
@@ -950,14 +966,18 @@ model Patient {
   dispensaryPlans   DispensaryPlan[]
   readings          PatientReading[]
   papers            PatientPaper[]
-  paperHandovers PaperHandover[]
+  paperHandovers    PaperHandover[]
   importedPapers    ImportedPaper[]
   visitCheckIns     VisitCheckIn[]
+  admissions        Admission[]
+  paymentPlans      PaymentPlan[]
+  feedback          PatientFeedback[]
 
   @@unique([tenantId, mrn])
   @@index([tenantId, lastName, firstName])
   @@index([tenantId, birthDate])
   @@index([tenantId, phone])
+  @@index([tenantId, createdAt])
 }
 
 enum IdentifierType {
@@ -1095,6 +1115,7 @@ model Appointment {
   @@index([tenantId, doctorProfileId, startsAt])
   @@index([tenantId, patientId])
   @@index([returnOfEncounterId])
+  @@index([tenantId, updatedAt])
 }
 
 // ───────────────────────────── Electronic medical record ──────────────────────
@@ -1133,6 +1154,7 @@ model Encounter {
   checkIn       VisitCheckIn?
 
   @@index([tenantId, patientId, startedAt])
+  @@index([tenantId, createdAt])
 }
 
 enum NoteStatus {
@@ -1453,18 +1475,20 @@ model Invoice {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  tenant      Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  patient     Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  branch      Branch        @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  appointment Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
-  lines       InvoiceLine[]
-  payments    Payment[]
-  refunds     Refund[]
+  tenant        Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  patient       Patient                   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  branch        Branch                    @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  appointment   Appointment?              @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  lines         InvoiceLine[]
+  payments      Payment[]
+  refunds       Refund[]
   cancellations InvoiceLineCancellation[]
 
   @@unique([tenantId, number])
   @@index([tenantId, status, createdAt])
   @@index([tenantId, patientId])
+  @@index([tenantId, updatedAt])
+  @@index([tenantId, issuedAt])
 }
 
 model InvoiceLine {
@@ -1493,6 +1517,7 @@ model InvoiceLine {
   service Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
 
   @@index([tenantId, invoiceId])
+  @@index([tenantId, createdAt])
 }
 
 /// A service taken off an issued bill: what it was, who took it off and when (insert only).
@@ -1559,6 +1584,7 @@ model Payment {
   @@unique([tenantId, idempotencyKey])
   @@index([tenantId, receivedAt])
   @@index([tenantId, invoiceId])
+  @@index([cashShiftId])
 }
 
 enum RefundReason {
@@ -1590,6 +1616,7 @@ model Refund {
 
   @@unique([tenantId, idempotencyKey])
   @@index([tenantId, createdAt])
+  @@index([cashShiftId])
 }
 
 enum CashShiftStatus {
@@ -2476,13 +2503,13 @@ model ClinicPayment {
 
 /// One row (id = 1): when invoices fall due and when an overdue clinic is suspended.
 model BillingSettings {
-  id               Int      @id @default(1)
-  dueDays          Int      @default(10)
-  suspendAfterDays Int      @default(15)
-  autoSuspend      Boolean  @default(true)
+  id                Int      @id @default(1)
+  dueDays           Int      @default(10)
+  suspendAfterDays  Int      @default(15)
+  autoSuspend       Boolean  @default(true)
   /// Whether a finished trial stops the clinic automatically.
-  stopExpiredTrials Boolean @default(false)
-  updatedAt        DateTime @default(now()) @updatedAt
+  stopExpiredTrials Boolean  @default(false)
+  updatedAt         DateTime @default(now()) @updatedAt
 }
 
 /// Long-term follow-up groups ("dispanser kuzatuvi") the doctor puts a patient in.
@@ -2752,4 +2779,217 @@ model PatientFile {
   patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, patientId, createdAt])
+}
+
+// ───────────── Inpatient care (optional module) ─────────────
+
+enum BedState {
+  READY
+  CLEANING
+  REPAIR
+}
+
+enum DischargeOutcome {
+  RECOVERED
+  IMPROVED
+  UNCHANGED
+  TRANSFERRED
+  DIED
+}
+
+enum DoseStatus {
+  GIVEN
+  REFUSED
+}
+
+model Ward {
+  id         String    @id @db.Uuid
+  tenantId   String    @db.Uuid
+  branchId   String    @db.Uuid
+  name       String
+  /// The bed-day in the price list (null = stays are not billed).
+  serviceId  String?   @db.Uuid
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  branch  Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  service Service? @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  beds    Bed[]
+
+  @@index([tenantId])
+}
+
+model Bed {
+  id         String    @id @db.Uuid
+  tenantId   String    @db.Uuid
+  wardId     String    @db.Uuid
+  name       String
+  state      BedState  @default(READY)
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  tenant Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  ward   Ward      @relation(fields: [wardId], references: [id], onDelete: Restrict)
+  stays  BedStay[]
+
+  @@index([tenantId])
+  @@index([wardId])
+}
+
+model Admission {
+  id              String            @id @db.Uuid
+  tenantId        String            @db.Uuid
+  branchId        String            @db.Uuid
+  patientId       String            @db.Uuid
+  doctorProfileId String?           @db.Uuid
+  reason          String?
+  admittedAt      DateTime          @default(now())
+  admittedById    String            @db.Uuid
+  dischargedAt    DateTime?
+  dischargedById  String?           @db.Uuid
+  outcome         DischargeOutcome?
+  summary         String?
+
+  tenant  Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  branch  Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  patient Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor  DoctorProfile?   @relation(fields: [doctorProfileId], references: [id], onDelete: Restrict)
+  stays   BedStay[]
+  rounds  InpatientRound[]
+  orders  InpatientOrder[]
+
+  @@index([tenantId, admittedAt])
+  @@index([patientId])
+}
+
+model BedStay {
+  id          String    @id @db.Uuid
+  tenantId    String    @db.Uuid
+  admissionId String    @db.Uuid
+  bedId       String    @db.Uuid
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+  billedDays  Int       @default(0)
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  admission Admission @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  bed       Bed       @relation(fields: [bedId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@index([admissionId])
+}
+
+model InpatientRound {
+  id          String   @id @db.Uuid
+  tenantId    String   @db.Uuid
+  admissionId String   @db.Uuid
+  authorId    String   @db.Uuid
+  temperature Decimal? @db.Decimal(3, 1)
+  systolic    Int?
+  diastolic   Int?
+  pulse       Int?
+  text        String?
+  plan        String?
+  createdAt   DateTime @default(now())
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  admission Admission @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+
+  @@index([admissionId, createdAt])
+}
+
+model InpatientOrder {
+  id          String    @id @db.Uuid
+  tenantId    String    @db.Uuid
+  admissionId String    @db.Uuid
+  medicine    String
+  dose        String
+  note        String?
+  /// HH:MM of every day; empty = as needed.
+  times       String[]  @default([])
+  startsOn    DateTime  @db.Date
+  endsOn      DateTime? @db.Date
+  createdById String    @db.Uuid
+  createdAt   DateTime  @default(now())
+  stoppedAt   DateTime?
+  stoppedById String?   @db.Uuid
+
+  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  admission Admission       @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  doses     InpatientDose[]
+
+  @@index([admissionId])
+}
+
+model InpatientDose {
+  id           String     @id @db.Uuid
+  tenantId     String     @db.Uuid
+  orderId      String     @db.Uuid
+  dueOn        DateTime   @db.Date
+  dueTime      String?
+  status       DoseStatus
+  recordedById String     @db.Uuid
+  recordedAt   DateTime   @default(now())
+
+  tenant Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  order  InpatientOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, dueOn])
+}
+
+// ───────────── Payment plans, feedback ─────────────
+
+model PaymentPlan {
+  id          String    @id @db.Uuid
+  tenantId    String    @db.Uuid
+  patientId   String    @db.Uuid
+  /// The bills the plan covers: what is paid is read from them.
+  invoiceIds  String[]  @db.Uuid
+  totalMinor  BigInt
+  currency    String
+  createdById String    @db.Uuid
+  createdAt   DateTime  @default(now())
+  closedAt    DateTime?
+  closedById  String?   @db.Uuid
+
+  tenant  Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  patient Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  parts   PaymentPlanPart[]
+
+  @@index([tenantId, createdAt])
+  @@index([patientId])
+}
+
+model PaymentPlanPart {
+  id          String   @id @db.Uuid
+  tenantId    String   @db.Uuid
+  planId      String   @db.Uuid
+  seq         Int
+  dueOn       DateTime @db.Date
+  amountMinor BigInt
+
+  tenant Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  plan   PaymentPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, seq])
+}
+
+model PatientFeedback {
+  id          String    @id @db.Uuid
+  tenantId    String    @db.Uuid
+  patientId   String?   @db.Uuid
+  rating      Int
+  text        String?
+  createdById String    @db.Uuid
+  createdAt   DateTime  @default(now())
+  answer      String?
+  closedAt    DateTime?
+  closedById  String?   @db.Uuid
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  patient Patient? @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([patientId])
 }

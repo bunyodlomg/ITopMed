@@ -100,7 +100,11 @@
     "medicines": "Dori bazasi",
     "studies": "Tekshiruvlar (UTT, EXO)",
     "analysis": "Tahlil",
-    "dayReport": "Kunlik hisobot"
+    "dayReport": "Kunlik hisobot",
+    "inpatient": "Statsionar",
+    "paymentPlans": "Boʻlib toʻlash",
+    "feedback": "Fikr va shikoyatlar",
+    "recall": "Qayta chaqirish"
   },
   "auth": {
     "adminTitle": "ITop Med boshqaruvi",
@@ -2243,7 +2247,8 @@
       "billing": "Hisoblar",
       "expenses": "Xarajatlar",
       "reports": "Hisobotlar",
-      "day-report": "Kunlik hisobot"
+      "day-report": "Kunlik hisobot",
+      "payment-plans": "Boʻlib toʻlash"
     },
     "labFill": {
       "title": "Tahlil varagʻidagi matndan toʻldirish",
@@ -2404,7 +2409,9 @@
     "MERGED": "Birlashtirilgan",
     "NEVER": "Chekmagan",
     "FORMER": "Tashlagan",
-    "CURRENT": "Chekadi"
+    "CURRENT": "Chekadi",
+    "GIVEN": "Berildi",
+    "REFUSED": "Rad etdi"
   },
   "platformRole": {
     "SUPER_ADMIN": "SuperAdmin",
@@ -2443,7 +2450,8 @@
     "reports": "Hisobotlar",
     "integrations": "Integratsiyalar",
     "dental": "Stomatologiya",
-    "results_inbox": "Tayyor natijalar bo'limi"
+    "results_inbox": "Tayyor natijalar bo'limi",
+    "inpatient": "Statsionar"
   },
   "validation": {
     "required": "Bu maydon toʻldirilishi shart.",
@@ -2649,7 +2657,15 @@
     "planStaffLimit": "Tarifdagi xodimlar chegarasi to'ldi. ITop Med'ga murojaat qiling yoki ishlamayotgan xodimni to'xtating.",
     "planBranchLimit": "Tarifdagi filiallar chegarasi to'ldi. ITop Med'ga murojaat qiling.",
     "platformSelf": "O'z hisobingizni xavfsizlik sahifangizda o'zgartiring.",
-    "lastSuperAdmin": "Bu oxirgi faol SuperAdmin: uni bloklab bo'lmaydi, aks holda konsolga kirib bo'lmay qoladi. Avval boshqa SuperAdmin yarating."
+    "lastSuperAdmin": "Bu oxirgi faol SuperAdmin: uni bloklab bo'lmaydi, aks holda konsolga kirib bo'lmay qoladi. Avval boshqa SuperAdmin yarating.",
+    "bedTaken": "Bu yotoq band yoki tayyor emas.",
+    "alreadyAdmitted": "Bu bemor hozir statsionarda yotibdi.",
+    "alreadyDischarged": "Bemor allaqachon chiqarilgan.",
+    "orderStopped": "Bu dori toʻxtatilgan.",
+    "doseRecorded": "Bu vaqtdagi dori allaqachon belgilangan.",
+    "planExists": "Bu bemorda toʻlanmagan boʻlib toʻlash rejasi bor. Avval uni yoping.",
+    "planFirstDate": "Birinchi toʻlov sanasi bugundan boshlab bir yil ichida boʻlsin.",
+    "planTooSmall": "Qarz bunday boʻlish uchun juda kichik."
   },
   "supportScope": {
     "CONFIGURATION": "Sozlamalar",
@@ -2718,7 +2734,9 @@
     "portal_manage": "Bemorlarning portalga kirishi (faollashtirish kodlari)",
     "billing_charge": "Xizmatni bemor hisobiga qo'shish (to'lanmagan)",
     "medicines_manage": "Dori bazasini yuritish",
-    "diagnostics_record": "Tekshiruv natijalarini yozish (UTT, EKG, EhoKG)"
+    "diagnostics_record": "Tekshiruv natijalarini yozish (UTT, EKG, EhoKG)",
+    "inpatient_manage": "Statsionar: yotqizish, koʻchirish, chiqarish",
+    "inpatient_care": "Statsionar: koʻriklar va dorilar"
   },
   "specialties": {
     "general_practice": "Umumiy amaliyot",
@@ -3258,7 +3276,8 @@
     "patient_portal": "Bemorlar oʻz qabullari, ochilgan natijalari va hisoblarini koʻradi.",
     "reports": "Moliyaviy va operatsion hisobotlar.",
     "dental": "Qabul va tibbiy kartada tish formulasi (odontogramma).",
-    "results_inbox": "Shifokorga «Bugun» ekranida o'zi buyurgan, tayyor bo'lgan tahlillarni ko'rsatadi."
+    "results_inbox": "Shifokorga «Bugun» ekranida o'zi buyurgan, tayyor bo'lgan tahlillarni ko'rsatadi.",
+    "inpatient": "Palata va yotoqlar, bemorni yotqizish va chiqarish, koʻriklar, dori berish vaqtlari."
   },
   "practiceType": {
     "MULTI_SPECIALTY": {
@@ -4818,7 +4837,23 @@
     "template_created": "Shablon yaratildi",
     "template_updated": "Shablon o'zgartirildi",
     "record_extract_printed": "Ko'chirma chop etildi",
-    "doctor_cabinet_set": "Shifokor kabineti belgilandi"
+    "doctor_cabinet_set": "Shifokor kabineti belgilandi",
+    "inpatient_ward_saved": "Palata saqlandi",
+    "inpatient_beds_added": "Yotoq qoʻshildi",
+    "inpatient_bed_changed": "Yotoq holati oʻzgardi",
+    "inpatient_admitted": "Bemor statsionarga yotqizildi",
+    "inpatient_moved": "Bemor boshqa yotoqqa koʻchirildi",
+    "inpatient_discharged": "Bemor statsionardan chiqarildi",
+    "inpatient_days_billed": "Yotoq kunlari hisobga yozildi",
+    "inpatient_viewed": "Statsionar kartasi ochildi",
+    "inpatient_round_added": "Statsionar koʻrigi yozildi",
+    "inpatient_order_added": "Statsionarda dori tayinlandi",
+    "inpatient_order_stopped": "Statsionardagi dori toʻxtatildi",
+    "inpatient_dose_recorded": "Dori berilgani belgilandi",
+    "payment_plan_created": "Boʻlib toʻlash rejasi tuzildi",
+    "payment_plan_closed": "Boʻlib toʻlash rejasi yopildi",
+    "feedback_recorded": "Bemor fikri yozildi",
+    "feedback_closed": "Shikoyatga javob berildi"
   },
   "history": {
     "title": "Bemor tarixi",
@@ -5202,7 +5237,11 @@
       "integrations": "Ulanishlar: SMS, Telegram va boshqa xizmatlar.",
       "supportAccess": "Yordam soʻrovlari: ITop Med xodimlariga vaqtincha kirish ruxsati.",
       "clinicAudit": "Jurnal: barcha muhim amallar tarixi.",
-      "dayReport": "Kunlik hisobot: kassa, registratura va ularni shifokor ishi bilan solishtirish."
+      "dayReport": "Kunlik hisobot: kassa, registratura va ularni shifokor ishi bilan solishtirish.",
+      "inpatient": "Statsionar: palatalar, yotoqlar, yotgan bemorlar, koʻrik va dorilar.",
+      "paymentPlans": "Boʻlib toʻlash: qarzni oylarga boʻlish va muddati oʻtganlarni koʻrish.",
+      "feedback": "Fikr va shikoyatlar: bemor bahosini yozish va shikoyatga javob berish.",
+      "recall": "Qayta chaqirish: uzoq kelmagan, qarzdor yoki tugʻilgan kuni yaqin bemorlar roʻyxati."
     },
     "search": "Qidirish: bemor yoki boʻlim nomini yozing (Ctrl+K).",
     "mode": "Ish rejimi: «Shifokor» — faqat davolash boʻlimlari, «Admin» — klinikani boshqarish.",
@@ -5583,5 +5622,177 @@
       "unpaid": "Qarz",
       "toReturn": "Pul qaytarilishi kerak"
     }
+  },
+  "inpatient": {
+    "title": "Statsionar",
+    "subtitle": "Palatalar, yotoqlar va hozir yotgan bemorlar.",
+    "setup": "Palata va yotoqlar",
+    "setupHint": "Palata oching, yotoq qoʻshing va bir kunlik narxni xizmatlar roʻyxatidan tanlang.",
+    "noWards": "Hali palata yoʻq",
+    "noWardsHint": "Avval palata va yotoqlarni kiriting.",
+    "noBeds": "Bu palatada yotoq yoʻq.",
+    "taken": "Band",
+    "free": "Boʻsh va tayyor",
+    "occupancy": "Bandlik",
+    "takenOf": "{total} yotoqdan {taken} tasi band",
+    "bedN": "{name}-yotoq",
+    "dayN": "{day}-kun",
+    "makeReady": "Tayyor",
+    "bed": "Yotoq",
+    "state": {
+      "READY": "Tayyor",
+      "CLEANING": "Tozalanmoqda",
+      "REPAIR": "Taʼmirda",
+      "ARCHIVE": "Olib tashlash"
+    },
+    "admitTitle": "Bemorni yotqizish",
+    "admitHint": "Bemor roʻyxatda boʻlishi kerak.",
+    "admit": "Yotqizish",
+    "noFreeBeds": "Boʻsh va tayyor yotoq yoʻq.",
+    "mrn": "Bemor kartasi raqami",
+    "mrnHint": "Masalan, P-000042 yoki 42",
+    "doctor": "Davolovchi shifokor",
+    "reason": "Yotqizish sababi",
+    "leftTitle": "Oxirgi chiqarilganlar",
+    "patient": "Bemor",
+    "admittedAt": "Yotqizilgan",
+    "dischargedAt": "Chiqarilgan",
+    "patientCard": "Bemor kartasi",
+    "wardName": "Palata nomi",
+    "branch": "Filial",
+    "dayPrice": "Bir kunlik narx",
+    "dayPriceHint": "Narx xizmatlar roʻyxatidan olinadi.",
+    "notBilled": "Hisobga yozilmaydi",
+    "bedState": "Holati",
+    "addBeds": "Yotoq qoʻshish",
+    "addBedsCount": "Nechta yotoq qoʻshiladi",
+    "addWard": "Palata qoʻshish",
+    "saved": "Saqlandi.",
+    "orders": "Dorilar",
+    "ordersHint": "Bugungi vaqtlar. Berilganini shu yerda belgilang.",
+    "noOrders": "Dori tayinlanmagan.",
+    "asNeeded": "Kerak boʻlganda",
+    "until": "{date} gacha",
+    "stop": "Toʻxtatish",
+    "stopped": "Tugagan",
+    "doseLog": "Belgilangan dorilar ({count})",
+    "medicine": "Dori",
+    "doseLabel": "Dozasi",
+    "times": "Vaqtlari",
+    "timesHint": "Boʻsh qoldirilsa — kerak boʻlganda",
+    "daysCount": "Necha kun",
+    "note": "Izoh",
+    "addOrder": "Dori tayinlash",
+    "rounds": "Koʻriklar",
+    "noRounds": "Koʻrik yozilmagan.",
+    "temperature": "Harorat, °C",
+    "systolic": "Yuqori bosim",
+    "diastolic": "Pastki bosim",
+    "pulse": "Puls",
+    "roundText": "Bemor holati",
+    "plan": "Reja",
+    "addRound": "Koʻrikni saqlash",
+    "bedDays": "Yotoq kunlari",
+    "bedDaysHint": "Har bir tun — bir kun. Shu kuni chiqarilsa ham bir kun hisoblanadi.",
+    "billedDays": "hisobga yozilgan: {billed}, yozilmagan: {left}",
+    "billNow": "{days} kunni hisobga yozish",
+    "billed": "{days} kun hisobga yozildi. Toʻlov kassada.",
+    "nothingToBill": "Hisobga yoziladigan kun yoʻq.",
+    "moveTitle": "Boshqa yotoqqa koʻchirish",
+    "newBed": "Yangi yotoq",
+    "move": "Koʻchirish",
+    "dischargeTitle": "Chiqarish",
+    "dischargeHint": "Yotoq kunlari bemor hisobiga yoziladi.",
+    "outcomeLabel": "Natija",
+    "outcome": {
+      "RECOVERED": "Sogʻaydi",
+      "IMPROVED": "Ahvoli yaxshilandi",
+      "UNCHANGED": "Oʻzgarishsiz",
+      "TRANSFERRED": "Boshqa muassasaga oʻtkazildi",
+      "DIED": "Vafot etdi"
+    },
+    "summary": "Chiqarish xulosasi",
+    "discharge": "Bemorni chiqarish",
+    "dischargedOn": "{date} da chiqarilgan",
+    "dischargedOk": "Bemor chiqarildi.",
+    "dischargedBilled": "Bemor chiqarildi, {days} kun hisobga yozildi.",
+    "dischargedNotBilled": "Bemor chiqarildi, lekin kunlar hisobga yozilmadi. Palataning narxini tekshirib, «Hisobga yozish»ni bosing."
+  },
+  "paymentPlan": {
+    "title": "Boʻlib toʻlash",
+    "subtitle": "Oylarga boʻlingan qarzlar. Muddati oʻtganlar tepada.",
+    "newTitle": "Yangi reja",
+    "newHint": "Bemorning hozirgi butun qarzi boʻlinadi. Pul odatdagidek kassada olinadi.",
+    "parts": "Necha qismga",
+    "partsHint": "2 dan 24 gacha, har oy bittadan",
+    "firstDue": "Birinchi toʻlov sanasi",
+    "down": "Bugun toʻlanadigan summa",
+    "create": "Reja tuzish",
+    "created": "Reja tuzildi.",
+    "close": "Rejani yopish",
+    "closed": "Reja yopildi. Qarz hisoblarda qoladi.",
+    "empty": "Boʻlib toʻlash rejasi yoʻq",
+    "overdue": "Muddati oʻtgan: {amount}",
+    "leftOf": "Qoldi: {left} (jami {total})",
+    "status": {
+      "PAID": "Toʻlangan",
+      "PARTLY": "Qisman",
+      "OVERDUE": "Muddati oʻtgan",
+      "DUE_TODAY": "Bugun",
+      "WAITING": "Kutilmoqda"
+    }
+  },
+  "feedback": {
+    "title": "Fikr va shikoyatlar",
+    "subtitle": "Bemorlar klinika haqida nima deydi. 3 va undan past baho javob berilguncha ochiq turadi.",
+    "average": "Oʻrtacha baho",
+    "averageHint": "90 kun ichida {count} ta fikr",
+    "openCount": "Javob kutmoqda",
+    "newTitle": "Fikr yozish",
+    "rating": "Baho",
+    "r5": "5 — aʼlo",
+    "r4": "4 — yaxshi",
+    "r3": "3 — oʻrtacha",
+    "r2": "2 — yomon",
+    "r1": "1 — juda yomon",
+    "ratingOf": "{rating} / 5",
+    "mrnHint": "Boʻsh boʻlsa — ismsiz fikr",
+    "text": "Bemor soʻzlari",
+    "save": "Saqlash",
+    "saved": "Fikr saqlandi.",
+    "anonymous": "Ismsiz",
+    "answer": "Javob",
+    "whatDone": "Nima qilindi",
+    "close": "Yopish",
+    "answered": "Shikoyat yopildi.",
+    "openTitle": "Ochiq shikoyatlar",
+    "noneOpen": "Ochiq shikoyat yoʻq",
+    "closedTitle": "Oxirgi fikrlar"
+  },
+  "recall": {
+    "title": "Qayta chaqirish",
+    "subtitle": "Qoʻngʻiroq qilish kerak boʻlgan bemorlar.",
+    "lists": "Roʻyxatlar",
+    "list": {
+      "absent": "Uzoq kelmagan",
+      "no_show": "Kelmay qolgan",
+      "no_visit": "Qabulsiz",
+      "birthday": "Tugʻilgan kun",
+      "debt": "Qarzdor"
+    },
+    "hint": {
+      "absent": "{days} kundan beri kelmagan va yozilmagan.",
+      "no_show": "Bir yilda kamida 2 marta kelmagan va yozilmagan.",
+      "no_visit": "Bir yil ichida roʻyxatdan oʻtgan, lekin qabulda boʻlmagan.",
+      "birthday": "Shu oyda tugʻilganlar.",
+      "debt": "Toʻlanmagan qarzi bor."
+    },
+    "shown": "Koʻrsatildi: {shown} / {total}",
+    "empty": "Bu roʻyxatda bemor yoʻq",
+    "phone": "Telefon",
+    "birth": "Tugʻilgan sana",
+    "lastVisit": "Oxirgi tashrif",
+    "noShows": "Kelmagan",
+    "debt": "Qarz"
   }
 }

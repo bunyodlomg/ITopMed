@@ -23,11 +23,11 @@ export const PRACTICE_TYPES = ["MULTI_SPECIALTY", "SOLO_PRACTICE", "DENTAL", "DI
 
 const ALL_OPTIONAL = OPTIONAL_MODULES;
 export const PRESET_MODULES: Record<PracticeType, readonly ModuleKey[]> = {
-  MULTI_SPECIALTY: ALL_OPTIONAL.filter((m) => m !== "dental"),
+  MULTI_SPECIALTY: ALL_OPTIONAL.filter((m) => m !== "dental" && m !== "inpatient"),
   SOLO_PRACTICE: ["billing", "reports", "patient_portal"],
   DENTAL: ["dental", "billing", "inventory", "reports", "patient_portal"],
   DIAGNOSTIC: ["laboratory", "billing", "inventory", "reports", "patient_portal"],
-  OTHER: ALL_OPTIONAL.filter((m) => m !== "dental"),
+  OTHER: ALL_OPTIONAL.filter((m) => m !== "dental" && m !== "inpatient"),
 };
 
 /** Starter services (names translated into the clinic language; prices are left for the clinic to set). */

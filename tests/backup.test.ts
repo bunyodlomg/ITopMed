@@ -6,7 +6,6 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { backupKey, createBackup, restoreAndVerify } from "../scripts/lib/backup";
 import { startEmbeddedDb } from "../scripts/lib/embedded-db";
-import { registerPatient } from "@/server/patients/patients";
 import { createService } from "@/server/clinic/resources";
 import { META, clinicWithOwner, platformActor } from "./helpers/fixtures";
 
@@ -43,11 +42,12 @@ describe("encrypted backup and verified restore", () => {
     // Some real data, plus one value beyond JavaScript's safe-integer range.
     const a = await clinicWithOwner(await platformActor());
     const svc = await createService(a.ctx, { code: "BK1", name: "Synthetic backup service", kind: "CONSULTATION", durationMinutes: 20, price: "125000", currency: "UZS" }, META);
-    await registerPatient(a.ctx, { lastName: "Sintetik", firstName: "Zaxira", birthDate: "1980-08-08", sex: "MALE" }, { confirmNotDuplicate: true }, META).catch(() => null);
     const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
     await owner.connect();
     const bigId = randomUUID();
     await owner.query(`INSERT INTO "Service" (id, "tenantId", code, name, kind, "durationMinutes", "priceMinor", currency, "updatedAt") VALUES ($1, $2, 'BIG', 'Precision probe', 'OTHER', 10, 9007199254740993, 'UZS', now())`, [bigId, a.tenantId]);
+    // A patient row: Patient has a generated column, which a restore must compute again, not insert.
+    await owner.query(`INSERT INTO "Patient" (id, "tenantId", mrn, "lastName", "firstName", "birthDate", sex, "createdById", "updatedAt") VALUES ($1, $2, 'P-000001', 'Sintetik', 'Zaxira', '1980-08-08', 'MALE', $3, now())`, [randomUUID(), a.tenantId, a.ctx.principal.user.id]);
     await owner.end();
 
     const file = path.join(dir, "test.itmbk");

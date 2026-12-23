@@ -1,10 +1,13 @@
 import {
-  Network, Pill, Printer,
+  BedDouble, MessageSquareHeart, Network, PhoneCall, Pill, Printer,
   ConciergeBell, BadgeCheck, Cable, Package, Activity, BarChart3, Building2, FlaskConical, HeartPulse, Receipt, TrendingDown, Wallet, CalendarDays, CalendarPlus, ClipboardList, Contact, ListOrdered, DoorOpen, KeyRound, LifeBuoy, Stethoscope, UserRound, GitBranch, LayoutDashboard, ScrollText, Settings, ShieldCheck, Users } from "lucide-react";
 
 /** Icons are referenced by name so server components can pass them to client nav. */
 const ICONS = {
   dashboard: LayoutDashboard,
+  bed: BedDouble,
+  call: PhoneCall,
+  feedback: MessageSquareHeart,
   clinics: Building2,
   staff: Users,
   audit: ScrollText,

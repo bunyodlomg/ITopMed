@@ -7,6 +7,7 @@ import { phoneSchema } from "@/lib/validation";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { auditClinic, inClinic, requirePermission } from "../clinic/context";
+import { lastNumber } from "../clinic/numbering";
 import type { Tx } from "../db";
 import { isLocalDate, localDateToDbDate, todayIn } from "../scheduling/time";
 import { uuidv7 } from "../security/crypto";
@@ -131,7 +132,7 @@ async function findDuplicates(tx: Tx, input: PatientInput, excludeId?: string): 
   const similar = await tx.$queryRaw<{ id: string; mrn: string; lastName: string; firstName: string; middleName: string | null; birthDate: Date }[]>`
     SELECT id, mrn, "lastName", "firstName", "middleName", "birthDate" FROM "Patient"
     WHERE status = 'ACTIVE' AND "birthDate" = ${bd}::date
-      AND similarity(itm_search_key("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')), ${needle}) > 0.45
+      AND similarity("searchKey", ${needle}) > 0.45
     LIMIT 10`;
   for (const p of similar) add(p, "similar_name");
   return [...found.values()];
@@ -139,8 +140,7 @@ async function findDuplicates(tx: Tx, input: PatientInput, excludeId?: string): 
 
 async function nextMrn(tx: Tx, tenantId: string): Promise<string> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"mrn:" + tenantId}, 0))`;
-  const rows = await tx.$queryRaw<{ n: number | null }[]>`SELECT max(substring(mrn from 3)::int) AS n FROM "Patient"`;
-  return `P-${String((rows[0]?.n ?? 0) + 1).padStart(6, "0")}`;
+  return `P-${String((await lastNumber(tx, "Patient", tenantId, "P-")) + 1).padStart(6, "0")}`;
 }
 
 function validateBirthDate(ctx: ClinicContext, birthDate: string) {
@@ -213,7 +213,7 @@ export async function searchPatients(ctx: ClinicContext, qRaw: string) {
   if (q.length < 2) return [];
   return inClinic(ctx, async (tx) => {
     const select = { id: true, mrn: true, lastName: true, firstName: true, middleName: true, birthDate: true, birthYearOnly: true, sex: true, phone: true, status: true } as const;
-    const base = { status: { not: "MERGED" as const } };
+    const base = { tenantId: ctx.tenant.id, status: { not: "MERGED" as const } };
     if (/^p-?\d+$/i.test(q)) {
       const n = q.replace(/\D/g, "");
       return tx.patient.findMany({ where: { ...base, mrn: `P-${n.padStart(6, "0")}` }, select });
@@ -226,9 +226,9 @@ export async function searchPatients(ctx: ClinicContext, qRaw: string) {
       const n = searchText(nameYear[1]!);
       const ids = await tx.$queryRaw<{ id: string }[]>`
         SELECT id FROM "Patient"
-        WHERE status <> 'MERGED' AND extract(year FROM "birthDate") = ${Number(nameYear[2])}
-          AND (itm_search_key("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')) LIKE ${"%" + n.replace(/[%_\\]/g, "\\$&") + "%"}
-            OR similarity(itm_search_key("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')), ${n}) > 0.3)
+        WHERE "tenantId" = ${ctx.tenant.id}::uuid AND status <> 'MERGED' AND extract(year FROM "birthDate") = ${Number(nameYear[2])}
+          AND ("searchKey" LIKE ${"%" + n.replace(/[%_\\]/g, "\\$&") + "%"}
+            OR similarity("searchKey", ${n}) > 0.3)
         LIMIT 20`;
       return ids.length ? tx.patient.findMany({ where: { id: { in: ids.map((r) => r.id) } }, select, orderBy: [{ lastName: "asc" }, { firstName: "asc" }] }) : [];
     }
@@ -248,11 +248,11 @@ export async function searchPatients(ctx: ClinicContext, qRaw: string) {
     if (needle.length < 2) return [];
     const ids = await tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM "Patient"
-      WHERE status <> 'MERGED' AND (
-        itm_search_key("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')) LIKE ${"%" + needle.replace(/[%_\\]/g, "\\$&") + "%"}
-        OR similarity(itm_search_key("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')), ${needle}) > 0.3
+      WHERE "tenantId" = ${ctx.tenant.id}::uuid AND status <> 'MERGED' AND (
+        "searchKey" LIKE ${"%" + needle.replace(/[%_\\]/g, "\\$&") + "%"}
+        OR similarity("searchKey", ${needle}) > 0.3
       )
-      ORDER BY similarity(itm_search_key("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')), ${needle}) DESC
+      ORDER BY similarity("searchKey", ${needle}) DESC
       LIMIT 20`;
     if (!ids.length) return [];
     const rows = await tx.patient.findMany({ where: { id: { in: ids.map((r) => r.id) } }, select });
@@ -388,7 +388,22 @@ export async function patientIdsByName(tx: Tx, q: string, take = 500): Promise<s
   const rows = await tx.$queryRaw<{ id: string }[]>`
     SELECT id FROM "Patient"
     WHERE status <> 'MERGED'
-      AND itm_search_key("lastName" || ' ' || "firstName" || ' ' || coalesce("middleName", '')) LIKE ${"%" + needle.replace(/[%_\\]/g, "\\$&") + "%"}
+      AND "searchKey" LIKE ${"%" + needle.replace(/[%_\\]/g, "\\$&") + "%"}
     LIMIT ${take}`;
   return rows.map((r) => r.id);
+}
+
+/** The active patient behind a card number typed on a form ("42", "P-42" or "P-000042"). */
+export async function patientByMrn(tx: Tx, ctx: ClinicContext, typed: string): Promise<{ id: string; mrn: string }> {
+  const n = /^\s*p?-?(\d{1,9})\s*$/i.exec(typed)?.[1];
+  const p = n ? await tx.patient.findUnique({ where: { tenantId_mrn: { tenantId: ctx.tenant.id, mrn: `P-${n.padStart(6, "0")}` } }, select: { id: true, mrn: true, status: true } }) : null;
+  if (!p || p.status !== "ACTIVE") throw new DomainError("errors.patientNotFound");
+  return p;
+}
+
+/** Card number for a form opened from the patient's card (`?patient=<id>`); undefined when there is none. */
+export async function mrnOf(ctx: ClinicContext, patientId: string | undefined): Promise<string | undefined> {
+  if (!patientId || !uuid.safeParse(patientId).success || !ctx.permissions.has("patients.read")) return undefined;
+  const p = await inClinic(ctx, (tx) => tx.patient.findFirst({ where: { id: patientId, tenantId: ctx.tenant.id, status: "ACTIVE" }, select: { mrn: true } }));
+  return p?.mrn;
 }

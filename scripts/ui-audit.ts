@@ -153,6 +153,7 @@ async function sampleIds() {
       role: await one(`SELECT id FROM "Role" WHERE "tenantId" = $1 AND key = 'doctor'`),
       medicine: await one(`SELECT id FROM "Medicine" WHERE "tenantId" = $1 AND "archivedAt" IS NULL LIMIT 1`),
       service: await one(`SELECT id FROM "Service" WHERE "tenantId" = $1 LIMIT 1`),
+      admission: await one(`SELECT id FROM "Admission" WHERE "tenantId" = $1 ORDER BY "admittedAt" DESC LIMIT 1`),
     };
   } finally {
     await c.end();
@@ -165,14 +166,14 @@ function routes(ids: Awaited<ReturnType<typeof sampleIds>>): string[] {
     "/admin", "/admin/clinics", "/admin/clinics/new", `/admin/clinics/${ids.tenant}`, "/admin/billing", "/admin/networks", ...(ids.network ? [`/admin/networks/${ids.network}`] : []), "/admin/staff", "/admin/audit", "/admin/security",
     "/clinics", "/account/security",
     c, `${c}/control`, `${c}/setup`, `${c}/patients`, `${c}/patients/new`, `${c}/appointments`, `${c}/queue`, `${c}/desk`, `${c}/my-queue`, `${c}/my-schedule`, `${c}/nurse`,
-    `${c}/lab`, `${c}/lab/tests`, `${c}/billing`, `${c}/cash`, `${c}/checkout`, `${c}/day-report`, `${c}/reports`, `${c}/expenses`, `${c}/inventory`, `${c}/inventory/suppliers`,
+    `${c}/lab`, `${c}/lab/tests`, `${c}/billing`, `${c}/cash`, `${c}/checkout`, `${c}/day-report`, `${c}/reports`, `${c}/expenses`, `${c}/payment-plans`, `${c}/recall`, `${c}/recall?list=debt`, `${c}/feedback`, `${c}/inpatient`, `${c}/inpatient/wards`, `${c}/inventory`, `${c}/inventory/suppliers`,
     `${c}/hr`, `${c}/doctors`, `${c}/services`, `${c}/staff`, `${c}/roles`, `${c}/facilities`, `${c}/branches`, `${c}/integrations`,
     `${c}/settings`, `${c}/printers`, `${c}/audit`, `${c}/support-access`, `${c}/templates`, `${c}/medicines`,
     // Right-hand drawers (create over a list).
     `${c}/services?panel=new`, `${c}/services?panel=paste`, `${c}/staff?panel=new`, `${c}/expenses?panel=new`, `${c}/medicines?panel=new`, `${c}/templates/new?kind=DOCUMENT`, `${c}/templates/new?kind=NOTE`,
   ];
   const dyn: [string | undefined, string][] = [
-    [ids.invoice, `${c}/billing/${ids.invoice}`], [ids.invoice, `${c}/billing/${ids.invoice}/receipt`],
+    [ids.admission, `${c}/inpatient/${ids.admission}`], [ids.invoice, `${c}/billing/${ids.invoice}`], [ids.invoice, `${c}/billing/${ids.invoice}/receipt`],
     [ids.patient, `${c}/patients/${ids.patient}`], [ids.patient, `${c}/patients/${ids.patient}/edit`], [ids.patient, `${c}/patients/${ids.patient}/record`], [ids.patient, `${c}/patients/${ids.patient}/record?tab=visits`], [ids.patient, `${c}/patients/${ids.patient}/record?tab=results`], [ids.patient, `${c}/patients/${ids.patient}/record?tab=problems`], [ids.patient, `${c}/patients/${ids.patient}/record?tab=vitals`],
     [ids.encounter, `${c}/encounters/${ids.encounter}`], [ids.appointment, `${c}/desk/print/${ids.appointment}`], [ids.lab, `${c}/lab/${ids.lab}`], [ids.labVerified, `${c}/lab/${ids.labVerified}/print`], [ids.item, `${c}/inventory/${ids.item}`],
     [ids.staffProfile, `${c}/hr/${ids.staffProfile}`], [ids.doctor, `${c}/doctors/${ids.doctor}`], [ids.member, `${c}/staff/${ids.member}`],

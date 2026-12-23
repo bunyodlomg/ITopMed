@@ -299,13 +299,12 @@ export interface PlatformActivityEvent {
 export async function recentPlatformActivity(actor: PlatformPrincipal, take = 8): Promise<PlatformActivityEvent[]> {
   requireSuperAdmin(actor);
   const db = platformDb();
-  const events = await db.auditEvent.findMany({
-    // Management actions only: sign-ins/outs are noise in this feed.
-    where: { actorType: { in: ["PLATFORM_USER", "SYSTEM"] }, AND: [{ action: { not: { startsWith: "platform.login" } } }, { action: { not: "platform.logout" } }, { action: { not: { startsWith: "invitation." } } }] },
-    orderBy: { seq: "desc" },
-    take,
-    select: { id: true, action: true, createdAt: true, actorType: true, actorId: true, tenantId: true },
-  });
+  // Management actions only: sign-ins/outs are noise in this feed. The two actor types are written out so
+  // that the partial index AuditEvent_console_idx serves it (clinics' own events are thousands of times more).
+  const events = await db.$queryRaw<{ id: string; action: string; createdAt: Date; actorType: string; actorId: string | null; tenantId: string | null }[]>`
+    SELECT id, action, "createdAt", "actorType"::text AS "actorType", "actorId", "tenantId" FROM "AuditEvent"
+    WHERE "actorType" IN ('PLATFORM_USER', 'SYSTEM') AND action NOT LIKE 'platform.login%' AND action <> 'platform.logout' AND action NOT LIKE 'invitation.%'
+    ORDER BY seq DESC LIMIT ${take}`;
   const actorIds = [...new Set(events.filter((e) => e.actorType === "PLATFORM_USER" && e.actorId).map((e) => e.actorId!))];
   const tenantIds = [...new Set(events.map((e) => e.tenantId).filter((x): x is string => Boolean(x)))];
   const [actors, tenants] = await Promise.all([

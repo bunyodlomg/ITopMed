@@ -8,6 +8,8 @@ import { addDays, isLocalDate, localToInstant } from "../scheduling/time";
  * Clinic reports. All money sums are computed in SQL on BigInt minor units,
  * grouped by currency (never mixed). Days are the clinic's local calendar days.
  * Only aggregates and administrative data — no clinical content.
+ * Every query names the clinic itself: row-level security stays the guard, but with the id written out
+ * PostgreSQL checks the policy once instead of on every row, and can use the (tenantId, …) indexes.
  */
 export interface Money {
   currency: string;
@@ -45,12 +47,12 @@ export async function financialReport(ctx: ClinicContext, from: string, to: stri
     const byDay = await tx.$queryRaw<{ day: string; currency: string; received: bigint; refunded: bigint }[]>`
       WITH p AS (
         SELECT to_char(("receivedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS day, currency, "amountMinor" AS amt
-        FROM "Payment" WHERE "receivedAt" >= ${start} AND "receivedAt" < ${end} AND "movedFromId" IS NULL
+        FROM "Payment" WHERE "tenantId" = ${ctx.tenant.id}::uuid AND "receivedAt" >= ${start} AND "receivedAt" < ${end} AND "movedFromId" IS NULL
           AND (${scoped}::uuid[] IS NULL OR "branchId" = ANY(${scoped}::uuid[]))
       ), r AS (
         SELECT to_char((rf."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS day, pm.currency, rf."amountMinor" AS amt
         FROM "Refund" rf JOIN "Payment" pm ON pm.id = rf."paymentId"
-        WHERE rf.reason <> 'MOVED_TO_BILL' AND rf."createdAt" >= ${start} AND rf."createdAt" < ${end}
+        WHERE rf."tenantId" = ${ctx.tenant.id}::uuid AND rf.reason <> 'MOVED_TO_BILL' AND rf."createdAt" >= ${start} AND rf."createdAt" < ${end}
           AND (${scoped}::uuid[] IS NULL OR pm."branchId" = ANY(${scoped}::uuid[]))
       )
       SELECT day, currency, COALESCE(sum(received), 0)::bigint AS received, COALESCE(sum(refunded), 0)::bigint AS refunded FROM (
@@ -60,14 +62,14 @@ export async function financialReport(ctx: ClinicContext, from: string, to: stri
 
     const byMethod = await tx.$queryRaw<{ method: string; currency: string; net: bigint; count: number }[]>`
       SELECT method::text AS method, currency, (sum("amountMinor") - sum("refundedMinor"))::bigint AS net, (count(*) FILTER (WHERE "movedFromId" IS NULL))::int AS count
-      FROM "Payment" WHERE "receivedAt" >= ${start} AND "receivedAt" < ${end}
+      FROM "Payment" WHERE "tenantId" = ${ctx.tenant.id}::uuid AND "receivedAt" >= ${start} AND "receivedAt" < ${end}
         AND (${scoped}::uuid[] IS NULL OR "branchId" = ANY(${scoped}::uuid[]))
       GROUP BY method, currency ORDER BY net DESC`;
 
     const byDayMethod = await tx.$queryRaw<{ day: string; method: string; currency: string; net: bigint }[]>`
       SELECT to_char(("receivedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS day, method::text AS method, currency,
              (sum("amountMinor") - sum("refundedMinor"))::bigint AS net
-      FROM "Payment" WHERE "receivedAt" >= ${start} AND "receivedAt" < ${end}
+      FROM "Payment" WHERE "tenantId" = ${ctx.tenant.id}::uuid AND "receivedAt" >= ${start} AND "receivedAt" < ${end}
         AND (${scoped}::uuid[] IS NULL OR "branchId" = ANY(${scoped}::uuid[]))
       GROUP BY 1, method, currency ORDER BY 1`;
 
@@ -75,7 +77,7 @@ export async function financialReport(ctx: ClinicContext, from: string, to: stri
       SELECT p."receivedById"::text AS "userId", u."fullName" AS cashier, p.method::text AS method, p.currency,
              (sum(p."amountMinor") - sum(p."refundedMinor"))::bigint AS net, (count(*) FILTER (WHERE "movedFromId" IS NULL))::int AS count
       FROM "Payment" p JOIN "User" u ON u.id = p."receivedById"
-      WHERE p."receivedAt" >= ${start} AND p."receivedAt" < ${end}
+      WHERE p."tenantId" = ${ctx.tenant.id}::uuid AND p."receivedAt" >= ${start} AND p."receivedAt" < ${end}
         AND (${scoped}::uuid[] IS NULL OR p."branchId" = ANY(${scoped}::uuid[]))
       GROUP BY p."receivedById", u."fullName", p.method, p.currency`;
     const byCashierMap = new Map<string, FinancialReport["byCashier"][number]>();
@@ -90,43 +92,54 @@ export async function financialReport(ctx: ClinicContext, from: string, to: stri
     const byCashier = [...byCashierMap.values()].sort((a, b) => (b.net > a.net ? 1 : b.net < a.net ? -1 : 0));
     for (const c of byCashier) c.methods.sort((a, b) => (b.net > a.net ? 1 : b.net < a.net ? -1 : 0));
 
+    // The period's bills first (index), then only their lines and visits: a clinic's whole history is never read.
     const byService = await tx.$queryRaw<{ service: string; currency: string; amount: bigint; quantity: number }[]>`
-      SELECT l.description AS service, i.currency, sum(l."totalMinor")::bigint AS amount, sum(l.quantity)::int AS quantity
-      FROM "InvoiceLine" l JOIN "Invoice" i ON i.id = l."invoiceId"
-      WHERE i.status IN ('ISSUED','PARTIALLY_PAID','PAID') AND i."issuedAt" >= ${start} AND i."issuedAt" < ${end}
-        AND (${scoped}::uuid[] IS NULL OR i."branchId" = ANY(${scoped}::uuid[]))
-      GROUP BY l.description, i.currency ORDER BY amount DESC LIMIT 20`;
+      WITH inv AS MATERIALIZED (
+        SELECT id, currency FROM "Invoice"
+        WHERE "tenantId" = ${ctx.tenant.id}::uuid AND status IN ('ISSUED','PARTIALLY_PAID','PAID') AND "issuedAt" >= ${start} AND "issuedAt" < ${end}
+          AND (${scoped}::uuid[] IS NULL OR "branchId" = ANY(${scoped}::uuid[]))
+      )
+      SELECT l.description AS service, inv.currency, sum(l."totalMinor")::bigint AS amount, sum(l.quantity)::int AS quantity
+      FROM inv CROSS JOIN LATERAL (
+        SELECT description, "totalMinor", quantity FROM "InvoiceLine" WHERE "tenantId" = ${ctx.tenant.id}::uuid AND "invoiceId" = inv.id OFFSET 0
+      ) l
+      GROUP BY l.description, inv.currency ORDER BY amount DESC LIMIT 20`;
 
     const byDoctor = await tx.$queryRaw<{ doctor: string; currency: string; amount: bigint; invoices: number }[]>`
-      SELECT u."fullName" AS doctor, i.currency, sum(i."totalMinor")::bigint AS amount, count(*)::int AS invoices
-      FROM "Invoice" i
-      JOIN "Appointment" a ON a.id = i."appointmentId"
-      JOIN "DoctorProfile" d ON d.id = a."doctorProfileId"
+      WITH inv AS MATERIALIZED (
+        SELECT "appointmentId", "totalMinor", currency FROM "Invoice"
+        WHERE "tenantId" = ${ctx.tenant.id}::uuid AND status IN ('ISSUED','PARTIALLY_PAID','PAID') AND "issuedAt" >= ${start} AND "issuedAt" < ${end}
+          AND (${scoped}::uuid[] IS NULL OR "branchId" = ANY(${scoped}::uuid[]))
+      ), per AS MATERIALIZED (
+        SELECT (SELECT a."doctorProfileId" FROM "Appointment" a WHERE a.id = inv."appointmentId") AS doctor, currency, sum("totalMinor") AS amount, count(*) AS invoices
+        FROM inv GROUP BY 1, 2
+      )
+      SELECT u."fullName" AS doctor, per.currency, sum(per.amount)::bigint AS amount, sum(per.invoices)::int AS invoices
+      FROM per
+      JOIN "DoctorProfile" d ON d.id = per.doctor
       JOIN "Membership" m ON m.id = d."membershipId"
       JOIN "User" u ON u.id = m."userId"
-      WHERE i.status IN ('ISSUED','PARTIALLY_PAID','PAID') AND i."issuedAt" >= ${start} AND i."issuedAt" < ${end}
-        AND (${scoped}::uuid[] IS NULL OR i."branchId" = ANY(${scoped}::uuid[]))
-      GROUP BY u."fullName", i.currency ORDER BY amount DESC LIMIT 20`;
+      GROUP BY u."fullName", per.currency ORDER BY amount DESC LIMIT 20`;
 
     const invoiced = await tx.$queryRaw<{ currency: string; invoiced: bigint }[]>`
       SELECT currency, sum("totalMinor")::bigint AS invoiced FROM "Invoice"
-      WHERE status IN ('ISSUED','PARTIALLY_PAID','PAID') AND "issuedAt" >= ${start} AND "issuedAt" < ${end}
+      WHERE "tenantId" = ${ctx.tenant.id}::uuid AND status IN ('ISSUED','PARTIALLY_PAID','PAID') AND "issuedAt" >= ${start} AND "issuedAt" < ${end}
         AND (${scoped}::uuid[] IS NULL OR "branchId" = ANY(${scoped}::uuid[]))
       GROUP BY currency`;
 
     const outstanding = await tx.$queryRaw<{ currency: string; outstanding: bigint }[]>`
       SELECT currency, sum("totalMinor" - "paidMinor")::bigint AS outstanding FROM "Invoice"
-      WHERE status IN ('ISSUED','PARTIALLY_PAID') AND (${scoped}::uuid[] IS NULL OR "branchId" = ANY(${scoped}::uuid[]))
+      WHERE "tenantId" = ${ctx.tenant.id}::uuid AND status IN ('ISSUED','PARTIALLY_PAID') AND (${scoped}::uuid[] IS NULL OR "branchId" = ANY(${scoped}::uuid[]))
       GROUP BY currency`;
 
     const expensesByCategory = await tx.$queryRaw<{ category: string; currency: string; amount: bigint }[]>`
       SELECT category::text AS category, currency, sum("amountMinor")::bigint AS amount FROM "Expense"
-      WHERE "voidedAt" IS NULL AND "spentOn" >= ${from}::date AND "spentOn" <= ${to}::date
+      WHERE "tenantId" = ${ctx.tenant.id}::uuid AND "voidedAt" IS NULL AND "spentOn" >= ${from}::date AND "spentOn" <= ${to}::date
         AND (${scoped}::uuid[] IS NULL OR "branchId" IS NULL OR "branchId" = ANY(${scoped}::uuid[]))
       GROUP BY category, currency ORDER BY amount DESC`;
 
     const debtorRows = await tx.invoice.findMany({
-      where: { status: { in: ["ISSUED", "PARTIALLY_PAID"] }, ...(scoped ? { branchId: { in: scoped } } : {}) },
+      where: { tenantId: ctx.tenant.id, status: { in: ["ISSUED", "PARTIALLY_PAID"] }, ...(scoped ? { branchId: { in: scoped } } : {}) },
       include: { patient: { select: { mrn: true, lastName: true, firstName: true, middleName: true } } },
       orderBy: { issuedAt: "asc" },
       take: 50,
@@ -173,7 +186,7 @@ export async function methodTotals(ctx: ClinicContext, from: string, to: string)
   const scoped = ctx.branchIds ?? null;
   return inClinic(ctx, (tx) => tx.$queryRaw<{ method: string; currency: string; net: bigint; count: number }[]>`
     SELECT method::text AS method, currency, (sum("amountMinor") - sum("refundedMinor"))::bigint AS net, (count(*) FILTER (WHERE "movedFromId" IS NULL))::int AS count
-    FROM "Payment" WHERE "receivedAt" >= ${start} AND "receivedAt" < ${end}
+    FROM "Payment" WHERE "tenantId" = ${ctx.tenant.id}::uuid AND "receivedAt" >= ${start} AND "receivedAt" < ${end}
       AND (${scoped}::uuid[] IS NULL OR "branchId" = ANY(${scoped}::uuid[]))
     GROUP BY method, currency`);
 }
@@ -192,7 +205,7 @@ export async function operationalReport(ctx: ClinicContext, from: string, to: st
   return inClinic(ctx, async (tx) => {
     const byStatus = await tx.$queryRaw<{ status: string; count: number }[]>`
       SELECT status::text AS status, count(*)::int AS count FROM "Appointment"
-      WHERE "startsAt" >= ${start} AND "startsAt" < ${end} AND (${scoped}::uuid[] IS NULL OR "branchId" = ANY(${scoped}::uuid[]))
+      WHERE "tenantId" = ${ctx.tenant.id}::uuid AND "startsAt" >= ${start} AND "startsAt" < ${end} AND (${scoped}::uuid[] IS NULL OR "branchId" = ANY(${scoped}::uuid[]))
       GROUP BY status`;
     const byDoctor = await tx.$queryRaw<{ doctor: string; completed: number; noShow: number }[]>`
       SELECT u."fullName" AS doctor,
@@ -200,9 +213,9 @@ export async function operationalReport(ctx: ClinicContext, from: string, to: st
              count(*) FILTER (WHERE a.status = 'NO_SHOW')::int AS "noShow"
       FROM "Appointment" a JOIN "DoctorProfile" d ON d.id = a."doctorProfileId"
       JOIN "Membership" m ON m.id = d."membershipId" JOIN "User" u ON u.id = m."userId"
-      WHERE a."startsAt" >= ${start} AND a."startsAt" < ${end} AND (${scoped}::uuid[] IS NULL OR a."branchId" = ANY(${scoped}::uuid[]))
+      WHERE a."tenantId" = ${ctx.tenant.id}::uuid AND a."startsAt" >= ${start} AND a."startsAt" < ${end} AND (${scoped}::uuid[] IS NULL OR a."branchId" = ANY(${scoped}::uuid[]))
       GROUP BY u."fullName" ORDER BY completed DESC`;
-    const newPatients = await tx.patient.count({ where: { createdAt: { gte: start, lt: end } } });
+    const newPatients = await tx.patient.count({ where: { tenantId: ctx.tenant.id, createdAt: { gte: start, lt: end } } });
     const done = byStatus.find((s) => s.status === "COMPLETED")?.count ?? 0;
     const noShow = byStatus.find((s) => s.status === "NO_SHOW")?.count ?? 0;
     return { appointmentsByStatus: byStatus, newPatients, visitsByDoctor: byDoctor, noShowRate: done + noShow > 0 ? noShow / (done + noShow) : null };

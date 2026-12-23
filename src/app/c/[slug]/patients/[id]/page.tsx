@@ -1,5 +1,5 @@
 import { CatalogName } from "@/components/catalog-name";
-import { CalendarPlus, ConciergeBell, Pencil, Printer } from "lucide-react";
+import { BedDouble, CalendarPlus, ConciergeBell, Pencil, Printer } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { formatBirthDate, patientName } from "@/components/patients";
@@ -59,6 +59,12 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
                 {t("clinic.patients.book")}
               </ButtonLink>
             ) : null}
+            {ctx.permissions.has("inpatient.manage") ? (
+              <ButtonLink href={`${base}/inpatient?patient=${p.id}#admit`} variant="secondary">
+                <BedDouble aria-hidden className="size-4" />
+                {t("inpatient.admit")}
+              </ButtonLink>
+            ) : null}
           </>
         }
       />
@@ -71,6 +77,9 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
           <p className="text-[0.875rem] font-semibold text-danger">{t("clinic.desk.hasDebt", { amount: money(owes, ctx.tenant.currency) })}</p>
           {ctx.permissions.has("billing.payment") && ctx.permissions.has("billing.read") ? (
             <ButtonLink href={`${base}/checkout?patient=${p.id}`} size="sm">{t("clinic.checkout.openCheckout")}</ButtonLink>
+          ) : null}
+          {ctx.permissions.has("billing.payment") && ctx.permissions.has("billing.read") ? (
+            <ButtonLink href={`${base}/payment-plans?patient=${p.id}`} size="sm" variant="secondary">{t("nav.paymentPlans")}</ButtonLink>
           ) : null}
         </div>
       ) : null}

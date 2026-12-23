@@ -530,44 +530,37 @@ export async function listDebtors(ctx: ClinicContext, opts: { q?: string; take?:
   const tz = ctx.tenant.timezone;
   const from = localToInstant(todayIn(tz), 0, tz);
   const q = opts.q?.trim().slice(0, 100);
-  const like = { contains: q, mode: "insensitive" as const };
-  const rows = await inClinic(ctx, async (tx) => {
+  const digits = `%${(q ?? "").replace(/[%_\\]/g, "\\$&")}%`;
+  const scoped = ctx.branchIds;
+  // Added up in the database: every open bill counts, however many the clinic has.
+  return inClinic(ctx, async (tx) => {
     const byName = q ? await patientIdsByName(tx, q) : [];
-    return tx.invoice.findMany({
-      where: {
-        status: { in: ["ISSUED", "PARTIALLY_PAID"] },
-        ...(ctx.branchIds ? { branchId: { in: ctx.branchIds } } : {}),
-        ...(q ? { OR: [{ patientId: { in: byName } }, { patient: { OR: [{ mrn: like }, { phone: like }] } }] } : {}),
-      },
-      select: {
-        totalMinor: true,
-        paidMinor: true,
-        currency: true,
-        issuedAt: true,
-        createdAt: true,
-        debtApprovedAt: true,
-        _count: { select: { lines: true } },
-        patient: { select: { id: true, mrn: true, lastName: true, firstName: true, middleName: true } },
-      },
-      orderBy: { createdAt: "desc" },
-      take: 2000,
-    });
+    const rows = await tx.$queryRaw<(Omit<Debtor, "patient"> & Debtor["patient"])[]>`
+      WITH open AS (
+        SELECT i.id, i."patientId", i."totalMinor" - i."paidMinor" AS owed, i.currency, coalesce(i."issuedAt", i."createdAt") AS at, i."debtApprovedAt" IS NOT NULL AS approved
+        FROM "Invoice" i JOIN "Patient" p ON p.id = i."patientId"
+        WHERE i."tenantId" = ${ctx.tenant.id}::uuid AND i.status IN ('ISSUED', 'PARTIALLY_PAID')
+          AND (${scoped}::uuid[] IS NULL OR i."branchId" = ANY(${scoped}::uuid[]))
+          AND (${!q}::boolean OR p.id = ANY(${byName}::uuid[]) OR p.mrn ILIKE ${digits} OR p.phone ILIKE ${digits})
+      ), owing AS (
+        SELECT "patientId", sum(owed)::bigint AS "owedMinor", min(currency) AS currency, max(at) AS "lastAt", max(at) >= ${from} AS today, bool_and(approved) AS approved
+        FROM open GROUP BY "patientId" HAVING sum(owed) > 0
+        ORDER BY today DESC, approved, "lastAt" DESC LIMIT ${opts.take ?? 200}
+      )
+      SELECT o.*, (SELECT count(*)::int FROM "InvoiceLine" l JOIN open ON open.id = l."invoiceId" WHERE l."tenantId" = ${ctx.tenant.id}::uuid AND open."patientId" = o."patientId") AS lines,
+             p.id, p.mrn, p."lastName", p."firstName", p."middleName"
+      FROM owing o JOIN "Patient" p ON p.id = o."patientId"
+      ORDER BY o.today DESC, o.approved, o."lastAt" DESC`;
+    return rows.map((r) => ({
+      patient: { id: r.id, mrn: r.mrn, lastName: r.lastName, firstName: r.firstName, middleName: r.middleName },
+      owedMinor: r.owedMinor,
+      currency: r.currency,
+      lines: r.lines,
+      lastAt: r.lastAt,
+      today: r.today,
+      approved: r.approved,
+    }));
   });
-  const by = new Map<string, Debtor>();
-  for (const r of rows) {
-    const at = r.issuedAt ?? r.createdAt;
-    const d = by.get(r.patient.id) ?? { patient: r.patient, owedMinor: 0n, currency: r.currency, lines: 0, lastAt: at, today: false, approved: true };
-    d.owedMinor += r.totalMinor - r.paidMinor;
-    d.lines += r._count.lines;
-    if (at > d.lastAt) d.lastAt = at;
-    d.today ||= at >= from;
-    d.approved &&= Boolean(r.debtApprovedAt);
-    by.set(r.patient.id, d);
-  }
-  return [...by.values()]
-    .filter((d) => d.owedMinor > 0n)
-    .sort((a, b) => Number(b.today) - Number(a.today) || Number(a.approved) - Number(b.approved) || +b.lastAt - +a.lastAt)
-    .slice(0, opts.take ?? 200);
 }
 
 export interface Creditor {
@@ -581,7 +574,7 @@ export async function listCreditors(ctx: ClinicContext): Promise<Creditor[]> {
   requirePermission(ctx, "billing.read");
   const rows = await inClinic(ctx, (tx) =>
     tx.invoice.findMany({
-      where: { status: "PAID", paidMinor: { gt: tx.invoice.fields.totalMinor }, ...(ctx.branchIds ? { branchId: { in: ctx.branchIds } } : {}) },
+      where: { tenantId: ctx.tenant.id, status: "PAID", paidMinor: { gt: tx.invoice.fields.totalMinor }, ...(ctx.branchIds ? { branchId: { in: ctx.branchIds } } : {}) },
       select: { totalMinor: true, paidMinor: true, currency: true, patient: { select: { id: true, mrn: true, lastName: true, firstName: true, middleName: true } } },
       orderBy: { updatedAt: "desc" },
       take: 200,
@@ -621,22 +614,31 @@ export async function todayMoney(ctx: ClinicContext, patientIds: string[]): Prom
   const day = todayIn(ctx.tenant.timezone);
   const from = localToInstant(day, 0, ctx.tenant.timezone);
   const to = localToInstant(addDays(day, 1), 0, ctx.tenant.timezone);
-  const invoices = await inClinic(ctx, (tx) =>
-    tx.invoice.findMany({
-      where: { patientId: { in: patientIds }, status: { in: OPEN }, ...(ctx.branchIds ? { branchId: { in: ctx.branchIds } } : {}) },
-      select: { patientId: true, totalMinor: true, paidMinor: true, currency: true, issuedAt: true, lines: { select: { id: true, serviceId: true, description: true, totalMinor: true }, orderBy: { createdAt: "asc" } } },
-    }),
-  );
+  // The lines of today's bills only: an old patient's history is needed for the sums, not line by line.
+  const { invoices, linesOf } = await inClinic(ctx, async (tx) => {
+    const invoices = await tx.invoice.findMany({
+      where: { tenantId: ctx.tenant.id, patientId: { in: patientIds }, status: { in: OPEN }, ...(ctx.branchIds ? { branchId: { in: ctx.branchIds } } : {}) },
+      select: { id: true, patientId: true, totalMinor: true, paidMinor: true, currency: true, issuedAt: true },
+    });
+    const ids = invoices.filter((i) => i.issuedAt && i.issuedAt >= from && i.issuedAt < to).map((i) => i.id);
+    const lines = ids.length
+      ? await tx.invoiceLine.findMany({ where: { tenantId: ctx.tenant.id, invoiceId: { in: ids } }, select: { id: true, invoiceId: true, serviceId: true, description: true, totalMinor: true }, orderBy: { createdAt: "asc" } })
+      : [];
+    const linesOf = new Map<string, { id: string; serviceId: string | null; description: string; totalMinor: bigint }[]>();
+    for (const { invoiceId, ...l } of lines) linesOf.set(invoiceId, [...(linesOf.get(invoiceId) ?? []), l]);
+    return { invoices, linesOf };
+  });
   for (const i of invoices) {
+    const lines = linesOf.get(i.id) ?? [];
     const over = i.paidMinor - i.totalMinor;
     if (over > 0n) credit.set(i.patientId, (credit.get(i.patientId) ?? 0n) + over);
     else debt.set(i.patientId, (debt.get(i.patientId) ?? 0n) - over);
-    if (i.lines.length && i.issuedAt && i.issuedAt >= from && i.issuedAt < to) {
+    if (lines.length) {
       const m = today.get(i.patientId) ?? { totalMinor: 0n, paidMinor: 0n, currency: i.currency, services: [], lines: [] };
       m.totalMinor += i.totalMinor;
       m.paidMinor += minBig(i.paidMinor, i.totalMinor);
-      m.services.push(...i.lines.map((l) => l.description));
-      m.lines.push(...i.lines.map((l) => ({ ...l, refundMinor: refundFor(i, l.totalMinor) })));
+      m.services.push(...lines.map((l) => l.description));
+      m.lines.push(...lines.map((l) => ({ ...l, refundMinor: refundFor(i, l.totalMinor) })));
       today.set(i.patientId, m);
     }
   }
@@ -698,14 +700,18 @@ export async function incomeSummary(ctx: ClinicContext, days = 14): Promise<Inco
   const from = localToInstant(first, 0, tz);
   const branch = ctx.branchIds;
   return inClinic(ctx, async (tx) => {
-    const pays = await tx.payment.findMany({ where: { receivedAt: { gte: from }, movedFromId: null, ...(branch ? { branchId: { in: branch } } : {}) }, select: { receivedAt: true, amountMinor: true } });
-    const refunds = await tx.refund.findMany({ where: { createdAt: { gte: from }, reason: { not: "MOVED_TO_BILL" }, ...(branch ? { invoice: { branchId: { in: branch } } } : {}) }, select: { createdAt: true, amountMinor: true } });
-    const open = await tx.invoice.findMany({ where: { status: { in: ["ISSUED", "PARTIALLY_PAID"] }, ...(branch ? { branchId: { in: branch } } : {}) }, select: { totalMinor: true, paidMinor: true } });
+    const moved = await tx.$queryRaw<{ day: string; net: bigint }[]>`
+      SELECT to_char((at AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS day, sum(amt)::bigint AS net FROM (
+        SELECT "receivedAt" AS at, "amountMinor" AS amt FROM "Payment"
+         WHERE "tenantId" = ${ctx.tenant.id}::uuid AND "receivedAt" >= ${from} AND "movedFromId" IS NULL AND (${branch}::uuid[] IS NULL OR "branchId" = ANY(${branch}::uuid[]))
+        UNION ALL
+        SELECT r."createdAt", -r."amountMinor" FROM "Refund" r JOIN "Invoice" i ON i.id = r."invoiceId"
+         WHERE r."tenantId" = ${ctx.tenant.id}::uuid AND r."createdAt" >= ${from} AND r.reason <> 'MOVED_TO_BILL' AND (${branch}::uuid[] IS NULL OR i."branchId" = ANY(${branch}::uuid[]))
+      ) x GROUP BY 1`;
+    const open = await tx.invoice.aggregate({ where: { tenantId: ctx.tenant.id, status: { in: ["ISSUED", "PARTIALLY_PAID"] }, ...(branch ? { branchId: { in: branch } } : {}) }, _sum: { totalMinor: true, paidMinor: true } });
     const byDay = new Map<string, bigint>();
     for (let i = 0; i < days; i++) byDay.set(addDays(first, i), 0n);
-    const local = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-    for (const p of pays) byDay.set(local(p.receivedAt), (byDay.get(local(p.receivedAt)) ?? 0n) + p.amountMinor);
-    for (const r of refunds) byDay.set(local(r.createdAt), (byDay.get(local(r.createdAt)) ?? 0n) - r.amountMinor);
+    for (const m of moved) byDay.set(m.day, m.net);
     const list = [...byDay.entries()].filter(([d]) => d >= first && d <= today).map(([date, amountMinor]) => ({ date, amountMinor }));
     const weekFrom = addDays(today, -6);
     return {
@@ -713,7 +719,7 @@ export async function incomeSummary(ctx: ClinicContext, days = 14): Promise<Inco
       days: list,
       todayMinor: byDay.get(today) ?? 0n,
       weekMinor: list.filter((d) => d.date >= weekFrom).reduce((s, d) => s + d.amountMinor, 0n),
-      debtMinor: open.reduce((s, i) => s + (i.totalMinor - i.paidMinor), 0n),
+      debtMinor: (open._sum.totalMinor ?? 0n) - (open._sum.paidMinor ?? 0n),
     };
   });
 }

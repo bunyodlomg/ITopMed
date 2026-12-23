@@ -5,6 +5,7 @@ import { Prisma, type LabFlag, type LabOrderStatus } from "@/generated/prisma/cl
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { assertBranch, auditClinic, inClinic, requirePermission } from "../clinic/context";
+import { lastNumber } from "../clinic/numbering";
 import type { Tx } from "../db";
 import { withRecordAccess } from "../emr/access";
 import { lockPatientPapers, markHandedOver, refuseWithheld, withheldPapers } from "../emr/handover";
@@ -105,8 +106,7 @@ export const labOrderSchema = z.object({
 async function nextLabNumber(tx: Tx, ctx: ClinicContext) {
   const year = instantToLocalDate(new Date(), ctx.tenant.timezone).slice(0, 4);
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`lab-number:${ctx.tenant.id}:${year}`}, 0))`;
-  const last = await tx.$queryRaw<{ n: number | null }[]>`SELECT max(split_part(number, '-', 3)::int) AS n FROM "LabOrder" WHERE number LIKE ${`LAB-${year}-%`}`;
-  return `LAB-${year}-${String((last[0]?.n ?? 0) + 1).padStart(6, "0")}`;
+  return `LAB-${year}-${String((await lastNumber(tx, "LabOrder", ctx.tenant.id, `LAB-${year}-`)) + 1).padStart(6, "0")}`;
 }
 
 /** The treating doctor orders lab tests from their own open visit. */

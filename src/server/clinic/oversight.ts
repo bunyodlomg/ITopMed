@@ -75,23 +75,25 @@ export async function controlCenter(ctx: ClinicContext) {
       const todayNet = await net(dayStart, dayEnd);
       const monthNet = await net(monthStart, dayEnd);
       const prevMonthNet = await net(prevStart, prevSamePoint);
-      const open = await tx.invoice.findMany({ where: { tenantId: t, currency: cur, status: { in: ["ISSUED", "PARTIALLY_PAID"] } }, select: { totalMinor: true, paidMinor: true } });
+      const open = await tx.invoice.aggregate({ where: { tenantId: t, currency: cur, status: { in: ["ISSUED", "PARTIALLY_PAID"] } }, _sum: { totalMinor: true, paidMinor: true }, _count: true });
       money = {
         currency: cur,
         todayNet,
         monthNet,
         prevMonthNet,
-        outstandingMinor: open.reduce((s, i) => s + i.totalMinor - i.paidMinor, 0n),
-        outstandingInvoices: open.length,
+        outstandingMinor: (open._sum.totalMinor ?? 0n) - (open._sum.paidMinor ?? 0n),
+        outstandingInvoices: open._count,
       };
 
       const openShifts = await tx.cashShift.findMany({ where: { tenantId: t, status: "OPEN" }, include: { branch: { select: { name: true } } }, orderBy: { openedAt: "asc" } });
+      const inShifts = { in: openShifts.map((s) => s.id) };
+      const [cashIn, cashOut] = await sequential([
+        tx.payment.groupBy({ by: ["cashShiftId"], where: { cashShiftId: inShifts, method: "CASH" }, _sum: { amountMinor: true } }),
+        tx.refund.groupBy({ by: ["cashShiftId"], where: { cashShiftId: inShifts }, _sum: { amountMinor: true } }),
+      ]);
+      const sumOf = (rows: { cashShiftId: string | null; _sum: { amountMinor: bigint | null } }[], id: string) => rows.find((r) => r.cashShiftId === id)?._sum.amountMinor ?? 0n;
       for (const s of openShifts) {
-        const [paid, refunded] = await sequential([
-          tx.payment.aggregate({ where: { cashShiftId: s.id, method: "CASH" }, _sum: { amountMinor: true } }),
-          tx.refund.aggregate({ where: { cashShiftId: s.id }, _sum: { amountMinor: true } }),
-        ]);
-        shifts.push({ id: s.id, cashier: s.cashierId, branch: s.branch.name, openedAt: s.openedAt, expectedMinor: s.openingFloatMinor + (paid._sum.amountMinor ?? 0n) - (refunded._sum.amountMinor ?? 0n), currency: s.currency });
+        shifts.push({ id: s.id, cashier: s.cashierId, branch: s.branch.name, openedAt: s.openedAt, expectedMinor: s.openingFloatMinor + sumOf(cashIn, s.id) - sumOf(cashOut, s.id), currency: s.currency });
       }
       const diffs = await tx.cashShift.findMany({ where: { tenantId: t, status: "CLOSED", closedAt: { gte: since30 }, differenceMinor: { not: 0n } }, orderBy: { closedAt: "desc" }, take: 20 });
       shiftDifferences = diffs.map((d) => ({ cashier: d.cashierId, closedAt: d.closedAt!, differenceMinor: d.differenceMinor ?? 0n, currency: d.currency }));

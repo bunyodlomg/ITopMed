@@ -288,6 +288,20 @@ Telegram server kompyuterda **internet** bo'lishini talab qiladi. Ishlab chiqish
 Boshlash uchun **"Tayyor shablonlarni qo'shish"** tugmasini bosing — klinika tilida 5 ta shablon qo'shiladi, ularni o'zingizga moslab o'zgartirasiz.
 Shifokor qabul sahifasida: **"Shablondan to'ldirish"** (faqat bo'sh bo'limlar to'ldiriladi) va **"Hujjatlar"** kartasidan istalgan hujjatni chop etish.
 
+## 7f. Statsionar, bo'lib to'lash, fikrlar va qayta chaqirish
+
+**Statsionar** (Sozlamalar → modullardan yoqiladi, boshida o'chiq):
+1. "Statsionar" → "Palata va yotoqlar": palata oching, nechta yotoq borligini yozing, bir kunlik narxni xizmatlar ro'yxatidan tanlang.
+2. Bemor kartasida "Yotqizish"ni bosing, yotoqni tanlang.
+3. Shifokor dori va vaqtini yozadi, hamshira har birini "Berildi" yoki "Rad etdi" deb belgilaydi. Ko'riklar shu sahifada yoziladi.
+4. "Bemorni chiqarish": yotgan kunlar bemor hisobiga o'zi yoziladi, pul kassada olinadi. Har bir tun bir kun, bir kecha bir marta yoziladi.
+
+**Bo'lib to'lash** (Moliya): bemorning qarzini oylarga bo'ladi. To'lov odatdagidek kassada olinadi, reja nechta qism yopilganini o'zi ko'rsatadi.
+
+**Fikr va shikoyatlar**: qabulxona bemor bahosini yozadi. 3 va undan past baho rahbar javob berguncha ochiq turadi.
+
+**Qayta chaqirish**: 180 kundan beri kelmagan, kelmay qolgan, qabulda bo'lmagan, shu oyda tug'ilgan va qarzdor bemorlar telefoni bilan.
+
 ## 8. Zaxira nusxa (har kuni!)
 
 ```bash

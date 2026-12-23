@@ -15,6 +15,7 @@
  */
 import "dotenv/config";
 import { disconnectAll, platformDb } from "../src/server/db";
+import { eachLimited } from "../src/lib/each-limited";
 import { logger } from "../src/server/logger";
 import { processDueNotifications, scheduleMedicationReminders } from "../src/server/notifications/notifications";
 import { pollTelegram, runTelegramLoop } from "../src/server/telegram/updates";
@@ -33,6 +34,8 @@ let billingAt = 0;
 // Medicine reminders for the next day are (re)queued this often (idempotent).
 const MEDS_EVERY_MS = 5 * 60_000;
 let medsAt = 0;
+/** Clinics handled at the same time (well below the database pool). */
+const CLINICS_AT_ONCE = 4;
 
 /** Stops everything on Ctrl+C / SIGTERM (an open long poll is cut short too). */
 const stopper = new AbortController();
@@ -67,7 +70,8 @@ async function pass(once: boolean) {
   let linked = 0;
   const meds = Date.now() - medsAt >= MEDS_EVERY_MS;
   if (meds) medsAt = Date.now();
-  for (const t of tenants) {
+  // A few clinics side by side: one clinic whose messages go out slowly does not hold up the others.
+  await eachLimited(tenants, CLINICS_AT_ONCE, async (t) => {
     try {
       if (once) linked += (await pollTelegram(t.id)) ?? 0;
       if (meds) await scheduleMedicationReminders(t.id);
@@ -78,7 +82,7 @@ async function pass(once: boolean) {
     } catch (e) {
       logger.error("worker.tenant_failed", { tenantId: t.id, error: e instanceof Error ? e.name : "unknown" });
     }
-  }
+  });
   if (isLocalInstall() && Date.now() - filesAt >= FILES_EVERY_MS) {
     filesAt = Date.now();
     const withFiles = await platformDb().clinicPolicy.findMany({ where: { patientFilesEnabled: true, tenantId: { in: tenants.map((t) => t.id) } }, select: { tenantId: true } });

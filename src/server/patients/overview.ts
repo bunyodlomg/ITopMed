@@ -101,7 +101,7 @@ export async function listPatients(ctx: ClinicContext, filter: PatientListFilter
       });
     }
     if (filter === "debt" && (ctx.permissions.has("billing.read") || ctx.permissions.has("billing.charge"))) {
-      const owing = await tx.invoice.findMany({ where: { status: { in: ["ISSUED", "PARTIALLY_PAID"] } }, select: { patientId: true }, distinct: ["patientId"], take: 500 });
+      const owing = await tx.invoice.findMany({ where: { tenantId: ctx.tenant.id, status: { in: ["ISSUED", "PARTIALLY_PAID"] } }, select: { patientId: true }, distinct: ["patientId"], take: 500 });
       return tx.patient.findMany({ where: { ...base, id: { in: owing.map((o) => o.patientId) } }, select: listSelect, orderBy: [{ lastName: "asc" }, { firstName: "asc" }], take });
     }
     if (filter === "new") {

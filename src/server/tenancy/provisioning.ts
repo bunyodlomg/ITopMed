@@ -294,6 +294,7 @@ export async function listTenants(actor: PlatformPrincipal, opts: { q?: string; 
     },
     orderBy: { createdAt: "desc" },
     take: 200,
+    omit: { logoDataUrl: true }, // up to 300 KB each, not shown in the list
     include: {
       subscription: { include: { plan: { select: { code: true, name: true } } } },
       network: { select: { id: true, name: true } },

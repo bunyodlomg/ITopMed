@@ -23,7 +23,7 @@ const plans = [
     maxUsers: 50,
     maxBranches: 5,
     maxStorageMb: 50_000,
-    modules: ["patients", "appointments", "queue", "emr", "laboratory", "billing", "inventory", "reports", "dental", "results_inbox"],
+    modules: ["patients", "appointments", "queue", "emr", "laboratory", "billing", "inventory", "reports", "dental", "results_inbox", "inpatient"],
   },
   {
     code: "enterprise",
@@ -31,7 +31,7 @@ const plans = [
     maxUsers: null,
     maxBranches: null,
     maxStorageMb: null,
-    modules: ["patients", "appointments", "queue", "emr", "laboratory", "billing", "inventory", "hr", "patient_portal", "reports", "integrations", "dental", "results_inbox"],
+    modules: ["patients", "appointments", "queue", "emr", "laboratory", "billing", "inventory", "hr", "patient_portal", "reports", "integrations", "dental", "results_inbox", "inpatient"],
   },
 ];
 

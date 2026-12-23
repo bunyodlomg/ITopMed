@@ -108,7 +108,10 @@ async function main() {
   const fresh = (await resolveClinic(principal, SLUG))!;
   const profiles = (await listDoctors(fresh)).filter((d) => d.profile && !d.profile.archivedAt).map((d) => d.profile!.id);
   const ownerProfile = await getMyDoctorProfileId(fresh);
-  for (const id of profiles) await addScheduleBlock(fresh, id, { weekday: isoWeekday(today), start: "08:00", end: "18:00", branchId: branch.id }, META);
+  for (const id of profiles) await addScheduleBlock(fresh, id, { weekday: isoWeekday(today), start: "08:00", end: "18:00", branchId: branch.id }, META).catch((e) => {
+    // Hours the clinic's set-up already gave the doctor are fine.
+    if ((e as Error).message !== "errors.scheduleOverlap") throw e;
+  });
 
   // Six synthetic patients checked in today.
   const services = (await listServices(fresh)).filter((s) => s.priceMinor > 0n);

@@ -6,6 +6,7 @@ import { parseMoney } from "@/lib/money";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { assertBranch, auditClinic, inClinic, requirePermission } from "../clinic/context";
+import { lastNumber } from "../clinic/numbering";
 import { policyIn } from "../clinic/policy";
 import type { Tx } from "../db";
 import { lockPatientPapers, printedLines } from "../emr/handover";
@@ -171,8 +172,7 @@ export async function issueInvoice(ctx: ClinicContext, invoiceId: string, meta: 
     const settled = inv.totalMinor === 0n;
     const year = instantToLocalDate(new Date(), ctx.tenant.timezone).slice(0, 4);
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`invoice-number:${ctx.tenant.id}:${year}`}, 0))`;
-    const last = await tx.$queryRaw<{ n: number | null }[]>`SELECT max(split_part(number, '-', 3)::int) AS n FROM "Invoice" WHERE number LIKE ${`INV-${year}-%`}`;
-    const number = `INV-${year}-${String((last[0]?.n ?? 0) + 1).padStart(6, "0")}`;
+    const number = `INV-${year}-${String((await lastNumber(tx, "Invoice", ctx.tenant.id, `INV-${year}-`)) + 1).padStart(6, "0")}`;
     await tx.invoice.update({ where: { id: inv.id }, data: { status: settled ? "PAID" : "ISSUED", number, issuedAt: new Date() } });
     await auditClinic(tx, ctx, meta, { action: "invoice.issued", entityType: "Invoice", entityId: inv.id, metadata: { number, totalMinor: inv.totalMinor.toString(), currency: inv.currency } });
     return number;

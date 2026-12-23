@@ -25,6 +25,8 @@ export const MODULES = [
   { key: "dental", core: false, status: "available", defaultOn: false },
   /** Doctor's "ready results" box on the Today screen: lab results verified for the doctor's own orders. */
   { key: "results_inbox", core: false, status: "available", defaultOn: true },
+  /** Wards, beds, stays, rounds and medicine times: only for clinics that keep patients overnight. */
+  { key: "inpatient", core: false, status: "available", defaultOn: false },
   { key: "integrations", core: false, status: "planned", defaultOn: false },
 ] as const;
 
@@ -49,6 +51,7 @@ export const MODULE_PERMISSIONS: Partial<Record<ModuleKey, readonly Permission[]
   inventory: ["inventory.read", "inventory.manage", "inventory.dispense"],
   hr: ["hr.read", "hr.manage"],
   patient_portal: ["portal.manage"],
+  inpatient: ["inpatient.manage", "inpatient.care"],
 };
 
 /** Removes the permissions of disabled modules. */

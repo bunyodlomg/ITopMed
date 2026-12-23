@@ -82,6 +82,7 @@ async function ids() {
       appointment: await one(`SELECT id FROM "Appointment" WHERE "tenantId" = $1 ORDER BY "startsAt" DESC LIMIT 1`),
       lab: await one(`SELECT id FROM "LabOrder" WHERE "tenantId" = $1 LIMIT 1`),
       service: await one(`SELECT id FROM "Service" WHERE "tenantId" = $1 LIMIT 1`),
+      admission: await one(`SELECT id FROM "Admission" WHERE "tenantId" = $1 ORDER BY "admittedAt" DESC LIMIT 1`),
       member: await one(`SELECT id FROM "Membership" WHERE "tenantId" = $1 LIMIT 1`),
     };
   } finally {
@@ -95,13 +96,14 @@ async function main() {
   const c = `/c/${SLUG}`;
   const routes = [
     "/clinics", "/account/security", c, `${c}/control`, `${c}/setup`, `${c}/patients`, `${c}/patients/new`, `${c}/appointments`, `${c}/queue`, `${c}/desk`, `${c}/my-queue`, `${c}/my-schedule`,
-    `${c}/nurse`, `${c}/lab`, `${c}/lab/tests`, `${c}/billing`, `${c}/cash`, `${c}/checkout`, `${c}/reports`, `${c}/expenses`, `${c}/inventory`, `${c}/hr`, `${c}/doctors`, `${c}/services`,
+    `${c}/nurse`, `${c}/lab`, `${c}/lab/tests`, `${c}/billing`, `${c}/cash`, `${c}/checkout`, `${c}/reports`, `${c}/expenses`, `${c}/payment-plans`, `${c}/recall`, `${c}/recall?list=debt`, `${c}/feedback`, `${c}/inpatient`, `${c}/inpatient/wards`, `${c}/inventory`, `${c}/hr`, `${c}/doctors`, `${c}/services`,
     `${c}/staff`, `${c}/roles`, `${c}/facilities`, `${c}/branches`, `${c}/integrations`, `${c}/settings`, `${c}/audit`, `${c}/support-access`, `${c}/templates`, `${c}/medicines`,
     ...(x.patient ? [`${c}/patients/${x.patient}`, `${c}/patients/${x.patient}/record`, `${c}/patients/${x.patient}/record?tab=visits`, `${c}/patients/${x.patient}/record?tab=results`] : []),
     ...(x.encounter ? [`${c}/encounters/${x.encounter}`] : []),
     ...(x.appointment ? [`${c}/desk/print/${x.appointment}`] : []),
     ...(x.invoice ? [`${c}/billing/${x.invoice}`] : []),
     ...(x.lab ? [`${c}/lab/${x.lab}`] : []),
+    ...(x.admission ? [`${c}/inpatient/${x.admission}`] : []),
     ...(x.service ? [`${c}/services/${x.service}`] : []),
     ...(x.member ? [`${c}/staff/${x.member}`] : []),
   ].filter((u) => !ONLY || u.includes(ONLY));

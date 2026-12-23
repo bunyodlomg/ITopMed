@@ -34,7 +34,7 @@ async function setup() {
   const desk = (await person(["receptionist", "cashier"])).ctx;
   const all = [sid("Kardiolog ko'ruvi"), sid("EKG"), sid("EXO")];
   const come = async (pay: Record<string, unknown>, serviceIds = all) => {
-    const r = await deskCheckIn(desk, { lastName: "Sintetik", firstName: uniq("B"), birthDate: "1960", sex: "MALE", doctorProfileId: profileId, branchId: branch!.id, serviceIds, ...pay }, META);
+    const r = await deskCheckIn(desk, { lastName: "Sintetik", firstName: uniq("B"), birthDate: "1960", sex: "MALE", doctorProfileId: profileId, branchId: branch!.id, serviceIds, confirmNotDuplicate: "on", ...pay }, META);
     if (!r.ok) throw new Error("duplicate");
     return { ...r, invoiceId: r.invoiceId! };
   };

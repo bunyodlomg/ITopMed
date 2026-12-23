@@ -55,6 +55,13 @@ Future: object storage (documents), native apps via the same service layer expos
 * ABAC (Phases 5–6): care-relationship checks for EMR, branch scoping (`Membership.allBranches` + `MembershipBranch`), head-doctor oversight with audited reason.
 * Administrative roles do **not** include `emr.read`.
 
+### Speed under row-level security
+* **Write `"tenantId" = …` in the query as well**, in Prisma `where`s and raw SQL. RLS alone is correct but slow: the policy is worked out for every row and the planner guesses badly. The explicit condition uses the index and stays inside what the policy allows.
+* Under RLS PostgreSQL cannot use a trigram index for `LIKE`/similarity. Patient names are searched on the generated column `Patient.searchKey`.
+* Sums and top-N lists are worked out in SQL, not by loading bills into Node. Next numbers come from `lastNumber()` (`src/server/clinic/numbering.ts`).
+* `npm run bench` measures the busiest screens on a throw-away database with a large synthetic clinic (15 000 patients, 60 000 visits). Run it before and after a change to these queries.
+* Generated columns are left out of a backup restore and computed again (`scripts/lib/backup.ts`).
+
 ## 5. Modules / feature flags
 `src/server/modules/catalog.ts` lists modules; `TenantModule` rows enable them per clinic (seeded from the plan). New module = folder in `src/server/<module>`, routes under `/c/[slug]/<module>`, migration with RLS, catalog entry. No forks per clinic.
 

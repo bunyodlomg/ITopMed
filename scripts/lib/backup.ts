@@ -167,8 +167,10 @@ export async function restoreAndVerify(opts: { file: string; key: Buffer; ownerU
       const tab = line.indexOf(TAB);
       const t = line.slice(0, tab);
       if (!order.includes(t)) throw new Error(`Unexpected table in backup: ${t}`);
+      // Generated columns are left out: the server computes them again from the row.
+      const cols = (await su.query(`SELECT string_agg(quote_ident(column_name), ', ' ORDER BY ordinal_position) AS c FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 AND is_generated = 'NEVER'`, [t])).rows[0].c as string;
       // The server casts the JSON text to each column's exact type.
-      await su.query(`INSERT INTO "${t}" SELECT * FROM json_populate_recordset(NULL::"${t}", $1::json)`, [line.slice(tab + 1)]);
+      await su.query(`INSERT INTO "${t}" (${cols}) SELECT ${cols} FROM json_populate_recordset(NULL::"${t}", $1::json)`, [line.slice(tab + 1)]);
     }
     // Sequences (e.g. the audit sequence) continue after the restored maximum.
     const seqs = (

@@ -100,7 +100,11 @@
     "medicines": "Medicines",
     "studies": "Studies (ultrasound, echo)",
     "analysis": "Analysis",
-    "dayReport": "Daily report"
+    "dayReport": "Daily report",
+    "inpatient": "Inpatient",
+    "paymentPlans": "Payment plans",
+    "feedback": "Feedback",
+    "recall": "Call back"
   },
   "auth": {
     "adminTitle": "ITop Med Administration",
@@ -2243,7 +2247,8 @@
       "billing": "Bills",
       "expenses": "Expenses",
       "reports": "Reports",
-      "day-report": "Daily report"
+      "day-report": "Daily report",
+      "payment-plans": "Payment plans"
     },
     "labFill": {
       "title": "Fill from the report text",
@@ -2404,7 +2409,9 @@
     "MERGED": "Merged",
     "NEVER": "Never",
     "FORMER": "Former",
-    "CURRENT": "Current"
+    "CURRENT": "Current",
+    "GIVEN": "Given",
+    "REFUSED": "Refused"
   },
   "platformRole": {
     "SUPER_ADMIN": "SuperAdmin",
@@ -2443,7 +2450,8 @@
     "reports": "Reports",
     "integrations": "Integrations",
     "dental": "Dentistry",
-    "results_inbox": "Ready results box"
+    "results_inbox": "Ready results box",
+    "inpatient": "Inpatient care"
   },
   "validation": {
     "required": "This field is required.",
@@ -2649,7 +2657,15 @@
     "planStaffLimit": "Your plan's staff limit is reached. Ask ITop Med to raise it, or suspend a person who no longer works.",
     "planBranchLimit": "Your plan's branch limit is reached. Ask ITop Med to raise it.",
     "platformSelf": "Change your own account on your own security page.",
-    "lastSuperAdmin": "This is the last active SuperAdmin: it cannot be blocked, or the console would be locked out. Create another SuperAdmin first."
+    "lastSuperAdmin": "This is the last active SuperAdmin: it cannot be blocked, or the console would be locked out. Create another SuperAdmin first.",
+    "bedTaken": "This bed is taken or not ready.",
+    "alreadyAdmitted": "This patient is already admitted.",
+    "alreadyDischarged": "The patient has already been discharged.",
+    "orderStopped": "This order has been stopped.",
+    "doseRecorded": "This dose has already been recorded.",
+    "planExists": "This patient already has an open payment plan. Close it first.",
+    "planFirstDate": "The first payment must be between today and one year from now.",
+    "planTooSmall": "The debt is too small to split like this."
   },
   "supportScope": {
     "CONFIGURATION": "Configuration",
@@ -2718,7 +2734,9 @@
     "portal_manage": "Patient portal access (activation codes)",
     "billing_charge": "Add services to the patient's bill (unpaid)",
     "medicines_manage": "Maintain the medicine catalog",
-    "diagnostics_record": "Record study results (ultrasound, ECG, echo)"
+    "diagnostics_record": "Record study results (ultrasound, ECG, echo)",
+    "inpatient_manage": "Inpatient: admit, move and discharge",
+    "inpatient_care": "Inpatient: rounds and medicines"
   },
   "specialties": {
     "general_practice": "General practice",
@@ -3258,7 +3276,8 @@
     "patient_portal": "Patients see their appointments, released results and invoices.",
     "reports": "Financial and operational reports.",
     "dental": "Dental chart (odontogram) in visits and medical records.",
-    "results_inbox": "Shows the doctor, on the Today screen, their own lab orders that have come back."
+    "results_inbox": "Shows the doctor, on the Today screen, their own lab orders that have come back.",
+    "inpatient": "Wards and beds, admission and discharge, rounds, medicine times."
   },
   "practiceType": {
     "MULTI_SPECIALTY": {
@@ -4818,7 +4837,23 @@
     "template_created": "Template created",
     "template_updated": "Template updated",
     "record_extract_printed": "Record extract printed",
-    "doctor_cabinet_set": "Doctor's room set"
+    "doctor_cabinet_set": "Doctor's room set",
+    "inpatient_ward_saved": "Ward saved",
+    "inpatient_beds_added": "Beds added",
+    "inpatient_bed_changed": "Bed state changed",
+    "inpatient_admitted": "Patient admitted",
+    "inpatient_moved": "Patient moved to another bed",
+    "inpatient_discharged": "Patient discharged",
+    "inpatient_days_billed": "Bed-days billed",
+    "inpatient_viewed": "Inpatient stay opened",
+    "inpatient_round_added": "Round recorded",
+    "inpatient_order_added": "Inpatient medicine ordered",
+    "inpatient_order_stopped": "Inpatient medicine stopped",
+    "inpatient_dose_recorded": "Medicine dose recorded",
+    "payment_plan_created": "Payment plan created",
+    "payment_plan_closed": "Payment plan closed",
+    "feedback_recorded": "Patient feedback recorded",
+    "feedback_closed": "Complaint answered"
   },
   "history": {
     "title": "Patient history",
@@ -5202,7 +5237,11 @@
       "integrations": "Integrations: SMS, Telegram and other services.",
       "supportAccess": "Support access: temporary access for ITop Med staff.",
       "clinicAudit": "Audit log: history of every important action.",
-      "dayReport": "Daily report: cash desk, reception, and both checked against the doctors' work."
+      "dayReport": "Daily report: cash desk, reception, and both checked against the doctors' work.",
+      "inpatient": "Inpatient: wards, beds, admitted patients, rounds and medicines.",
+      "paymentPlans": "Payment plans: split a debt into months and see overdue parts.",
+      "feedback": "Feedback: record a patient's rating and answer complaints.",
+      "recall": "Call back: patients long absent, in debt or with a birthday this month."
     },
     "search": "Search: type a patient's or a screen's name (Ctrl+K).",
     "mode": "Work mode: “Doctor” shows care screens only, “Admin” the clinic's management.",
@@ -5583,5 +5622,177 @@
       "unpaid": "Owes",
       "toReturn": "Money to return"
     }
+  },
+  "inpatient": {
+    "title": "Inpatient",
+    "subtitle": "Wards, beds and the patients staying now.",
+    "setup": "Wards and beds",
+    "setupHint": "Create a ward, add beds and choose the price of a day from the price list.",
+    "noWards": "No wards yet",
+    "noWardsHint": "Add wards and beds first.",
+    "noBeds": "This ward has no beds.",
+    "taken": "Taken",
+    "free": "Free and ready",
+    "occupancy": "Occupancy",
+    "takenOf": "{taken} of {total} beds taken",
+    "bedN": "Bed {name}",
+    "dayN": "Day {day}",
+    "makeReady": "Ready",
+    "bed": "Bed",
+    "state": {
+      "READY": "Ready",
+      "CLEANING": "Cleaning",
+      "REPAIR": "Repair",
+      "ARCHIVE": "Remove"
+    },
+    "admitTitle": "Admit a patient",
+    "admitHint": "The patient must be registered first.",
+    "admit": "Admit",
+    "noFreeBeds": "No free bed is ready.",
+    "mrn": "Patient card number",
+    "mrnHint": "For example P-000042 or 42",
+    "doctor": "Attending doctor",
+    "reason": "Reason for admission",
+    "leftTitle": "Recently discharged",
+    "patient": "Patient",
+    "admittedAt": "Admitted",
+    "dischargedAt": "Discharged",
+    "patientCard": "Patient card",
+    "wardName": "Ward name",
+    "branch": "Branch",
+    "dayPrice": "Price per day",
+    "dayPriceHint": "Taken from the price list.",
+    "notBilled": "Not billed",
+    "bedState": "State",
+    "addBeds": "Add beds",
+    "addBedsCount": "How many beds to add",
+    "addWard": "Add ward",
+    "saved": "Saved.",
+    "orders": "Medicines",
+    "ordersHint": "Today's times. Record here what was given.",
+    "noOrders": "No medicines ordered.",
+    "asNeeded": "As needed",
+    "until": "until {date}",
+    "stop": "Stop",
+    "stopped": "Ended",
+    "doseLog": "Recorded doses ({count})",
+    "medicine": "Medicine",
+    "doseLabel": "Dose",
+    "times": "Times",
+    "timesHint": "Empty means as needed",
+    "daysCount": "For how many days",
+    "note": "Note",
+    "addOrder": "Order medicine",
+    "rounds": "Rounds",
+    "noRounds": "No rounds yet.",
+    "temperature": "Temperature, °C",
+    "systolic": "Systolic",
+    "diastolic": "Diastolic",
+    "pulse": "Pulse",
+    "roundText": "Condition",
+    "plan": "Plan",
+    "addRound": "Save round",
+    "bedDays": "Bed-days",
+    "bedDaysHint": "Each night is one day; a stay within a single day counts as one.",
+    "billedDays": "billed: {billed}, not billed: {left}",
+    "billNow": "Bill {days} days",
+    "billed": "{days} days billed. Payment is taken at the cashier.",
+    "nothingToBill": "There are no days to bill.",
+    "moveTitle": "Move to another bed",
+    "newBed": "New bed",
+    "move": "Move",
+    "dischargeTitle": "Discharge",
+    "dischargeHint": "The bed-days go on the patient's bill.",
+    "outcomeLabel": "Outcome",
+    "outcome": {
+      "RECOVERED": "Recovered",
+      "IMPROVED": "Improved",
+      "UNCHANGED": "Unchanged",
+      "TRANSFERRED": "Transferred elsewhere",
+      "DIED": "Died"
+    },
+    "summary": "Discharge summary",
+    "discharge": "Discharge patient",
+    "dischargedOn": "Discharged on {date}",
+    "dischargedOk": "The patient was discharged.",
+    "dischargedBilled": "The patient was discharged and {days} days were billed.",
+    "dischargedNotBilled": "The patient was discharged, but the days were not billed. Check the ward's price, then bill the days."
+  },
+  "paymentPlan": {
+    "title": "Payment plans",
+    "subtitle": "Debts split into months, overdue ones first.",
+    "newTitle": "New plan",
+    "newHint": "The patient's whole present debt is split. Money is taken at the cashier as usual.",
+    "parts": "Number of parts",
+    "partsHint": "2 to 24, one each month",
+    "firstDue": "First payment date",
+    "down": "Amount paid today",
+    "create": "Create plan",
+    "created": "Plan created.",
+    "close": "Close plan",
+    "closed": "Plan closed. The debt stays on the bills.",
+    "empty": "No payment plans",
+    "overdue": "Overdue: {amount}",
+    "leftOf": "Left: {left} (of {total})",
+    "status": {
+      "PAID": "Paid",
+      "PARTLY": "Partly paid",
+      "OVERDUE": "Overdue",
+      "DUE_TODAY": "Due today",
+      "WAITING": "Upcoming"
+    }
+  },
+  "feedback": {
+    "title": "Feedback",
+    "subtitle": "What patients say about the clinic. Ratings of 3 or less stay open until answered.",
+    "average": "Average rating",
+    "averageHint": "{count} in the last 90 days",
+    "openCount": "Waiting for an answer",
+    "newTitle": "Record feedback",
+    "rating": "Rating",
+    "r5": "5 – excellent",
+    "r4": "4 – good",
+    "r3": "3 – average",
+    "r2": "2 – poor",
+    "r1": "1 – very poor",
+    "ratingOf": "{rating} / 5",
+    "mrnHint": "Empty means anonymous",
+    "text": "In the patient's words",
+    "save": "Save",
+    "saved": "Feedback saved.",
+    "anonymous": "Anonymous",
+    "answer": "Answer",
+    "whatDone": "What was done",
+    "close": "Close case",
+    "answered": "The case is closed.",
+    "openTitle": "Open cases",
+    "noneOpen": "No open cases",
+    "closedTitle": "Latest feedback"
+  },
+  "recall": {
+    "title": "Call back",
+    "subtitle": "Patients worth a phone call.",
+    "lists": "Lists",
+    "list": {
+      "absent": "Long absent",
+      "no_show": "Missed visits",
+      "no_visit": "Never seen",
+      "birthday": "Birthdays",
+      "debt": "In debt"
+    },
+    "hint": {
+      "absent": "Not seen for {days} days and not booked.",
+      "no_show": "Missed at least 2 visits in a year and not booked.",
+      "no_visit": "Registered in the last year but never seen.",
+      "birthday": "Born this month.",
+      "debt": "Have an unpaid debt."
+    },
+    "shown": "Shown: {shown} of {total}",
+    "empty": "Nobody on this list",
+    "phone": "Phone",
+    "birth": "Date of birth",
+    "lastVisit": "Last visit",
+    "noShows": "Missed",
+    "debt": "Debt"
   }
 }
