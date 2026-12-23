@@ -6,7 +6,7 @@ import { requirePlatform } from "@/server/auth/guards";
 import { listNetworks } from "@/server/platform/networks";
 import { createNetworkAction } from "../../actions";
 
-/** Networks (franchises, chains, holdings): groups of clinics with their own network admins. Super admin only. */
+/** Networks (franchises, chains, holdings): groups of clinics of one customer. Super admin only. */
 export default async function NetworksPage() {
   const p = await requirePlatform("networks.manage");
   const [t, format, networks] = await Promise.all([getTranslations(), getFormatter(), listNetworks(p)]);
@@ -26,7 +26,6 @@ export default async function NetworksPage() {
                   <tr>
                     <Th>{t("admin.networks.name")}</Th>
                     <Th className="text-right">{t("admin.networks.clinics")}</Th>
-                    <Th className="text-right">{t("admin.networks.admins")}</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -40,9 +39,6 @@ export default async function NetworksPage() {
                       </Td>
                       <Td className="text-right tabular-nums" label={t("admin.networks.clinics")}>
                         {format.number(n._count.tenants)}
-                      </Td>
-                      <Td className="text-right tabular-nums" label={t("admin.networks.admins")}>
-                        {format.number(n._count.admins)}
                       </Td>
                     </tr>
                   ))}

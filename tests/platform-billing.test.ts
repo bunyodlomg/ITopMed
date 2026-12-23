@@ -50,8 +50,8 @@ describe("ITop Med billing of clinics", () => {
     const feb20 = new Date("2026-02-20T10:00:00Z");
     let b = (await clinicBalances(o.tenantId, feb20)).get(o.tenantId)!;
     expect(b.debtMinor).toBe(PRICE * 2n);
-    expect(b.oldestUnpaidDue?.toISOString().slice(0, 10)).toBe("2026-01-11");
-    expect(b.overdueDays).toBe(40);
+    expect(b.oldestUnpaidDue?.toISOString().slice(0, 10)).toBe("2026-01-25"); // issued on the 15th + 10 days
+    expect(b.overdueDays).toBe(26);
 
     // Only the SuperAdmin records money; a part payment closes January first.
     await expect(recordClinicPayment(await platformActor("BILLING"), o.tenantId, { amount: "500000", method: "CASH", receivedOn: "2026-02-18" }, META)).rejects.toThrow("errors.forbidden");
@@ -59,14 +59,14 @@ describe("ITop Med billing of clinics", () => {
     await recordClinicPayment(admin, o.tenantId, { amount: "500 000", method: "TRANSFER", receivedOn: "2026-02-18", note: "synthetic order 1" }, META);
     b = (await clinicBalances(o.tenantId, feb20)).get(o.tenantId)!;
     expect(b.debtMinor).toBe(PRICE);
-    expect(b.oldestUnpaidDue?.toISOString().slice(0, 10)).toBe("2026-02-11");
-    expect(b.overdueDays).toBe(9);
+    expect(b.oldestUnpaidDue?.toISOString().slice(0, 10)).toBe("2026-02-13");
+    expect(b.overdueDays).toBe(7);
 
     // The clinic's manager sees the overdue notice (amount only, its own clinic).
     const due = await subscriptionDue(o.ctx);
     expect(due?.debtMinor).toBe(PRICE);
 
-    // 9 days late < 15: still running; 40 days late: suspended automatically.
+    // 7 days late < 15: still running; 35 days late: suspended automatically.
     expect(await suspendOverdueClinics(feb20)).toBeGreaterThanOrEqual(0);
     expect((await platformDb().tenant.findUnique({ where: { id: o.tenantId } }))?.status).toBe("ACTIVE");
     expect(await suspendOverdueClinics(new Date("2026-03-20T10:00:00Z"))).toBeGreaterThanOrEqual(1);

@@ -178,6 +178,9 @@ export async function createClinicWithOwner(actor: PlatformPrincipal, raw: unkno
   return { tenantId: r.tenantId, slug: r.slug };
 }
 
+/** Days a reactivated clinic has to pay before automatic suspension may stop it again. */
+export const REACTIVATION_GRACE_DAYS = 7;
+
 export type LifecycleAction = "activate" | "suspend" | "reactivate" | "archive";
 
 const TRANSITIONS: Record<LifecycleAction, { from: TenantStatus[]; to: TenantStatus; needsReason: boolean }> = {
@@ -212,9 +215,43 @@ export async function changeTenantStatus(actor: PlatformPrincipal, tenantId: str
       },
     });
     if (action === "suspend") await tx.subscription.updateMany({ where: { tenantId }, data: { status: "SUSPENDED" } });
-    if (action === "reactivate") await tx.subscription.updateMany({ where: { tenantId, status: "SUSPENDED" }, data: { status: "ACTIVE" } });
+    // An activated clinic is a paying one: its subscription leaves the trial, so invoices are issued.
+    if (action === "activate") await tx.subscription.updateMany({ where: { tenantId, status: "TRIALING" }, data: { status: "ACTIVE", trialEndsAt: null } });
+    if (action === "reactivate") {
+      await tx.subscription.updateMany({ where: { tenantId, status: "SUSPENDED" }, data: { status: "ACTIVE", trialEndsAt: null } });
+      // Otherwise the hourly job would stop a clinic that still owes money again at once.
+      await tx.subscription.updateMany({ where: { tenantId }, data: { graceUntil: new Date(now.getTime() + REACTIVATION_GRACE_DAYS * 86_400_000) } });
+    }
     // The reason is free text written by staff; it is kept on the tenant record, not in audit metadata.
     await audit(tx, actor, meta, { tenantId, action: `tenant.${action}`, entityType: "Tenant", entityId: tenantId, metadata: { from: t.status, to: rule.to } });
+  });
+}
+
+/** Starts billing of a clinic that is active while its subscription is still a trial (activated before this was one step). */
+export async function startBilling(actor: PlatformPrincipal, tenantId: string, meta: RequestMeta) {
+  authorize(actor, "subscriptions.manage");
+  await withPlatform(async (tx) => {
+    await assertTenantInScope(tx, actor, tenantId);
+    const r = await tx.subscription.updateMany({ where: { tenantId, status: "TRIALING", tenant: { status: "ACTIVE" } }, data: { status: "ACTIVE", trialEndsAt: null } });
+    if (r.count !== 1) throw new DomainError("errors.invalidTransition");
+    await audit(tx, actor, meta, { tenantId, action: "subscription.billing_started", entityType: "Tenant", entityId: tenantId });
+  });
+}
+
+const extendTrialSchema = z.coerce.number().int("validation.range").min(1, "validation.range").max(90, "validation.range");
+
+/** Gives a clinic on trial more days, counted from today or from the current end, whichever is later. */
+export async function extendTrial(actor: PlatformPrincipal, tenantId: string, daysRaw: unknown, meta: RequestMeta) {
+  authorize(actor, "subscriptions.manage");
+  const parsed = extendTrialSchema.safeParse(daysRaw);
+  if (!parsed.success) throw new DomainError("validation.range");
+  await withPlatform(async (tx) => {
+    await assertTenantInScope(tx, actor, tenantId);
+    const sub = await tx.subscription.findFirst({ where: { tenantId, status: "TRIALING", tenant: { status: "TRIAL" } } });
+    if (!sub) throw new DomainError("errors.invalidTransition");
+    const from = Math.max(Date.now(), sub.trialEndsAt?.getTime() ?? 0);
+    await tx.subscription.update({ where: { tenantId }, data: { trialEndsAt: new Date(from + parsed.data * 86_400_000) } });
+    await audit(tx, actor, meta, { tenantId, action: "subscription.trial_extended", entityType: "Subscription", entityId: sub.id, metadata: { days: parsed.data } });
   });
 }
 

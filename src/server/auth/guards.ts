@@ -37,7 +37,12 @@ const getClinicContext = cache(async (slug: string) => {
 /** Every clinic page and action calls this first: membership + tenant status + permission. */
 export async function requireClinic(slug: string, permission?: Permission) {
   const ctx = await getClinicContext(slug);
-  if (!ctx) notFound();
+  if (!ctx) {
+    // A member of a stopped clinic is told so on the clinic list; anyone else learns nothing about it.
+    const p = await getClinicPrincipal();
+    if (p?.clinics.some((c) => c.slug === slug && (c.status === "SUSPENDED" || c.status === "ARCHIVED"))) redirect("/clinics");
+    notFound();
+  }
   // A member without the permission is told so (and which one) instead of a bare "not found";
   // someone who is not a member of the clinic still learns nothing about it.
   if (permission && !ctx.permissions.has(permission)) explainCode(ctx.tenant.slug, "errors.noPermission", permission);

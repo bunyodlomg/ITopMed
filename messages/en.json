@@ -122,14 +122,15 @@
     "portalInvalid": "Incorrect phone number or password.",
     "staffActivated": "Your account is active. Sign in with your login and password.",
     "toClinic": "Clinic staff: sign in to your clinic",
-    "consoleWho": "For SuperAdmin and network admins only. Clinic staff sign in on the clinic sign-in page.",
+    "consoleWho": "For the SuperAdmin only. Clinic staff sign in on the clinic sign-in page.",
     "username": "Login",
     "consoleSuperOnly": "The console is for the SuperAdmin only.",
     "forgotAskAdmin": "Forgot your password? Ask your clinic's Administrator: they set a new one under Team.",
     "usernameExample": "user.name",
     "panelLabel": "Clinic management system",
     "panelTitle": "A secure and fast medical workspace",
-    "panelText": "Sign in to the clinic with your personal account."
+    "panelText": "Sign in to the clinic with your personal account.",
+    "clinicSuspended": "This clinic is temporarily stopped. No data is lost. The clinic's owner should contact ITop Med."
   },
   "invite": {
     "title": "Activate your account",
@@ -205,7 +206,7 @@
       "ownerPassword": "Owner's password",
       "ownerPasswordHint": "A simple password is prepared — write it down or type your own (at least 8 characters). Hand it to the owner in person; it is not shown anywhere later.",
       "network": "Network (franchise)",
-      "networkHint": "In a network, that network's admin can manage this clinic.",
+      "networkHint": "Groups the clinics of one customer.",
       "networkNone": "No network (standalone clinic)",
       "networkFixed": "The clinic is created in your network “{name}”.",
       "createdReady": "The clinic is ready",
@@ -263,7 +264,7 @@
       "colRole": "Role",
       "colLastLogin": "Last sign-in",
       "inviteTitle": "Add an employee",
-      "inviteHint": "Set their login and first password and hand them over in person.",
+      "inviteHint": "Another SuperAdmin with the same full rights as you. Give this only to someone you trust completely; set a login and first password and hand them over in person.",
       "manageNote": "Only a super administrator can add employees.",
       "create": "Create account",
       "created": "Done: the account was created. They sign in with the login “{username}” and the password you gave."
@@ -281,34 +282,27 @@
     },
     "networks": {
       "title": "Networks",
-      "subtitle": "A franchise, clinic chain or holding: several clinics with one owner. Each network has its own admin, who creates and runs only that network's clinics.",
+      "subtitle": "A franchise, clinic chain or holding: several clinics with one owner, grouped together. You manage them.",
       "empty": "No networks yet",
       "emptyHint": "Create a network for a customer with several clinics.",
       "name": "Network name",
       "network": "Network",
       "clinics": "Clinics",
       "clinic": "Clinic",
-      "admins": "Network admins",
       "create": "New network",
-      "createHint": "Then add clinics and appoint an admin.",
+      "createHint": "Then add clinics to it.",
       "contactName": "Contact person",
       "contactPhone": "Phone",
       "createSubmit": "Create network",
-      "detailHint": "The network admin creates these clinics, suspends them, switches modules and manages their owners. Plans, platform staff and patients' medical data are not visible to them.",
+      "detailHint": "Clinics of one customer. Each clinic's data stays separate.",
       "newClinic": "New clinic in this network",
-      "created": "Network created. Now add clinics and appoint an admin.",
+      "created": "Network created. Now add clinics.",
       "noClinics": "No clinics in this network yet.",
       "removeClinic": "Remove from network",
       "addClinic": "Add an existing clinic",
       "add": "Add",
-      "adminsHint": "They sign in to the control panel (/admin) with their own login and password and see only this network.",
-      "noAdmins": "No admin appointed yet.",
-      "appoint": "Appoint a network admin",
-      "appointHint": "For example the franchise owner or their manager.",
-      "appointSubmit": "Appoint admin",
       "clinicRemoved": "The clinic was removed from the network.",
-      "clinicAdded": "The clinic was added to the network.",
-      "adminCreated": "Network admin created. Hand them the login and password yourself."
+      "clinicAdded": "The clinic was added to the network."
     },
     "clinicBot": {
       "title": "Telegram bot",
@@ -412,6 +406,30 @@
       "passwordHint": "Leave empty to keep it. At least 8 characters.",
       "save": "Save",
       "saved": "Saved. Give the new login and password to the staff member."
+    },
+    "plans": {
+      "title": "Plans and prices",
+      "hint": "Monthly price, limits and trial length. Clinics already over a limit keep working; they only cannot add more. Invoices already issued do not change.",
+      "price": "Price per month",
+      "noPrice": "No price: no invoices",
+      "maxUsers": "Staff limit",
+      "maxBranches": "Branch limit",
+      "unlimitedHint": "Empty = unlimited",
+      "trialDays": "Trial (days)",
+      "confirmPrice": "If the price changes: yes, bill {count, plural, one {# running clinic} other {# running clinics}} at the new price. Those without an invoice for this month get one within an hour, for the full month.",
+      "saved": "Plan saved.",
+      "stopExpiredTrials": "Stop clinics automatically when their trial is over",
+      "attentionTitle": "Needs your decision",
+      "attentionHint": "These clinics work without paying: activate, extend the trial or stop them.",
+      "trialOver": "Trial is over",
+      "notBilled": "No invoices issued",
+      "notBilledHint": "The clinic is active, but its subscription is still a trial, so no invoices are issued.",
+      "startBilling": "Start billing",
+      "billingStarted": "Billing started.",
+      "extendDays": "Extend the trial by (days)",
+      "extendHint": "1 to 90. Counted from today or from the current end, whichever is later.",
+      "extend": "Extend trial",
+      "trialExtended": "Trial extended."
     }
   },
   "clinic": {
@@ -449,7 +467,8 @@
       "vsYesterday": "vs yesterday",
       "vsPrevWeek": "vs previous 7 days",
       "doctorsToday": "Working today",
-      "doctorsTodayHint": "doctors"
+      "doctorsTodayHint": "doctors",
+      "trialOver": "The trial period is over. Contact ITop Med to keep using the system."
     },
     "settings": {
       "title": "Clinic settings",
@@ -2571,7 +2590,9 @@
     "noDoctorProfile": "You have no doctor profile: this setting is for doctors.",
     "servicePrinted": "The paper of this service has already been given to the patient (printed). It cannot be cancelled or refunded.",
     "serviceAlreadyOnBill": "This service is already on today's bill. Choose another one.",
-    "nothingToReturn": "There is no money to return to this patient."
+    "nothingToReturn": "There is no money to return to this patient.",
+    "planStaffLimit": "Your plan's staff limit is reached. Ask ITop Med to raise it, or suspend a person who no longer works.",
+    "planBranchLimit": "Your plan's branch limit is reached. Ask ITop Med to raise it."
   },
   "supportScope": {
     "CONFIGURATION": "Configuration",

@@ -10,7 +10,7 @@ import { platformDb } from "@/server/db";
 import { env } from "@/server/env";
 import { MODULES } from "@/server/modules/catalog";
 import { getTenantDetail } from "@/server/tenancy/provisioning";
-import { clinicBotAction, clinicLoginAction, recordPaymentAction, voidBillingEntryAction, moduleAction, planAction, supportRequestAction, tenantStatusAction } from "../../../actions";
+import { clinicBotAction, clinicLoginAction, extendTrialAction, startBillingAction, recordPaymentAction, voidBillingEntryAction, moduleAction, planAction, supportRequestAction, tenantStatusAction } from "../../../actions";
 import { clinicBotStatus } from "@/server/telegram/clinic-bot";
 import { clinicActivity, clinicBillingDetail } from "@/server/platform/billing";
 import { moneyFormatter } from "@/components/money";
@@ -294,17 +294,35 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
         </div>
 
         <div className="space-y-6">
-          <Card>
+          <Card id="subscription">
             <CardHeader title={t("admin.clinicDetail.subscription")} />
             <CardBody className="space-y-4">
               {tenant.subscription ? (
                 <DescriptionList
                   items={[
                     { label: t("admin.clinicDetail.plan"), value: localizedName(tenant.subscription.plan.name, locale) },
+                    {
+                      label: t("admin.plans.price"),
+                      value: tenant.subscription.plan.priceMonthlyMinor > 0n ? money(tenant.subscription.plan.priceMonthlyMinor, tenant.subscription.plan.currency) : <Badge tone="warning">{t("admin.plans.noPrice")}</Badge>,
+                    },
                     { label: t("common.status"), value: <Badge tone={STATUS_TONE[tenant.subscription.status]}>{t(`status.${tenant.subscription.status}`)}</Badge> },
                     ...(tenant.subscription.trialEndsAt ? [{ label: t("admin.clinicDetail.trialEnds"), value: format.dateTime(tenant.subscription.trialEndsAt, { dateStyle: "medium" }) }] : []),
                   ]}
                 />
+              ) : null}
+              {platformCan(role, "subscriptions.manage") && tenant.status === "ACTIVE" && tenant.subscription?.status === "TRIALING" ? (
+                <Form action={startBillingAction} className="space-y-3 border-t border-border pt-4">
+                  <input type="hidden" name="tenantId" value={tenant.id} />
+                  <Alert tone="warning">{t("admin.plans.notBilledHint")}</Alert>
+                  <SubmitButton full>{t("admin.plans.startBilling")}</SubmitButton>
+                </Form>
+              ) : null}
+              {platformCan(role, "subscriptions.manage") && tenant.status === "TRIAL" && tenant.subscription?.status === "TRIALING" ? (
+                <Form action={extendTrialAction} className="space-y-3 border-t border-border pt-4">
+                  <input type="hidden" name="tenantId" value={tenant.id} />
+                  <TextField name="days" label={t("admin.plans.extendDays")} hint={t("admin.plans.extendHint")} inputMode="numeric" defaultValue="14" required />
+                  <SubmitButton variant="secondary" full>{t("admin.plans.extend")}</SubmitButton>
+                </Form>
               ) : null}
               {platformCan(role, "subscriptions.manage") && tenant.subscription ? (
                 <Form action={planAction} className="space-y-3 border-t border-border pt-4">

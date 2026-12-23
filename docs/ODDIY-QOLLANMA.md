@@ -15,7 +15,9 @@
 3. **Klinikani yaratish** → "Klinika tayyor".
 4. Egaga 3 narsani bering: **manzil** (`/login`), **login**, **parol**.
 
-Franshiza (bir egada ko'p klinika): **Tarmoqlar → Yangi tarmoq** → klinikalarni qo'shing → **Tarmoq admini tayinlash**. U faqat o'z klinikalarini boshqaradi.
+Franshiza (bir egada ko'p klinika): **Tarmoqlar → Yangi tarmoq** → klinikalarni qo'shing.
+
+Klinika to'lashga kelishsa: klinika sahifasi → **Hayot sikli → Faollashtirish**. Tarif narxlari: **Obuna va to'lovlar → Tariflar va narxlar**.
 
 ## C. Klinika egasi (Admin) — birinchi kun
 1. **"ITop Med"** → login + parol bilan kiring.

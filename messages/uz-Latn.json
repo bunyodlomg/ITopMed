@@ -122,14 +122,15 @@
     "portalInvalid": "Telefon raqami yoki parol notoʻgʻri.",
     "staffActivated": "Hisobingiz faollashtirildi. Login va parolingiz bilan kiring.",
     "toClinic": "Klinika xodimlari: klinikaga kirish",
-    "consoleWho": "Faqat SuperAdmin va tarmoq adminlari uchun. Klinika xodimlari klinikaga kirish sahifasidan kiradi.",
+    "consoleWho": "Faqat SuperAdmin uchun. Klinika xodimlari klinikaga kirish sahifasidan kiradi.",
     "username": "Login",
     "consoleSuperOnly": "Boshqaruv paneli faqat SuperAdmin uchun.",
     "forgotAskAdmin": "Parolni unutgan bo'lsangiz, klinikangiz administratoriga murojaat qiling: u «Xodimlar» bo'limida sizga yangi parol beradi.",
     "usernameExample": "foydalanuvchi.nomi",
     "panelLabel": "Klinika boshqaruv tizimi",
     "panelTitle": "Xavfsiz va tezkor tibbiy ish maydoni",
-    "panelText": "Shaxsiy hisobingiz orqali klinika tizimiga kiring."
+    "panelText": "Shaxsiy hisobingiz orqali klinika tizimiga kiring.",
+    "clinicSuspended": "Klinika ishi vaqtincha to'xtatilgan. Ma'lumotlar saqlangan. Klinika egasi ITop Med bilan bog'lanishi kerak."
   },
   "invite": {
     "title": "Hisobni faollashtirish",
@@ -205,7 +206,7 @@
       "ownerPassword": "Egasining paroli",
       "ownerPasswordHint": "Oddiy parol tayyorlab qo'yildi — yozib oling yoki o'zingiznikini kiriting (kamida 8 belgi). Uni egasiga o'zingiz bering, keyin hech qayerda ko'rsatilmaydi.",
       "network": "Tarmoq (franshiza)",
-      "networkHint": "Tarmoqqa kiritilsa, uning tarmoq admini bu klinikani boshqara oladi.",
+      "networkHint": "Bitta mijozning klinikalarini guruhlaydi.",
       "networkNone": "Tarmoqsiz (alohida klinika)",
       "networkFixed": "Klinika «{name}» tarmog'ingizda yaratiladi.",
       "createdReady": "Klinika tayyor",
@@ -263,7 +264,7 @@
       "colRole": "Rol",
       "colLastLogin": "Soʻnggi kirish",
       "inviteTitle": "Xodim qo'shish",
-      "inviteHint": "Login va boshlang'ich parolni belgilang va xodimga o'zingiz bering.",
+      "inviteHint": "Siz bilan bir xil to'liq huquqli yana bir SuperAdmin. Faqat to'liq ishongan odamingizga bering; login va boshlang'ich parolni belgilab, o'zingiz topshiring.",
       "manageNote": "Xodim qo'shish faqat super administratorga ruxsat etilgan.",
       "create": "Hisob yaratish",
       "created": "Tayyor: hisob yaratildi. Xodim «{username}» logini va siz bergan parol bilan kiradi."
@@ -281,34 +282,27 @@
     },
     "networks": {
       "title": "Tarmoqlar",
-      "subtitle": "Franshiza, klinikalar tarmog'i yoki xolding: bir egasi bor bir nechta klinika. Har tarmoqqa o'z admini — u faqat shu tarmoq klinikalarini yaratadi va boshqaradi.",
+      "subtitle": "Franshiza, klinikalar tarmog'i yoki xolding: bir egasi bor bir nechta klinika bitta guruhda. Ularni siz boshqarasiz.",
       "empty": "Hali tarmoq yo'q",
       "emptyHint": "Bir nechta klinikasi bor mijoz uchun tarmoq yarating.",
       "name": "Tarmoq nomi",
       "network": "Tarmoq",
       "clinics": "Klinikalar",
       "clinic": "Klinika",
-      "admins": "Tarmoq adminlari",
       "create": "Yangi tarmoq",
-      "createHint": "Keyin unga klinikalar qo'shasiz va admin tayinlaysiz.",
+      "createHint": "Keyin unga klinikalar qo'shasiz.",
       "contactName": "Mas'ul shaxs",
       "contactPhone": "Telefon",
       "createSubmit": "Tarmoqni yaratish",
-      "detailHint": "Tarmoq admini shu klinikalarni yaratadi, to'xtatadi, bo'limlarini yoqadi va egalarini boshqaradi. Tariflar, platforma xodimlari va bemorlarning tibbiy ma'lumotlari unga ko'rinmaydi.",
+      "detailHint": "Bitta mijozning klinikalari. Har bir klinikaning ma'lumoti alohida qoladi.",
       "newClinic": "Tarmoqda yangi klinika",
-      "created": "Tarmoq yaratildi. Endi klinika qo'shing va admin tayinlang.",
+      "created": "Tarmoq yaratildi. Endi klinika qo'shing.",
       "noClinics": "Tarmoqda hali klinika yo'q.",
       "removeClinic": "Tarmoqdan chiqarish",
       "addClinic": "Mavjud klinikani qo'shish",
       "add": "Qo'shish",
-      "adminsHint": "Ular boshqaruv paneliga (/admin) o'z login va paroli bilan kiradi va faqat shu tarmoqni ko'radi.",
-      "noAdmins": "Hali admin tayinlanmagan.",
-      "appoint": "Tarmoq admini tayinlash",
-      "appointHint": "Masalan, franshiza egasi yoki uning boshqaruvchisi.",
-      "appointSubmit": "Admin tayinlash",
       "clinicRemoved": "Klinika tarmoqdan chiqarildi.",
-      "clinicAdded": "Klinika tarmoqqa qo'shildi.",
-      "adminCreated": "Tarmoq admini yaratildi. Login va parolni unga o'zingiz bering."
+      "clinicAdded": "Klinika tarmoqqa qo'shildi."
     },
     "clinicBot": {
       "title": "Telegram bot",
@@ -412,6 +406,30 @@
       "passwordHint": "Bo'sh qoldirsangiz, parol o'zgarmaydi. Kamida 8 belgi.",
       "save": "Saqlash",
       "saved": "Saqlandi. Yangi login va parolni xodimga bering."
+    },
+    "plans": {
+      "title": "Tariflar va narxlar",
+      "hint": "Oylik narx, chegaralar va sinov muddati. Chegaradan oshgan klinika ishlayveradi, faqat yangi qo'sha olmaydi. Chiqib bo'lgan hisoblar o'zgarmaydi.",
+      "price": "Oylik narx",
+      "noPrice": "Narx yo'q: hisob chiqmaydi",
+      "maxUsers": "Xodimlar chegarasi",
+      "maxBranches": "Filiallar chegarasi",
+      "unlimitedHint": "Bo'sh = cheklanmagan",
+      "trialDays": "Sinov (kun)",
+      "confirmPrice": "Narx o'zgarsa: ha, {count} ta faol klinikaga yangi narxda hisob chiqsin. Bu oy hisobi chiqmaganlarga bir soat ichida to'liq oy uchun chiqadi.",
+      "saved": "Tarif saqlandi.",
+      "stopExpiredTrials": "Sinov muddati tugagan klinikani avtomatik to'xtatish",
+      "attentionTitle": "Sizning qaroringiz kerak",
+      "attentionHint": "Bu klinikalar to'lovsiz ishlayapti: faollashtiring, sinovni uzaytiring yoki to'xtating.",
+      "trialOver": "Sinov tugagan",
+      "notBilled": "Hisob chiqmayapti",
+      "notBilledHint": "Klinika faol, lekin obunasi hali sinovda, shuning uchun hisob chiqmayapti.",
+      "startBilling": "Hisob chiqarishni boshlash",
+      "billingStarted": "Endi hisob chiqadi.",
+      "extendDays": "Sinovni uzaytirish (kun)",
+      "extendHint": "1 dan 90 gacha. Bugundan yoki hozirgi tugash kunidan (qaysi biri keyin bo'lsa) sanaladi.",
+      "extend": "Sinovni uzaytirish",
+      "trialExtended": "Sinov uzaytirildi."
     }
   },
   "clinic": {
@@ -449,7 +467,8 @@
       "vsYesterday": "kechaga nisbatan",
       "vsPrevWeek": "oldingi 7 kunga nisbatan",
       "doctorsToday": "Bugun ishlaydi",
-      "doctorsTodayHint": "shifokor"
+      "doctorsTodayHint": "shifokor",
+      "trialOver": "Sinov muddati tugadi. Ishni davom ettirish uchun ITop Med bilan bog'laning."
     },
     "settings": {
       "title": "Klinika sozlamalari",
@@ -2571,7 +2590,9 @@
     "noDoctorProfile": "Sizda shifokor profili yo'q: bu sozlama faqat shifokorlar uchun.",
     "servicePrinted": "Bu xizmatning qogʻozi bemorga berilgan (chop etilgan). Uni bekor qilib yoki pulini qaytarib boʻlmaydi.",
     "serviceAlreadyOnBill": "Bu xizmat bugungi hisobda bor. Boshqasini tanlang.",
-    "nothingToReturn": "Bu bemorga qaytariladigan pul yoʻq."
+    "nothingToReturn": "Bu bemorga qaytariladigan pul yoʻq.",
+    "planStaffLimit": "Tarifdagi xodimlar chegarasi to'ldi. ITop Med'ga murojaat qiling yoki ishlamayotgan xodimni to'xtating.",
+    "planBranchLimit": "Tarifdagi filiallar chegarasi to'ldi. ITop Med'ga murojaat qiling."
   },
   "supportScope": {
     "CONFIGURATION": "Sozlamalar",

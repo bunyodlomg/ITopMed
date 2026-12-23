@@ -7,6 +7,7 @@ import { withAppContext, type Tx } from "../db";
 import { hashIp } from "../security/crypto";
 import { hashPassword, passwordSchema, verifyPassword } from "../security/password";
 import { usernameSchema } from "@/lib/validation";
+import { assertRoomForStaff } from "./plan-limits";
 import { DomainError } from "../tenancy/provisioning";
 
 const OWNER = "clinic_owner";
@@ -110,6 +111,7 @@ export async function setMemberStatus(ctx: ClinicContext, membershipId: string, 
     const next = action === "reactivate" ? "ACTIVE" : action === "suspend" ? "SUSPENDED" : "REMOVED";
     const allowed = { suspend: ["ACTIVE"], reactivate: ["SUSPENDED"], remove: ["ACTIVE", "SUSPENDED", "INVITED"] }[action];
     if (!allowed.includes(target.status)) throw new DomainError("errors.invalidTransition");
+    if (action === "reactivate") await assertRoomForStaff(tx, ctx);
     const isOwner = target.roles.some((r) => r.role.key === OWNER);
     if (isOwner && action !== "reactivate" && (await activeOwnerCount(tx, ctx, target.id)) === 0) throw new DomainError("errors.lastOwner");
     await tx.membership.update({ where: { id: membershipId }, data: { status: next } });

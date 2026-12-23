@@ -18,6 +18,7 @@ export default async function AdminDashboard() {
   const count = (s: string) => o.rows.filter((r) => r.tenant.status === s).length;
   const overdue = o.rows.filter((r) => (r.balance?.overdueDays ?? 0) > 0).sort((a, b) => (b.balance?.overdueDays ?? 0) - (a.balance?.overdueDays ?? 0));
   const inactive = o.rows.filter((r) => r.tenant.status === "ACTIVE" && (r.daysSinceLogin === null || r.daysSinceLogin >= o.inactiveAfterDays));
+  const attention = o.rows.filter((r) => r.trialOver || r.notBilled);
   const nearLimit = o.rows.filter((r) => r.nearLimit);
   const activeStaff = o.rows.reduce((s, r) => s + (r.activity?.staff7d ?? 0), 0);
   const currency = o.rows.find((r) => r.tenant.subscription)?.tenant.subscription?.plan.currency ?? "UZS";
@@ -45,6 +46,22 @@ export default async function AdminDashboard() {
         <Stat label={t("admin.control.nearLimit")} value={format.number(nearLimit.length)} icon={<AlertTriangle className="size-4" />} />
         <Stat label={t("admin.control.suspendRule")} value={t("admin.control.days", { count: o.settings.suspendAfterDays })} hint={o.settings.autoSuspend ? t("admin.control.autoOn") : t("admin.control.autoOff")} icon={<Clock className="size-4" />} />
       </div>
+
+      {attention.length > 0 ? (
+        <Card className="mt-6">
+          <CardHeader title={t("admin.plans.attentionTitle")} description={t("admin.plans.attentionHint")} />
+          <ul className="divide-y divide-border">
+            {attention.map((r) => (
+              <li key={r.tenant.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-[0.875rem] sm:px-6">
+                <Link href={`/admin/clinics/${r.tenant.id}#subscription`} className="min-w-0 break-words font-medium hover:text-accent">
+                  {r.tenant.name}
+                </Link>
+                <Badge tone="warning">{r.trialOver ? t("admin.plans.trialOver") : t("admin.plans.notBilled")}</Badge>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
 
       {overdue.length > 0 ? (
         <Card className="mt-6 overflow-hidden">

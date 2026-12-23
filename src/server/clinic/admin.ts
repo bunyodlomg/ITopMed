@@ -8,6 +8,7 @@ import type { Permission } from "../authz/permissions";
 import { withAppContext, type Tx } from "../db";
 import { hashIp, randomToken, sha256Hex, uuidv7 } from "../security/crypto";
 import { passwordSchema } from "../security/password";
+import { assertRoomForBranch, assertRoomForStaff } from "./plan-limits";
 import { acceptInvitation } from "../tenancy/invitations";
 import { DomainError } from "../tenancy/provisioning";
 
@@ -64,6 +65,7 @@ export async function createBranch(ctx: ClinicContext, raw: unknown, meta: Reque
   await inClinic(ctx, async (tx) => {
     const exists = await tx.branch.findFirst({ where: { name: input.name } });
     if (exists) throw new DomainError("errors.branchExists");
+    await assertRoomForBranch(tx, ctx);
     await tx.branch.create({ data: { id, tenantId: ctx.tenant.id, name: input.name, address: input.address, phone: input.phone } });
     await audit(tx, ctx, meta, { action: "branch.created", entityType: "Branch", entityId: id });
   });
@@ -106,6 +108,7 @@ export async function addStaffMember(ctx: ClinicContext, raw: unknown, meta: Req
   const token = randomToken();
   const id = uuidv7();
   await inClinic(ctx, async (tx) => {
+    await assertRoomForStaff(tx, ctx);
     const roles = await tx.role.count({ where: { key: { in: input.roleKeys } } });
     if (roles !== new Set(input.roleKeys).size) throw new DomainError("errors.invalidInput");
     await tx.invitation.create({

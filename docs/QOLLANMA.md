@@ -99,7 +99,7 @@ npm run app:shortcut
 ```
 Ish stolida uchta yorliq paydo bo'ladi:
 - **ITop Med**: ikki marta bosing. Server orqa fonda o'zi ishga tushadi (baza, tezkor versiya, bildirishnomalar) va ITop Med alohida oynada, oddiy dastur kabi ochiladi. Birinchi marta va kod yangilangandan keyin 1–3 daqiqa, keyingi safar ~10–15 soniya. Server allaqachon ishlayotgan bo'lsa, oyna darhol ochiladi.
-- **ITop Med Boshqaruv**: SuperAdmin va tarmoq adminlari uchun alohida boshqaruv dasturi (klinikalar, tarmoqlar, adminlar) — o'z oynasida ochiladi. Brauzer menyusidagi "Ilovani o'rnatish" bilan uni alohida ilova qilib ham o'rnatish mumkin.
+- **ITop Med Boshqaruv**: SuperAdmin uchun alohida boshqaruv dasturi (klinikalar, tarmoqlar, tariflar) — o'z oynasida ochiladi. Brauzer menyusidagi "Ilovani o'rnatish" bilan uni alohida ilova qilib ham o'rnatish mumkin.
 - **ITop Med - to'xtatish**: serverni to'g'ri (bazani buzmasdan) to'liq o'chiradi.
 
 Bu kompyuterda sertifikat kerak emas: oyna `http://127.0.0.1:3000` manzilini ochadi. Oynaning menyusidagi **"Ilovani o'rnatish"** orqali ITop Med'ni Start menyusiga ham qo'shishingiz mumkin.
@@ -157,8 +157,7 @@ Server buni o'zi sezadi (10–20 soniyada) va yangi IP uchun sertifikatni ishlay
 
 | Daraja | Kim | Qayerga kiradi | Nimani boshqaradi |
 |---|---|---|---|
-| **SuperAdmin** | Siz | **ITop Med Boshqaruv** (`/admin`) | Hammasi: klinikalar, tarmoqlar, tariflar, tarmoq adminlari, platforma xodimlari, audit |
-| **Tarmoq admini** | Franshiza / klinikalar tarmog'i egasi | **ITop Med Boshqaruv** (`/admin`) — faqat o'z tarmog'i | O'z tarmog'ida klinika yaratish, to'xtatish, bo'limlarni yoqish, egalarga taklif. Tariflar, boshqa tarmoqlar va platforma xodimlari ko'rinmaydi |
+| **SuperAdmin** | Siz | **ITop Med Boshqaruv** (`/admin`) | Hammasi: klinikalar, tarmoqlar, tariflar va narxlar, to'lovlar, audit. Panelga faqat SuperAdmin kira oladi |
 | **Klinika Admini** (klinika egasi) | 1 ta klinikasi bor odam yoki har bir klinikaning egasi | **ITop Med** (`/login`) | O'z klinikasi: xodimlar, rollar, xizmatlar, pul, Nazorat markazi |
 
 Hech qaysi boshqaruv darajasi (SuperAdmin ham) bemorlarning tibbiy ma'lumotlarini ko'rmaydi — bu klinika ichida qoladi. Har bir sahifaning chap yuqorisida kim ekaningiz yozilgan: "SuperAdmin · bosh boshqaruv", "Tarmoq: …" yoki klinika nomi va "Klinika egasi (Admin)".
@@ -174,13 +173,19 @@ Hech qaysi boshqaruv darajasi (SuperAdmin ham) bemorlarning tibbiy ma'lumotlarin
 3. "Klinikani yaratish" → **"Klinika tayyor"** va kirish manzili chiqadi. Login va parolni egaga o'zingiz bering. Parol keyin hech qayerda ko'rsatilmaydi va saqlanmaydi (faqat shifrlangan xesh).
 4. Ega birinchi marta kirganda klinika sohasiga moslab **o'zi to'liq sozlanadi**: xizmatlar, hujjat va yozuv shablonlari, egaga shifokor roli va Du–Ju 9:00–18:00 jadval. Egaga faqat xizmatlarga narx qo'yish qoladi.
 
-### 5.1a. Tarmoqlar (franshiza) va tarmoq adminlari
+### 5.1a. Tarmoqlar (franshiza)
 1. **Tarmoqlar → Yangi tarmoq:** nom, mas'ul shaxs, telefon.
 2. Tarmoq sahifasida: **mavjud klinikani qo'shish** yoki **"Tarmoqda yangi klinika"**.
-3. **Tarmoq admini tayinlash:** ism, login, parol. U `/admin` ga kiradi va faqat o'z tarmog'ini ko'radi: yangi klinika yaratadi (avtomatik o'z tarmog'ida), to'xtatadi, bo'limlarni yoqadi, egalarga taklifni qayta yuboradi.
-4. Klinikani tarmoqdan chiqarsangiz, tarmoq admini uni darhol ko'rmay qoladi.
+3. Tarmoq bitta mijozning klinikalarini guruhlaydi; ularni siz (SuperAdmin) boshqarasiz.
+4. Klinikani tarmoqdan chiqarsangiz, u alohida klinika bo'lib qoladi, ma'lumoti o'zgarmaydi.
 
-**Platforma xodimlari → Xodimni taklif qilish:** o'z jamoangiz (Qo'llab-quvvatlash, Hisob-kitob, Faqat ko'rish va h.k.). Tarmoq adminlari tarmoq sahifasidan tayinlanadi.
+### 5.1b. Tarif, sinov va to'lov
+1. **Obuna va to'lovlar → Tariflar va narxlar:** har tarifning oylik narxi, xodim va filial chegarasi, sinov kunlari. Narx 0 bo'lsa hisob chiqmaydi.
+2. Yangi klinika **sinov**da ochiladi. To'lashga kelishsa: klinika sahifasi → **Hayot sikli → Faollashtirish**. Shundan keyin har oy hisob chiqadi (birinchi oy to'liq oy uchun).
+3. Sinov tugasa bosh sahifada **"Sizning qaroringiz kerak"** ro'yxatida chiqadi: faollashtiring, uzaytiring yoki to'xtating. Avtomatik to'xtatishni shu sahifadagi qoidalarda yoqish mumkin (boshida o'chiq).
+4. To'xtatilgan qarzdor klinikani qayta yoqsangiz, unga to'lash uchun **7 kun** beriladi; to'lamasa yana avtomatik to'xtaydi.
+
+**Platforma xodimlari:** faqat yana bir SuperAdmin qo'shiladi (siz bilan bir xil to'liq huquq).
 
 ### 5.2. Klinika egasi (misol: kichik kardiologiya kabineti)
 1. SuperAdmin bergan login va parol bilan `/login` orqali kiring (yoki taklif havolasini ochib, login va parolni o'zingiz tanlang).

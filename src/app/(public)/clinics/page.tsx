@@ -41,6 +41,11 @@ export default async function ClinicChooserPage({ searchParams }: { searchParams
           ))}
         </ul>
       )}
+      {p.clinics.some((c) => c.status === "SUSPENDED") ? (
+        <div className="mt-5">
+          <Alert tone="warning">{t("auth.clinicSuspended")}</Alert>
+        </div>
+      ) : null}
       <form action={clinicLogoutAction} className="mt-6">
         <button className={buttonClass("secondary", "md", "w-full")}>{t("common.signOut")}</button>
       </form>

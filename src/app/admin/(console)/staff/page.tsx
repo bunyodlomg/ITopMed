@@ -19,8 +19,8 @@ export default async function PlatformStaffPage() {
       select: { id: true, fullName: true, username: true, role: true, status: true, lastLoginAt: true },
     }),
   ]);
-  // Network admins are appointed from their network page (they need a network).
-  const roleOptions = Object.values(PlatformRole).filter((r) => r !== "NETWORK_ADMIN").map((r) => ({ value: r, label: t(`platformRole.${r}`) }));
+  // Only a SuperAdmin can sign in to the console (requirePlatform), so no other account is offered.
+  const roleOptions = [PlatformRole.SUPER_ADMIN].map((r) => ({ value: r, label: t(`platformRole.${r}`) }));
 
   return (
     <>
@@ -33,7 +33,7 @@ export default async function PlatformStaffPage() {
             <Form action={createStaffAccountAction}>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <TextField name="fullName" label={t("admin.staff.colName")} autoComplete="off" required />
-                <SelectField name="role" label={t("admin.staff.colRole")} options={roleOptions} defaultValue="SUPPORT" />
+                <SelectField name="role" label={t("admin.staff.colRole")} options={roleOptions} defaultValue="SUPER_ADMIN" />
                 <TextField name="username" label={t("auth.username")} autoComplete="off" required />
                 <TextField name="password" label={t("admin.clinicNew.ownerPassword")} hint={t("admin.clinicNew.ownerPasswordHint")} defaultValue={suggestPassword()} autoComplete="new-password" required />
               </div>

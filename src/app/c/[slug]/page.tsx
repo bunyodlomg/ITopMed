@@ -123,7 +123,11 @@ export default async function ClinicDashboard({ params, searchParams }: { params
       ) : null}
       {subscription?.status === "TRIALING" && subscription.trialEndsAt ? (
         <div className="mb-6">
-          <Alert tone="accent">{t("clinic.dashboard.trial", { date: format.dateTime(subscription.trialEndsAt, { dateStyle: "long" }) })}</Alert>
+          {subscription.trialEndsAt < new Date() ? (
+            <Alert tone="warning">{t("clinic.dashboard.trialOver")}</Alert>
+          ) : (
+            <Alert tone="accent">{t("clinic.dashboard.trial", { date: format.dateTime(subscription.trialEndsAt, { dateStyle: "long" }) })}</Alert>
+          )}
         </div>
       ) : null}
 

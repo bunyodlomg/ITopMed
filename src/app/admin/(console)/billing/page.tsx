@@ -1,16 +1,19 @@
 import Link from "next/link";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { Form, SubmitButton, TextField } from "@/components/ui/form";
 import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, STATUS_TONE, Table, Td, Th } from "@/components/ui/primitives";
 import { requirePlatform } from "@/server/auth/guards";
 import { billingOverview } from "@/server/platform/billing";
-import { billingSettingsAction, runBillingNowAction } from "../../actions";
+import { minorToDecimalString } from "@/lib/money";
+import { localizedName } from "@/lib/localized";
+import { listPlans } from "@/server/platform/plans";
+import { billingSettingsAction, planSettingsAction, runBillingNowAction } from "../../actions";
 
 /** ITop Med's own billing of clinics: rules, the monthly run, and every clinic's balance. */
 export default async function BillingPage() {
   const p = await requirePlatform("subscriptions.manage");
-  const [t, format, money, o] = await Promise.all([getTranslations(), getFormatter(), moneyFormatter(), billingOverview(p)]);
+  const [t, format, locale, money, o, plans] = await Promise.all([getTranslations(), getFormatter(), getLocale(), moneyFormatter(), billingOverview(p), listPlans(p)]);
   const rows = o.rows.filter((r) => r.balance).sort((a, b) => Number((b.balance?.debtMinor ?? 0n) - (a.balance?.debtMinor ?? 0n)));
 
   return (
@@ -28,6 +31,10 @@ export default async function BillingPage() {
                 <input type="checkbox" name="autoSuspend" defaultChecked={o.settings.autoSuspend} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
                 <span>{t("admin.billing.autoSuspend")}</span>
               </label>
+              <label className="flex items-start gap-3 text-[0.875rem]">
+                <input type="checkbox" name="stopExpiredTrials" defaultChecked={o.settings.stopExpiredTrials} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
+                <span>{t("admin.plans.stopExpiredTrials")}</span>
+              </label>
               <SubmitButton>{t("common.save")}</SubmitButton>
             </Form>
           </CardBody>
@@ -41,6 +48,36 @@ export default async function BillingPage() {
           </CardBody>
         </Card>
       </div>
+
+      <Card id="plans">
+        <CardHeader title={t("admin.plans.title")} description={t("admin.plans.hint")} />
+        <div className="divide-y divide-border">
+          {plans.map((pl) => (
+            <CardBody key={pl.code}>
+              <Form action={planSettingsAction}>
+                <input type="hidden" name="code" value={pl.code} />
+                <p className="flex flex-wrap items-center gap-2 font-semibold">
+                  {localizedName(pl.name, locale)}
+                  {pl.priceMonthlyMinor === 0n ? <Badge tone="warning">{t("admin.plans.noPrice")}</Badge> : <Badge>{money(pl.priceMonthlyMinor, pl.currency)}</Badge>}
+                </p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <TextField name="price" label={t("admin.plans.price")} defaultValue={minorToDecimalString(pl.priceMonthlyMinor, pl.currency)} inputMode="decimal" required />
+                  <TextField name="maxUsers" label={t("admin.plans.maxUsers")} hint={t("admin.plans.unlimitedHint")} defaultValue={pl.maxUsers?.toString() ?? ""} inputMode="numeric" />
+                  <TextField name="maxBranches" label={t("admin.plans.maxBranches")} hint={t("admin.plans.unlimitedHint")} defaultValue={pl.maxBranches?.toString() ?? ""} inputMode="numeric" />
+                  <TextField name="trialDays" label={t("admin.plans.trialDays")} defaultValue={String(pl.trialDays)} inputMode="numeric" required />
+                </div>
+                {pl.billedClinics > 0 ? (
+                  <label className="flex items-start gap-3 text-[0.875rem]">
+                    <input type="checkbox" name="confirm" value="yes" className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
+                    <span>{t("admin.plans.confirmPrice", { count: pl.billedClinics })}</span>
+                  </label>
+                ) : null}
+                <SubmitButton variant="secondary">{t("common.save")}</SubmitButton>
+              </Form>
+            </CardBody>
+          ))}
+        </div>
+      </Card>
 
       <Card className="overflow-hidden">
         <CardHeader title={t("admin.billing.balances")} />

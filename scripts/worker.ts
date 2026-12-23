@@ -19,7 +19,7 @@ import { logger } from "../src/server/logger";
 import { processDueNotifications, scheduleMedicationReminders } from "../src/server/notifications/notifications";
 import { pollTelegram, runTelegramLoop } from "../src/server/telegram/updates";
 import { isLocalInstall, syncPatientFiles } from "../src/server/clinic/data-mode";
-import { generateMonthlyInvoices, suspendOverdueClinics } from "../src/server/platform/billing";
+import { generateMonthlyInvoices, suspendExpiredTrials, suspendOverdueClinics } from "../src/server/platform/billing";
 import { upgradeShippedTemplates } from "../src/server/clinic/template-upgrades";
 
 // Short enough that a patient connecting Telegram sees the confirmation quickly.
@@ -95,7 +95,7 @@ async function pass(once: boolean) {
     billingAt = Date.now();
     try {
       const invoices = await generateMonthlyInvoices();
-      const suspended = await suspendOverdueClinics();
+      const suspended = (await suspendOverdueClinics()) + (await suspendExpiredTrials());
       if (invoices || suspended) logger.info("worker.billing", { invoices, suspended });
     } catch (e) {
       logger.error("worker.billing_failed", { error: e instanceof Error ? e.name : "unknown" });

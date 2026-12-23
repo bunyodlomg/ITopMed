@@ -339,6 +339,8 @@ model Subscription {
   currentPeriodStart DateTime?
   currentPeriodEnd   DateTime?
   cancelAt           DateTime?
+  /// Reactivated by a person: no automatic suspension before this moment.
+  graceUntil         DateTime?
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
@@ -2478,6 +2480,8 @@ model BillingSettings {
   dueDays          Int      @default(10)
   suspendAfterDays Int      @default(15)
   autoSuspend      Boolean  @default(true)
+  /// Whether a finished trial stops the clinic automatically.
+  stopExpiredTrials Boolean @default(false)
   updatedAt        DateTime @default(now()) @updatedAt
 }
 

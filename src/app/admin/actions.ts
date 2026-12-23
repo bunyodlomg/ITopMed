@@ -13,7 +13,8 @@ import { requirePlatform } from "@/server/auth/guards";
 import { loginPlatformUser, logoutPlatform, validatePlatformSession } from "@/server/auth/platform-auth";
 import { createNetwork, setTenantNetwork } from "@/server/platform/networks";
 import { connectClinicBot, disconnectClinicBot } from "@/server/telegram/clinic-bot";
-import { generateMonthlyInvoices, recordClinicPayment, suspendOverdueClinics, updateBillingSettings, voidClinicInvoice, voidClinicPayment } from "@/server/platform/billing";
+import { generateMonthlyInvoices, recordClinicPayment, suspendExpiredTrials, suspendOverdueClinics, updateBillingSettings, voidClinicInvoice, voidClinicPayment } from "@/server/platform/billing";
+import { updatePlan } from "@/server/platform/plans";
 import { createPlatformAccount } from "@/server/platform/staff";
 import { platformDb } from "@/server/db";
 import { requestMeta } from "@/server/http";
@@ -22,7 +23,9 @@ import {
   changeSubscriptionPlan,
   changeTenantStatus,
   createClinicWithOwner,
+  extendTrial,
   setTenantModule,
+  startBilling,
   type LifecycleAction,
 } from "@/server/tenancy/provisioning";
 
@@ -158,7 +161,7 @@ export async function voidBillingEntryAction(_: FormState, fd: FormData): Promis
 export async function billingSettingsAction(_: FormState, fd: FormData): Promise<FormState> {
   const actor = await requirePlatform("subscriptions.manage");
   try {
-    await updateBillingSettings(actor, { dueDays: fd.get("dueDays"), suspendAfterDays: fd.get("suspendAfterDays"), autoSuspend: fd.get("autoSuspend") }, await requestMeta());
+    await updateBillingSettings(actor, { dueDays: fd.get("dueDays"), suspendAfterDays: fd.get("suspendAfterDays"), autoSuspend: fd.get("autoSuspend"), stopExpiredTrials: fd.get("stopExpiredTrials") }, await requestMeta());
   } catch (e) {
     return toFormState(e, fd);
   }
@@ -167,12 +170,56 @@ export async function billingSettingsAction(_: FormState, fd: FormData): Promise
   return { ok: true, message: "admin.billing.settingsSaved", nonce: Date.now() };
 }
 
+/** A plan's price, limits and trial length. */
+export async function planSettingsAction(_: FormState, fd: FormData): Promise<FormState> {
+  const actor = await requirePlatform("subscriptions.manage");
+  try {
+    await updatePlan(
+      actor,
+      String(fd.get("code") ?? ""),
+      { price: fd.get("price"), maxUsers: fd.get("maxUsers") ?? "", maxBranches: fd.get("maxBranches") ?? "", trialDays: fd.get("trialDays"), confirm: fd.get("confirm") },
+      await requestMeta(),
+    );
+  } catch (e) {
+    return toFormState(e, fd);
+  }
+  revalidatePath("/admin/billing");
+  revalidatePath("/admin");
+  return { ok: true, message: "admin.plans.saved", nonce: Date.now() };
+}
+
+export async function extendTrialAction(_: FormState, fd: FormData): Promise<FormState> {
+  const actor = await requirePlatform("subscriptions.manage");
+  const tenantId = String(fd.get("tenantId") ?? "");
+  try {
+    await extendTrial(actor, tenantId, fd.get("days"), await requestMeta());
+  } catch (e) {
+    return toFormState(e, fd);
+  }
+  revalidatePath(`/admin/clinics/${tenantId}`);
+  revalidatePath("/admin");
+  return { ok: true, message: "admin.plans.trialExtended", nonce: Date.now() };
+}
+
+export async function startBillingAction(_: FormState, fd: FormData): Promise<FormState> {
+  const actor = await requirePlatform("subscriptions.manage");
+  const tenantId = String(fd.get("tenantId") ?? "");
+  try {
+    await startBilling(actor, tenantId, await requestMeta());
+  } catch (e) {
+    return toFormState(e, fd);
+  }
+  revalidatePath(`/admin/clinics/${tenantId}`);
+  revalidatePath("/admin");
+  return { ok: true, message: "admin.plans.billingStarted", nonce: Date.now() };
+}
+
 /** Runs the monthly job now (it also runs hourly in the worker): invoices, then automatic suspensions. */
 export async function runBillingNowAction(): Promise<FormState> {
   const actor = await requirePlatform("subscriptions.manage");
   if (actor.user.role !== "SUPER_ADMIN") return { message: "errors.forbidden" };
   const invoices = await generateMonthlyInvoices();
-  const suspended = await suspendOverdueClinics();
+  const suspended = (await suspendOverdueClinics()) + (await suspendExpiredTrials());
   revalidatePath("/admin/billing");
   revalidatePath("/admin");
   return { ok: true, message: "admin.billing.ran", messageValues: { invoices, suspended }, nonce: Date.now() };
@@ -250,20 +297,4 @@ export async function tenantNetworkAction(_: FormState, fd: FormData): Promise<F
   }
   revalidatePath(`/admin/networks/${networkId}`);
   return { ok: true, message: remove ? "admin.networks.clinicRemoved" : "admin.networks.clinicAdded", nonce: Date.now() };
-}
-
-export async function networkAdminAction(_: FormState, fd: FormData): Promise<FormState> {
-  const actor = await requirePlatform("staff.manage");
-  const networkId = String(fd.get("networkId") ?? "");
-  try {
-    await createPlatformAccount(
-      actor,
-      { fullName: fd.get("fullName"), role: "NETWORK_ADMIN", networkId, username: fd.get("username"), password: fd.get("password") },
-      await requestMeta(),
-    );
-  } catch (e) {
-    return toFormState(e, fd);
-  }
-  revalidatePath(`/admin/networks/${networkId}`);
-  return { ok: true, message: "admin.networks.adminCreated", nonce: Date.now() };
 }

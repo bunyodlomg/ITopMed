@@ -48,7 +48,8 @@ export async function generateMonthlyInvoices(now = new Date()): Promise<number>
     select: { tenantId: true, tenant: { select: { slug: true } }, plan: { select: { priceMonthlyMinor: true, currency: true } } },
   });
   if (subs.length === 0) return 0;
-  const due = new Date(start.getTime() + settings.dueDays * DAY);
+  // Counted from the day the invoice is issued: a clinic activated (or a price set) late in the month is not overdue at once.
+  const due = new Date(Math.max(start.getTime(), dateOnly(isoDate(now)).getTime()) + settings.dueDays * DAY);
   const created = await withPlatform(async (tx) => {
     const r = await tx.clinicInvoice.createMany({
       data: subs.map((s) => ({
@@ -118,8 +119,9 @@ export async function suspendOverdueClinics(now = new Date()): Promise<number> {
   let n = 0;
   for (const tenantId of overdue) {
     const done = await withPlatform(async (tx) => {
-      const t = await tx.tenant.findUnique({ where: { id: tenantId }, select: { status: true } });
+      const t = await tx.tenant.findUnique({ where: { id: tenantId }, select: { status: true, subscription: { select: { graceUntil: true } } } });
       if (t?.status !== "ACTIVE") return false;
+      if (t.subscription?.graceUntil && t.subscription.graceUntil > now) return false; // reactivated by a person: time to pay
       await tx.tenant.update({ where: { id: tenantId }, data: { status: "SUSPENDED", suspendedAt: now, suspensionReason: "Subscription payment overdue (automatic)" } });
       await tx.subscription.updateMany({ where: { tenantId }, data: { status: "SUSPENDED" } });
       await recordAudit(tx, { tenantId, actorType: "SYSTEM", action: "tenant.suspended_for_debt", entityType: "Tenant", entityId: tenantId, metadata: { from: "ACTIVE", to: "SUSPENDED" } });
@@ -128,6 +130,28 @@ export async function suspendOverdueClinics(now = new Date()): Promise<number> {
     if (done) n++;
   }
   if (n) logger.info("billing.auto_suspended", { count: n });
+  return n;
+}
+
+/** Suspends clinics whose trial is over (only when the SuperAdmin switched this on). Returns how many. */
+export async function suspendExpiredTrials(now = new Date()): Promise<number> {
+  if (!(await billingSettings()).stopExpiredTrials) return 0;
+  const over = await platformDb().subscription.findMany({ where: { status: "TRIALING", trialEndsAt: { lt: now }, tenant: { status: "TRIAL" } }, select: { tenantId: true } });
+  let n = 0;
+  for (const { tenantId } of over) {
+    const done = await withPlatform(async (tx) => {
+      const r = await tx.tenant.updateMany({
+        where: { id: tenantId, status: "TRIAL", subscription: { trialEndsAt: { lt: now } } },
+        data: { status: "SUSPENDED", suspendedAt: now, suspensionReason: "Trial period is over (automatic)" },
+      });
+      if (r.count !== 1) return false;
+      await tx.subscription.updateMany({ where: { tenantId }, data: { status: "SUSPENDED" } });
+      await recordAudit(tx, { tenantId, actorType: "SYSTEM", action: "tenant.suspended_trial_over", entityType: "Tenant", entityId: tenantId, metadata: { from: "TRIAL", to: "SUSPENDED" } });
+      return true;
+    });
+    if (done) n++;
+  }
+  if (n) logger.info("billing.trials_stopped", { count: n });
   return n;
 }
 
@@ -184,6 +208,7 @@ export const settingsSchema = z.object({
   dueDays: z.coerce.number().int().min(0, "validation.range").max(60, "validation.range"),
   suspendAfterDays: z.coerce.number().int().min(1, "validation.range").max(180, "validation.range"),
   autoSuspend: z.preprocess((v) => v === "on" || v === true || v === "true", z.boolean()),
+  stopExpiredTrials: z.preprocess((v) => v === "on" || v === true || v === "true", z.boolean()),
 });
 
 export async function updateBillingSettings(actor: PlatformPrincipal, raw: unknown, meta: RequestMeta) {
@@ -246,7 +271,10 @@ export async function billingOverview(actor: PlatformPrincipal, now = new Date()
     const daysSinceLogin = a?.lastLoginAt ? Math.floor((now.getTime() - new Date(a.lastLoginAt).getTime()) / DAY) : null;
     const nearLimit =
       (plan?.maxUsers != null && (a?.activeStaff ?? 0) >= Math.ceil(plan.maxUsers * 0.9)) || (plan?.maxBranches != null && (a?.branches ?? 0) >= plan.maxBranches);
-    return { tenant: t, activity: a ?? null, balance: b ?? null, daysSinceLogin, nearLimit };
+    const trialOver = t.status === "TRIAL" && t.subscription?.trialEndsAt != null && t.subscription.trialEndsAt < now;
+    // Running as a customer, but no invoice will ever be issued.
+    const notBilled = t.status === "ACTIVE" && t.subscription?.status === "TRIALING";
+    return { trialOver, notBilled, tenant: t, activity: a ?? null, balance: b ?? null, daysSinceLogin, nearLimit };
   });
   const active = rows.filter((r) => r.tenant.status === "ACTIVE");
   const mrr = active.reduce((s, r) => (r.tenant.subscription?.status === "ACTIVE" ? s + (r.tenant.subscription.plan.priceMonthlyMinor ?? 0n) : s), 0n);
