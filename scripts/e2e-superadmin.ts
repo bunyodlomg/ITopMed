@@ -1,7 +1,8 @@
 /**
  * `npm run e2e:superadmin` — the SuperAdmin's whole work with one clinic, in the real app:
  * plan price → new clinic → owner signs in → longer trial → activate → invoice → payment →
- * staff limit → module off/on → stop (owner is told, cannot work) → reactivate (owner works again).
+ * the owner opens a cardiology department (seen by the SuperAdmin) → staff limit → module off/on → stop (owner is
+ * told, cannot work) → reactivate (owner works again) → archive → delete for good.
  *
  * Creates a synthetic clinic and changes the "starter" plan: development databases only.
  * ITM_AUDIT_LOGIN / ITM_AUDIT_PASSWORD = a SuperAdmin; the new clinic's owner gets the login --owner
@@ -110,6 +111,19 @@ async function main() {
     await openClinic();
     if (await admin.locator("#billing .text-danger.font-semibold").count()) throw new Error("still in debt");
   });
+  await step(owner, "the owner opens a cardiology department with everything in it", async () => {
+    await owner.goto(`${BASE}/c/${SLUG}/structure`, { waitUntil: "networkidle" });
+    const f = owner.locator("form").filter({ has: owner.locator('input[name="field"][value="cardiology"]') });
+    await f.locator("button").click();
+    await f.locator('[role="status"]').waitFor();
+    await owner.goto(`${BASE}/c/${SLUG}/templates`, { waitUntil: "networkidle" });
+    await owner.getByText(/Трансторакал|Transtorakal/).first().waitFor();
+  });
+  await step(admin, "the SuperAdmin sees what the owner made", async () => {
+    await openClinic();
+    await admin.locator("#inside").getByText("Kardiologiya").first().waitFor();
+    await admin.locator("#inside").getByText(OWNER).first().waitFor();
+  });
   await step(owner, "the clinic adds staff up to its plan's limit, not past it", async () => {
     for (const [i, expected] of [[1, true], [2, false]] as const) {
       await owner.goto(`${BASE}/c/${SLUG}/staff?panel=new`, { waitUntil: "networkidle" });
@@ -148,6 +162,20 @@ async function main() {
   await step(owner, "the owner works again", async () => {
     const r = await owner.goto(`${BASE}/c/${SLUG}/patients`, { waitUntil: "networkidle" });
     if (r?.status() !== 200 || new URL(owner.url()).pathname !== `/c/${SLUG}/patients`) throw new Error("no access");
+  });
+  await step(admin, "archives and deletes the clinic: its page and sign-in are gone", async () => {
+    await lifecycle("archive", "Synthetic reason for the walkthrough");
+    await openClinic();
+    const card = admin.locator("#delete");
+    await card.locator("summary").click();
+    await card.locator('input[name="confirm"]').fill("wrong");
+    await card.locator("form button").last().click();
+    await card.locator('form [role="alert"]').last().waitFor();
+    await card.locator('input[name="confirm"]').fill(SLUG);
+    await Promise.all([admin.waitForURL(/deleted=1/, { timeout: 60_000 }), card.locator("form button").last().click()]);
+    if (await admin.getByText(SLUG).count()) throw new Error("still listed");
+    await owner.goto(`${BASE}/c/${SLUG}`, { waitUntil: "networkidle" });
+    if (!new URL(owner.url()).pathname.startsWith("/login")) throw new Error("the owner is still signed in");
   });
   await browser.close();
   console.log(`\nSuperAdmin walkthrough: ${n} steps passed (clinic ${SLUG}).`);

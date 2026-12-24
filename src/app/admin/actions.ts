@@ -1,5 +1,7 @@
 "use server";
 
+import { deleteClinic } from "@/server/platform/clinic-delete";
+import { separateAdmin } from "@/server/platform/clinic-inside";
 import { setClinicLogin } from "@/server/platform/clinic-logins";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -126,6 +128,32 @@ export async function clinicLoginAction(_: FormState, fd: FormData): Promise<For
   }
   revalidatePath(`/admin/clinics/${tenantId}`);
   return { ok: true, message: "admin.clinicLogins.saved", nonce: Date.now() };
+}
+
+/** The clinic's admin gets a login of their own; the doctor keeps the doctor's program only. */
+export async function separateAdminAction(_: FormState, fd: FormData): Promise<FormState> {
+  const actor = await requirePlatform("tenants.manage");
+  const tenantId = String(fd.get("tenantId") ?? "");
+  let r: Awaited<ReturnType<typeof separateAdmin>>;
+  try {
+    r = await separateAdmin(actor, tenantId, String(fd.get("membershipId") ?? ""), { fullName: fd.get("fullName"), username: fd.get("username"), password: fd.get("password") }, await requestMeta());
+  } catch (e) {
+    return toFormState(e, fd);
+  }
+  revalidatePath(`/admin/clinics/${tenantId}`);
+  return { ok: true, message: "admin.inside.separated", messageValues: { username: r.username }, nonce: Date.now() };
+}
+
+/** Deletes a clinic with everything in it (SuperAdmin; its address typed to confirm). */
+export async function deleteClinicAction(_: FormState, fd: FormData): Promise<FormState> {
+  const actor = await requirePlatform("tenants.lifecycle");
+  try {
+    await deleteClinic(actor, String(fd.get("tenantId") ?? ""), { confirm: fd.get("confirm") }, await requestMeta());
+  } catch (e) {
+    return toFormState(e, fd);
+  }
+  revalidatePath("/admin", "layout");
+  redirect("/admin/clinics?deleted=1");
 }
 
 // ───────────── Billing of clinics (SuperAdmin) ─────────────

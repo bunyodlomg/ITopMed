@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { AuthLayout } from "@/components/shell/auth-layout";
 import { Form, SubmitButton, TextField } from "@/components/ui/form";
 import { getClinicPrincipal } from "@/server/auth/guards";
-import { clinicPublic } from "@/server/telegram/clinic-bot";
+import { clinicPublic, clinicPublicLogo } from "@/server/telegram/clinic-bot";
 import { clinicLoginAction } from "../../../clinic-actions";
 
 /** A clinic's own sign-in page (its name on top): login + password. Public by nature (sign-in). */
@@ -15,7 +15,7 @@ export default async function ClinicOwnLoginPage({ params }: { params: Promise<{
   if (await getClinicPrincipal()) redirect(`/c/${clinic.slug}`);
   const t = await getTranslations();
   return (
-    <AuthLayout title={clinic.name} subtitle={t("auth.clinicSubtitle")}>
+    <AuthLayout logo={await clinicPublicLogo(clinic.slug)} title={clinic.name} subtitle={t("auth.clinicSubtitle")}>
       <Form action={clinicLoginAction}>
         <input type="hidden" name="$slug" value={clinic.slug} />
         <TextField name="username" label={t("auth.username")} autoComplete="username" required autoFocus />

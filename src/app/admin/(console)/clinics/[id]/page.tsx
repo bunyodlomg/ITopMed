@@ -16,13 +16,15 @@ import { clinicActivity, clinicBillingDetail } from "@/server/platform/billing";
 import { moneyFormatter } from "@/components/money";
 import { effectiveStatus, listGrantsForPlatform } from "@/server/support/access";
 import { listClinicLogins } from "@/server/platform/clinic-logins";
+import { clinicInside } from "@/server/platform/clinic-inside";
+import { ClinicInsideCard, DeleteClinicCard, SeparateAdminCard } from "@/components/admin/clinic-cards";
 
 const LIFECYCLE: Record<TenantStatus, ("activate" | "suspend" | "reactivate" | "archive")[]> = {
   PROVISIONING: [],
   TRIAL: ["activate", "suspend", "archive"],
   ACTIVE: ["suspend", "archive"],
   SUSPENDED: ["reactivate", "archive"],
-  ARCHIVED: [],
+  ARCHIVED: ["reactivate"],
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -50,6 +52,7 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
   const [billing, activityMap, money] = await Promise.all([isSuper ? clinicBillingDetail(p, tenant.id) : null, clinicActivity(), moneyFormatter()]);
   const activity = activityMap.get(tenant.id) ?? null;
   const logins = isSuper ? await listClinicLogins(p, tenant.id) : [];
+  const inside = isSuper ? await clinicInside(p, tenant.id) : null;
   const today = new Date().toISOString().slice(0, 10);
   const canManage = platformCan(role, "tenants.manage");
   const appBase = env().APP_URL.replace(/\/$/, "");
@@ -93,6 +96,9 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
               />
             </CardBody>
           </Card>
+
+          {inside ? <ClinicInsideCard inside={inside} timezone={tenant.timezone} /> : null}
+          {inside && (tenant.status === "ACTIVE" || tenant.status === "TRIAL") ? <SeparateAdminCard tenantId={tenant.id} people={inside.people} /> : null}
 
           <Card id="billing">
             <CardHeader title={t("admin.billing.clinicTitle")} description={t("admin.billing.clinicHint")} />
@@ -392,6 +398,7 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
               </CardBody>
             </Card>
           ) : null}
+          {inside ? <DeleteClinicCard tenantId={tenant.id} slug={tenant.slug} patients={inside.counts.patients} people={inside.people.length} archived={tenant.status === "ARCHIVED"} /> : null}
         </div>
       </div>
     </>

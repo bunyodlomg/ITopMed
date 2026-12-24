@@ -122,6 +122,15 @@ export interface Board {
   waiting: { number: number | null; doctor: string; eta: string | null }[];
 }
 
+/** The clinic's own logo for its waiting-room screen (data URL); null when it has none or the link is unknown. */
+export async function boardLogo(token: string): Promise<string | null> {
+  if (!/^[a-z2-7]{20,80}$/.test(token)) return null;
+  const found = await withAppContext({}, (tx) => tx.$queryRaw<{ tenant_id: string }[]>`SELECT tenant_id FROM app_display_lookup(${sha256Hex(token)})`);
+  const tenantId = found[0]?.tenant_id;
+  if (!tenantId) return null;
+  return withAppContext({ tenantId }, async (tx) => (await tx.tenant.findUnique({ where: { id: tenantId }, select: { logoDataUrl: true } }))?.logoDataUrl ?? null);
+}
+
 /** What a screen shows; null for an unknown or revoked link. */
 export async function boardForToken(token: string): Promise<Board | null> {
   if (!/^[a-z2-7]{20,80}$/.test(token)) return null;

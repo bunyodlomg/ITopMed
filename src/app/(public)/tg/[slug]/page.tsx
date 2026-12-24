@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { AuthLayout } from "@/components/shell/auth-layout";
 import { TelegramMiniApp } from "@/components/telegram-mini-app";
-import { clinicPublic } from "@/server/telegram/clinic-bot";
+import { clinicPublic, clinicPublicLogo } from "@/server/telegram/clinic-bot";
 
 /**
  * Mini App of a CLINIC's own bot (its menu button opens /tg/<slug>).
@@ -20,7 +20,7 @@ export default async function ClinicTelegramAppPage({ params, searchParams }: { 
   if (!clinic) notFound();
   const t = await getTranslations("telegramApp");
   return (
-    <AuthLayout title={clinic.name} subtitle={t("title")}>
+    <AuthLayout logo={await clinicPublicLogo(clinic.slug)} title={clinic.name} subtitle={t("title")}>
       <TelegramMiniApp slug={clinic.slug} next={typeof next === "string" ? next : undefined} />
     </AuthLayout>
   );

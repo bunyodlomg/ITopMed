@@ -166,12 +166,18 @@ Hech qaysi boshqaruv darajasi (SuperAdmin ham) bemorlarning tibbiy ma'lumotlarin
 1. Ish stolidagi **ITop Med Boshqaruv** yorlig'ini oching (yoki `/admin/login`) va login + parol bilan kiring.
 2. **Klinikalar → Yangi klinika:**
    - **Klinika turi:** Xususiy kabinet, Stomatologiya, Diagnostika, Ko'p tarmoqli klinika yoki Boshqa. Bo'limlar shu turga qarab yoqiladi (masalan, stomatologiyaga tish formulasi, kichik kabinet esa sodda qoladi).
-   - **Asosiy yo'nalish:** masalan Kardiologiya — EKG, exokardiografiya, Xolter va boshqa xizmatlar o'zi qo'shiladi.
-   - **Egasi o'zi ham shifokor** va/yoki **registratura va kassani ham o'zi qiladi** — kichik kabinet uchun belgilang.
+   - **Asosiy yo'nalish:** tanlansa, bo'lim xizmatlari va shablonlari bilan tayyor ochiladi. Bo'sh qoldirilsa, egasi buni o'zi qiladi (5.2).
+   - **Egasi o'zi ham shifokor**, **registratura va kassani ham o'zi qiladi**: faqat bir kishilik kabinet uchun belgilang. Odatda ega faqat Admin bo'ladi, qolgan xodimlarni o'zi qo'shadi.
    - **Klinika egasi:** ism, **login** va **parol** (kuchli parol tayyorlab qo'yiladi — yozib oling yoki o'zingiznikini kiriting). Email kerak emas.
    - **Tarmoq** (bo'lsa) — klinika franshizaga tegishli bo'lsa.
 3. "Klinikani yaratish" → **"Klinika tayyor"** va kirish manzili chiqadi. Login va parolni egaga o'zingiz bering. Parol keyin hech qayerda ko'rsatilmaydi va saqlanmaydi (faqat shifrlangan xesh).
 4. Ega birinchi marta kirganda klinika sohasiga moslab **o'zi to'liq sozlanadi**: xizmatlar, hujjat va yozuv shablonlari, egaga shifokor roli va Du–Ju 9:00–18:00 jadval. Egaga faqat xizmatlarga narx qo'yish qoladi.
+
+**Klinika ichida nima borligi:** klinika sahifasidagi **"Klinika ichida"** kartasida xodimlar va loginlari, bo'limlar, xizmat va shablonlar soni, qaysi ish joyi oxirgi marta qachon ishlagani va egasining oxirgi o'zgarishlari ko'rinadi. Bemor ma'lumotlari ko'rinmaydi.
+
+**Adminni shifokordan ajratish:** bir kishi ham ega, ham shifokor bo'lsa, shu sahifada karta chiqadi. Admin uchun alohida ism, login va parol yozasiz. Shifokorning o'z logini va ishi o'zgarmaydi, faqat Admin tugmasi yo'qoladi.
+
+**Klinikani o'chirish:** sahifa pastida. Bemori bor klinika avval arxivlanadi (**Hayot sikli → Arxivlash**), keyin manzilini yozib tasdiqlaysiz. Hammasi, to'lovlar tarixi ham o'chadi va qaytmaydi. Katta klinikani ish vaqtidan tashqarida o'chiring: bir necha ming bemor bir necha soniya, juda kattasi bir daqiqacha oladi. Arxivlangan klinikani esa istalgan payt qayta yoqish mumkin.
 
 ### 5.1a. Tarmoqlar (franshiza)
 1. **Tarmoqlar → Yangi tarmoq:** nom, mas'ul shaxs, telefon.
@@ -194,11 +200,12 @@ Hech qaysi boshqaruv darajasi (SuperAdmin ham) bemorlarning tibbiy ma'lumotlarin
    - **Asosiy yo'nalish: Kardiologiya** — kardiolog konsultatsiyasi, EKG, exokardiografiya, Xolter, 24 soatlik qon bosimi monitoringi va yuklamali sinov xizmatlari qo'shiladi;
    - "Men shu yerda shifokorman" → Kardiologiya, Du–Ju 9:00–18:00 jadval;
    - Administrator bo'lmasa: "Registratura va kassani o'zim qilaman".
+   **Klinikani qurish** sahifasi (menyuda "Klinika" bo'limida): **Sohani ochish** ro'yxatidan sohangizni tanlang va "Bo'limni ochish"ni bosing. Bo'lim xizmatlari, ko'rik va tekshiruv shablonlari bilan ochiladi. Kardiologiya to'plami ishlab turgan kardiologiya markazining shablonlari bilan bir xil. Shu sahifada **Xodim qo'shish** (shifokorga kabinet, jadval va xizmatlar birdaniga beriladi), ish joylari qachon ishlagani va dastur qismlarini yoqish yoki o'chirish bor.
 3. **Xizmatlar va narxlar:** har bir xizmatga narx qo'ying (narxsiz xizmatga hisob chiqarib bo'lmaydi).
 4. Kerak bo'lsa **Xodimlar → Taklif qilish:** hamshira, administrator va h.k.
 5. Tayyor: bemorni ro'yxatga olish → qabulga yozish → kelganini belgilash → ko'rik → hisob → to'lov.
 
-Boshqa yo'nalishlar uchun ham tayyor xizmatlar to'plami bor: pediatriya, ginekologiya, oftalmologiya, LOR, nevrologiya, dermatologiya, urologiya, endokrinologiya, fizioterapiya, stomatologiya va diagnostika.
+Tayyor sohalar: kardiologiya, UTT va nur diagnostikasi, laboratoriya, ginekologiya, urologiya, endokrinologiya, gastroenterologiya, terapiya, pediatriya, nevrologiya, LOR, oftalmologiya, dermatologiya, jarrohlik, travmatologiya, stomatologiya, fizioterapiya, pulmonologiya, nefrologiya. Me'yorlar yozilmagan: ularni klinika shifokori shablonda o'zi belgilaydi.
 
 ---
 
@@ -310,7 +317,9 @@ Shifokor qabul sahifasida: **"Shablondan to'ldirish"** (faqat bo'sh bo'limlar to
 
 **Boshqa shifokorga yuborish** (qabul varag'i → Yana): bemor o'sha shifokorning bugungi navbatiga tushadi, tanlangan konsultatsiya hisobga yoziladi, pulni kassa oladi.
 
-**Oylik to'lovlari** (Moliya): shifokorning oylik ulushi, berilgani va qolgani. Yozilgan to'lov Xarajatlarga ish haqi bo'lib tushadi, xatosi o'sha yerda bekor qilinadi. Shifokor o'ziga to'langanini "Daromadim"da ko'radi.
+**Oylik to'lovlari** (Moliya): shifokorning oylik ulushi, berilgani va qolgani. Yozilgan to'lov Xarajatlarga ish haqi bo'lib tushadi, xatosi o'sha yerda bekor qilinadi. Shifokor o'ziga to'langanini "Daromadim"da ko'radi. **Bonus va jarima** ham shu sahifada yoziladi: pul harakati emas, qolgan summani o'zgartiradi.
+
+**Sarflanadigan materiallar** (Xizmatlar → xizmatni oching): masalan, bitta UTTga 1 ta gel. Qabul tugaganda ombordan o'zi yechiladi. Ombor yetmasa, bori yechiladi va qabul to'xtamaydi.
 
 ## 8. Zaxira nusxa (har kuni!)
 

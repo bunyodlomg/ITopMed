@@ -1,4 +1,5 @@
 import "server-only";
+import { consumeForVisit } from "../inventory/consumables";
 import { z } from "zod";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
@@ -131,6 +132,7 @@ export async function saveVisitSheet(ctx: ClinicContext, encounterId: string, ra
       await scheduleVisitCheckIn(tx, ctx.tenant.id, { id: e.id, patientId: e.patientId, doctorProfileId: e.doctorProfileId, closedAt: now }, ctx.tenant.timezone);
     }
   });
+  if (finish) await consumeForVisit(ctx, enc.id, meta);
 }
 
 /**

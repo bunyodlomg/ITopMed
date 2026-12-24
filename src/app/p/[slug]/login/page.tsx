@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { AuthLayout } from "@/components/shell/auth-layout";
+import { clinicPublicLogo } from "@/server/telegram/clinic-bot";
 import { Form, SubmitButton, TextField } from "@/components/ui/form";
 import { Alert } from "@/components/ui/primitives";
 import { getPatientPrincipal, getPortalTenant, PORTAL_RETURN } from "@/server/portal/guards";
@@ -16,7 +17,7 @@ export default async function PortalLoginPage({ params, searchParams }: { params
   if (p && p.tenant.id === tenant.id) redirect(`/p/${tenant.slug}${then ? `/${then}` : ""}`);
   const t = await getTranslations();
   return (
-    <AuthLayout staff={false} eyebrow={tenant.name} title={t("portal.login.title")} subtitle={t("portal.login.subtitle")}>
+    <AuthLayout logo={await clinicPublicLogo(tenant.slug)} staff={false} eyebrow={tenant.name} title={t("portal.login.title")} subtitle={t("portal.login.subtitle")}>
       {sp.activated ? (
         <div className="mb-5">
           <Alert tone="success">{t("portal.activate.done")}</Alert>

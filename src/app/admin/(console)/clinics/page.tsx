@@ -1,7 +1,7 @@
 import { Building2, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { Badge, ButtonLink, Card, EmptyState, PageHeader, STATUS_TONE, Table, Td, Th } from "@/components/ui/primitives";
+import { Alert, Badge, ButtonLink, Card, EmptyState, PageHeader, STATUS_TONE, Table, Td, Th } from "@/components/ui/primitives";
 import type { TenantStatus } from "@/generated/prisma/client";
 import { platformCan } from "@/server/authz/platform";
 import { requirePlatform } from "@/server/auth/guards";
@@ -10,7 +10,7 @@ import { localizedName } from "@/lib/localized";
 
 const STATUSES: TenantStatus[] = ["TRIAL", "ACTIVE", "SUSPENDED", "ARCHIVED"];
 
-export default async function ClinicsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
+export default async function ClinicsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; deleted?: string }> }) {
   const p = await requirePlatform("tenants.read");
   const sp = await searchParams;
   const status = STATUSES.find((s) => s === sp.status);
@@ -32,6 +32,7 @@ export default async function ClinicsPage({ searchParams }: { searchParams: Prom
         }
       />
 
+      {sp.deleted === "1" ? <div className="mb-4"><Alert tone="success">{t("admin.deleteClinic.done")}</Alert></div> : null}
       <form className="mb-4 flex flex-col gap-2 sm:flex-row" role="search">
         <label className="relative flex-1">
           <span className="sr-only">{t("common.search")}</span>

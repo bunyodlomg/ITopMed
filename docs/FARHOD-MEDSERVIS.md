@@ -79,6 +79,8 @@ Faqat klinika egasi bajara oladi (dastur va ma'lumotlar bazasi ikkalasi tekshira
 7. Brauzer menyusidan **"Ilovani o'rnatish"** ni tanlang — ish stolida ITop Med belgisi paydo bo'ladi.
 
 ## 2. Uch ish o'rni: Farhod aka, Qabulxona, Kassa (27.11.2026)
+> **24.12.2026: Admin alohida.** SuperAdmin klinika sahifasidagi "Adminni shifokordan ajratish" kartasida adminga alohida login va parol beradi. Shundan keyin Farhod akaning o'z loginida faqat shifokor ishi qoladi; quyida "Farhod aka" deb yozilgan sozlash ishlari (xodimlar, rollar, narxlar, shablonlar) admin logini bilan qilinadi. Parol repoga yozilmaydi. Qabulxona va Kassaga tegilmaydi; ularning ishlayotgani adminda **Klinikani qurish** sahifasida ko'rinadi.
+
 - **Farhod aka** — klinika egasi va shifokor (rollar: egasi, shifokor, bosh shifokor, registrator). **Pul qabul qilmaydi**: qabul paytida qo'shgan xizmati (EhoKG, EKG…) to'lanmagan holda Kassaga tushadi.
 - **Qabulxona** (rol: Registrator) — bemorni yozadi, xizmatlarni belgilaydi, bosim/vazn/bo'y/pulsni yozadi, talon beradi. Registrator roliga qo'shilgan: «Xizmatlarni hisobga qo'shish» (`billing.charge`) va «Hayotiy ko'rsatkichlarni kiritish» (`vitals.write`). Pul olmaydi, tibbiy yozuvlarni ko'rmaydi.
 - **Kassa** (rol: Kassir) — **Kassa: to'lov** sahifasida bemorning hamma to'lanmagan xizmatlari: to'liq / aralash / bir qismi, chek; kun boshida smenani ochadi, oxirida yopadi.

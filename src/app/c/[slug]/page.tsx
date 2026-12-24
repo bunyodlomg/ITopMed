@@ -64,6 +64,7 @@ export default async function ClinicDashboard({ params, searchParams }: { params
         { done: true, label: t("clinic.dashboard.setupSettings"), href: `${base}/settings` },
         { done: branchCount > 1, label: t("clinic.dashboard.setupBranches"), href: `${base}/branches` },
         { done: memberCount > 1, label: t("clinic.dashboard.setupStaff"), href: `${base}/staff` },
+        { done: ops.services > 0 && ops.doctors > 0, label: t("clinic.dashboard.setupStructure"), href: `${base}/structure` },
         { done: ops.services > 0, label: t("clinic.dashboard.setupServices"), href: `${base}/services` },
         { done: ops.doctors > 0 && ops.noSchedule === 0, label: t("clinic.dashboard.setupDoctors"), href: `${base}/doctors` },
       ]

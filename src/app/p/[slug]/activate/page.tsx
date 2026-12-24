@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { AuthLayout } from "@/components/shell/auth-layout";
+import { clinicPublicLogo } from "@/server/telegram/clinic-bot";
 import { Form, SubmitButton, TextField } from "@/components/ui/form";
 import { getPortalTenant } from "@/server/portal/guards";
 import { portalActivateAction } from "../../../portal-actions";
@@ -12,7 +13,7 @@ export default async function PortalActivatePage({ params }: { params: Promise<{
   if (!tenant) notFound();
   const t = await getTranslations();
   return (
-    <AuthLayout staff={false} eyebrow={tenant.name} title={t("portal.activate.title")} subtitle={t("portal.activate.subtitle")}>
+    <AuthLayout logo={await clinicPublicLogo(tenant.slug)} staff={false} eyebrow={tenant.name} title={t("portal.activate.title")} subtitle={t("portal.activate.subtitle")}>
       <Form action={portalActivateAction}>
         <input type="hidden" name="$slug" value={tenant.slug} />
         <TextField name="activationCode" label={t("portal.activate.code")} hint={t("portal.activate.codeHint")} placeholder="XXXX-XXXX-XXXX" autoComplete="one-time-code" required autoFocus />

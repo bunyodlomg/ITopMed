@@ -175,9 +175,9 @@ describe("specialty presets (e.g. a one-room cardiology office)", () => {
     const owner = await fresh(a.ownerLogin, a.slug);
     const codes = (await listServices(owner)).map((s) => s.code);
     for (const c of ["CONSULT", "CARD-CONSULT", "ECG", "CARD-ECHO", "CARD-HOLTER", "CARD-ABPM", "CARD-STRESS"]) expect(codes).toContain(c);
-    expect(r.servicesAdded).toBe(8);
+    expect(r.servicesAdded).toBe(18); // the field's 13, the practice type's and the specialty's further ones
     const echo = (await listServices(owner)).find((s) => s.code === "CARD-ECHO")!;
-    expect(echo.name).toBe("Exokardiografiya (yurak UTT)"); // clinic language uz-Latn
+    expect(echo.name).toBe("EhoKG (transtorakal)"); // as in the working cardiology centre
     expect(echo.priceMinor).toBe(0n);
     // Running it again adds nothing.
     expect((await completeSetup(owner, { ...SETUP, practiceType: "SOLO_PRACTICE", focusSpecialty: "cardiology" }, META)).servicesAdded).toBe(0);

@@ -5,12 +5,14 @@ import type { PracticeType, ServiceKind } from "@/generated/prisma/client";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
-import type { Tx } from "../db";
 import { OPTIONAL_MODULES, type ModuleKey } from "../modules/catalog";
 import { SPECIALTIES } from "../scheduling/specialties";
 import { uuidv7 } from "../security/crypto";
 import { DomainError } from "../errors";
 import { auditClinic, inClinic, requirePermission } from "./context";
+import { planModules, writeModule } from "./clinic-modules";
+import { kitFor } from "./kits/data";
+import { installKitIn, kitServiceIds } from "./kits/install";
 import { addStandardTemplates } from "./templates";
 
 /**
@@ -126,12 +128,6 @@ export function starterServices(practiceType: PracticeType, specialty?: string):
   return list.filter((s) => (seen.has(s.code) ? false : (seen.add(s.code), true)));
 }
 
-async function planModules(tx: Tx, tenantId: string): Promise<Set<string>> {
-  const sub = await tx.subscription.findUnique({ where: { tenantId }, select: { planId: true } });
-  const plan = sub ? await tx.plan.findUnique({ where: { id: sub.planId }, select: { modules: true } }) : null;
-  return new Set(plan?.modules ?? []);
-}
-
 /** Optional modules with their state for the owner's settings screen. */
 export async function listClinicModules(ctx: ClinicContext) {
   requirePermission(ctx, "clinic.settings.read");
@@ -140,14 +136,6 @@ export async function listClinicModules(ctx: ClinicContext) {
     const rows = await tx.tenantModule.findMany({ where: { tenantId: ctx.tenant.id }, select: { moduleKey: true, enabled: true } });
     const on = new Map(rows.map((r) => [r.moduleKey, r.enabled]));
     return ALL_OPTIONAL.map((key) => ({ key, enabled: on.get(key) ?? false, inPlan: inPlan.has(key) }));
-  });
-}
-
-async function writeModule(tx: Tx, ctx: ClinicContext, key: ModuleKey, enabled: boolean) {
-  await tx.tenantModule.upsert({
-    where: { tenantId_moduleKey: { tenantId: ctx.tenant.id, moduleKey: key } },
-    create: { tenantId: ctx.tenant.id, moduleKey: key, enabled, updatedById: ctx.principal.user.id },
-    update: { enabled, updatedById: ctx.principal.user.id },
   });
 }
 
@@ -175,6 +163,8 @@ export const setupSchema = z
     /** Main specialty of the practice (e.g. a cardiology office); adds its typical services. */
     focusSpecialty: z.union([z.literal("").transform(() => undefined), z.enum(SPECIALTIES)]).optional(),
     weekdaySchedule: z.boolean(),
+    /** Off when the clinic brings its own forms and services (a clinic spec). */
+    fieldKit: z.boolean().default(true),
   })
   .refine((v) => !v.ownerIsDoctor || Boolean(v.specialty), { message: "validation.required", path: ["specialty"] });
 
@@ -217,6 +207,11 @@ export async function completeSetup(ctx: ClinicContext, raw: unknown, meta: Requ
       }
     }
 
+    // The field's department: its services, forms, notes, medicines - before the starter list, which then only adds what is missing.
+    const kit = input.addStarterServices && input.fieldKit ? kitFor(input.focusSpecialty) : null;
+    const installed = kit ? await installKitIn(tx, ctx, kit, meta, { modules: false }) : null;
+    result.servicesAdded = installed?.services ?? 0;
+
     if (t) {
       const existing = new Set((await tx.service.findMany({ select: { code: true } })).map((s) => s.code));
       const fresh = starterServices(input.practiceType, input.focusSpecialty ?? input.specialty).filter((s) => !existing.has(s.code));
@@ -226,7 +221,7 @@ export async function completeSetup(ctx: ClinicContext, raw: unknown, meta: Requ
           data: fresh.map((s) => ({ id: uuidv7(), tenantId: ctx.tenant.id, code: s.code, name: t(s.key as never), kind: s.kind, durationMinutes: s.minutes, priceMinor: 0n, currency: ctx.tenant.currency })),
         });
       }
-      result.servicesAdded = fresh.length;
+      result.servicesAdded += fresh.length;
     }
 
     if (input.ownerFrontDesk) {
@@ -243,6 +238,10 @@ export async function completeSetup(ctx: ClinicContext, raw: unknown, meta: Requ
       const profileId = existing?.id ?? uuidv7();
       if (!existing) await tx.doctorProfile.create({ data: { id: profileId, tenantId: ctx.tenant.id, membershipId: ctx.membershipId, specialty: input.specialty } });
       result.ownerDoctorProfileId = profileId;
+      if (!existing && kit && installed && kit === kitFor(input.specialty)) {
+        await tx.doctorProfile.update({ where: { id: profileId }, data: { departmentId: installed.departmentId }, select: { id: true } });
+        await tx.doctorService.createMany({ data: (await kitServiceIds(tx, ctx, kit)).map((serviceId) => ({ tenantId: ctx.tenant.id, doctorProfileId: profileId, serviceId })), skipDuplicates: true });
+      }
       await auditClinic(tx, ctx, meta, { action: "clinic.owner_clinical_role", entityType: "Membership", entityId: ctx.membershipId, metadata: { role: "doctor", clinical: true } });
 
       if (input.weekdaySchedule && (await tx.workSchedule.count({ where: { doctorProfileId: profileId } })) === 0) {
@@ -289,7 +288,7 @@ export type ClinicPreset = z.infer<typeof clinicPresetSchema>;
  * setupCompletedAt); every step is idempotent if two tabs race. Returns true
  * when it applied something, so the page reloads with the new roles.
  */
-export async function applyPendingSetup(ctx: ClinicContext, meta: RequestMeta): Promise<boolean> {
+export async function applyPendingSetup(ctx: ClinicContext, meta: RequestMeta, opts: { fieldKit?: boolean } = {}): Promise<boolean> {
   if (!ctx.roleKeys.includes("clinic_owner")) return false;
   const t = await inClinic(ctx, (tx) => tx.tenant.findUnique({ where: { id: ctx.tenant.id }, select: { setupPreset: true, setupCompletedAt: true } }));
   if (!t?.setupPreset || t.setupCompletedAt) return false;
@@ -307,6 +306,7 @@ export async function applyPendingSetup(ctx: ClinicContext, meta: RequestMeta): 
       specialty: preset.ownerIsDoctor ? (preset.focusSpecialty ?? "general_practice") : undefined,
       focusSpecialty: preset.focusSpecialty,
       weekdaySchedule: true,
+      fieldKit: opts.fieldKit ?? true,
     },
     meta,
   );

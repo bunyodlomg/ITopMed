@@ -140,7 +140,7 @@ export async function createClinicFromSpec(specFile: string, ownerLogin: string,
     const principal = await validateClinicSession(login.token);
     const ctx = principal && (await resolveClinic(principal, created.slug));
     if (!ctx) throw new Error("Owner context unavailable");
-    await applyPendingSetup(ctx, META);
+    await applyPendingSetup(ctx, META, { fieldKit: false }); // the spec brings the clinic's own forms
     const again = await resolveClinic(principal!, created.slug); // roles added by the preset
     const prices = spec.priceList.length ? await importPriceList(again!, { text: spec.priceList.join("\n") }, META) : { created: 0, updated: 0, skipped: 0 };
     if (spec.ownerHeadDoctor) {

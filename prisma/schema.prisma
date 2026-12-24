@@ -256,6 +256,8 @@ model Tenant {
   paymentPlans             PaymentPlan[]
   paymentPlanParts         PaymentPlanPart[]
   feedback                 PatientFeedback[]
+  serviceConsumables       ServiceConsumable[]
+  staffAdjustments         StaffAdjustment[]
 
   @@index([status])
   @@index([networkId])
@@ -461,6 +463,7 @@ model Membership {
   credentials   StaffCredential[]
   leaves        StaffLeave[]
   salaries      Expense[]
+  adjustments   StaffAdjustment[]
 
   @@unique([tenantId, userId])
   @@index([userId])
@@ -700,6 +703,7 @@ model Service {
   servicePackageItems ServicePackageItem[]
   templates           ClinicTemplate[]
   wards               Ward[]
+  consumables         ServiceConsumable[]
 
   @@unique([tenantId, code])
   @@index([tenantId])
@@ -1068,42 +1072,42 @@ enum CancellationReason {
 /// Overlapping active appointments for the same doctor are rejected by a
 /// database exclusion constraint (see migration), not only by application code.
 model Appointment {
-  id                  String              @id @db.Uuid
-  tenantId            String              @db.Uuid
-  patientId           String              @db.Uuid
-  doctorProfileId     String              @db.Uuid
-  branchId            String              @db.Uuid
-  roomId              String?             @db.Uuid
-  serviceId           String?             @db.Uuid
-  startsAt            DateTime
-  endsAt              DateTime
-  status              AppointmentStatus   @default(BOOKED)
-  source              AppointmentSource   @default(FRONT_DESK)
+  id                      String              @id @db.Uuid
+  tenantId                String              @db.Uuid
+  patientId               String              @db.Uuid
+  doctorProfileId         String              @db.Uuid
+  branchId                String              @db.Uuid
+  roomId                  String?             @db.Uuid
+  serviceId               String?             @db.Uuid
+  startsAt                DateTime
+  endsAt                  DateTime
+  status                  AppointmentStatus   @default(BOOKED)
+  source                  AppointmentSource   @default(FRONT_DESK)
   /// Administrative note only (e.g. "prefers morning"). Never clinical details.
-  adminNote           String?
+  adminNote               String?
   /// Daily per-branch queue number, assigned at check-in.
-  queueNumber         Int?
+  queueNumber             Int?
   /// The doctor pressed "Next patient": shown on the waiting-room screen (and spoken).
-  calledAt            DateTime?
-  calledCount         Int                 @default(0)
-  checkedInAt         DateTime?
-  startedAt           DateTime?
-  completedAt         DateTime?
-  cancelledAt         DateTime?
+  calledAt                DateTime?
+  calledCount             Int                 @default(0)
+  checkedInAt             DateTime?
+  startedAt               DateTime?
+  completedAt             DateTime?
+  cancelledAt             DateTime?
   /// Set when the visit was moved to another time (the move itself is in the audit log).
-  rescheduledAt       DateTime?
-  rescheduleCount     Int                 @default(0)
+  rescheduledAt           DateTime?
+  rescheduleCount         Int                 @default(0)
   /// The patient answered "I will come" to the reminder (cleared when the visit moves).
-  patientConfirmedAt  DateTime?
+  patientConfirmedAt      DateTime?
   /// FOLLOW_UP: the visit whose doctor asked the patient to come back (one return visit per visit).
-  returnOfEncounterId String?             @db.Uuid
+  returnOfEncounterId     String?             @db.Uuid
   /// The visit whose doctor sent the patient to this doctor the same day.
-  referredFromEncounterId String?         @db.Uuid
-  cancellationReason  CancellationReason?
+  referredFromEncounterId String?             @db.Uuid
+  cancellationReason      CancellationReason?
   /// Staff member who booked it; empty when the patient booked online in the portal (source = PORTAL).
-  createdById         String?             @db.Uuid
-  createdAt           DateTime            @default(now())
-  updatedAt           DateTime            @updatedAt
+  createdById             String?             @db.Uuid
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
 
   tenant    Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   patient   Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
@@ -1193,6 +1197,7 @@ model ClinicalNote {
   amendments ClinicalNoteAmendment[]
 
   @@index([tenantId, patientId])
+  @@index([encounterId])
 }
 
 model ClinicalNoteAmendment {
@@ -1663,20 +1668,20 @@ enum ExpenseCategory {
 }
 
 model Expense {
-  id          String          @id @db.Uuid
-  tenantId    String          @db.Uuid
-  branchId    String?         @db.Uuid
-  category    ExpenseCategory
-  amountMinor BigInt
-  currency    String
-  spentOn     DateTime        @db.Date
-  description String?
-  createdById String          @db.Uuid
-  createdAt   DateTime        @default(now())
-  voidedAt    DateTime?
+  id                String          @id @db.Uuid
+  tenantId          String          @db.Uuid
+  branchId          String?         @db.Uuid
+  category          ExpenseCategory
+  amountMinor       BigInt
+  currency          String
+  spentOn           DateTime        @db.Date
+  description       String?
+  createdById       String          @db.Uuid
+  createdAt         DateTime        @default(now())
+  voidedAt          DateTime?
   /// SALARY only: who was paid, and the month it is for (its first day).
-  staffMembershipId String?   @db.Uuid
-  salaryMonth DateTime?       @db.Date
+  staffMembershipId String?         @db.Uuid
+  salaryMonth       DateTime?       @db.Date
 
   tenant Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   branch Branch?     @relation(fields: [branchId], references: [id], onDelete: Restrict)
@@ -1896,10 +1901,11 @@ model InventoryItem {
   createdAt  DateTime          @default(now())
   updatedAt  DateTime          @updatedAt
 
-  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  batches   StockBatch[]
-  movements StockMovement[]
+  tenant          Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  batches         StockBatch[]
+  movements       StockMovement[]
   inpatientOrders InpatientOrder[]
+  consumables     ServiceConsumable[]
 
   @@unique([tenantId, code])
   @@index([tenantId, name])
@@ -2154,6 +2160,7 @@ model Notification {
   @@unique([tenantId, dedupeKey])
   @@index([tenantId, status, dueAt])
   @@index([tenantId, createdAt])
+  @@index([patientId])
 }
 
 /// Per-clinic notification switches (row created on first save; defaults apply until then).
@@ -2917,22 +2924,22 @@ model InpatientRound {
 }
 
 model InpatientOrder {
-  id          String    @id @db.Uuid
-  tenantId    String    @db.Uuid
-  admissionId String    @db.Uuid
-  medicine    String
-  dose        String
-  note        String?
+  id           String    @id @db.Uuid
+  tenantId     String    @db.Uuid
+  admissionId  String    @db.Uuid
+  medicine     String
+  dose         String
+  note         String?
   /// HH:MM of every day; empty = as needed.
-  times       String[]  @default([])
-  startsOn    DateTime  @db.Date
-  endsOn      DateTime? @db.Date
-  createdById String    @db.Uuid
-  createdAt   DateTime  @default(now())
-  stoppedAt   DateTime?
-  stoppedById String?   @db.Uuid
+  times        String[]  @default([])
+  startsOn     DateTime  @db.Date
+  endsOn       DateTime? @db.Date
+  createdById  String    @db.Uuid
+  createdAt    DateTime  @default(now())
+  stoppedAt    DateTime?
+  stoppedById  String?   @db.Uuid
   /// Stock item given with every dose, and how many units of it.
-  itemId       String?  @db.Uuid
+  itemId       String?   @db.Uuid
   itemQuantity Int?
 
   tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
@@ -3015,4 +3022,51 @@ model PatientFeedback {
 
   @@index([tenantId, createdAt])
   @@index([patientId])
+}
+
+/// What one service uses up from stock (taken by itself when the visit is finished).
+model ServiceConsumable {
+  id          String   @id @db.Uuid
+  tenantId    String   @db.Uuid
+  serviceId   String   @db.Uuid
+  itemId      String   @db.Uuid
+  quantity    Int
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now())
+
+  tenant  Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  service Service       @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  item    InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, itemId])
+  @@index([tenantId])
+  @@index([itemId])
+}
+
+enum StaffAdjustmentKind {
+  BONUS
+  FINE
+}
+
+/// A bonus or a fine of one staff member for one month (cancelled, never erased).
+model StaffAdjustment {
+  id           String              @id @db.Uuid
+  tenantId     String              @db.Uuid
+  membershipId String              @db.Uuid
+  /// The first day of the month it is for.
+  month        DateTime            @db.Date
+  kind         StaffAdjustmentKind
+  amountMinor  BigInt
+  currency     String
+  reason       String
+  createdById  String              @db.Uuid
+  createdAt    DateTime            @default(now())
+  voidedAt     DateTime?
+  voidedById   String?             @db.Uuid
+
+  tenant Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  member Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, month])
+  @@index([membershipId])
 }

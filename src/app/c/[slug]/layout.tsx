@@ -7,7 +7,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import type { NavItem } from "@/components/shell/nav-links";
 import { requireClinic } from "@/server/auth/guards";
 import type { Permission } from "@/server/authz/permissions";
-import { clinicLogoUrl } from "@/server/clinic/branding";
+import { clinicHasLogo, clinicLogoUrl } from "@/server/clinic/branding";
 import { DOCTOR_ROLE_KEYS } from "@/server/clinic/doctors";
 import { clinicLogoutAction } from "../../clinic-actions";
 import { moneyFormatter } from "@/components/money";
@@ -70,6 +70,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
     ...(can("hr.read") ? [{ href: `${base}/hr`, label: t("nav.hr"), icon: "hr" as const, group: "clinic" as const }] : []),
     ...(can("staff.read") ? [{ href: `${base}/staff`, label: t("nav.team"), icon: "staff" as const, group: "clinic" as const }] : []),
     ...(can("audit.read") ? [{ href: `${base}/control`, label: t("nav.control"), icon: "shield" as const, group: "admin" as const }] : []),
+    ...(can("clinic.settings.read") ? [{ href: `${base}/structure`, label: t("nav.structure"), icon: "facilities" as const, group: "clinic" as const }] : []),
     ...(can("clinic.settings.read") ? [{ href: `${base}/settings`, label: t("nav.settings"), icon: "settings" as const, group: "admin" as const }] : []),
     ...(can("clinic.settings.read") ? [{ href: `${base}/templates`, label: t("nav.templates"), icon: "activity" as const, group: "admin" as const }] : []),
     ...(can("clinic.settings.read") ? [{ href: `${base}/facilities`, label: t("nav.facilities"), icon: "facilities" as const, group: "admin" as const }] : []),
@@ -80,7 +81,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
     ...(can("audit.read") ? [{ href: `${base}/audit`, label: t("nav.clinicAudit"), icon: "audit" as const, group: "admin" as const }] : []),
   ];
   // Help mode: what each screen is for (shown when the user turns help on and points at it).
-  const HELP_KEY: Record<string, string> = { "": "dashboard", desk: "desk", checkout: "checkout", inpatient: "inpatient", recall: "recall", feedback: "feedback", "payment-plans": "paymentPlans", payouts: "payouts", "my-queue": "myQueue", nurse: "nurse", patients: "patients", queue: "queue", appointments: "appointments", studies: "studies", medicines: "medicines", lab: "lab", dispensary: "dispensary", analysis: "analysis", "my-schedule": "mySchedule", "my-earnings": "myEarnings", billing: "billing", cash: "cash", expenses: "expenses", "day-report": "dayReport", reports: "reports", doctors: "doctors", services: "services", inventory: "inventory", hr: "hr", staff: "team", control: "control", settings: "settings", templates: "templates", facilities: "facilities", branches: "branches", roles: "roles", integrations: "integrations", "support-access": "supportAccess", audit: "clinicAudit" };
+  const HELP_KEY: Record<string, string> = { "": "dashboard", desk: "desk", checkout: "checkout", inpatient: "inpatient", recall: "recall", feedback: "feedback", "payment-plans": "paymentPlans", payouts: "payouts", "my-queue": "myQueue", nurse: "nurse", patients: "patients", queue: "queue", appointments: "appointments", studies: "studies", medicines: "medicines", lab: "lab", dispensary: "dispensary", analysis: "analysis", "my-schedule": "mySchedule", "my-earnings": "myEarnings", billing: "billing", cash: "cash", expenses: "expenses", structure: "structure", "day-report": "dayReport", reports: "reports", doctors: "doctors", services: "services", inventory: "inventory", hr: "hr", staff: "team", control: "control", settings: "settings", templates: "templates", facilities: "facilities", branches: "branches", roles: "roles", integrations: "integrations", "support-access": "supportAccess", audit: "clinicAudit" };
   const help = Object.fromEntries(
     all.flatMap((i) => {
       const key = HELP_KEY[i.href === base ? "" : i.href.slice(base.length + 1)];
@@ -97,7 +98,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
   return (
     <AppShell
       context={ctx.tenant.name}
-      logo={await clinicLogoUrl(ctx)}
+      logo={(await clinicHasLogo(ctx)) ? await clinicLogoUrl(ctx) : null}
       nav={nav}
       navGroups={[
         { id: "daily", label: t("nav.groupDaily"), icon: "dashboard" },

@@ -10,7 +10,7 @@ import { isMonth, monthPayouts } from "@/server/billing/payouts";
 import { addMonths } from "@/server/billing/split-debt";
 import { listOperationalBranches } from "@/server/clinic/context";
 import { todayIn } from "@/server/scheduling/time";
-import { payoutAction } from "../../../billing-actions";
+import { adjustmentAction, payoutAction } from "../../../billing-actions";
 
 /** Who earned what in a month, what was paid out and what is left. */
 export default async function PayoutsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ month?: string }> }) {
@@ -22,7 +22,7 @@ export default async function PayoutsPage({ params, searchParams }: { params: Pr
   // Salaries are usually paid for the month that has ended; the last six are one click away.
   const months = Array.from({ length: 6 }, (_, i) => addMonths(thisMonth, -i).slice(0, 7));
   const month = isMonth(sp.month) ? sp.month : months[0]!;
-  const [t, format, money, { rows, staff }, branches] = await Promise.all([getTranslations(), getFormatter(), moneyFormatter(), monthPayouts(ctx, month), listOperationalBranches(ctx)]);
+  const [t, format, money, { rows, staff, adjustments }, branches] = await Promise.all([getTranslations(), getFormatter(), moneyFormatter(), monthPayouts(ctx, month), listOperationalBranches(ctx)]);
   const name = (m: string) => format.dateTime(new Date(`${m}-01T00:00:00Z`), { month: "long", year: "numeric", timeZone: "UTC" });
   const base = `/c/${ctx.tenant.slug}/payouts`;
 
@@ -44,6 +44,7 @@ export default async function PayoutsPage({ params, searchParams }: { params: Pr
                 <Th>{t("payouts.person")}</Th>
                 <Th className="text-right">{t("payouts.received")}</Th>
                 <Th className="text-right">{t("payouts.share")}</Th>
+                <Th className="text-right">{t("payouts.adjusted")}</Th>
                 <Th className="text-right">{t("payouts.paid")}</Th>
                 <Th className="text-right">{t("payouts.left")}</Th>
               </tr>
@@ -56,6 +57,7 @@ export default async function PayoutsPage({ params, searchParams }: { params: Pr
                   <Td label={t("payouts.share")} className="text-right tabular-nums">
                     {r.share === null ? (r.net === null ? "—" : t("clinic.reports.noPercent")) : <>{money(r.share, r.currency)} <span className="whitespace-nowrap text-text-3">({r.percent}%)</span></>}
                   </Td>
+                  <Td label={t("payouts.adjusted")} className="text-right tabular-nums">{r.adjusted === 0n ? "—" : <>{r.adjusted > 0n ? "+" : "−"}{money(r.adjusted < 0n ? -r.adjusted : r.adjusted, r.currency)}</>}</Td>
                   <Td label={t("payouts.paid")} className="text-right tabular-nums">{money(r.paid, r.currency)}</Td>
                   <Td label={t("payouts.left")} className="text-right font-semibold tabular-nums">
                     {r.left === null ? "—" : r.left < 0n ? <Badge tone="warning">{t("payouts.over", { amount: money(-r.left, r.currency) })}</Badge> : money(r.left, r.currency)}
@@ -65,6 +67,43 @@ export default async function PayoutsPage({ params, searchParams }: { params: Pr
             </tbody>
           </Table>
         )}
+      </Card>
+      <Card>
+        <CardHeader title={t("payouts.adjustTitle", { month: name(month) })} description={t("payouts.adjustHint")} />
+        <CardBody className="space-y-5">
+          {adjustments.length ? (
+            <ul className="divide-y divide-border rounded-[var(--radius-control)] border border-border">
+              {adjustments.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-[0.875rem]">
+                  <span className="min-w-0">
+                    <span className="font-medium">{a.name}</span> · {t(`payouts.kind.${a.kind}`)}
+                    <span className="block break-words text-[0.8125rem] text-text-2">{a.reason}</span>
+                  </span>
+                  <span className="flex items-center gap-3">
+                    <span className={`tabular-nums ${a.kind === "FINE" ? "text-danger" : "text-success"}`}>{a.kind === "FINE" ? "−" : "+"}{money(a.amountMinor, a.currency)}</span>
+                    <Form action={adjustmentAction} className="space-y-0">
+                      <input type="hidden" name="$slug" value={ctx.tenant.slug} />
+                      <input type="hidden" name="op" value="void" />
+                      <input type="hidden" name="id" value={a.id} />
+                      <SubmitButton variant="secondary" size="sm">{t("payouts.adjustCancel")}</SubmitButton>
+                    </Form>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <Form action={adjustmentAction}>
+            <input type="hidden" name="$slug" value={ctx.tenant.slug} />
+            <input type="hidden" name="month" value={month} />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <SelectField name="staffId" label={t("payouts.person")} options={[{ value: "", label: "—" }, ...staff.map((p) => ({ value: p.id, label: p.name }))]} />
+              <SelectField name="kind" label={t("payouts.adjustKind")} options={(["BONUS", "FINE"] as const).map((k) => ({ value: k, label: t(`payouts.kind.${k}`) }))} />
+              <TextField name="amount" label={`${t("payouts.amount")} (${ctx.tenant.currency})`} inputMode="decimal" autoComplete="off" required />
+              <TextField name="reason" label={t("payouts.reason")} autoComplete="off" required />
+            </div>
+            <SubmitButton variant="secondary">{t("payouts.adjustSave")}</SubmitButton>
+          </Form>
+        </CardBody>
       </Card>
       <Card>
         <CardHeader title={t("payouts.newTitle", { month: name(month) })} description={t("payouts.newHint")} />

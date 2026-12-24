@@ -51,7 +51,7 @@ export default async function NewClinicPage({ searchParams }: { searchParams: Pr
                 const Icon = ICONS[pt];
                 return (
                   <label key={pt} className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2 p-4 has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
-                    <input type="radio" name="practiceType" value={pt} defaultChecked={pt === "SOLO_PRACTICE"} className="mt-1 size-4 shrink-0 accent-[var(--accent)]" />
+                    <input type="radio" name="practiceType" value={pt} defaultChecked={pt === "MULTI_SPECIALTY"} className="mt-1 size-4 shrink-0 accent-[var(--accent)]" />
                     <span className="min-w-0">
                       <span className="flex items-center gap-2 text-[0.9375rem] font-semibold">
                         <Icon aria-hidden className="size-4 shrink-0 text-accent" />
@@ -71,12 +71,12 @@ export default async function NewClinicPage({ searchParams }: { searchParams: Pr
                 name="focusSpecialty"
                 label={t("focusSpecialty")}
                 hint={t("focusSpecialtyHint")}
-                defaultValue="cardiology"
-                options={[{ value: "", label: "—" }, ...SPECIALTIES.map((x) => ({ value: x, label: tAll(`specialties.${x}`) }))]}
+                defaultValue=""
+                options={[{ value: "", label: t("focusLater") }, ...SPECIALTIES.map((x) => ({ value: x, label: tAll(`specialties.${x}`) }))]}
               />
             </div>
-            {check("ownerIsDoctor", t("ownerIsDoctor"), t("ownerIsDoctorHint"), true)}
-            {check("ownerFrontDesk", t("ownerFrontDesk"), t("ownerFrontDeskHint"), true)}
+            {check("ownerIsDoctor", t("ownerIsDoctor"), t("ownerIsDoctorHint"), false)}
+            {check("ownerFrontDesk", t("ownerFrontDesk"), t("ownerFrontDeskHint"), false)}
           </CardBody>
         </Card>
 

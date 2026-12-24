@@ -1,4 +1,5 @@
 import "server-only";
+import { consumeForVisit } from "../inventory/consumables";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { Prisma, type VitalKind } from "@/generated/prisma/client";
@@ -185,6 +186,7 @@ export async function finishEncounter(ctx: ClinicContext, encounterId: string, m
     await auditClinic(tx, ctx, meta, { action: "encounter.closed", entityType: "Encounter", entityId: enc.id });
     await scheduleVisitCheckIn(tx, ctx.tenant.id, { id: enc.id, patientId: enc.patientId, doctorProfileId: enc.doctorProfileId, closedAt: now }, ctx.tenant.timezone);
   });
+  await consumeForVisit(ctx, enc.id, meta);
 }
 
 // ───────────── Notes ─────────────

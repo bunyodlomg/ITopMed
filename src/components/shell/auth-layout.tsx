@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { currentTheme } from "./app-shell";
 import { InstallApp } from "../install-app";
 import { ForgetTypedForms } from "../forget-typed-forms";
-import { BrandLogo } from "../brand";
+import { BrandMark, ClinicLogoMark } from "../brand";
 import { Preferences } from "./preferences";
 
 /**
@@ -11,7 +11,7 @@ import { Preferences } from "./preferences";
  * screen a quiet navy canvas beside it. On the patients' pages (`staff={false}`) the
  * canvas shows the clinic's name (`eyebrow`) instead of the staff lines.
  */
-export async function AuthLayout({ eyebrow, title, subtitle, children, hideInstall, staff = true }: { eyebrow?: string; title: string; subtitle?: ReactNode; children: ReactNode; /** The /install page has its own, larger button. */ hideInstall?: boolean; /** false on the patients' pages. */ staff?: boolean }) {
+export async function AuthLayout({ logo = null, eyebrow, title, subtitle, children, hideInstall, staff = true }: { /** The clinic's own logo, on that clinic's own pages only. */ logo?: string | null; eyebrow?: string; title: string; subtitle?: ReactNode; children: ReactNode; /** The /install page has its own, larger button. */ hideInstall?: boolean; /** false on the patients' pages. */ staff?: boolean }) {
   const theme = await currentTheme();
   const t = await getTranslations("auth");
   return (
@@ -19,9 +19,18 @@ export async function AuthLayout({ eyebrow, title, subtitle, children, hideInsta
       <div className="flex min-h-dvh min-w-0 flex-col">
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-border px-5 py-3.5 sm:px-8">
           <div className="flex items-center gap-3">
-            <BrandLogo alt="Farhod MedServis" className="h-11" />
-            <span aria-hidden className="h-5 w-px bg-border" />
-            <span className="text-[0.8125rem] text-text-3">ITop Med</span>
+            {logo ? (
+              <>
+                <ClinicLogoMark src={logo} className="size-11" />
+                <span aria-hidden className="h-5 w-px bg-border" />
+                <span className="text-[0.8125rem] text-text-3">ITop Med</span>
+              </>
+            ) : (
+              <>
+                <BrandMark className="size-9" />
+                <span className="text-[1rem] font-semibold tracking-[-0.01em]">ITop Med</span>
+              </>
+            )}
           </div>
           <div className="w-full min-w-0 min-[480px]:w-[19.5rem]">
             <Preferences theme={theme} compact />

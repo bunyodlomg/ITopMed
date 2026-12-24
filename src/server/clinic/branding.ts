@@ -128,6 +128,9 @@ export const clinicLogoUrl = cache(async (ctx: ClinicContext): Promise<string> =
   return `/c/${ctx.tenant.slug}/logo?v=${t.updatedAt.getTime().toString(36)}`;
 });
 
+/** Has the clinic a logo of its own? Without one its name stands beside the product emblem. */
+export const clinicHasLogo = cache(async (ctx: ClinicContext): Promise<boolean> => (await inClinic(ctx, (tx) => tx.tenant.count({ where: { id: ctx.tenant.id, logoDataUrl: { not: null } } }))) > 0);
+
 /** The clinic's logo as bytes (for the cached /c/<slug>/logo image), or null when it has none. */
 export async function clinicLogo(ctx: ClinicContext): Promise<{ mime: string; bytes: Buffer } | null> {
   const t = await inClinic(ctx, (tx) => tx.tenant.findUniqueOrThrow({ where: { id: ctx.tenant.id }, select: { logoDataUrl: true } }));

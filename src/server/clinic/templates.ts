@@ -313,8 +313,10 @@ export async function addStandardTemplates(ctx: ClinicContext, meta: RequestMeta
     },
   ];
   return inClinic(ctx, async (tx) => {
-    const existing = new Set((await tx.clinicTemplate.findMany({ where: { tenantId: ctx.tenant.id, archivedAt: null }, select: { name: true } })).map((x) => x.name));
-    const fresh = docs.filter((d) => !existing.has(d.name));
+    const have = await tx.clinicTemplate.findMany({ where: { tenantId: ctx.tenant.id, archivedAt: null }, select: { name: true, kind: true, specialty: true } });
+    const existing = new Set(have.map((x) => x.name));
+    // A field that already has its own form of that kind (from its department's set) does not get a second one.
+    const fresh = docs.filter((d) => !existing.has(d.name) && !(d.specialty && have.some((x) => x.kind === d.kind && x.specialty === d.specialty)));
     if (fresh.length) {
       await tx.clinicTemplate.createMany({ data: fresh.map((d) => ({ id: uuidv7(), tenantId: ctx.tenant.id, ...d, createdById: ctx.principal.user.id })) });
       await auditClinic(tx, ctx, meta, { action: "template.standard_added", entityType: "Tenant", entityId: ctx.tenant.id, metadata: { count: fresh.length } });

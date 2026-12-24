@@ -186,7 +186,8 @@ export type LifecycleAction = "activate" | "suspend" | "reactivate" | "archive";
 const TRANSITIONS: Record<LifecycleAction, { from: TenantStatus[]; to: TenantStatus; needsReason: boolean }> = {
   activate: { from: ["TRIAL"], to: "ACTIVE", needsReason: false },
   suspend: { from: ["TRIAL", "ACTIVE"], to: "SUSPENDED", needsReason: true },
-  reactivate: { from: ["SUSPENDED"], to: "ACTIVE", needsReason: false },
+  // Also brings an archived clinic back: archiving deletes nothing.
+  reactivate: { from: ["SUSPENDED", "ARCHIVED"], to: "ACTIVE", needsReason: false },
   archive: { from: ["TRIAL", "ACTIVE", "SUSPENDED"], to: "ARCHIVED", needsReason: true },
 };
 
@@ -209,7 +210,7 @@ export async function changeTenantStatus(actor: PlatformPrincipal, tenantId: str
       where: { id: tenantId },
       data: {
         status: rule.to,
-        ...(action === "activate" || action === "reactivate" ? { activatedAt: t.activatedAt ?? now, suspendedAt: null, suspensionReason: null } : {}),
+        ...(action === "activate" || action === "reactivate" ? { activatedAt: t.activatedAt ?? now, suspendedAt: null, suspensionReason: null, archivedAt: null } : {}),
         ...(action === "suspend" ? { suspendedAt: now, suspensionReason: reason } : {}),
         ...(action === "archive" ? { archivedAt: now } : {}),
       },

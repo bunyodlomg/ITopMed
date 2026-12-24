@@ -8,7 +8,7 @@ import { requireClinic } from "@/server/auth/guards";
 import { issueInvoice, recordPayment, refundPayment, approveDebt, voidInvoice } from "@/server/billing/billing";
 import { closeShift, createExpense, openShift, voidExpense } from "@/server/billing/cash";
 import { addBillLine, openBill, removeBillLine } from "@/server/billing/cashier-bill";
-import { recordPayout } from "@/server/billing/payouts";
+import { addAdjustment, recordPayout, voidAdjustment } from "@/server/billing/payouts";
 import { requestMeta } from "@/server/http";
 
 async function clinicFrom(fd: FormData) {
@@ -130,6 +130,19 @@ export async function payoutAction(_: FormState, fd: FormData): Promise<FormStat
   }
   revalidatePath(`/c/${slug}/payouts`);
   return ok("payouts.saved");
+}
+
+export async function adjustmentAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { slug, ctx } = await clinicFrom(fd);
+  const cancel = fd.get("op") === "void";
+  try {
+    if (cancel) await voidAdjustment(ctx, str(fd, "id"), await requestMeta());
+    else await addAdjustment(ctx, Object.fromEntries(["staffId", "month", "kind", "amount", "reason"].map((k) => [k, str(fd, k)])), await requestMeta());
+  } catch (e) {
+    return toFormState(e, fd);
+  }
+  revalidatePath(`/c/${slug}/payouts`);
+  return ok(cancel ? "payouts.adjustCancelled" : "payouts.adjustSaved");
 }
 
 export async function expenseAction(_: FormState, fd: FormData): Promise<FormState> {

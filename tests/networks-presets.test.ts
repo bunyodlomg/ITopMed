@@ -64,7 +64,8 @@ describe("clinic created ready for its field", () => {
     expect(fresh.roleKeys).toEqual(expect.arrayContaining(["clinic_owner", "doctor", "receptionist", "cashier"]));
     const codes = (await listServices(fresh)).map((s) => s.code);
     expect(codes).toEqual(expect.arrayContaining(["CARD-CONSULT", "ECG", "CARD-ECHO", "CARD-HOLTER"]));
-    expect((await listTemplates(fresh)).length).toBe(6);
+    expect((await listTemplates(fresh)).length).toBe(20); // the cardiology set's 16 and four general ones
+    expect(fresh.modules.has("laboratory")).toBe(false); // the set does not switch on what a solo office left out
   });
 
   it("a taken owner login is refused before anything is created; the existing account keeps its password", async () => {

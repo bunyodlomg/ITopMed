@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { WaitingRoomBoard } from "@/components/waiting-room-board";
-import { boardForToken } from "@/server/queue/board";
+import { boardForToken, boardLogo } from "@/server/queue/board";
 
 export const metadata = { title: "Navbat" };
 
@@ -18,6 +18,7 @@ export default async function TvPage({ params }: { params: Promise<{ token: stri
     <WaitingRoomBoard
       token={token}
       initial={board}
+      logo={await boardLogo(token)}
       labels={{
         title: t("title"),
         now: t("now"),

@@ -55,6 +55,13 @@ export async function clinicPublic(slug: string): Promise<{ tenantId: string; sl
   return rows[0] ?? null;
 }
 
+/** The clinic's own logo (data URL) for its sign-in pages; null when it has none. */
+export async function clinicPublicLogo(slug: string): Promise<string | null> {
+  if (!SLUG.test(slug)) return null;
+  const rows = await withAppContext({}, (tx) => tx.$queryRaw<{ logo: string | null }[]>`SELECT app_clinic_public_logo(${slug}) AS logo`);
+  return rows[0]?.logo ?? null;
+}
+
 // ───────────── Console: connect / disconnect ─────────────
 
 export const connectBotSchema = z.object({ token: botTokenSchema });

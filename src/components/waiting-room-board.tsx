@@ -3,7 +3,7 @@
 import { ArrowRight, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Board } from "@/server/queue/board";
-import { BrandMark } from "./brand";
+import { ClinicLogoMark } from "./brand";
 
 interface Labels {
   title: string;
@@ -59,7 +59,7 @@ function speak(text: string) {
 
 const fill = (tpl: string, v: Record<string, string>) => tpl.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? "");
 
-export function WaitingRoomBoard({ token, initial, labels }: { token: string; initial: Board; labels: Labels }) {
+export function WaitingRoomBoard({ token, initial, labels, logo }: { token: string; initial: Board; labels: Labels; /** The clinic's own logo (data URL), if it has one. */ logo: string | null }) {
   const [board, setBoard] = useState(initial);
   const [online, setOnline] = useState(true);
   const [sound, setSound] = useState(false);
@@ -112,7 +112,7 @@ export function WaitingRoomBoard({ token, initial, labels }: { token: string; in
     <main className="min-h-dvh bg-sunken p-5 text-text md:p-8">
       <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
-          <BrandMark className="size-16" />
+          <ClinicLogoMark src={logo} className="size-16" />
           <div className="min-w-0">
             <h1 className="text-balance text-[1.875rem] font-extrabold leading-tight tracking-[-0.02em] md:text-[2.5rem]">{labels.title}</h1>
             <p className="text-[1.125rem] text-text-2 md:text-[1.25rem]">

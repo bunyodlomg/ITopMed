@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
 import type { DataMode } from "@/generated/prisma/client";
+import { LOCALES } from "@/i18n/config";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { recordAudit } from "../audit";
@@ -144,6 +145,26 @@ function readIndex(dir: string): FolderIndex {
   } catch {
     return { files: {}, pending: [] };
   }
+}
+
+/**
+ * Deletes every patient workbook this app wrote into a clinic's folder, the list of patients included
+ * (the clinic itself was deleted). Other files there are not touched. Returns how many stayed (open in Excel).
+ */
+export async function removePatientFiles(dir: string): Promise<number> {
+  if (!isLocalInstall()) return 0;
+  const index = readIndex(dir);
+  const names = [...Object.values(index.files), ...(await Promise.all(LOCALES.map((l) => indexFileName(l))))];
+  let stayed = 0;
+  for (const name of names) {
+    try {
+      fs.rmSync(path.join(dir, path.basename(name)), { force: true });
+    } catch {
+      stayed++;
+    }
+  }
+  if (!stayed) fs.rmSync(path.join(dir, INDEX), { force: true });
+  return stayed;
 }
 
 function writeAtomic(file: string, bytes: Uint8Array) {
