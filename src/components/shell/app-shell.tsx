@@ -7,7 +7,7 @@ import { InstallApp } from "../install-app";
 import { AccountMenu } from "./account-menu";
 import { HelpTips, HelpToggle } from "./help-tips";
 import { CommandPalette, PaletteTrigger, type PaletteProps } from "./command-palette";
-import { FocusCrumb, RailForm, RailLink, RailNav, SectionRail, SectionTopNav, TopNav } from "./frame-nav";
+import { FocusCrumb, RailForm, RailLink, RailNav, SectionRail, SectionTopNav, SideLink, SideNav, TopNav } from "./frame-nav";
 import { MobileTabBar } from "./mobile-tab-bar";
 import { NavLinks, type NavGroup, type NavItem } from "./nav-links";
 import { Preferences } from "./preferences";
@@ -86,6 +86,7 @@ export async function AppShell({
   palette,
   logo,
   help,
+  wide,
 }: {
   context: string;
   /** The clinic's logo (its cached route): the clinic becomes the brand in the header. */
@@ -109,6 +110,8 @@ export async function AppShell({
   palette?: PaletteProps;
   /** Help mode: what each screen of the menu is for, by its address (shown on pointing when help is on). */
   help?: Record<string, string>;
+  /** Administrators: the menu on the left has names, not icons alone; only a section's pages stand as tabs. */
+  wide?: boolean;
 }) {
   const t = await getTranslations();
   const [theme, textSize] = await Promise.all([currentTheme(), currentTextSize()]);
@@ -151,7 +154,7 @@ export async function AppShell({
             <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-border" />
             <AccountMenu name={user.name} detail={user.detail} place={logo ? context : undefined} signOut={signOut} securityHref={securityHref} printersHref={printersHref} theme={theme} textSize={textSize} />
           </div>
-          {sections ? <SectionTopNav items={nav} groups={navGroups!} label={t("a11y.mainNav")} /> : <TopNav items={top} label={t("a11y.mainNav")} />}
+          {sections ? <SectionTopNav items={nav} groups={navGroups!} label={t("a11y.mainNav")} wide={wide} /> : wide ? null : <TopNav items={top} label={t("a11y.mainNav")} />}
         </header>
 
         {/* Phone / tablet header */}
@@ -207,6 +210,17 @@ export async function AppShell({
 
         <div className="lg:flex">
           {/* Desktop rail */}
+          {wide ? (
+            <aside data-chrome className="hidden w-60 shrink-0 flex-col justify-between gap-3 border-r border-border bg-surface px-3 py-4 lg:sticky lg:top-[var(--bar-h)] lg:flex lg:h-[calc(100dvh-var(--bar-h))] lg:self-start">
+              <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto">
+                <SideNav items={nav} groups={sections ? navGroups : undefined} label={t("a11y.sectionsNav")} />
+              </div>
+              <div className="space-y-0.5 border-t border-border pt-3">
+                {printersHref ? <SideLink href={printersHref} label={t("printers.title")} icon="printer" /> : null}
+                {securityHref ? <SideLink href={securityHref} label={t("common.accountSecurity")} icon="security" /> : null}
+              </div>
+            </aside>
+          ) : (
           <aside data-chrome className="hidden w-[4.5rem] shrink-0 flex-col items-center justify-between gap-3 border-r border-border bg-surface py-4 lg:sticky lg:top-[var(--bar-h)] lg:flex lg:h-[calc(100dvh-var(--bar-h))] lg:self-start">
             <div className="flex min-h-0 flex-1 flex-col">
               {sections ? <SectionRail items={nav} groups={navGroups!} label={t("a11y.sectionsNav")} /> : <RailNav items={rail} label={t("a11y.sectionsNav")} />}
@@ -217,6 +231,7 @@ export async function AppShell({
               <RailForm action={signOut} label={t("common.signOut")} icon="signOut" />
             </div>
           </aside>
+          )}
 
           <main id="main" className={cx("mx-auto min-w-0 max-w-[1680px] flex-1", primary && primary.length > 1 && "pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0")}>
             {banner}

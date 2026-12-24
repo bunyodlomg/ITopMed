@@ -99,7 +99,7 @@ async function main() {
   const routes = [
     "/clinics", "/account/security", c, `${c}/control`, `${c}/setup`, `${c}/patients`, `${c}/patients/new`, `${c}/appointments`, `${c}/queue`, `${c}/desk`, `${c}/my-queue`, `${c}/my-schedule`,
     `${c}/nurse`, `${c}/lab`, `${c}/lab/tests`, `${c}/billing`, `${c}/cash`, `${c}/checkout`, `${c}/reports`, `${c}/expenses`, `${c}/payment-plans`, `${c}/payouts`, `${c}/my-earnings`, `${c}/recall?list=no_visit`, `${c}/recall`, `${c}/recall?list=debt`, `${c}/feedback`, `${c}/inpatient`, `${c}/inpatient/wards`, `${c}/inventory`, `${c}/hr`, `${c}/doctors`, `${c}/services`,
-    `${c}/staff`, `${c}/roles`, `${c}/facilities`, `${c}/structure`, `${c}/structure?add=doctor`, `${c}/branches`, `${c}/integrations`, `${c}/settings`, `${c}/audit`, `${c}/support-access`, `${c}/templates`, `${c}/medicines`,
+    `${c}/staff`, `${c}/roles`, `${c}/facilities`, `${c}/structure`, `${c}/structure?add=doctor`, `${c}/structure?tab=departments`, `${c}/structure?tab=parts`, `${c}/branches`, `${c}/integrations`, `${c}/settings`, `${c}/settings?tab=paper`, `${c}/settings?tab=rules`, `${c}/settings?tab=screen`, `${c}/settings?tab=data`, `${c}/audit`, `${c}/support-access`, `${c}/templates`, `${c}/medicines`,
     ...(x.patient ? [`${c}/patients/${x.patient}`, `${c}/patients/${x.patient}/record`, `${c}/patients/${x.patient}/record?tab=visits`, `${c}/patients/${x.patient}/record?tab=results`] : []),
     ...(x.encounter ? [`${c}/encounters/${x.encounter}`] : []),
     ...(x.appointment ? [`${c}/desk/print/${x.appointment}`] : []),

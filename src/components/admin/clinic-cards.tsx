@@ -1,10 +1,12 @@
 import { getFormatter, getTranslations } from "next-intl/server";
-import { deleteClinicAction, separateAdminAction } from "@/app/admin/actions";
+import { clinicLoginAction, deleteClinicAction, separateAdminAction } from "@/app/admin/actions";
 import { Form, SubmitButton, TextField } from "@/components/ui/form";
-import { Alert, Badge, Card, CardBody, CardHeader, DescriptionList, Table, Td, Th } from "@/components/ui/primitives";
+import { Alert, Badge, Card, CardBody, CardHeader, DescriptionList } from "@/components/ui/primitives";
 import { roleLabel } from "@/lib/role-label";
+import type { listClinicLogins } from "@/server/platform/clinic-logins";
 import type { clinicInside } from "@/server/platform/clinic-inside";
 
+type Logins = Awaited<ReturnType<typeof listClinicLogins>>;
 type Inside = Awaited<ReturnType<typeof clinicInside>>;
 
 /** What the owner has built in the clinic and which workplaces are really used (set-up and counts only). */
@@ -42,31 +44,6 @@ export async function ClinicInsideCard({ inside, timezone }: { inside: Inside; t
           ]}
         />
       </CardBody>
-      <Table caption={t("admin.inside.people")}>
-        <thead>
-          <tr>
-            <Th>{t("admin.inside.person")}</Th>
-            <Th>{t("admin.clinicLogins.login")}</Th>
-            <Th>{t("admin.inside.roles")}</Th>
-            <Th>{t("admin.inside.lastLogin")}</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {inside.people.map((m) => (
-            <tr key={m.id}>
-              <Td className="font-medium">
-                {m.name} {m.active ? null : <Badge tone="warning">{t("status.SUSPENDED")}</Badge>}
-              </Td>
-              <Td label={t("admin.clinicLogins.login")} className="break-all font-mono text-[0.8125rem]">{m.login}</Td>
-              <Td label={t("admin.inside.roles")}>
-                {m.roleKeys.map((k) => roleLabel(t as never, k)).join(", ")}
-                {m.specialty ? <span className="text-text-3"> · {t(`specialties.${m.specialty}` as never)}</span> : null}
-              </Td>
-              <Td label={t("admin.inside.lastLogin")} className="text-text-2">{when(m.lastLoginAt)}</Td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
       {inside.changes.length ? (
         <CardBody>
           <h3 className="mb-2 text-[0.875rem] font-semibold">{t("admin.inside.changes")}</h3>
@@ -86,6 +63,56 @@ export async function ClinicInsideCard({ inside, timezone }: { inside: Inside; t
           </ul>
         </CardBody>
       ) : null}
+    </Card>
+  );
+}
+
+/** Everyone who works in the clinic: login, job and last sign-in; a lost login or password is replaced from the row. */
+export async function ClinicPeopleCard({ tenantId, people, logins, timezone }: { tenantId: string; people: Inside["people"]; logins: Logins; timezone: string }) {
+  const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
+  return (
+    <Card id="logins">
+      <CardHeader title={t("admin.inside.people")} description={t("admin.clinicLogins.hint")} />
+      <ul className="divide-y divide-border pt-2">
+        {people.map((m) => {
+          const login = logins.find((l) => l.membershipId === m.id);
+          return (
+            <li key={m.id} className="px-5 py-4 sm:px-6">
+              <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1 text-[0.875rem]">
+                <div className="min-w-0">
+                  <p className="text-[0.9375rem] font-semibold">
+                    {m.name} {m.active ? null : <Badge tone="warning">{t("status.SUSPENDED")}</Badge>}
+                  </p>
+                  <p className="text-text-2">
+                    {m.roleKeys.map((k) => roleLabel(t as never, k)).join(", ")}
+                    {m.specialty ? <span> · {t(`specialties.${m.specialty}` as never)}</span> : null}
+                  </p>
+                </div>
+                <dl className="grid shrink-0 grid-cols-[auto_1fr] gap-x-3 text-[0.8125rem]">
+                  <dt className="text-text-3">{t("admin.clinicLogins.login")}</dt>
+                  <dd className="break-all font-mono">{m.login}</dd>
+                  <dt className="text-text-3">{t("admin.inside.lastLogin")}</dt>
+                  <dd>{m.lastLoginAt ? format.dateTime(m.lastLoginAt, { dateStyle: "medium", timeStyle: "short", timeZone: timezone }) : t("common.never")}</dd>
+                </dl>
+              </div>
+              {login ? (
+                <details className="mt-2">
+                  <summary className="inline-flex min-h-9 cursor-pointer items-center text-[0.8125rem] font-medium text-accent">{t("admin.clinicLogins.change")}</summary>
+                  <Form action={clinicLoginAction} className="mt-2 space-y-3 rounded-[10px] bg-surface-2 p-4">
+                    <input type="hidden" name="tenantId" value={tenantId} />
+                    <input type="hidden" name="membershipId" value={m.id} />
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <TextField name="username" label={t("admin.clinicLogins.login")} defaultValue={login.username} autoComplete="off" required />
+                      <TextField name="password" label={t("admin.clinicLogins.password")} hint={t("admin.clinicLogins.passwordHint")} autoComplete="new-password" />
+                    </div>
+                    <SubmitButton variant="secondary">{t("admin.clinicLogins.save")}</SubmitButton>
+                  </Form>
+                </details>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
     </Card>
   );
 }

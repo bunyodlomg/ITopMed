@@ -41,7 +41,8 @@
     "showAllCount": "Show all ({count})",
     "more": "More",
     "export": "Export",
-    "showSecret": "Show what is typed"
+    "showSecret": "Show what is typed",
+    "pageParts": "Parts of the page"
   },
   "a11y": {
     "skipToContent": "Skip to main content",
@@ -364,7 +365,9 @@
       "staffNow": "Staff",
       "staffValue": "{d7} in 7 days, {d30} in 30 days, {all} in total",
       "visitsToday": "Visits today",
-      "invoices30d": "Patient invoices (30 days)"
+      "invoices30d": "Patient invoices (30 days)",
+      "attentionTitle": "Needs attention",
+      "allGood": "All good: no debts and no problems."
     },
     "billing": {
       "title": "Subscriptions & payments",
@@ -411,7 +414,12 @@
       "voidedBadge": "Voided",
       "voided": "Voided.",
       "settingsSaved": "Rules saved.",
-      "superOnly": "Visible to the SuperAdmin only."
+      "superOnly": "Visible to the SuperAdmin only.",
+      "tabs": {
+        "balances": "Clinic balances",
+        "plans": "Plans",
+        "rules": "Rules"
+      }
     },
     "clinicLogins": {
       "title": "Staff logins and passwords",
@@ -420,7 +428,8 @@
       "password": "New password",
       "passwordHint": "Leave empty to keep it. At least 8 characters.",
       "save": "Save",
-      "saved": "Saved. Give the new login and password to the staff member."
+      "saved": "Saved. Give the new login and password to the staff member.",
+      "change": "Change login or password"
     },
     "plans": {
       "title": "Plans and prices",
@@ -485,7 +494,9 @@
         "platform_staff_password_set": "Password changed",
         "membership_login_set": "Clinic member login reset",
         "network_created": "Network created",
-        "support_access_requested": "Support access requested"
+        "support_access_requested": "Support access requested",
+        "tenant_deleted": "Clinic deleted",
+        "membership_admin_separated": "Admin separated from the doctor"
       }
     },
     "inside": {
@@ -523,6 +534,13 @@
       "confirm": "To confirm, type the clinic's address: {slug}",
       "submit": "Delete the clinic",
       "done": "The clinic has been deleted."
+    },
+    "clinicTabs": {
+      "overview": "Overview",
+      "people": "People and logins",
+      "money": "Subscription and payments",
+      "setup": "Parts of the program",
+      "access": "Stop and delete"
     }
   },
   "clinic": {
@@ -562,7 +580,11 @@
       "doctorsToday": "Working today",
       "doctorsTodayHint": "doctors",
       "trialOver": "The trial period is over. Contact ITop Med to keep using the system.",
-      "setupStructure": "Open your field and add a doctor"
+      "setupStructure": "Open your field and add a doctor",
+      "attentionTitle": "Needs attention",
+      "waiting": "In the clinic now",
+      "finished": "Finished",
+      "doctorsNow": "Doctors working"
     },
     "settings": {
       "title": "Clinic settings",
@@ -583,7 +605,14 @@
       "locationUrlHint": "Your clinic on Google or Yandex Maps (https://…). Printed on forms as a QR code so patients can find you.",
       "locationQrLabel": "Location (QR)",
       "channelUrl": "Telegram channel",
-      "channelUrlHint": "The clinic's public Telegram channel (https://t.me/… or @name). Printed with a QR code at the foot of the visit paper so patients can join it."
+      "channelUrlHint": "The clinic's public Telegram channel (https://t.me/… or @name). Printed with a QR code at the foot of the visit paper so patients can join it.",
+      "tabs": {
+        "clinic": "Clinic",
+        "paper": "Letterhead and printer",
+        "rules": "Rules",
+        "screen": "Waiting room screen",
+        "data": "Data"
+      }
     },
     "branches": {
       "title": "Branches",
@@ -4221,7 +4250,8 @@
     "servicesTitle": "Top services by revenue",
     "invoices": "{count} invoices",
     "qty": "{count} times",
-    "fullReport": "Full report →"
+    "fullReport": "Full report →",
+    "otherDates": "Other dates"
   },
   "medicines": {
     "title": "Medicines",
@@ -6037,7 +6067,12 @@
     },
     "from": "From",
     "to": "To",
-    "workerAdded": "Staff member added. Login: {username}. Give them the password in person."
+    "workerAdded": "Staff member added. Login: {username}. Give them the password in person.",
+    "tabs": {
+      "places": "Workplaces and people",
+      "departments": "Departments and fields",
+      "parts": "Parts of the program"
+    }
   },
   "consumables": {
     "title": "Supplies used",

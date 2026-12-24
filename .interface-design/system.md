@@ -74,3 +74,12 @@ White text only on `*-solid` fills. Raw hex only in brand artwork.
 ## Checks after any UI change
 `npm run lint · typecheck · test · i18n:check · build`, then `npm run ui:audit` (phone,
 tablet, desktop × light, dark) must report no problems. Large sums: test with tens of millions.
+
+## Administrators' screens (clinic Admin, SuperAdmin console)
+- **Menu with names.** `AppShell wide`: a 240px labelled menu on the left (`SideNav`), never icons alone.
+  The clinic's admin has nine sections (`ADMIN_SECTIONS` in `mode-pages.ts`), the main page of each first;
+  a section's pages are the tabs above the page. Doctor, front desk and cashier keep the icon rail.
+- **Home answers three questions in order:** what is happening today, what needs a decision, how the money stands.
+  One dark panel (the money) per screen; supporting figures are lines, not tiles. No tile without a decision behind it.
+- **Long pages are parts** (`PageTabs`, `?tab=`): one subject at a time, each with its own address.
+- Choices offered many times on one screen (e.g. the field sets) use secondary buttons; one primary per screen.

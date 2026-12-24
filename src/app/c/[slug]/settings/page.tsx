@@ -1,14 +1,14 @@
 import { getTranslations } from "next-intl/server";
 import { Form, SelectField, SubmitButton, TextField } from "@/components/ui/form";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/primitives";
+import { PageTabs, activeTab } from "@/components/ui/toolbar";
 import { LOCALES, LOCALE_NATIVE_NAMES, TIMEZONES } from "@/i18n/config";
 import { requireClinic } from "@/server/auth/guards";
 import { getClinicSettings } from "@/server/clinic/admin";
 import { clinicSettingsAction } from "../../../clinic-actions";
-import { moduleAction, policyAction } from "../../../practice-actions";
-import { listClinicModules } from "@/server/clinic/practice";
+import { policyAction } from "../../../practice-actions";
 import { getClinicPolicy } from "@/server/clinic/policy";
-import { Badge, ButtonLink } from "@/components/ui/primitives";
+import { ButtonLink } from "@/components/ui/primitives";
 import { Letterhead } from "@/components/letterhead";
 import { getLetterhead } from "@/server/clinic/branding";
 import { letterheadAction } from "../../../desk-actions";
@@ -16,10 +16,14 @@ import { DataCard } from "./data-card";
 import { PurgeCard } from "./purge-card";
 import { ScreensCard } from "./screens-card";
 
-export default async function ClinicSettingsPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+const TABS = ["clinic", "paper", "rules", "screen", "data"] as const;
+
+/** The clinic's settings, one subject at a time. Parts of the program are switched in "Build the clinic". */
+export default async function ClinicSettingsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ tab?: string }> }) {
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  const tab = activeTab(sp.tab, TABS);
   const ctx = await requireClinic(slug, "clinic.settings.read");
-  const [t, s, modules, policy, head] = await Promise.all([getTranslations(), getClinicSettings(ctx), listClinicModules(ctx), getClinicPolicy(ctx), getLetterhead(ctx)]);
+  const [t, s, policy, head] = await Promise.all([getTranslations(), getClinicSettings(ctx), getClinicPolicy(ctx), getLetterhead(ctx)]);
   const isOwner = ctx.roleKeys.includes("clinic_owner");
   const canEdit = ctx.permissions.has("clinic.settings.manage");
   const optional = t("common.optional");
@@ -31,6 +35,9 @@ export default async function ClinicSettingsPage({ params }: { params: Promise<{
         description={t("clinic.settings.subtitle")}
         action={canEdit && isOwner ? <ButtonLink href={`/c/${ctx.tenant.slug}/setup`} variant="secondary">{t("setup.open")}</ButtonLink> : null}
       />
+      <PageTabs label={t("common.pageParts")} active={tab} path={`/c/${ctx.tenant.slug}/settings`} tabs={TABS.map((k) => ({ key: k, label: t(`clinic.settings.tabs.${k}`) }))} />
+      {tab === "clinic" ? (
+        <>
       <Form action={clinicSettingsAction} className="space-y-6">
         <input type="hidden" name="$slug" value={ctx.tenant.slug} />
         <fieldset disabled={!canEdit} className="space-y-6">
@@ -57,18 +64,48 @@ export default async function ClinicSettingsPage({ params }: { params: Promise<{
           </div>
         ) : null}
       </Form>
-
-      <DataCard ctx={ctx} />
-
-      <PurgeCard ctx={ctx} />
-
-      <ScreensCard ctx={ctx} />
-
-      <Card className="mt-6">
+        </>
+      ) : null}
+      {tab === "paper" ? (
+        <>
+      <Card className="mb-6">
+        <CardHeader title={t("clinic.settings.letterheadTitle")} description={t("clinic.settings.letterheadHint")} />
+        <CardBody className="space-y-5">
+          <div className="rounded-[8px] border border-border bg-surface p-4">
+            <Letterhead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
+          </div>
+          {canEdit ? (
+            <Form action={letterheadAction}>
+              <input type="hidden" name="$slug" value={ctx.tenant.slug} />
+              <label className="block">
+                <span className="mb-1.5 block text-[0.875rem] font-medium">{t("clinic.settings.logo")}</span>
+                <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="block w-full text-[0.875rem] file:mr-3 file:rounded-[var(--radius-control)] file:border file:border-border-strong file:bg-surface file:px-3 file:py-2 file:text-[0.875rem]" />
+                <span className="mt-1 block text-[0.8125rem] text-text-2">{t("clinic.settings.logoHint")}</span>
+              </label>
+              {head.logo ? (
+                <label className="flex items-center gap-2 text-[0.875rem]">
+                  <input type="checkbox" name="removeLogo" className="size-4 accent-[var(--accent)]" />
+                  {t("clinic.settings.removeLogo")}
+                </label>
+              ) : null}
+              <TextField name="licenseText" label={t("clinic.settings.license")} hint={t("clinic.settings.licenseHint")} defaultValue={head.license ?? ""} optionalLabel={optional} />
+              <TextField name="locationUrl" type="url" label={t("clinic.settings.locationUrl")} hint={t("clinic.settings.locationUrlHint")} defaultValue={head.locationUrl ?? ""} placeholder="https://maps.app.goo.gl/…" optionalLabel={optional} />
+              <TextField name="channelUrl" label={t("clinic.settings.channelUrl")} hint={t("clinic.settings.channelUrlHint")} defaultValue={head.channelUrl ?? ""} placeholder="https://t.me/…" optionalLabel={optional} />
+              <div className="flex justify-end">
+                <SubmitButton>{t("clinic.settings.letterheadSave")}</SubmitButton>
+              </div>
+            </Form>
+          ) : null}
+        </CardBody>
+      </Card>
+      <Card className="mb-6">
         <CardHeader title={t("printers.title")} description={t("printers.subtitle")} action={<ButtonLink href={`/c/${ctx.tenant.slug}/printers`} variant="secondary">{t("printers.open")}</ButtonLink>} />
       </Card>
-
-      <Card className="mt-6">
+        </>
+      ) : null}
+      {tab === "rules" ? (
+        <>
+      <Card className="mb-6">
         <CardHeader title={t("clinic.policy.title")} description={isOwner ? t("clinic.policy.hint") : t("clinic.policy.ownerOnly")} />
         <CardBody>
           <Form action={policyAction} successMessage="clinic.policy.saved">
@@ -112,63 +149,19 @@ export default async function ClinicSettingsPage({ params }: { params: Promise<{
           </Form>
         </CardBody>
       </Card>
-
-      <Card className="mt-6">
-        <CardHeader title={t("clinic.modules.title")} description={t("clinic.modules.hint")} />
-        <ul className="divide-y divide-border">
-          {modules.map((m) => (
-            <li key={m.key} className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
-              <div className="min-w-0">
-                <p className="text-[0.90625rem] font-medium">{t(`modules.${m.key}` as never)}</p>
-                <p className="text-[0.8125rem] text-text-2">{t(`moduleHint.${m.key}` as never)}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                {!m.inPlan && !m.enabled ? <Badge>{t("clinic.modules.notInPlan")}</Badge> : <Badge tone={m.enabled ? "success" : "neutral"}>{t(m.enabled ? "clinic.modules.on" : "clinic.modules.off")}</Badge>}
-                {canEdit && (m.enabled || m.inPlan) ? (
-                  <Form action={moduleAction} className="space-y-1">
-                    <input type="hidden" name="$slug" value={ctx.tenant.slug} />
-                    <input type="hidden" name="module" value={m.key} />
-                    <input type="hidden" name="op" value={m.enabled ? "off" : "on"} />
-                    <SubmitButton variant="secondary" size="sm">
-                      {t(m.enabled ? "clinic.modules.turnOff" : "clinic.modules.turnOn")}
-                    </SubmitButton>
-                  </Form>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <Card className="mt-6">
-        <CardHeader title={t("clinic.settings.letterheadTitle")} description={t("clinic.settings.letterheadHint")} />
-        <CardBody className="space-y-5">
-          <div className="rounded-[8px] border border-border bg-surface p-4">
-            <Letterhead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
-          </div>
-          {canEdit ? (
-            <Form action={letterheadAction}>
-              <input type="hidden" name="$slug" value={ctx.tenant.slug} />
-              <label className="block">
-                <span className="mb-1.5 block text-[0.875rem] font-medium">{t("clinic.settings.logo")}</span>
-                <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="block w-full text-[0.875rem] file:mr-3 file:rounded-[var(--radius-control)] file:border file:border-border-strong file:bg-surface file:px-3 file:py-2 file:text-[0.875rem]" />
-                <span className="mt-1 block text-[0.8125rem] text-text-2">{t("clinic.settings.logoHint")}</span>
-              </label>
-              {head.logo ? (
-                <label className="flex items-center gap-2 text-[0.875rem]">
-                  <input type="checkbox" name="removeLogo" className="size-4 accent-[var(--accent)]" />
-                  {t("clinic.settings.removeLogo")}
-                </label>
-              ) : null}
-              <TextField name="licenseText" label={t("clinic.settings.license")} hint={t("clinic.settings.licenseHint")} defaultValue={head.license ?? ""} optionalLabel={optional} />
-              <TextField name="locationUrl" type="url" label={t("clinic.settings.locationUrl")} hint={t("clinic.settings.locationUrlHint")} defaultValue={head.locationUrl ?? ""} placeholder="https://maps.app.goo.gl/…" optionalLabel={optional} />
-              <TextField name="channelUrl" label={t("clinic.settings.channelUrl")} hint={t("clinic.settings.channelUrlHint")} defaultValue={head.channelUrl ?? ""} placeholder="https://t.me/…" optionalLabel={optional} />
-              <div className="flex justify-end">
-                <SubmitButton>{t("clinic.settings.letterheadSave")}</SubmitButton>
-              </div>
-            </Form>
-          ) : null}
-        </CardBody>
-      </Card>
+        </>
+      ) : null}
+      {tab === "screen" ? (
+        <>
+      <ScreensCard ctx={ctx} />
+        </>
+      ) : null}
+      {tab === "data" ? (
+        <>
+      <DataCard ctx={ctx} />
+      <PurgeCard ctx={ctx} />
+        </>
+      ) : null}
     </div>
   );
 }

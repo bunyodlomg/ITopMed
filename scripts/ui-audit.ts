@@ -29,6 +29,9 @@ const arg = (name: string, fallback: string) => {
 const BASE = arg("base", "http://127.0.0.1:3000");
 const SLUG = arg("slug", "shifo-med");
 const ONLY = arg("only", "");
+/** One part of the audit, so that parts can run side by side: --scheme light|dark, --width phone|tablet|desktop. */
+const SCHEME = arg("scheme", "");
+const WIDTH = arg("width", "");
 const A11Y = args.includes("--a11y");
 const TEXT = arg("text", "");
 const AXE = A11Y ? fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8") : "";
@@ -165,12 +168,12 @@ async function sampleIds() {
 function routes(ids: Awaited<ReturnType<typeof sampleIds>>): string[] {
   const c = `/c/${SLUG}`;
   const list = [
-    "/admin", "/admin/clinics", "/admin/clinics/new", `/admin/clinics/${ids.tenant}`, "/admin/billing", "/admin/networks", ...(ids.network ? [`/admin/networks/${ids.network}`] : []), "/admin/staff", "/admin/audit", "/admin/security",
+    "/admin", "/admin/clinics", "/admin/clinics/new", `/admin/clinics/${ids.tenant}`, ...["people", "money", "setup", "access"].map((k) => `/admin/clinics/${ids.tenant}?tab=${k}`), "/admin/billing", "/admin/billing?tab=plans", "/admin/billing?tab=rules", "/admin/networks", ...(ids.network ? [`/admin/networks/${ids.network}`] : []), "/admin/staff", "/admin/audit", "/admin/security",
     "/clinics", "/account/security",
     c, `${c}/control`, `${c}/setup`, `${c}/patients`, `${c}/patients/new`, `${c}/appointments`, `${c}/queue`, `${c}/desk`, `${c}/my-queue`, `${c}/my-schedule`, `${c}/nurse`,
     `${c}/lab`, `${c}/lab/tests`, `${c}/billing`, `${c}/cash`, `${c}/checkout`, `${c}/day-report`, `${c}/reports`, `${c}/expenses`, `${c}/payment-plans`, `${c}/payouts`, `${c}/my-earnings`, `${c}/recall?list=no_visit`, `${c}/recall`, `${c}/recall?list=debt`, `${c}/feedback`, `${c}/inpatient`, `${c}/inpatient/wards`, `${c}/inventory`, `${c}/inventory/suppliers`,
-    `${c}/hr`, `${c}/doctors`, `${c}/services`, `${c}/staff`, `${c}/roles`, `${c}/facilities`, `${c}/structure`, `${c}/structure?add=doctor`, `${c}/branches`, `${c}/integrations`,
-    `${c}/settings`, `${c}/printers`, `${c}/audit`, `${c}/support-access`, `${c}/templates`, `${c}/medicines`,
+    `${c}/hr`, `${c}/doctors`, `${c}/services`, `${c}/staff`, `${c}/roles`, `${c}/facilities`, `${c}/structure`, `${c}/structure?add=doctor`, `${c}/structure?tab=departments`, `${c}/structure?tab=parts`, `${c}/branches`, `${c}/integrations`,
+    `${c}/settings`, `${c}/settings?tab=paper`, `${c}/settings?tab=rules`, `${c}/settings?tab=screen`, `${c}/settings?tab=data`, `${c}/printers`, `${c}/audit`, `${c}/support-access`, `${c}/templates`, `${c}/medicines`,
     // Right-hand drawers (create over a list).
     `${c}/services?panel=new`, `${c}/services?panel=paste`, `${c}/staff?panel=new`, `${c}/expenses?panel=new`, `${c}/medicines?panel=new`, `${c}/templates/new?kind=DOCUMENT`, `${c}/templates/new?kind=NOTE`,
   ];
@@ -206,8 +209,10 @@ async function main() {
   const audit = async (page: Page, list: string[]) => {
     screens += list.length;
     for (const scheme of ["light", "dark"] as const) {
+      if (SCHEME && scheme !== SCHEME) continue;
       await page.emulateMedia({ colorScheme: scheme });
       for (const w of WIDTHS) {
+        if (WIDTH && w.name !== WIDTH) continue;
         await page.setViewportSize({ width: w.width, height: w.height });
         for (const url of list) {
           const res = await page.goto(`${BASE}${url}`, { waitUntil: "networkidle" });

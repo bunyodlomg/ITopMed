@@ -1,11 +1,10 @@
-import { Banknote, CreditCard, HandCoins, Receipt, Smartphone, TrendingUp, Undo2, Wallet } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
-import { Card, CardBody, CardHeader, Delta, Stat, buttonClass } from "@/components/ui/primitives";
+import { Card, CardBody, CardHeader, buttonClass, cx } from "@/components/ui/primitives";
 import { buckets, change, methodGroup, type MethodGroup, type Period } from "@/lib/finance-period";
 import type { ClinicContext } from "@/server/auth/clinic-auth";
-import { financialReport, methodTotals, operationalReport } from "@/server/billing/reports";
+import { financialReport, methodTotals } from "@/server/billing/reports";
 
 const SERIES: { key: MethodGroup; color: string }[] = [
   { key: "cash", color: "var(--chart-cash)" },
@@ -20,9 +19,9 @@ const SERIES: { key: MethodGroup; color: string }[] = [
  * the clinic's currency; refunds are already taken off.
  */
 export async function FinanceOverview({ ctx, period, base }: { ctx: ClinicContext; period: Period; base: string }) {
-  const [t, tm, format, money] = await Promise.all([getTranslations("finance"), getTranslations(), getFormatter(), moneyFormatter()]);
+  const [t, format, money] = await Promise.all([getTranslations("finance"), getFormatter(), moneyFormatter()]);
   const cur = ctx.tenant.currency;
-  const [fin, prev, ops] = await Promise.all([financialReport(ctx, period.from, period.to), methodTotals(ctx, period.prevFrom, period.prevTo), operationalReport(ctx, period.from, period.to)]);
+  const [fin, prev] = await Promise.all([financialReport(ctx, period.from, period.to), methodTotals(ctx, period.prevFrom, period.prevTo)]);
 
   const sum = (rows: { method: string; currency: string; net: bigint; count: number }[]) => {
     const g = { cash: 0n, card: 0n, other: 0n, total: 0n, count: 0 };
@@ -38,10 +37,6 @@ export async function FinanceOverview({ ctx, period, base }: { ctx: ClinicContex
   const before = sum(prev);
   const totals = fin.totals.find((x) => x.currency === cur);
   const expenses = totals?.expenses ?? 0n;
-  const delta = (a: bigint, b: bigint) => {
-    const c = change(a, b);
-    return c ? <Delta value={`${c.value}%`} direction={c.direction} /> : undefined;
-  };
   const share = (v: bigint) => (now.total > 0n ? Math.round((Number(v) / Number(now.total)) * 100) : 0);
   const chart = buckets(period, fin.byDayMethod.filter((r) => r.currency === cur));
   const label = (key: string) =>
@@ -49,33 +44,44 @@ export async function FinanceOverview({ ctx, period, base }: { ctx: ClinicContex
       ? format.dateTime(new Date(`${key}T12:00:00Z`), { day: "numeric", month: "short", timeZone: "UTC" })
       : format.dateTime(new Date(`${key}-15T12:00:00Z`), { month: "short", year: "2-digit", timeZone: "UTC" });
   const range = period.days === 1 ? label(period.from) : `${format.dateTime(new Date(`${period.from}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" })} — ${format.dateTime(new Date(`${period.to}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" })}`;
-  const others = fin.byMethod.filter((m) => m.currency === cur && methodGroup(m.method) === "other" && m.net !== 0n);
-  const completed = ops.appointmentsByStatus.find((s) => s.status === "COMPLETED")?.count ?? 0;
 
   return (
     <section aria-labelledby="finance-h" className="space-y-4">
       <PeriodBar period={period} base={base} t={t} range={range} />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat variant="hero" label={t("total")} value={money(now.total, cur)} icon={<Wallet />} delta={deltaHero(change(now.total, before.total))} hint={t("payments", { count: now.count })} />
-        <Stat label={t("cash")} value={money(now.cash, cur)} icon={<Banknote />} delta={delta(now.cash, before.cash)} hint={t("share", { pct: share(now.cash) })} />
-        <Stat label={t("card")} value={money(now.card, cur)} icon={<CreditCard />} delta={delta(now.card, before.card)} hint={t("share", { pct: share(now.card) })} />
-        <Stat
-          label={t("other")}
-          value={money(now.other, cur)}
-          icon={<Smartphone />}
-          delta={delta(now.other, before.other)}
-          hint={others.length ? others.map((m) => `${tm(`paymentMethod.${m.method}` as never)} ${money(m.net, cur)}`).join(" · ") : t("share", { pct: share(now.other) })}
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
-        <Stat variant="inset" label={t("invoiced")} value={money(totals?.invoiced ?? 0n, cur)} icon={<Receipt />} />
-        <Stat variant="inset" label={t("refunded")} value={money(totals?.refunded ?? 0n, cur)} icon={<Undo2 />} />
-        <Stat variant="inset" label={t("expenses")} value={money(expenses, cur)} icon={<HandCoins />} />
-        <Stat variant="inset" label={t("profit")} value={money(now.total - expenses, cur)} icon={<TrendingUp />} hint={t("profitHint")} />
-        <Stat variant="inset" label={t("debt")} value={money(totals?.outstanding ?? 0n, cur)} hint={t("debtHint")} />
-        <Stat variant="inset" label={t("avgCheck")} value={now.count ? money(now.total / BigInt(now.count), cur) : "—"} hint={t("visits", { completed, patients: ops.newPatients })} />
+      <div className="grid gap-4 lg:grid-cols-12">
+        {/* What came in leads; how it was paid is one line under it. */}
+        <div className="@container bg-hero flex min-w-0 flex-col justify-between gap-6 rounded-[var(--radius-card)] p-5 text-on-hero shadow-hero sm:p-6 lg:col-span-7">
+          <div>
+            <p className="text-[0.90625rem] font-medium">{t("total")}</p>
+            <p className="mt-2 text-[clamp(1.75rem,9cqi,2.75rem)] font-semibold leading-[1.1] tracking-[-0.03em] tabular-nums [overflow-wrap:anywhere]">{money(now.total, cur)}</p>
+            <p className="mt-2 flex flex-wrap items-center gap-2 text-[0.84375rem]">
+              {deltaHero(change(now.total, before.total))}
+              <span>{t("payments", { count: now.count })}</span>
+            </p>
+          </div>
+          <div>
+            <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-white/20">
+              {now.total > 0n ? SERIES.map((s) => (now[s.key] > 0n ? <span key={s.key} className="h-full" style={{ width: `${share(now[s.key])}%`, background: s.color }} /> : null)) : null}
+            </div>
+            <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-3">
+              {SERIES.map((s) => (
+                <div key={s.key} className="min-w-0">
+                  <dt className="flex items-start gap-2 text-[0.78125rem]">
+                    <span aria-hidden className="mt-1 size-2 shrink-0 rounded-full ring-1 ring-white/40" style={{ background: s.color }} />
+                    <span className="min-w-0">{t(s.key)}</span>
+                  </dt>
+                  <dd className="mt-0.5 text-[1rem] font-semibold tabular-nums">{money(now[s.key], cur)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+        <Card className="flex flex-col justify-center divide-y divide-border px-5 sm:px-6 lg:col-span-5">
+          <Figure label={t("expenses")} value={money(expenses, cur)} />
+          <Figure label={t("profit")} hint={t("profitHint")} value={money(now.total - expenses, cur)} tone={now.total - expenses < 0n ? "text-danger" : "text-success"} />
+          <Figure label={t("debt")} hint={t("debtHint")} value={money(totals?.outstanding ?? 0n, cur)} />
+        </Card>
       </div>
 
       <Card>
@@ -85,6 +91,7 @@ export async function FinanceOverview({ ctx, period, base }: { ctx: ClinicContex
             <p className="text-[0.875rem] text-text-2">{t("empty")}</p>
           ) : (
             <StackedBars
+              legend={false}
               caption={t("chartTitle")}
               names={{ cash: t("cash"), card: t("card"), other: t("other"), total: t("totalShort"), table: t("table") }}
               items={chart.items.map((b) => ({ ...b, label: label(b.key), money: (v: bigint) => money(v, cur) as unknown as string }))}
@@ -93,26 +100,9 @@ export async function FinanceOverview({ ctx, period, base }: { ctx: ClinicContex
         </CardBody>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Ranked
-          title={t("cashiersTitle")}
-          empty={t("empty")}
-          rows={fin.byCashier
-            .filter((c) => c.currency === cur)
-            .map((c, i) => ({
-              key: `${i}`,
-              label: c.cashier,
-              value: money(c.net, cur),
-              sub: SERIES.map((s) => {
-                const v = c.methods.filter((m) => methodGroup(m.method) === s.key).reduce((a, m) => a + m.net, 0n);
-                return v ? `${t(s.key)}: ${money(v, cur)}` : null;
-              })
-                .filter(Boolean)
-                .join(" · "),
-            }))}
-        />
-        <Ranked title={t("doctorsTitle")} empty={t("empty")} rows={fin.byDoctor.filter((d) => d.currency === cur).slice(0, 6).map((d) => ({ key: d.doctor, label: d.doctor, value: money(d.amount, cur), sub: t("invoices", { count: d.invoices }) }))} />
-        <Ranked title={t("servicesTitle")} empty={t("empty")} rows={fin.byService.filter((s) => s.currency === cur).slice(0, 6).map((s) => ({ key: s.service, label: s.service, value: money(s.amount, cur), sub: t("qty", { count: s.quantity }) }))} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Ranked title={t("doctorsTitle")} empty={t("empty")} rows={fin.byDoctor.filter((d) => d.currency === cur).slice(0, 5).map((d) => ({ key: d.doctor, label: d.doctor, value: money(d.amount, cur), sub: t("invoices", { count: d.invoices }) }))} />
+        <Ranked title={t("servicesTitle")} empty={t("empty")} rows={fin.byService.filter((s) => s.currency === cur).slice(0, 5).map((s) => ({ key: s.service, label: s.service, value: money(s.amount, cur), sub: t("qty", { count: s.quantity }) }))} />
       </div>
 
       <div className="flex justify-end">
@@ -121,6 +111,18 @@ export async function FinanceOverview({ ctx, period, base }: { ctx: ClinicContex
         </Link>
       </div>
     </section>
+  );
+}
+
+function Figure({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: string }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-4">
+      <p className="min-w-0 text-[0.90625rem] font-medium">
+        {label}
+        {hint ? <span className="block text-[0.78125rem] font-normal text-text-3">{hint}</span> : null}
+      </p>
+      <p className={`text-[1.25rem] font-semibold tracking-[-0.01em] tabular-nums ${tone ?? ""}`}>{value}</p>
+    </div>
   );
 }
 
@@ -154,7 +156,9 @@ function PeriodBar({ period, base, t, range }: { period: Period; base: string; t
             </Link>
           ))}
         </nav>
-        <form method="get" action={base} className="grid w-full grid-cols-2 items-end gap-1.5 sm:flex sm:w-auto sm:flex-wrap">
+        <details open={period.key === "custom"} className="group/dates relative">
+          <summary className={buttonClass(period.key === "custom" ? "primary" : "secondary", "sm", "list-none [&::-webkit-details-marker]:hidden")}>{t("otherDates")}</summary>
+        <form method="get" action={base} className="mt-2 grid w-full grid-cols-2 items-end gap-2 rounded-[10px] border border-border bg-surface p-3 sm:absolute sm:right-0 sm:z-20 sm:w-72 sm:shadow-pop">
           <input type="hidden" name="fp" value="custom" />
           <label className="text-[0.75rem] text-text-3">
             {t("from")}
@@ -166,6 +170,7 @@ function PeriodBar({ period, base, t, range }: { period: Period; base: string; t
           </label>
           <button className={buttonClass(period.key === "custom" ? "primary" : "secondary", "sm", "col-span-2")}>{t("show")}</button>
         </form>
+        </details>
       </div>
     </div>
   );
@@ -182,7 +187,10 @@ export function StackedBars({
   caption,
   names,
   items,
+  legend = true,
 }: {
+  /** Off where the same sums and colours already stand above the chart. */
+  legend?: boolean;
   caption: string;
   names: Record<MethodGroup | "total" | "table", string>;
   items: { key: string; label: string; cash: bigint; card: bigint; other: bigint; money: (v: bigint) => string }[];
@@ -199,7 +207,7 @@ export function StackedBars({
   const sums = SERIES.map((s) => ({ ...s, value: items.reduce((a, b) => a + b[s.key], 0n) }));
   return (
     <figure className="space-y-5">
-      <ul className="flex flex-wrap gap-2" aria-hidden>
+      {legend ? <ul className="flex flex-wrap gap-2" aria-hidden>
         {sums.map((s) => (
           <li key={s.key} className="flex min-w-0 items-center gap-2 rounded-[8px] bg-sunken px-3 py-1.5 text-[0.8125rem]">
             <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
@@ -207,7 +215,7 @@ export function StackedBars({
             {fmt ? <span className="font-semibold tabular-nums">{fmt(s.value)}</span> : null}
           </li>
         ))}
-      </ul>
+      </ul> : null}
       <div className="relative">
         {/* Light guide lines at quarters of the tallest day. */}
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 flex h-48 flex-col justify-between">
@@ -253,8 +261,9 @@ export function StackedBars({
       </div>
       <div className="flex gap-1 sm:gap-2" aria-hidden>
         {items.map((b, i) => (
-          <span key={b.key} className="min-w-0 flex-1 truncate text-center text-[0.75rem] tabular-nums text-text-3">
-            {i % every === 0 ? b.label : ""}
+          <span key={b.key} className="flex min-w-0 flex-1 justify-center text-[0.75rem] tabular-nums text-text-3">
+            {/* A label may be wider than its bar: it stands centred under it, over the empty places beside. */}
+            {i % every === 0 ? <span className={cx("whitespace-nowrap", every > 1 && i % (every * 2) !== 0 && "hidden sm:inline")}>{b.label}</span> : null}
           </span>
         ))}
       </div>

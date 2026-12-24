@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { inMode } from "./mode-pages";
+import { ADMIN_SECTIONS, adminPlace, inMode } from "./mode-pages";
 import { roleLabel } from "@/lib/role-label";
 import { AppShell } from "@/components/shell/app-shell";
 import type { NavItem } from "@/components/shell/nav-links";
@@ -70,7 +70,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
     ...(can("hr.read") ? [{ href: `${base}/hr`, label: t("nav.hr"), icon: "hr" as const, group: "clinic" as const }] : []),
     ...(can("staff.read") ? [{ href: `${base}/staff`, label: t("nav.team"), icon: "staff" as const, group: "clinic" as const }] : []),
     ...(can("audit.read") ? [{ href: `${base}/control`, label: t("nav.control"), icon: "shield" as const, group: "admin" as const }] : []),
-    ...(can("clinic.settings.read") ? [{ href: `${base}/structure`, label: t("nav.structure"), icon: "facilities" as const, group: "clinic" as const }] : []),
+    ...(can("clinic.settings.read") ? [{ href: `${base}/structure`, label: t("nav.structure"), icon: "clinics" as const, group: "clinic" as const }] : []),
     ...(can("clinic.settings.read") ? [{ href: `${base}/settings`, label: t("nav.settings"), icon: "settings" as const, group: "admin" as const }] : []),
     ...(can("clinic.settings.read") ? [{ href: `${base}/templates`, label: t("nav.templates"), icon: "activity" as const, group: "admin" as const }] : []),
     ...(can("clinic.settings.read") ? [{ href: `${base}/facilities`, label: t("nav.facilities"), icon: "facilities" as const, group: "admin" as const }] : []),
@@ -90,7 +90,23 @@ export default async function ClinicLayout({ children, params }: { children: Rea
   );
   const groupLabel: Record<string, string> = { daily: t("nav.groupDaily"), care: t("nav.groupCare"), finance: t("nav.groupFinance"), clinic: t("nav.groupClinic"), admin: t("nav.groupAdmin") };
   // Each work mode shows only its own screens (a view choice; pages still check permissions).
-  const nav = all.filter((i) => inMode(mode, i.href === base ? "" : i.href.slice(base.length + 1)));
+  const pageOf = (i: NavItem) => (i.href === base ? "" : i.href.slice(base.length + 1));
+  const own = all.filter((i) => inMode(mode, pageOf(i)));
+  // Administrators: the same pages under nine named sections, the main page of each first.
+  const wide = mode === "admin";
+  const nav = wide
+    ? own
+        .flatMap((i) => {
+          const at = adminPlace(pageOf(i));
+          // Beside each other as tabs, the two cash screens need names that tell them apart.
+          const page = pageOf(i);
+          const label = page === "checkout" || page === "cash" ? t(`clinic.financeNav.${page}`) : i.label;
+          return at ? [{ item: { ...i, label, group: at.section }, order: at.order }] : [];
+        })
+        .sort((a, b) => a.order - b.order)
+        .map((x) => x.item)
+    : own;
+  const primary = wide ? ["", "desk", "checkout", "patients", "staff", "services", "reports"].flatMap((p) => nav.filter((i) => pageOf(i) === p)) : nav;
   // Subscription payment overdue: only those who manage the clinic see it.
   const due = await subscriptionDue(ctx);
   const money = due ? await moneyFormatter() : null;
@@ -100,7 +116,8 @@ export default async function ClinicLayout({ children, params }: { children: Rea
       context={ctx.tenant.name}
       logo={(await clinicHasLogo(ctx)) ? await clinicLogoUrl(ctx) : null}
       nav={nav}
-      navGroups={[
+      wide={wide}
+      navGroups={wide ? ADMIN_SECTIONS.map((s) => ({ id: s.id, label: t(s.label), icon: s.icon, line: true })) : [
         { id: "daily", label: t("nav.groupDaily"), icon: "dashboard" },
         { id: "care", label: t("nav.groupCare"), icon: "services" },
         { id: "finance", label: t("nav.groupFinance"), icon: "cash" },
@@ -111,7 +128,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
       signOut={clinicLogoutAction}
       securityHref={`/account/security?next=${encodeURIComponent(base)}`}
       printersHref={`${base}/printers`}
-      primary={nav.slice(0, 4)}
+      primary={primary.slice(0, 4)}
       help={help}
       palette={{
         // Every screen the user may open (not only this work mode's), so nothing is ever "lost".

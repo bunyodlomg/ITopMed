@@ -1,13 +1,11 @@
-import { CalendarClock, CalendarDays, CheckCircle2, Circle, DoorOpen, HandCoins, Stethoscope, UserRound, UserX, Wallet } from "lucide-react";
+import { CalendarClock, CalendarDays, CheckCircle2, Circle, HandCoins, UserRound, Wallet } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, Delta, EmptyState, PageHeader, Stat } from "@/components/ui/primitives";
-import { roleLabel } from "@/lib/role-label";
+import { Alert, ButtonLink, Card, CardBody, CardHeader, Delta, EmptyState, PageHeader, Stat } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
 import { doctorsWorkingOn, getDoctorDetail, getMyDoctorProfileId, listDoctors } from "@/server/clinic/doctors";
-import { listRooms, listServices } from "@/server/clinic/resources";
+import { listServices } from "@/server/clinic/resources";
 import { withAppContext } from "@/server/db";
-import { MODULES } from "@/server/modules/catalog";
 import { redirect } from "next/navigation";
 import { applyPendingSetup, practiceProfile } from "@/server/clinic/practice";
 import { requestMeta } from "@/server/http";
@@ -17,6 +15,8 @@ import { moneyFormatter } from "@/components/money";
 import { incomeSummary } from "@/server/reception/desk";
 import { FinanceOverview } from "@/components/finance-overview";
 import { resolvePeriod } from "@/lib/finance-period";
+import { controlCenter } from "@/server/clinic/oversight";
+import { workplaces } from "@/server/clinic/structure";
 import { currentWorkMode, modeHome } from "@/server/clinic/work-mode";
 
 /**
@@ -41,9 +41,8 @@ export default async function ClinicDashboard({ params, searchParams }: { params
   const isAdmin = has("clinic.settings.manage");
   const base = `/c/${ctx.tenant.slug}`;
 
-  const [subscription, branchCount, memberCount] = await withAppContext({ tenantId: ctx.tenant.id, userId: ctx.principal.user.id }, async (tx) => [
+  const [subscription, memberCount] = await withAppContext({ tenantId: ctx.tenant.id, userId: ctx.principal.user.id }, async (tx) => [
     await tx.subscription.findUnique({ where: { tenantId: ctx.tenant.id } }),
-    await tx.branch.count({ where: { archivedAt: null } }),
     await tx.membership.count({ where: { tenantId: ctx.tenant.id, status: "ACTIVE" } }),
   ]);
   const working = has("schedules.read") ? await doctorsWorkingOn(ctx, today) : null;
@@ -51,23 +50,42 @@ export default async function ClinicDashboard({ params, searchParams }: { params
   const myDetail = myProfileId ? await getDoctorDetail(ctx, myProfileId) : null;
   const myToday = myDetail && !myDetail.exceptions.some((e) => e.localDate === today) ? myDetail.schedules.filter((s) => s.weekday === isoWeekday(today)) : [];
   const ops = isAdmin
-    ? await Promise.all([listServices(ctx), listDoctors(ctx), listRooms(ctx)]).then(([s, d, r]) => ({
+    ? await Promise.all([listServices(ctx), listDoctors(ctx)]).then(([s, d]) => ({
         services: s.length,
         doctors: d.length,
         noSchedule: d.filter((x) => x.weeklyMinutes === 0).length,
-        rooms: r.length,
       }))
     : null;
 
   const steps = ops
     ? [
-        { done: true, label: t("clinic.dashboard.setupSettings"), href: `${base}/settings` },
-        { done: branchCount > 1, label: t("clinic.dashboard.setupBranches"), href: `${base}/branches` },
         { done: memberCount > 1, label: t("clinic.dashboard.setupStaff"), href: `${base}/staff` },
         { done: ops.services > 0 && ops.doctors > 0, label: t("clinic.dashboard.setupStructure"), href: `${base}/structure` },
         { done: ops.services > 0, label: t("clinic.dashboard.setupServices"), href: `${base}/services` },
         { done: ops.doctors > 0 && ops.noSchedule === 0, label: t("clinic.dashboard.setupDoctors"), href: `${base}/doctors` },
       ]
+    : [];
+
+  const todo = steps.filter((s) => !s.done);
+  // The administrator's day: today's visits, what waits for a decision, and which workplaces are really used.
+  const control = isAdmin && has("audit.read") ? await controlCenter(ctx) : null;
+  const places = isAdmin ? (await workplaces(ctx)).filter((p) => p.on) : null;
+  const booked = control?.appointments ?? {};
+  const today4 = [
+    { label: t("control.visitsToday"), value: Object.entries(booked).reduce((n, [k, v]) => n + (k === "CANCELLED" ? 0 : v), 0) },
+    { label: t("clinic.dashboard.waiting"), value: (booked.CHECKED_IN ?? 0) + (booked.IN_PROGRESS ?? 0) },
+    { label: t("clinic.dashboard.finished"), value: booked.COMPLETED ?? 0 },
+    { label: t("clinic.dashboard.doctorsNow"), value: working?.length ?? 0 },
+  ];
+  const alerts = control
+    ? [
+        { label: t("control.unbilledVisits"), count: control.clinical.unbilledVisits, href: `${base}/control` },
+        { label: t("control.openEncounters"), count: control.clinical.openEncounters, href: `${base}/control` },
+        { label: t("control.draftNotes"), count: control.clinical.draftNotes.reduce((n, d) => n + d.count, 0), href: `${base}/control` },
+        { label: t("control.shiftDifferences"), count: control.shiftDifferences.length, href: `${base}/control` },
+        { label: t("control.breakGlass"), count: control.security.breakGlass, href: `${base}/audit` },
+        { label: t("clinic.dashboard.opsNoSchedule"), count: ops?.noSchedule ?? 0, href: `${base}/doctors` },
+      ].filter((a) => a.count > 0)
     : [];
 
   const sp = await searchParams;
@@ -95,20 +113,6 @@ export default async function ClinicDashboard({ params, searchParams }: { params
       <PageHeader
         eyebrow={`${ctx.tenant.name} · ${todayLabel}`}
         title={t("clinic.dashboard.welcome", { name: ctx.principal.user.fullName })}
-        action={
-          has("queue.manage") ? (
-            <>
-              <ButtonLink href={`${base}/desk`} size="lg">
-                {t("nav.desk")}
-              </ButtonLink>
-              {has("patients.read") ? (
-                <ButtonLink href={`${base}/patients`} size="lg" variant="secondary">
-                  {t("nav.patients")}
-                </ButtonLink>
-              ) : null}
-            </>
-          ) : undefined
-        }
       />
       {setupDone ? <Alert tone="success">{t(setupParam === "ready" ? "setup.ready" : "setup.done")}</Alert> : null}
       {showSetup ? (
@@ -133,6 +137,56 @@ export default async function ClinicDashboard({ params, searchParams }: { params
       ) : null}
 
       <div className="space-y-6">
+        {control ? (
+          <div className="grid gap-4 lg:grid-cols-12">
+            <Card className="lg:col-span-7">
+              <CardHeader title={t("control.today")} />
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-5 px-5 pb-6 pt-4 sm:grid-cols-4 sm:px-6">
+                {today4.map((x) => (
+                  <div key={x.label} className="flex min-w-0 flex-col-reverse justify-end gap-1">
+                    <dt className="text-[0.8125rem] text-text-2">{x.label}</dt>
+                    <dd className="text-[1.75rem] font-semibold leading-none tracking-[-0.02em] tabular-nums">{format.number(x.value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Card>
+            <Card className="lg:col-span-5">
+              <CardHeader title={t("clinic.dashboard.attentionTitle")} />
+              {alerts.length ? (
+                <ul className="pb-3 pt-2">
+                  {alerts.map((a) => (
+                    <li key={a.label}>
+                      <Link href={a.href} className="flex min-h-11 items-center justify-between gap-3 px-5 py-2 text-[0.875rem] hover:bg-surface-2 sm:px-6">
+                        <span className="min-w-0">{a.label}</span>
+                        <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-[6px] bg-warning-soft px-1.5 text-[0.8125rem] font-semibold tabular-nums text-warning">{format.number(a.count)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="flex items-center gap-2 px-5 pb-6 pt-4 text-[0.875rem] text-text-2 sm:px-6">
+                  <CheckCircle2 aria-hidden className="size-5 shrink-0 text-success" />
+                  {t("control.allGood")}
+                </p>
+              )}
+            </Card>
+          </div>
+        ) : null}
+        {todo.length ? (
+          <Card>
+            <CardHeader title={t("clinic.dashboard.setup")} />
+            <ul className="pb-3 pt-2">
+              {todo.map((s) => (
+                <li key={s.label}>
+                  <Link href={s.href} className="flex min-h-11 items-center gap-3 px-5 py-2 text-[0.875rem] font-medium hover:bg-surface-2 hover:text-accent sm:px-6">
+                    <Circle aria-hidden className="size-5 shrink-0 text-text-3" />
+                    {s.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
         {finance ? <FinanceOverview ctx={ctx} period={finance} base={base} /> : null}
         {income ? (
           <div className="grid gap-4 lg:grid-cols-12 lg:gap-6">
@@ -170,7 +224,24 @@ export default async function ClinicDashboard({ params, searchParams }: { params
             </Card>
           </div>
         ) : null}
-        {myDetail ? (
+        {places ? (
+          <Card>
+            <CardHeader title={t("structure.placesTitle")} description={t("structure.placesHint")} action={<ButtonLink href={`${base}/structure`} variant="secondary" size="sm">{t("nav.structure")}</ButtonLink>} />
+            <ul className="grid gap-x-8 px-5 pb-4 pt-2 sm:grid-cols-2 sm:px-6">
+              {places.map((p) => (
+                <li key={p.section} className="flex items-start gap-3 border-b border-border py-3 text-[0.875rem]">
+                  <span aria-hidden className={p.count30d > 0 ? "mt-1.5 size-2.5 shrink-0 rounded-full bg-success" : "mt-1.5 size-2.5 shrink-0 rounded-full border border-border-strong"} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{t(`structure.section.${p.section}`)}</span>
+                    <span className="block text-[0.8125rem] text-text-2">{p.people.length ? p.people.join(", ") : t("structure.nobody")}</span>
+                  </span>
+                  <span className="shrink-0 text-right text-[0.8125rem] text-text-2">{p.lastAt ? format.relativeTime(p.lastAt) : t("structure.idle")}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
+        {myDetail && !isAdmin ? (
           <Card>
             <CardHeader title={t("clinic.dashboard.myDay")} action={<ButtonLink href={`${base}/my-schedule`} variant="ghost" size="sm">{t("clinic.dashboard.openMySchedule")}</ButtonLink>} />
             <CardBody>
@@ -192,7 +263,7 @@ export default async function ClinicDashboard({ params, searchParams }: { params
           </Card>
         ) : null}
 
-        {working ? (
+        {working && !isAdmin ? (
           <Card>
             <CardHeader title={t("clinic.dashboard.frontDesk")} description={t("clinic.dashboard.working", { date: todayLabel })} />
             {working.length === 0 ? (
@@ -223,59 +294,6 @@ export default async function ClinicDashboard({ params, searchParams }: { params
           </Card>
         ) : null}
 
-        {ops ? (
-          <>
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-              <Stat label={t("clinic.dashboard.opsServices")} value={format.number(ops.services)} icon={<Stethoscope className="size-4" />} />
-              <Stat label={t("clinic.dashboard.opsDoctors")} value={format.number(ops.doctors)} icon={<UserRound className="size-4" />} />
-              <Stat label={t("clinic.dashboard.opsNoSchedule")} value={format.number(ops.noSchedule)} icon={<UserX className="size-4" />} />
-              <Stat label={t("clinic.dashboard.opsRooms")} value={format.number(ops.rooms)} icon={<DoorOpen className="size-4" />} />
-            </div>
-            <Card>
-              <CardHeader title={t("clinic.dashboard.setup")} />
-              <ul className="divide-y divide-border">
-                {steps.map((s) => {
-                  const Icon = s.done ? CheckCircle2 : Circle;
-                  const body = (
-                    <span className="flex items-center gap-3">
-                      <Icon aria-hidden className={s.done ? "size-5 text-success" : "size-5 text-text-3"} />
-                      <span className={s.done ? "text-text-2" : "font-medium"}>{s.label}</span>
-                    </span>
-                  );
-                  return (
-                    <li key={s.label} className="px-6 py-3.5 text-[0.875rem]">
-                      {s.href ? <Link href={s.href} className="block hover:text-accent">{body}</Link> : body}
-                    </li>
-                  );
-                })}
-              </ul>
-            </Card>
-          </>
-        ) : null}
-
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Card>
-            <CardHeader title={t("clinic.dashboard.yourRoles")} />
-            <CardBody className="flex flex-wrap gap-2">
-              {ctx.roleKeys.map((r) => (
-                <Badge key={r} tone="accent">
-                  {roleLabel(t as never, r)}
-                </Badge>
-              ))}
-            </CardBody>
-          </Card>
-          <Card className="lg:col-span-2">
-            <CardHeader title={t("clinic.dashboard.modules")} description={t("clinic.dashboard.modulesHint")} />
-            <CardBody className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {MODULES.filter((m) => !m.core && ctx.modules.has(m.key)).map((m) => (
-                <div key={m.key} className="rounded-xl border border-border bg-surface-2 px-4 py-3">
-                  <p className="text-[0.875rem] font-medium">{t(`modules.${m.key}`)}</p>
-                  <p className="mt-1 text-[0.75rem] text-text-3">{m.status === "planned" ? t("common.planned") : t("common.moduleOn")}</p>
-                </div>
-              ))}
-            </CardBody>
-          </Card>
-        </div>
       </div>
     </>
   );

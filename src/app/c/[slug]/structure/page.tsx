@@ -6,6 +6,7 @@ import { WorkerForm } from "@/components/worker-form";
 import { Drawer } from "@/components/ui/drawer";
 import { Form, SubmitButton } from "@/components/ui/form";
 import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, EmptyState, PageHeader, buttonClass } from "@/components/ui/primitives";
+import { PageTabs, activeTab } from "@/components/ui/toolbar";
 import { roleLabel } from "@/lib/role-label";
 import { requireClinic } from "@/server/auth/guards";
 import { listKits } from "@/server/clinic/kits/install";
@@ -16,7 +17,8 @@ import { suggestPassword } from "@/server/security/password";
 import { moduleAction } from "../../../practice-actions";
 import { installKitAction } from "../../../structure-actions";
 
-type Search = { add?: string; field?: string };
+type Search = { add?: string; field?: string; tab?: string };
+const TABS = ["places", "departments", "parts"] as const;
 
 /** The owner builds the clinic here: workplaces and who works in them, departments by field, parts of the program. */
 export default async function StructurePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Search> }) {
@@ -28,6 +30,9 @@ export default async function StructurePage({ params, searchParams }: { params: 
   const canAdd = ctx.permissions.has("staff.manage");
   const path = `/c/${ctx.tenant.slug}/structure`;
   const when = (d: Date | null) => (d ? format.dateTime(d, { dateStyle: "medium", timeStyle: "short", timeZone: ctx.tenant.timezone }) : t("structure.notUsed"));
+  const tab = activeTab(sp.tab, TABS);
+  // The side panel opens over the part it was opened from.
+  const here = tab === TABS[0] ? path : `${path}?tab=${tab}`;
   const add = WORKPLACES.find((w) => w === sp.add);
   const field = SPECIALTIES.find((s) => s === sp.field);
   const moduleOf = (key: string) => modules.find((m) => m.key === key);
@@ -48,6 +53,10 @@ export default async function StructurePage({ params, searchParams }: { params: 
         }
       />
 
+      <PageTabs label={t("common.pageParts")} active={tab} path={path} tabs={TABS.map((k) => ({ key: k, label: t(`structure.tabs.${k}`) }))} />
+
+      {tab === "places" ? (
+        <>
       <Card>
         <CardHeader title={t("structure.placesTitle")} description={t("structure.placesHint")} />
         <CardBody>
@@ -87,7 +96,11 @@ export default async function StructurePage({ params, searchParams }: { params: 
           </ul>
         </CardBody>
       </Card>
+        </>
+      ) : null}
 
+      {tab === "departments" ? (
+        <>
       <Card>
         <CardHeader title={t("structure.departmentsTitle")} description={t("structure.departmentsHint")} action={<ButtonLink href={`/c/${ctx.tenant.slug}/facilities`} variant="secondary">{t("nav.facilities")}</ButtonLink>} />
         {departments.length === 0 ? (
@@ -103,7 +116,7 @@ export default async function StructurePage({ params, searchParams }: { params: 
                   </p>
                 </div>
                 {canAdd ? (
-                  <Link href={`${path}?add=doctor${d.specialty ? `&field=${d.specialty}` : ""}`} scroll={false} className={buttonClass("secondary", "sm")}>
+                  <Link href={`${path}?tab=departments&add=doctor${d.specialty ? `&field=${d.specialty}` : ""}`} scroll={false} className={buttonClass("secondary", "sm")}>
                     {t("structure.addDoctor")}
                   </Link>
                 ) : null}
@@ -149,7 +162,7 @@ export default async function StructurePage({ params, searchParams }: { params: 
                   <Form action={installKitAction} className="mt-auto space-y-2">
                     <input type="hidden" name="$slug" value={ctx.tenant.slug} />
                     <input type="hidden" name="field" value={k.key} />
-                    <SubmitButton size="sm" variant={k.installed ? "secondary" : "primary"}>{t(k.installed ? "structure.refill" : "structure.open")}</SubmitButton>
+                    <SubmitButton size="sm" variant="secondary">{t(k.installed ? "structure.refill" : "structure.open")}</SubmitButton>
                   </Form>
                 ) : null}
               </li>
@@ -157,7 +170,11 @@ export default async function StructurePage({ params, searchParams }: { params: 
           </ul>
         </CardBody>
       </Card>
+        </>
+      ) : null}
 
+      {tab === "parts" ? (
+        <>
       <Card>
         <CardHeader title={t("clinic.modules.title")} description={t("clinic.modules.hint")} />
         <ul className="divide-y divide-border">
@@ -182,9 +199,11 @@ export default async function StructurePage({ params, searchParams }: { params: 
           ))}
         </ul>
       </Card>
+        </>
+      ) : null}
 
       {canAdd && add ? (
-        <Drawer title={t("structure.addWorker")} description={t("clinic.staff.addHint")} closeHref={path}>
+        <Drawer title={t("structure.addWorker")} description={t("clinic.staff.addHint")} closeHref={here}>
           <WorkerForm
             key={`${add}:${field ?? ""}`}
             slug={ctx.tenant.slug}

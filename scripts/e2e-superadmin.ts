@@ -48,10 +48,10 @@ async function main() {
   for (const p of [admin, owner]) p.setDefaultTimeout(15_000);
   let clinic = "";
   const form = (has: string) => admin.locator("form").filter({ has: admin.locator(has) });
-  const openClinic = () => admin.goto(clinic, { waitUntil: "networkidle" });
+  const openClinic = (tab?: string) => admin.goto(tab ? `${clinic}?tab=${tab}` : clinic, { waitUntil: "networkidle" });
   /** The clinic's status badge in the page header. */
   const lifecycle = async (action: string, reason?: string) => {
-    await openClinic();
+    await openClinic("access");
     const f = form('select[name="lifecycle"]');
     await f.locator("select").selectOption(action);
     if (reason) await f.locator('input[name="reason"]').fill(reason);
@@ -62,7 +62,7 @@ async function main() {
 
   await step(admin, "SuperAdmin signs in", () => signIn(admin, "/admin/login", LOGIN));
   await step(admin, "sets the plan's price and staff limit", async () => {
-    await admin.goto(`${BASE}/admin/billing`, { waitUntil: "networkidle" });
+    await admin.goto(`${BASE}/admin/billing?tab=plans`, { waitUntil: "networkidle" });
     const f = form('input[name="code"][value="starter"]');
     await f.locator('input[name="price"]').fill("500 000");
     await f.locator('input[name="maxUsers"]').fill("2");
@@ -88,7 +88,7 @@ async function main() {
     await owner.waitForURL((u) => u.pathname.startsWith(`/c/${SLUG}`));
   });
   await step(admin, "extends the trial", async () => {
-    await openClinic();
+    await openClinic("money");
     const f = form('input[name="days"]');
     await f.locator('input[name="days"]').fill("10");
     await f.locator("button").click();
@@ -96,11 +96,11 @@ async function main() {
   });
   await step(admin, "activates the clinic", () => lifecycle("activate"));
   await step(admin, "the month's invoice is issued", async () => {
-    await admin.goto(`${BASE}/admin/billing`, { waitUntil: "networkidle" });
+    await admin.goto(`${BASE}/admin/billing?tab=rules`, { waitUntil: "networkidle" });
     const f = admin.locator("form").filter({ hasNot: admin.locator('input:not([type="hidden"]), select') }).filter({ has: admin.locator("button") });
     await admin.locator("main").locator(f).first().locator("button").click();
     await admin.locator('main [role="status"]').first().waitFor();
-    await openClinic();
+    await openClinic("money");
     await admin.locator("#billing").getByText(new RegExp(`ITM-\\d{6}-${SLUG}`)).waitFor();
   });
   await step(admin, "records the payment: no debt left", async () => {
@@ -108,11 +108,11 @@ async function main() {
     await f.locator('input[name="amount"]').fill("500 000");
     await f.locator("button").click();
     await f.locator('[role="status"]').waitFor();
-    await openClinic();
+    await openClinic("money");
     if (await admin.locator("#billing .text-danger.font-semibold").count()) throw new Error("still in debt");
   });
   await step(owner, "the owner opens a cardiology department with everything in it", async () => {
-    await owner.goto(`${BASE}/c/${SLUG}/structure`, { waitUntil: "networkidle" });
+    await owner.goto(`${BASE}/c/${SLUG}/structure?tab=departments`, { waitUntil: "networkidle" });
     const f = owner.locator("form").filter({ has: owner.locator('input[name="field"][value="cardiology"]') });
     await f.locator("button").click();
     await f.locator('[role="status"]').waitFor();
@@ -122,7 +122,8 @@ async function main() {
   await step(admin, "the SuperAdmin sees what the owner made", async () => {
     await openClinic();
     await admin.locator("#inside").getByText("Kardiologiya").first().waitFor();
-    await admin.locator("#inside").getByText(OWNER).first().waitFor();
+    await openClinic("people");
+    await admin.locator("#logins").getByText(OWNER).first().waitFor();
   });
   await step(owner, "the clinic adds staff up to its plan's limit, not past it", async () => {
     for (const [i, expected] of [[1, true], [2, false]] as const) {
@@ -142,7 +143,7 @@ async function main() {
   });
   await step(admin, "switches a module off: the clinic loses it; on: it is back", async () => {
     for (const want of [404, 200]) {
-      await openClinic();
+      await openClinic("setup");
       const b = form('input[name="moduleKey"][value="billing"]').locator("button");
       const before = await b.getAttribute("aria-pressed");
       await b.click();
@@ -165,12 +166,14 @@ async function main() {
   });
   await step(admin, "archives and deletes the clinic: its page and sign-in are gone", async () => {
     await lifecycle("archive", "Synthetic reason for the walkthrough");
-    await openClinic();
+    await openClinic("access");
     const card = admin.locator("#delete");
     await card.locator("summary").click();
     await card.locator('input[name="confirm"]').fill("wrong");
+    // The form always shows its own warning, so the refusal is one message more, not just any message.
+    const messages = await card.locator('form [role="alert"]').count();
     await card.locator("form button").last().click();
-    await card.locator('form [role="alert"]').last().waitFor();
+    await card.locator('form [role="alert"]').nth(messages).waitFor();
     await card.locator('input[name="confirm"]').fill(SLUG);
     await Promise.all([admin.waitForURL(/deleted=1/, { timeout: 60_000 }), card.locator("form button").last().click()]);
     if (await admin.getByText(SLUG).count()) throw new Error("still listed");

@@ -67,3 +67,42 @@ export function Toolbar({ search, actions, filters }: { search?: ReactNode; acti
     </div>
   );
 }
+
+export interface PageTab {
+  key: string;
+  label: string;
+  /** Something in this part waits for a decision. */
+  alert?: boolean;
+}
+
+/** Parts of a long page (`?tab=`): one part at a time, each with its own address. The first tab is the bare page. */
+export function PageTabs({ tabs, active, path, label }: { tabs: PageTab[]; active: string; path: string; label: string }) {
+  if (tabs.length < 2) return null;
+  return (
+    <nav aria-label={label} className="scroll-quiet mb-5 max-w-full overflow-x-auto">
+      <ul className="flex w-max gap-1 rounded-[10px] bg-sunken p-1">
+        {tabs.map((x, i) => {
+          const on = x.key === active;
+          return (
+            <li key={x.key}>
+              <Link
+                href={i === 0 ? path : `${path}?tab=${x.key}`}
+                scroll={false}
+                aria-current={on ? "page" : undefined}
+                className={cx("inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-[7px] px-4 text-[0.875rem] transition-colors", on ? "bg-surface font-semibold text-brand-ink shadow-control" : "font-medium text-text-2 hover:bg-surface/60 hover:text-text")}
+              >
+                {x.label}
+                {x.alert ? <span aria-hidden className="size-2 rounded-full bg-warning" /> : null}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+/** The tab named in the address, or the first one. */
+export function activeTab<K extends string>(value: string | undefined, keys: readonly K[]): K {
+  return keys.find((k) => k === value) ?? keys[0]!;
+}

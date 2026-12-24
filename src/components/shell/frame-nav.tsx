@@ -61,10 +61,10 @@ function NavPill({ dep }: { dep: string }) {
 }
 
 /** The tab row under the header: an empty corner above the rail, then the tabs. */
-function TabRow({ label, children }: { label: string; children: ReactNode }) {
+function TabRow({ label, children, plain }: { label: string; children: ReactNode; /** The labelled menu stands beside the tabs: no corner to fill. */ plain?: boolean }) {
   return (
     <div data-tab-row className="flex h-11 border-t border-border">
-      <span aria-hidden className="w-[4.5rem] shrink-0 border-r border-border" />
+      {plain ? <span aria-hidden className="w-60 shrink-0 border-r border-border" /> : <span aria-hidden className="w-[4.5rem] shrink-0 border-r border-border" />}
       <nav aria-label={label} className="flex min-w-0 flex-1 px-4 sm:px-6 xl:px-8">
         {children}
       </nav>
@@ -170,14 +170,15 @@ export function activeGroup(items: NavItem[], groups: NavGroup[], pathname: stri
  * Sections mode, tab row: the pages of the section that holds the current page. A visit
  * leaves the row out (the paper gets the height; FocusCrumb leads back to the patients).
  */
-export function SectionTopNav({ items, groups, label }: { items: NavItem[]; groups: NavGroup[]; label: string }) {
+export function SectionTopNav({ items, groups, label, wide }: { items: NavItem[]; groups: NavGroup[]; label: string; wide?: boolean }) {
   const pathname = usePathname();
   const gid = activeGroup(items, groups, pathname);
   const group = groups.find((g) => g.id === gid);
   const own = items.filter((i) => i.group === gid);
   if (isFocusPage(pathname)) return null;
+  if (wide && own.length < 2) return null; // the labelled menu already names this page
   return (
-    <TabRow label={group ? `${label}: ${group.label}` : label}>
+    <TabRow label={group ? `${label}: ${group.label}` : label} plain={wide}>
       <FitPills items={own} pathname={pathname} />
     </TabRow>
   );
@@ -574,5 +575,49 @@ export function RailLanguage() {
           )
         : null}
     </>
+  );
+}
+
+const sideItem = "flex min-h-11 items-center gap-3 rounded-[8px] px-3 py-2 text-[0.90625rem] transition-colors duration-150";
+const sideState = (on: boolean) => (on ? "bg-accent-soft font-semibold text-brand-ink" : "font-medium text-text-2 hover:bg-chip hover:text-text");
+
+/**
+ * The administrators' menu: every section with its name written out (icons alone have to be learnt).
+ * With groups each line is a section, whose pages stand as tabs above the page; without, each line is a page.
+ */
+export function SideNav({ items, groups, label }: { items: NavItem[]; groups?: NavGroup[]; label: string }) {
+  const pathname = usePathname();
+  const gid = groups ? activeGroup(items, groups, pathname) : undefined;
+  const lines = groups
+    ? groups.flatMap((g) => {
+        const first = items.find((i) => i.group === g.id);
+        return first ? [{ key: g.id, href: first.href, label: g.label, icon: g.icon ?? first.icon, on: g.id === gid }] : [];
+      })
+    : items.map((i) => ({ key: i.href, href: i.href, label: i.label, icon: i.icon, on: isActive(i, pathname) }));
+  return (
+    <nav aria-label={label}>
+      <ul className="space-y-1">
+        {lines.map((l) => (
+          <li key={l.key}>
+            <Link href={l.href} aria-current={l.on ? "page" : undefined} className={cx(sideItem, sideState(l.on))}>
+              <Icon name={l.icon} className="size-5 shrink-0" />
+              <span className="min-w-0 break-words">{l.label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/** A quiet labelled link at the foot of the administrators' menu. */
+export function SideLink({ href, label, icon }: { href: string; label: string; icon: keyof typeof RAIL_ICONS }) {
+  const I = RAIL_ICONS[icon];
+  const on = usePathname() === href.split("?")[0];
+  return (
+    <Link href={href} aria-current={on ? "page" : undefined} className={cx("flex min-h-10 items-center gap-3 rounded-[8px] px-3 py-1.5 text-[0.84375rem] transition-colors duration-150", sideState(on))}>
+      <I aria-hidden className="size-[18px] shrink-0" strokeWidth={1.75} />
+      <span className="min-w-0 break-words">{label}</span>
+    </Link>
   );
 }

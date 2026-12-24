@@ -2,6 +2,7 @@ import { Banknote, BarChart3, CalendarCheck, CalendarClock, FileText, HandCoins,
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ClinicContext } from "@/server/auth/clinic-auth";
+import { currentWorkMode } from "@/server/clinic/work-mode";
 
 export type FinanceTab = "checkout" | "cash" | "billing" | "payment-plans" | "expenses" | "payouts" | "day-report" | "reports";
 
@@ -12,6 +13,7 @@ export type FinanceTab = "checkout" | "cash" | "billing" | "payment-plans" | "ex
  * checks its own permission on the server.
  */
 export async function FinanceNav({ ctx, active }: { ctx: ClinicContext; active: FinanceTab }) {
+  if ((await currentWorkMode(ctx)) === "admin") return null; // the administrator's menu has these pages as tabs already
   const t = await getTranslations("clinic.financeNav");
   const can = (p: string) => ctx.permissions.has(p as never);
   const base = `/c/${ctx.tenant.slug}`;

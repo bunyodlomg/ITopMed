@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PermissionPicker } from "@/components/permission-picker";
 import { Form, SubmitButton, TextField } from "@/components/ui/form";
-import { Alert, Badge, Card, CardBody, CardHeader, PageHeader, Table, Td, Th } from "@/components/ui/primitives";
+import { Alert, Badge, Card, CardBody, PageHeader, Table, Td, Th } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
 import { listRoles } from "@/server/clinic/roles";
 import { createRoleAction } from "../../../clinic-actions";
@@ -51,7 +51,8 @@ export default async function RolesPage({ params, searchParams }: { params: Prom
       </Card>
 
       <Card className="mt-6">
-        <CardHeader title={t("clinic.roles.create")} />
+        <details>
+          <summary className="flex min-h-14 cursor-pointer items-center px-5 text-[0.9375rem] font-medium text-accent sm:px-6">{t("clinic.roles.create")}</summary>
         <CardBody>
           <Form action={createRoleAction}>
             <input type="hidden" name="$slug" value={ctx.tenant.slug} />
@@ -62,6 +63,7 @@ export default async function RolesPage({ params, searchParams }: { params: Prom
             </div>
           </Form>
         </CardBody>
+        </details>
       </Card>
     </>
   );

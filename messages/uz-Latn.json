@@ -41,7 +41,8 @@
     "showAllCount": "Hammasini koʻrsatish ({count})",
     "more": "Yana",
     "export": "Eksport",
-    "showSecret": "Yozilganini koʻrsatish"
+    "showSecret": "Yozilganini koʻrsatish",
+    "pageParts": "Sahifa boʻlimlari"
   },
   "a11y": {
     "skipToContent": "Asosiy mazmunga oʻtish",
@@ -364,7 +365,9 @@
       "staffNow": "Xodimlar",
       "staffValue": "7 kunda {d7}, 30 kunda {d30}, jami {all}",
       "visitsToday": "Bugungi qabullar",
-      "invoices30d": "Bemor hisoblari (30 kun)"
+      "invoices30d": "Bemor hisoblari (30 kun)",
+      "attentionTitle": "Eʼtibor kerak",
+      "allGood": "Hammasi joyida: qarz ham, muammo ham yoʻq."
     },
     "billing": {
       "title": "Obuna va to'lovlar",
@@ -411,7 +414,12 @@
       "voidedBadge": "Bekor qilingan",
       "voided": "Bekor qilindi.",
       "settingsSaved": "Qoidalar saqlandi.",
-      "superOnly": "Faqat SuperAdmin ko'radi."
+      "superOnly": "Faqat SuperAdmin ko'radi.",
+      "tabs": {
+        "balances": "Klinikalar balansi",
+        "plans": "Tariflar",
+        "rules": "Qoidalar"
+      }
     },
     "clinicLogins": {
       "title": "Xodimlarning login va paroli",
@@ -420,7 +428,8 @@
       "password": "Yangi parol",
       "passwordHint": "Bo'sh qoldirsangiz, parol o'zgarmaydi. Kamida 8 belgi.",
       "save": "Saqlash",
-      "saved": "Saqlandi. Yangi login va parolni xodimga bering."
+      "saved": "Saqlandi. Yangi login va parolni xodimga bering.",
+      "change": "Login yoki parolni almashtirish"
     },
     "plans": {
       "title": "Tariflar va narxlar",
@@ -485,7 +494,9 @@
         "platform_staff_password_set": "Parol almashtirildi",
         "membership_login_set": "Xodim logini o'zgartirildi",
         "network_created": "Tarmoq yaratildi",
-        "support_access_requested": "Qo'llab-quvvatlash kirishi so'raldi"
+        "support_access_requested": "Qo'llab-quvvatlash kirishi so'raldi",
+        "tenant_deleted": "Klinika oʻchirildi",
+        "membership_admin_separated": "Admin shifokordan ajratildi"
       }
     },
     "inside": {
@@ -523,6 +534,13 @@
       "confirm": "Tasdiqlash uchun klinika manzilini yozing: {slug}",
       "submit": "Klinikani oʻchirish",
       "done": "Klinika butunlay oʻchirildi."
+    },
+    "clinicTabs": {
+      "overview": "Umumiy",
+      "people": "Xodimlar va loginlar",
+      "money": "Obuna va toʻlov",
+      "setup": "Dastur qismlari",
+      "access": "Toʻxtatish va oʻchirish"
     }
   },
   "clinic": {
@@ -562,7 +580,11 @@
       "doctorsToday": "Bugun ishlaydi",
       "doctorsTodayHint": "shifokor",
       "trialOver": "Sinov muddati tugadi. Ishni davom ettirish uchun ITop Med bilan bog'laning.",
-      "setupStructure": "Sohangizni oching va shifokor qoʻshing"
+      "setupStructure": "Sohangizni oching va shifokor qoʻshing",
+      "attentionTitle": "Eʼtibor kerak",
+      "waiting": "Hozir klinikada",
+      "finished": "Yakunlandi",
+      "doctorsNow": "Shifokor ishlaydi"
     },
     "settings": {
       "title": "Klinika sozlamalari",
@@ -583,7 +605,14 @@
       "locationUrlHint": "Google yoki Yandex xaritadagi klinika havolasi (https://…). Blankalarda QR kod bo'lib chiqadi — bemor skanerlab klinikani topadi.",
       "locationQrLabel": "Manzil (QR)",
       "channelUrl": "Telegram kanal",
-      "channelUrlHint": "Klinikaning ochiq Telegram kanali (https://t.me/… yoki @nomi). Koʻrik qogʻozining pastida QR kod bilan chiqadi — bemor skanerlab kanalga qoʻshiladi."
+      "channelUrlHint": "Klinikaning ochiq Telegram kanali (https://t.me/… yoki @nomi). Koʻrik qogʻozining pastida QR kod bilan chiqadi — bemor skanerlab kanalga qoʻshiladi.",
+      "tabs": {
+        "clinic": "Klinika",
+        "paper": "Blank va printer",
+        "rules": "Qoidalar",
+        "screen": "Kutish zali ekrani",
+        "data": "Maʼlumotlar"
+      }
     },
     "branches": {
       "title": "Filiallar",
@@ -4221,7 +4250,8 @@
     "servicesTitle": "Eng ko'p tushum keltirgan xizmatlar",
     "invoices": "{count} ta hisob",
     "qty": "{count} marta",
-    "fullReport": "To'liq hisobot →"
+    "fullReport": "To'liq hisobot →",
+    "otherDates": "Boshqa sana"
   },
   "medicines": {
     "title": "Dori bazasi",
@@ -6037,7 +6067,12 @@
     },
     "from": "Boshlanishi",
     "to": "Tugashi",
-    "workerAdded": "Xodim qoʻshildi. Logini: {username}. Parolni oʻziga ayting."
+    "workerAdded": "Xodim qoʻshildi. Logini: {username}. Parolni oʻziga ayting.",
+    "tabs": {
+      "places": "Ish joylari va xodimlar",
+      "departments": "Boʻlimlar va sohalar",
+      "parts": "Dastur qismlari"
+    }
   },
   "consumables": {
     "title": "Sarflanadigan materiallar",

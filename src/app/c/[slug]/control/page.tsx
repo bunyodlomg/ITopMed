@@ -86,7 +86,7 @@ export default async function ControlCenterPage({ params }: { params: Promise<{ 
 
         {c.money ? (
           <Card>
-            <CardHeader title={t("control.discounts")} description={t("control.discountsHint")} action={<Link className="text-[0.875rem] text-accent" href={`${base}/settings`}>{t("control.limits")}</Link>} />
+            <CardHeader title={t("control.discounts")} description={t("control.discountsHint")} action={<Link className="text-[0.875rem] text-accent" href={`${base}/settings?tab=rules`}>{t("control.limits")}</Link>} />
             <CardBody className="space-y-4 text-[0.875rem]">
               {c.discounts.length === 0 ? <p className="text-text-2">{t("control.noDiscounts")}</p> : null}
               <ul className="space-y-2">

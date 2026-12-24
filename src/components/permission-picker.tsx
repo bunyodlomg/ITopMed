@@ -30,7 +30,6 @@ export async function PermissionPicker({ selected, disabled }: { selected: Set<s
                 <input type="checkbox" name="permissions" value={p} defaultChecked={selected.has(p)} className="size-4 accent-[var(--accent)]" />
                 <span className="min-w-0">
                   <span className="block">{t(permissionMessageKey(p) as never)}</span>
-                  <span className="block font-mono text-[0.6875rem] text-text-3">{p}</span>
                 </span>
               </label>
             ))}

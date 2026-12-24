@@ -72,7 +72,7 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
           {fin.totals.map((c) => {
             const net = c.received - c.refunded;
             return (
-              <div key={c.currency} className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-5">
+              <div key={c.currency} className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
                 <Stat label={`${t("clinic.reports.net")} · ${c.currency}`} value={money(net, c.currency)} />
                 <Stat label={t("clinic.reports.invoiced")} value={money(c.invoiced, c.currency)} />
                 <Stat label={t("clinic.reports.refunded")} value={money(c.refunded, c.currency)} />

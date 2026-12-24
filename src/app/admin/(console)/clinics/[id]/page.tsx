@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Form, SelectField, SubmitButton, TextField } from "@/components/ui/form";
 import { Alert, Badge, Card, CardBody, CardHeader, DescriptionList, PageHeader, STATUS_TONE, buttonClass } from "@/components/ui/primitives";
+import { PageTabs, activeTab } from "@/components/ui/toolbar";
 import type { TenantStatus } from "@/generated/prisma/client";
 import { localizedName } from "@/lib/localized";
 import { platformCan } from "@/server/authz/platform";
@@ -10,14 +11,14 @@ import { platformDb } from "@/server/db";
 import { env } from "@/server/env";
 import { MODULES } from "@/server/modules/catalog";
 import { getTenantDetail } from "@/server/tenancy/provisioning";
-import { clinicBotAction, clinicLoginAction, extendTrialAction, startBillingAction, recordPaymentAction, voidBillingEntryAction, moduleAction, planAction, supportRequestAction, tenantStatusAction } from "../../../actions";
+import { clinicBotAction, extendTrialAction, startBillingAction, recordPaymentAction, voidBillingEntryAction, moduleAction, planAction, supportRequestAction, tenantStatusAction } from "../../../actions";
 import { clinicBotStatus } from "@/server/telegram/clinic-bot";
 import { clinicActivity, clinicBillingDetail } from "@/server/platform/billing";
 import { moneyFormatter } from "@/components/money";
 import { effectiveStatus, listGrantsForPlatform } from "@/server/support/access";
 import { listClinicLogins } from "@/server/platform/clinic-logins";
 import { clinicInside } from "@/server/platform/clinic-inside";
-import { ClinicInsideCard, DeleteClinicCard, SeparateAdminCard } from "@/components/admin/clinic-cards";
+import { ClinicInsideCard, ClinicPeopleCard, DeleteClinicCard, SeparateAdminCard } from "@/components/admin/clinic-cards";
 
 const LIFECYCLE: Record<TenantStatus, ("activate" | "suspend" | "reactivate" | "archive")[]> = {
   PROVISIONING: [],
@@ -27,9 +28,11 @@ const LIFECYCLE: Record<TenantStatus, ("activate" | "suspend" | "reactivate" | "
   ARCHIVED: ["reactivate"],
 };
 
+const TABS = ["overview", "people", "money", "setup", "access"] as const;
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-export default async function ClinicDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> }) {
+export default async function ClinicDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string; tab?: string }> }) {
   const p = await requirePlatform("tenants.read");
   const { id } = await params;
   if (!UUID.test(id)) notFound();
@@ -53,6 +56,8 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
   const activity = activityMap.get(tenant.id) ?? null;
   const logins = isSuper ? await listClinicLogins(p, tenant.id) : [];
   const inside = isSuper ? await clinicInside(p, tenant.id) : null;
+  const tabs = TABS.filter((k) => k !== "people" || isSuper);
+  const tab = activeTab(sp.tab, tabs);
   const today = new Date().toISOString().slice(0, 10);
   const canManage = platformCan(role, "tenants.manage");
   const appBase = env().APP_URL.replace(/\/$/, "");
@@ -76,8 +81,32 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <PageTabs label={t("common.pageParts")} active={tab} path={`/admin/clinics/${tenant.id}`} tabs={tabs.map((k) => ({ key: k, label: t(`admin.clinicTabs.${k}`), alert: k === "money" && (billing?.balance?.overdueDays ?? 0) > 0 }))} />
+
+      {tab === "overview" ? (
+        <Card className="mb-6">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-5 px-5 py-5 sm:grid-cols-3 sm:px-6 xl:grid-cols-5">
+            {[
+              { label: t("admin.control.lastActivity"), value: activity?.lastLoginAt ? format.relativeTime(new Date(activity.lastLoginAt)) : t("common.never") },
+              { label: t("admin.control.visitsToday"), value: format.number(activity?.appointmentsToday ?? 0) },
+              { label: t("admin.control.visits30d"), value: format.number(activity?.appointments30d ?? 0) },
+              { label: t("admin.control.patients30d"), value: format.number(activity?.newPatients30d ?? 0) },
+              { label: t("admin.inside.people"), value: format.number(activity?.activeStaff ?? 0) },
+            ].map((x) => (
+              <div key={x.label} className="flex min-w-0 flex-col-reverse justify-end gap-1">
+                <dt className="text-[0.8125rem] text-text-2">{x.label}</dt>
+                <dd className="text-[1.375rem] font-semibold leading-tight tracking-[-0.01em] tabular-nums">{x.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      ) : null}
+      {tab === "overview" ? (
+        <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          {inside ? <ClinicInsideCard inside={inside} timezone={tenant.timezone} /> : null}
+        </div>
+        <div className="space-y-6">
           <Card>
             <CardHeader title={t("admin.clinicDetail.workspace")} />
             <CardBody>
@@ -96,10 +125,31 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
               />
             </CardBody>
           </Card>
+          <Card>
+            <CardHeader title={t("admin.clinicDetail.branches")} />
+            <ul className="divide-y divide-border">
+              {tenant.branches.map((b) => (
+                <li key={b.id} className="flex items-center justify-between gap-2 px-6 py-3 text-[0.875rem]">
+                  <span className="truncate">{b.name}</span>
+                  {b.isMain ? <Badge tone="accent">{t("admin.clinicDetail.main")}</Badge> : null}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+        </div>
+      ) : null}
 
-          {inside ? <ClinicInsideCard inside={inside} timezone={tenant.timezone} /> : null}
+      {tab === "people" ? (
+        <div className="space-y-6">
           {inside && (tenant.status === "ACTIVE" || tenant.status === "TRIAL") ? <SeparateAdminCard tenantId={tenant.id} people={inside.people} /> : null}
+          {inside ? <ClinicPeopleCard tenantId={tenant.id} people={inside.people} logins={logins} timezone={tenant.timezone} /> : null}
+        </div>
+      ) : null}
 
+      {tab === "money" ? (
+        <div className="grid items-start gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
           <Card id="billing">
             <CardHeader title={t("admin.billing.clinicTitle")} description={t("admin.billing.clinicHint")} />
             {billing ? (
@@ -189,116 +239,7 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
               </CardBody>
             )}
           </Card>
-
-          <Card id="activity">
-            <CardHeader title={t("admin.control.activityTitle")} description={t("admin.control.activityHint")} />
-            <CardBody>
-              <DescriptionList
-                items={[
-                  { label: t("admin.control.lastActivity"), value: activity?.lastLoginAt ? format.relativeTime(new Date(activity.lastLoginAt)) : t("common.never") },
-                  { label: t("admin.control.staffNow"), value: t("admin.control.staffValue", { d7: activity?.staff7d ?? 0, d30: activity?.staff30d ?? 0, all: activity?.activeStaff ?? 0 }) },
-                  { label: t("admin.control.visitsToday"), value: format.number(activity?.appointmentsToday ?? 0) },
-                  { label: t("admin.control.visits30d"), value: format.number(activity?.appointments30d ?? 0) },
-                  { label: t("admin.control.patients30d"), value: format.number(activity?.newPatients30d ?? 0) },
-                  { label: t("admin.control.invoices30d"), value: format.number(activity?.invoices30d ?? 0) },
-                ]}
-              />
-            </CardBody>
-          </Card>
-
-          {isSuper && logins.length ? (
-            <Card id="logins">
-              <CardHeader title={t("admin.clinicLogins.title")} description={t("admin.clinicLogins.hint")} />
-              <CardBody className="space-y-5">
-                {logins.map((m) => (
-                  <Form key={m.membershipId} action={clinicLoginAction} className="space-y-3 border-t border-border pt-4 first:border-t-0 first:pt-0">
-                    <input type="hidden" name="tenantId" value={tenant.id} />
-                    <input type="hidden" name="membershipId" value={m.membershipId} />
-                    <p className="text-[0.875rem] font-semibold">
-                      {m.fullName} <span className="font-normal text-text-2">· {m.roleKeys.map((k) => t(`roles.${k}` as never)).join(", ")}</span>
-                    </p>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <TextField name="username" label={t("admin.clinicLogins.login")} defaultValue={m.username} autoComplete="off" required />
-                      <TextField name="password" label={t("admin.clinicLogins.password")} hint={t("admin.clinicLogins.passwordHint")} autoComplete="new-password" />
-                    </div>
-                    <SubmitButton variant="secondary">{t("admin.clinicLogins.save")}</SubmitButton>
-                  </Form>
-                ))}
-              </CardBody>
-            </Card>
-          ) : null}
-
-          <Card id="telegram-bot">
-            <CardHeader title={t("admin.clinicBot.title")} description={t("admin.clinicBot.hint")} />
-            <CardBody className="space-y-4 text-[0.875rem]">
-              {bot ? (
-                <DescriptionList
-                  items={[
-                    { label: t("admin.clinicBot.bot"), value: <span className="font-medium">@{bot.username}</span> },
-                    { label: t("admin.clinicBot.connectedAt"), value: format.dateTime(bot.connectedAt, { dateStyle: "medium", timeStyle: "short" }) },
-                    { label: t("admin.clinicBot.miniApp"), value: <span className="break-all font-mono text-[0.8125rem]">{appBase}/tg/{tenant.slug}</span> },
-                    { label: t("admin.clinicBot.loginPage"), value: <span className="break-all font-mono text-[0.8125rem]">{appBase}/login/{tenant.slug}</span> },
-                  ]}
-                />
-              ) : (
-                <p className="text-text-2">{t("admin.clinicBot.none")}</p>
-              )}
-              {canManage ? (
-                <Form action={clinicBotAction} successMessage="admin.clinicBot.saved">
-                  <input type="hidden" name="tenantId" value={tenant.id} />
-                  <ol className="list-decimal space-y-1 pl-5 text-text-2">
-                    <li>{t("admin.clinicBot.step1")}</li>
-                    <li>{t("admin.clinicBot.step3")}</li>
-                  </ol>
-                  <TextField name="token" type="password" label={t("admin.clinicBot.token")} hint={t("admin.clinicBot.tokenHint")} autoComplete="off" required />
-                  <div className="flex flex-wrap gap-2">
-                    <SubmitButton>{bot ? t("admin.clinicBot.replace") : t("admin.clinicBot.connect")}</SubmitButton>
-                  </div>
-                </Form>
-              ) : null}
-              {canManage && bot ? (
-                <Form action={clinicBotAction} successMessage="admin.clinicBot.removed">
-                  <input type="hidden" name="tenantId" value={tenant.id} />
-                  <input type="hidden" name="op" value="disconnect" />
-                  <SubmitButton variant="danger">{t("admin.clinicBot.disconnect")}</SubmitButton>
-                </Form>
-              ) : null}
-            </CardBody>
-          </Card>
-
-          <Card>
-            <CardHeader title={t("admin.clinicDetail.modules")} description={t("admin.clinicDetail.modulesHint")} />
-            <ul className="divide-y divide-border">
-              {MODULES.map((m) => {
-                const on = m.core || enabled.get(m.key) === true;
-                return (
-                  <li key={m.key} className="flex items-center justify-between gap-3 px-6 py-3">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className="text-[0.875rem] font-medium">{t(`modules.${m.key}`)}</span>
-                      {m.status === "planned" ? <Badge>{t("common.planned")}</Badge> : null}
-                    </div>
-                    {m.core ? (
-                      <span className="text-[0.8125rem] text-text-3">{t("admin.clinicDetail.alwaysOn")}</span>
-                    ) : platformCan(role, "modules.manage") ? (
-                      <form action={moduleAction}>
-                        <input type="hidden" name="tenantId" value={tenant.id} />
-                        <input type="hidden" name="moduleKey" value={m.key} />
-                        <input type="hidden" name="enabled" value={on ? "false" : "true"} />
-                        <button className={buttonClass(on ? "secondary" : "primary", "sm")} aria-pressed={on}>
-                          {on ? t("admin.clinicDetail.disable") : t("admin.clinicDetail.enable")}
-                        </button>
-                      </form>
-                    ) : (
-                      <Badge tone={on ? "success" : "neutral"}>{on ? t("common.yes") : t("common.no")}</Badge>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
-
         </div>
-
         <div className="space-y-6">
           <Card id="subscription">
             <CardHeader title={t("admin.clinicDetail.subscription")} />
@@ -339,19 +280,105 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
               ) : null}
             </CardBody>
           </Card>
+        </div>
+        </div>
+      ) : null}
 
+      {tab === "setup" ? (
+        <div className="grid items-start gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
           <Card>
-            <CardHeader title={t("admin.clinicDetail.branches")} />
+            <CardHeader title={t("admin.clinicDetail.modules")} description={t("admin.clinicDetail.modulesHint")} />
             <ul className="divide-y divide-border">
-              {tenant.branches.map((b) => (
-                <li key={b.id} className="flex items-center justify-between gap-2 px-6 py-3 text-[0.875rem]">
-                  <span className="truncate">{b.name}</span>
-                  {b.isMain ? <Badge tone="accent">{t("admin.clinicDetail.main")}</Badge> : null}
-                </li>
-              ))}
+              {MODULES.map((m) => {
+                const on = m.core || enabled.get(m.key) === true;
+                return (
+                  <li key={m.key} className="flex items-center justify-between gap-3 px-6 py-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="text-[0.875rem] font-medium">{t(`modules.${m.key}`)}</span>
+                      {m.status === "planned" ? <Badge>{t("common.planned")}</Badge> : null}
+                    </div>
+                    {m.core ? (
+                      <span className="text-[0.8125rem] text-text-3">{t("admin.clinicDetail.alwaysOn")}</span>
+                    ) : platformCan(role, "modules.manage") ? (
+                      <form action={moduleAction}>
+                        <input type="hidden" name="tenantId" value={tenant.id} />
+                        <input type="hidden" name="moduleKey" value={m.key} />
+                        <input type="hidden" name="enabled" value={on ? "false" : "true"} />
+                        <button className={buttonClass(on ? "secondary" : "primary", "sm")} aria-pressed={on}>
+                          {on ? t("admin.clinicDetail.disable") : t("admin.clinicDetail.enable")}
+                        </button>
+                      </form>
+                    ) : (
+                      <Badge tone={on ? "success" : "neutral"}>{on ? t("common.yes") : t("common.no")}</Badge>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </Card>
+        </div>
+        <div className="space-y-6">
+          <Card id="telegram-bot">
+            <CardHeader title={t("admin.clinicBot.title")} description={t("admin.clinicBot.hint")} />
+            <CardBody className="space-y-4 text-[0.875rem]">
+              {bot ? (
+                <DescriptionList
+                  items={[
+                    { label: t("admin.clinicBot.bot"), value: <span className="font-medium">@{bot.username}</span> },
+                    { label: t("admin.clinicBot.connectedAt"), value: format.dateTime(bot.connectedAt, { dateStyle: "medium", timeStyle: "short" }) },
+                    { label: t("admin.clinicBot.miniApp"), value: <span className="break-all font-mono text-[0.8125rem]">{appBase}/tg/{tenant.slug}</span> },
+                    { label: t("admin.clinicBot.loginPage"), value: <span className="break-all font-mono text-[0.8125rem]">{appBase}/login/{tenant.slug}</span> },
+                  ]}
+                />
+              ) : (
+                <p className="text-text-2">{t("admin.clinicBot.none")}</p>
+              )}
+              {canManage ? (
+                <Form action={clinicBotAction} successMessage="admin.clinicBot.saved">
+                  <input type="hidden" name="tenantId" value={tenant.id} />
+                  <ol className="list-decimal space-y-1 pl-5 text-text-2">
+                    <li>{t("admin.clinicBot.step1")}</li>
+                    <li>{t("admin.clinicBot.step3")}</li>
+                  </ol>
+                  <TextField name="token" type="password" label={t("admin.clinicBot.token")} hint={t("admin.clinicBot.tokenHint")} autoComplete="off" required />
+                  <div className="flex flex-wrap gap-2">
+                    <SubmitButton>{bot ? t("admin.clinicBot.replace") : t("admin.clinicBot.connect")}</SubmitButton>
+                  </div>
+                </Form>
+              ) : null}
+              {canManage && bot ? (
+                <Form action={clinicBotAction} successMessage="admin.clinicBot.removed">
+                  <input type="hidden" name="tenantId" value={tenant.id} />
+                  <input type="hidden" name="op" value="disconnect" />
+                  <SubmitButton variant="danger">{t("admin.clinicBot.disconnect")}</SubmitButton>
+                </Form>
+              ) : null}
+            </CardBody>
+          </Card>
+        </div>
+        </div>
+      ) : null}
 
+      {tab === "access" ? (
+        <div className="grid items-start gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          {platformCan(role, "tenants.lifecycle") && actions.length > 0 ? (
+            <Card>
+              <CardHeader title={t("admin.clinicDetail.lifecycle")} description={t("admin.clinicDetail.lifecycleHint")} />
+              <CardBody>
+                <Form action={tenantStatusAction}>
+                  <input type="hidden" name="tenantId" value={tenant.id} />
+                  <SelectField name="lifecycle" label={t("common.actions")} options={actions.map((a) => ({ value: a, label: t(`admin.clinicDetail.${a}`) }))} />
+                  <TextField name="reason" label={t("admin.clinicDetail.reason")} hint={t("admin.clinicDetail.reasonHint")} />
+                  <SubmitButton variant="secondary" full>{t("common.confirm")}</SubmitButton>
+                </Form>
+              </CardBody>
+            </Card>
+          ) : null}
+          {inside ? <DeleteClinicCard tenantId={tenant.id} slug={tenant.slug} patients={inside.counts.patients} people={inside.people.length} archived={tenant.status === "ARCHIVED"} /> : null}
+        </div>
+        <div className="space-y-6">
           <Card>
             <CardHeader title={t("admin.support.title")} description={t("admin.support.hint")} />
             <CardBody className="space-y-4">
@@ -384,23 +411,10 @@ export default async function ClinicDetailPage({ params, searchParams }: { param
               ) : null}
             </CardBody>
           </Card>
-
-          {platformCan(role, "tenants.lifecycle") && actions.length > 0 ? (
-            <Card>
-              <CardHeader title={t("admin.clinicDetail.lifecycle")} description={t("admin.clinicDetail.lifecycleHint")} />
-              <CardBody>
-                <Form action={tenantStatusAction}>
-                  <input type="hidden" name="tenantId" value={tenant.id} />
-                  <SelectField name="lifecycle" label={t("common.actions")} options={actions.map((a) => ({ value: a, label: t(`admin.clinicDetail.${a}`) }))} />
-                  <TextField name="reason" label={t("admin.clinicDetail.reason")} hint={t("admin.clinicDetail.reasonHint")} />
-                  <SubmitButton variant="secondary" full>{t("common.confirm")}</SubmitButton>
-                </Form>
-              </CardBody>
-            </Card>
-          ) : null}
-          {inside ? <DeleteClinicCard tenantId={tenant.id} slug={tenant.slug} patients={inside.counts.patients} people={inside.people.length} archived={tenant.status === "ARCHIVED"} /> : null}
         </div>
-      </div>
+        </div>
+      ) : null}
+
     </>
   );
 }

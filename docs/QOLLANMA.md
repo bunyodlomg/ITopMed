@@ -173,11 +173,11 @@ Hech qaysi boshqaruv darajasi (SuperAdmin ham) bemorlarning tibbiy ma'lumotlarin
 3. "Klinikani yaratish" → **"Klinika tayyor"** va kirish manzili chiqadi. Login va parolni egaga o'zingiz bering. Parol keyin hech qayerda ko'rsatilmaydi va saqlanmaydi (faqat shifrlangan xesh).
 4. Ega birinchi marta kirganda klinika sohasiga moslab **o'zi to'liq sozlanadi**: xizmatlar, hujjat va yozuv shablonlari, egaga shifokor roli va Du–Ju 9:00–18:00 jadval. Egaga faqat xizmatlarga narx qo'yish qoladi.
 
-**Klinika ichida nima borligi:** klinika sahifasidagi **"Klinika ichida"** kartasida xodimlar va loginlari, bo'limlar, xizmat va shablonlar soni, qaysi ish joyi oxirgi marta qachon ishlagani va egasining oxirgi o'zgarishlari ko'rinadi. Bemor ma'lumotlari ko'rinmaydi.
+**Klinika ichida nima borligi:** klinika sahifasi besh bo'limdan iborat: **Umumiy**, **Xodimlar va loginlar**, **Obuna va to'lov**, **Dastur qismlari**, **To'xtatish va o'chirish**. **Umumiy** bo'limida klinika bo'limlari, xizmat va shablonlar soni, qaysi ish joyi oxirgi marta qachon ishlagani va egasining oxirgi o'zgarishlari ko'rinadi. Bemor ma'lumotlari ko'rinmaydi.
 
 **Adminni shifokordan ajratish:** bir kishi ham ega, ham shifokor bo'lsa, shu sahifada karta chiqadi. Admin uchun alohida ism, login va parol yozasiz. Shifokorning o'z logini va ishi o'zgarmaydi, faqat Admin tugmasi yo'qoladi.
 
-**Klinikani o'chirish:** sahifa pastida. Bemori bor klinika avval arxivlanadi (**Hayot sikli → Arxivlash**), keyin manzilini yozib tasdiqlaysiz. Hammasi, to'lovlar tarixi ham o'chadi va qaytmaydi. Katta klinikani ish vaqtidan tashqarida o'chiring: bir necha ming bemor bir necha soniya, juda kattasi bir daqiqacha oladi. Arxivlangan klinikani esa istalgan payt qayta yoqish mumkin.
+**Klinikani o'chirish:** klinika sahifasi → **To'xtatish va o'chirish**. Bemori bor klinika avval arxivlanadi (**Hayot sikli → Arxivlash**), keyin manzilini yozib tasdiqlaysiz. Hammasi, to'lovlar tarixi ham o'chadi va qaytmaydi. Katta klinikani ish vaqtidan tashqarida o'chiring: bir necha ming bemor bir necha soniya, juda kattasi bir daqiqacha oladi. Arxivlangan klinikani esa istalgan payt qayta yoqish mumkin.
 
 ### 5.1a. Tarmoqlar (franshiza)
 1. **Tarmoqlar → Yangi tarmoq:** nom, mas'ul shaxs, telefon.
@@ -186,8 +186,8 @@ Hech qaysi boshqaruv darajasi (SuperAdmin ham) bemorlarning tibbiy ma'lumotlarin
 4. Klinikani tarmoqdan chiqarsangiz, u alohida klinika bo'lib qoladi, ma'lumoti o'zgarmaydi.
 
 ### 5.1b. Tarif, sinov va to'lov
-1. **Obuna va to'lovlar → Tariflar va narxlar:** har tarifning oylik narxi, xodim va filial chegarasi, sinov kunlari. Narx 0 bo'lsa hisob chiqmaydi.
-2. Yangi klinika **sinov**da ochiladi. To'lashga kelishsa: klinika sahifasi → **Hayot sikli → Faollashtirish**. Shundan keyin har oy hisob chiqadi (birinchi oy to'liq oy uchun).
+1. **Obuna va to'lovlar → Tariflar:** har tarifning oylik narxi, xodim va filial chegarasi, sinov kunlari. Narx 0 bo'lsa hisob chiqmaydi.
+2. Yangi klinika **sinov**da ochiladi. To'lashga kelishsa: klinika sahifasi → **To'xtatish va o'chirish** → **Hayot sikli → Faollashtirish**. Shundan keyin har oy hisob chiqadi (birinchi oy to'liq oy uchun).
 3. Sinov tugasa bosh sahifada **"Sizning qaroringiz kerak"** ro'yxatida chiqadi: faollashtiring, uzaytiring yoki to'xtating. Avtomatik to'xtatishni shu sahifadagi qoidalarda yoqish mumkin (boshida o'chiq).
 4. To'xtatilgan qarzdor klinikani qayta yoqsangiz, unga to'lash uchun **7 kun** beriladi; to'lamasa yana avtomatik to'xtaydi.
 
@@ -200,7 +200,7 @@ Hech qaysi boshqaruv darajasi (SuperAdmin ham) bemorlarning tibbiy ma'lumotlarin
    - **Asosiy yo'nalish: Kardiologiya** — kardiolog konsultatsiyasi, EKG, exokardiografiya, Xolter, 24 soatlik qon bosimi monitoringi va yuklamali sinov xizmatlari qo'shiladi;
    - "Men shu yerda shifokorman" → Kardiologiya, Du–Ju 9:00–18:00 jadval;
    - Administrator bo'lmasa: "Registratura va kassani o'zim qilaman".
-   **Klinikani qurish** sahifasi (menyuda "Klinika" bo'limida): **Sohani ochish** ro'yxatidan sohangizni tanlang va "Bo'limni ochish"ni bosing. Bo'lim xizmatlari, ko'rik va tekshiruv shablonlari bilan ochiladi. Kardiologiya to'plami ishlab turgan kardiologiya markazining shablonlari bilan bir xil. Shu sahifada **Xodim qo'shish** (shifokorga kabinet, jadval va xizmatlar birdaniga beriladi), ish joylari qachon ishlagani va dastur qismlarini yoqish yoki o'chirish bor.
+   **Klinikani qurish** sahifasi (menyuda "Klinika" bo'limida): **Bo'limlar va sohalar** bo'limidagi **Sohani ochish** ro'yxatidan sohangizni tanlang va "Bo'limni ochish"ni bosing. Bo'lim xizmatlari, ko'rik va tekshiruv shablonlari bilan ochiladi. Kardiologiya to'plami ishlab turgan kardiologiya markazining shablonlari bilan bir xil. Shu sahifada **Xodim qo'shish** (shifokorga kabinet, jadval va xizmatlar birdaniga beriladi), ish joylari qachon ishlagani va dastur qismlarini yoqish yoki o'chirish bor.
 3. **Xizmatlar va narxlar:** har bir xizmatga narx qo'ying (narxsiz xizmatga hisob chiqarib bo'lmaydi).
 4. Kerak bo'lsa **Xodimlar → Taklif qilish:** hamshira, administrator va h.k.
 5. Tayyor: bemorni ro'yxatga olish → qabulga yozish → kelganini belgilash → ko'rik → hisob → to'lov.
@@ -233,9 +233,9 @@ Har bir xodim **login va parol** bilan kiradi (masalan, `dr.karimov`). Login his
 | Vazifa | Qayerda |
 |---|---|
 | Klinikani yaratish, to'xtatish, qayta yoqish, arxivlash | `/admin/clinics` → klinika |
-| Tarifni o'zgartirish, bo'limlarni yoqish/o'chirish | Klinika sahifasi → Tarif / Modullar |
+| Tarifni o'zgartirish, bo'limlarni yoqish/o'chirish | Klinika sahifasi → Obuna va to'lov / Dastur qismlari |
 | Egaga taklifni qayta yuborish yoki bekor qilish | Klinika sahifasi → Takliflar |
-| Klinikaga yordam berish uchun kirish | Klinika sahifasi → Qo'llab-quvvatlash so'rovi (klinika tasdiqlaydi, vaqt cheklangan, auditda yoziladi) |
+| Klinikaga yordam berish uchun kirish | Klinika sahifasi → To'xtatish va o'chirish → Qo'llab-quvvatlash kirishi (klinika tasdiqlaydi, vaqt cheklangan, auditda yoziladi) |
 | O'z jamoangiz | `/admin/staff`: taklif qilish |
 | Kim nima qildi | `/admin/audit` → "Zanjirni tekshirish" (jurnal o'zgartirilmaganini isbotlaydi) |
 | O'z xavfsizligingiz | Pastki chapdagi qalqon belgisi → tiklash kodlari |
@@ -265,7 +265,7 @@ Har bir xodim **login va parol** bilan kiradi (masalan, `dr.karimov`). Login his
 
 **Bemorni butunlay o'chirish** (shifokor yoki klinika egasi): Bemorlar → bemor → sahifa pastidagi «Bemorni o'chirish» → belgini qo'ying → tasdiqlang. Bemor bilan birga navbatlari, ko'riklari, natijalari, fayllari, hisoblari va to'lovlari ham o'chadi, qaytarib bo'lmaydi. To'lovi kassa hisobidan ham chiqadi. Kim va qachon o'chirgani audit jurnalida qoladi.
 
-**Nazorat qoidalari** (Sozlamalar → Nazorat qoidalari; faqat ega o'zgartiradi):
+**Nazorat qoidalari** (Klinika → Klinika sozlamalari → Qoidalar; faqat ega o'zgartiradi):
 - xodim bera oladigan eng katta chegirma foizi (masalan 10%); undan oshsa tizim rad etadi;
 - har bir chegirma uchun sabab yozish majburiyligi. Sabab hisobda va nazorat markazida ko'rinadi.
 Egaga bu cheklovlar tegishli emas.
@@ -276,7 +276,7 @@ Egaga bu cheklovlar tegishli emas.
 
 ## 7c. Bemor portali orqali onlayn yozilish
 1. **Shifokorlar va jadval** → shifokor profilida "Onlayn yozilishni qabul qiladi" belgisini yoqing (shifokorning ish jadvali bo'lishi kerak).
-2. **Sozlamalar → Nazorat qoidalari → Onlayn yozilish:** necha kun oldindan, hozirdan kamida necha soat keyin, bitta bemorga nechta onlayn qabul (masalan 30 kun, 2 soat, 3 ta).
+2. **Klinika sozlamalari → Qoidalar → Onlayn yozilish:** necha kun oldindan, hozirdan kamida necha soat keyin, bitta bemorga nechta onlayn qabul (masalan 30 kun, 2 soat, 3 ta).
 3. Bemor portalda **"Qabulga yozilish"**: shifokor → kun va bo'sh vaqt → tasdiqlash. Band vaqtlar, dam olish kunlari va ish soatlari avtomatik hisobga olinadi; ikki bemor bir vaqtga yozila olmaydi (baza darajasida).
 4. Onlayn yozilgan qabul navbat va qabullar ro'yxatida oddiy qabul kabi ko'rinadi (manbasi: portal). Bemorga tasdiq va eslatma boradi.
 
@@ -297,7 +297,7 @@ Shifokor qabul sahifasida: **"Shablondan to'ldirish"** (faqat bo'sh bo'limlar to
 
 ## 7f. Statsionar, bo'lib to'lash, fikrlar va qayta chaqirish
 
-**Statsionar** (Sozlamalar → modullardan yoqiladi, boshida o'chiq):
+**Statsionar** (Klinikani qurish → Dastur qismlaridan yoqiladi, boshida o'chiq):
 1. "Statsionar" → "Palata va yotoqlar": palata oching, nechta yotoq borligini yozing, bir kunlik narxni xizmatlar ro'yxatidan tanlang.
 2. Bemor kartasida "Yotqizish"ni bosing, yotoqni tanlang.
 3. Shifokor dori va vaqtini yozadi, hamshira har birini "Berildi" yoki "Rad etdi" deb belgilaydi. Ko'riklar shu sahifada yoziladi.

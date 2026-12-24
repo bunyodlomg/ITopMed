@@ -595,7 +595,7 @@ async function main() {
   });
 
   await step(owner, "purge card", async () => {
-    await owner.goto(`${C}/settings`);
+    await owner.goto(`${C}/settings?tab=data`);
     await settle(owner);
     const form = owner.locator('form:has(input[name="confirm"])');
     await form.scrollIntoViewIfNeeded();

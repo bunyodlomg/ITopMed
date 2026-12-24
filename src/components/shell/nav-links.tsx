@@ -24,6 +24,8 @@ export interface NavGroup {
   collapsible?: boolean;
   /** Rail icon of the section (desktop sections mode). */
   icon?: IconName;
+  /** Administrators' phone menu: the section is one named line that unfolds its pages. */
+  line?: boolean;
 }
 
 function isActive(item: NavItem, pathname: string) {
@@ -55,6 +57,7 @@ function ItemList({ items, pathname }: { items: NavItem[]; pathname: string }) {
   );
 }
 
+const lineClass = "flex min-h-11 items-center gap-3 rounded-[8px] px-4 text-[0.90625rem] font-medium text-text hover:bg-chip";
 const headingClass = "px-4 text-[0.71875rem] font-semibold uppercase tracking-[0.06em] text-text-3";
 
 export function NavLinks({ items, label, groups = [] }: { items: NavItem[]; label: string; groups?: NavGroup[] }) {
@@ -63,11 +66,27 @@ export function NavLinks({ items, label, groups = [] }: { items: NavItem[]; labe
   const known = new Set(groups.map((g) => g.id));
   const loose = items.filter((i) => !i.group || !known.has(i.group));
   return (
-    <nav aria-label={label} className="space-y-5">
+    <nav aria-label={label} className={groups.some((g) => g.line) ? "space-y-1" : "space-y-5"}>
       {loose.length ? <ItemList items={loose} pathname={pathname} /> : null}
       {groups.map((g) => {
         const own = items.filter((i) => i.group === g.id);
         if (!own.length) return null; // a role without these pages sees no empty heading
+        if (g.line) {
+          if (own.length === 1) return <ItemList key={g.id} items={own.map((i) => ({ ...i, label: g.label }))} pathname={pathname} />;
+          const holdsCurrent = own.some((i) => isActive(i, pathname));
+          return (
+            <details key={`${g.id}-${holdsCurrent}`} open={holdsCurrent} className="group/nav">
+              <summary className={cx(lineClass, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
+                {g.icon ? <Icon name={g.icon} className="size-[18px] shrink-0" /> : null}
+                <span className="min-w-0 flex-1">{g.label}</span>
+                <ChevronDown aria-hidden className="size-4 shrink-0 text-text-3 transition-transform duration-[var(--dur-quick)] ease-[var(--ease-out)] group-open/nav:rotate-180" />
+              </summary>
+              <div className="animate-drop mb-2 ml-4 mt-1 border-l border-border pl-1">
+                <ItemList items={own} pathname={pathname} />
+              </div>
+            </details>
+          );
+        }
         if (g.collapsible) {
           const holdsCurrent = own.some((i) => isActive(i, pathname));
           return (

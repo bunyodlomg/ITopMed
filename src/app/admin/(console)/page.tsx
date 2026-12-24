@@ -1,8 +1,8 @@
-import { Activity, AlertTriangle, Building2, Clock, PauseCircle, Stethoscope, TrendingUp, UserPlus, Users, Wallet, ZapOff } from "lucide-react";
+import { Activity, Building2, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
-import { Badge, ButtonLink, Card, CardHeader, EmptyState, PageHeader, STATUS_TONE, Stat, Table, Td, Th } from "@/components/ui/primitives";
+import { Badge, ButtonLink, Card, CardHeader, EmptyState, PageHeader, STATUS_TONE, Table, Td, Th } from "@/components/ui/primitives";
 import { localizedName } from "@/lib/localized";
 import { requirePlatform } from "@/server/auth/guards";
 import { billingOverview, recentPlatformActivity } from "@/server/platform/billing";
@@ -21,24 +21,24 @@ export default async function AdminDashboard() {
     getLocale(),
     moneyFormatter(),
     billingOverview(p),
-    recentPlatformActivity(p, 8),
+    recentPlatformActivity(p, 6),
   ]);
 
   const count = (s: string) => o.rows.filter((r) => r.tenant.status === s).length;
   const overdue = o.rows.filter((r) => (r.balance?.overdueDays ?? 0) > 0).sort((a, b) => (b.balance?.overdueDays ?? 0) - (a.balance?.overdueDays ?? 0));
   const inactive = o.rows.filter((r) => r.tenant.status === "ACTIVE" && (r.daysSinceLogin === null || r.daysSinceLogin >= o.inactiveAfterDays));
-  const attention = o.rows.filter((r) => r.trialOver || r.notBilled);
-  const nearLimit = o.rows.filter((r) => r.nearLimit);
+  // One list of what needs a decision, the most urgent first; each clinic once per reason.
+  const alerts = [
+    ...overdue.map((r) => ({ key: `d${r.tenant.id}`, name: r.tenant.name, href: `/admin/clinics/${r.tenant.id}?tab=money`, tone: "danger" as const, text: `${money(r.balance!.debtMinor, r.balance!.currency)} · ${t("admin.billing.overdueBy", { days: r.balance!.overdueDays })}` })),
+    ...o.rows.filter((r) => r.trialOver || r.notBilled).map((r) => ({ key: `t${r.tenant.id}`, name: r.tenant.name, href: `/admin/clinics/${r.tenant.id}?tab=money`, tone: "warning" as const, text: r.trialOver ? t("admin.plans.trialOver") : t("admin.plans.notBilled") })),
+    ...o.rows.filter((r) => r.nearLimit).map((r) => ({ key: `l${r.tenant.id}`, name: r.tenant.name, href: `/admin/clinics/${r.tenant.id}?tab=money`, tone: "warning" as const, text: t("admin.control.nearLimit") })),
+    ...inactive.map((r) => ({ key: `i${r.tenant.id}`, name: r.tenant.name, href: `/admin/clinics/${r.tenant.id}`, tone: "neutral" as const, text: t("admin.control.inactive", { days: o.inactiveAfterDays }) })),
+  ];
   const currency = o.rows.find((r) => r.tenant.subscription)?.tenant.subscription?.plan.currency ?? "UZS";
 
   // Platform totals, summed from the per-clinic figures already loaded (counts and sums only).
   const sum = (f: (r: (typeof o.rows)[number]) => number | bigint) => o.rows.reduce<bigint>((s, r) => s + BigInt(f(r)), 0n);
-  const staff7d = Number(sum((r) => r.activity?.staff7d ?? 0));
-  const visits30d = Number(sum((r) => r.activity?.appointments30d ?? 0));
-  const patients30d = Number(sum((r) => r.activity?.newPatients30d ?? 0));
-  const invoiced = sum((r) => r.balance?.invoicedMinor ?? 0n);
   const paid = sum((r) => r.balance?.paidMinor ?? 0n);
-  const collectedPct = invoiced > 0n ? Number((paid * 100n) / invoiced) : 100;
 
   return (
     <>
@@ -53,85 +53,51 @@ export default async function AdminDashboard() {
         }
       />
 
-      {/* Money: the monthly run rate is the hero, then what is collected and what is still owed. */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Stat
-          variant="hero"
-          className="col-span-2"
-          label={t("admin.control.mrr")}
-          value={money(o.mrr, currency)}
-          icon={<TrendingUp />}
-          hint={t("admin.dashboard.activeClinics", { count: count("ACTIVE") })}
-        />
-        <Stat variant="inset" label={t("admin.activity.collected")} value={money(paid, currency)} icon={<Wallet className="size-4" />} hint={t("admin.activity.collectionRate", { pct: collectedPct })} />
-        <Stat variant="inset" label={t("admin.control.debt")} value={money(o.debt, currency)} icon={<AlertTriangle className="size-4" />} hint={t("admin.control.overdueCount", { count: overdue.length })} />
-      </div>
+      <div className="grid gap-4 lg:grid-cols-12">
+        {/* The month's money leads; what is collected and owed stands under it. */}
+        <div className="@container bg-hero flex min-w-0 flex-col justify-between gap-6 rounded-[var(--radius-card)] p-5 text-on-hero shadow-hero sm:p-6 lg:col-span-7">
+          <div>
+            <p className="text-[0.90625rem] font-medium">{t("admin.control.mrr")}</p>
+            <p className="mt-2 text-[clamp(1.75rem,9cqi,2.75rem)] font-semibold leading-[1.1] tracking-[-0.03em] tabular-nums [overflow-wrap:anywhere]">{money(o.mrr, currency)}</p>
+            <p className="mt-2 text-[0.84375rem]">{t("admin.dashboard.activeClinics", { count: count("ACTIVE") })}</p>
+          </div>
+          <dl className="grid gap-x-6 gap-y-3 border-t border-white/20 pt-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-[0.8125rem]">{t("admin.activity.collected")}</dt>
+              <dd className="mt-0.5 text-[1.125rem] font-semibold tabular-nums">{money(paid, currency)}</dd>
+            </div>
+            <div>
+              <dt className="text-[0.8125rem]">{t("admin.control.debt")}</dt>
+              <dd className="mt-0.5 text-[1.125rem] font-semibold tabular-nums">{money(o.debt, currency)}</dd>
+            </div>
+          </dl>
+        </div>
 
-      {/* Scale and health. */}
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:mt-4 sm:gap-4 lg:grid-cols-4">
-        <Stat label={t("admin.activity.totalClinics")} value={format.number(o.rows.length)} icon={<Building2 className="size-4" />} hint={t("admin.control.trialCount", { count: count("TRIAL") })} />
-        <Stat label={t("admin.activity.totalStaff")} value={format.number(staff7d)} icon={<Users className="size-4" />} />
-        <Stat label={t("admin.activity.visits30d")} value={format.number(visits30d)} icon={<Stethoscope className="size-4" />} />
-        <Stat label={t("admin.activity.patients30d")} value={format.number(patients30d)} icon={<UserPlus className="size-4" />} />
-        <Stat label={t("admin.dashboard.tenantsSuspended")} value={format.number(count("SUSPENDED"))} icon={<PauseCircle className="size-4" />} />
-        <Stat label={t("admin.control.inactive", { days: o.inactiveAfterDays })} value={format.number(inactive.length)} icon={<ZapOff className="size-4" />} />
-        <Stat label={t("admin.control.nearLimit")} value={format.number(nearLimit.length)} icon={<AlertTriangle className="size-4" />} />
-        <Stat label={t("admin.control.suspendRule")} value={t("admin.control.days", { count: o.settings.suspendAfterDays })} hint={o.settings.autoSuspend ? t("admin.control.autoOn") : t("admin.control.autoOff")} icon={<Clock className="size-4" />} />
-      </div>
-
-      {attention.length > 0 ? (
-        <Card className="mt-6">
-          <CardHeader title={t("admin.plans.attentionTitle")} description={t("admin.plans.attentionHint")} />
-          <ul className="divide-y divide-border">
-            {attention.map((r) => (
-              <li key={r.tenant.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-[0.875rem] sm:px-6">
-                <Link href={`/admin/clinics/${r.tenant.id}#subscription`} className="min-w-0 break-words font-medium hover:text-accent">
-                  {r.tenant.name}
-                </Link>
-                <Badge tone="warning">{r.trialOver ? t("admin.plans.trialOver") : t("admin.plans.notBilled")}</Badge>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ) : null}
-
-      {overdue.length > 0 ? (
-        <Card className="mt-6 overflow-hidden">
-          <CardHeader title={t("admin.control.overdueTitle")} action={<ButtonLink href="/admin/billing" variant="ghost" size="sm">{t("nav.subscriptions")}</ButtonLink>} />
-          <Table caption={t("admin.control.overdueTitle")}>
-            <thead>
-              <tr>
-                <Th>{t("admin.clinics.colName")}</Th>
-                <Th className="text-right">{t("admin.control.debt")}</Th>
-                <Th className="text-right">{t("admin.control.overdueDays")}</Th>
-                <Th>{t("admin.clinics.colStatus")}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {overdue.map((r) => (
-                <tr key={r.tenant.id}>
-                  <Td>
-                    <Link href={`/admin/clinics/${r.tenant.id}#billing`} className="font-medium hover:text-accent">
-                      {r.tenant.name}
-                    </Link>
-                  </Td>
-                  <Td label={t("admin.control.debt")} className="text-right tabular-nums">{money(r.balance!.debtMinor, r.balance!.currency)}</Td>
-                  <Td label={t("admin.control.overdueDays")} className="text-right tabular-nums">
-                    <Badge tone={r.balance!.overdueDays > o.settings.suspendAfterDays ? "danger" : "warning"}>{format.number(r.balance!.overdueDays)}</Badge>
-                  </Td>
-                  <Td>
-                    <Badge tone={STATUS_TONE[r.tenant.status]}>{t(`status.${r.tenant.status}`)}</Badge>
-                  </Td>
-                </tr>
+        <Card className="lg:col-span-5">
+          <CardHeader title={t("admin.control.attentionTitle")} />
+          {alerts.length === 0 ? (
+            <p className="flex items-center gap-2 px-5 pb-6 pt-4 text-[0.875rem] text-text-2 sm:px-6">
+              <CheckCircle2 aria-hidden className="size-5 shrink-0 text-success" />
+              {t("admin.control.allGood")}
+            </p>
+          ) : (
+            <ul className="scroll-quiet max-h-64 overflow-y-auto pb-3 pt-2" tabIndex={0} aria-label={t("admin.control.attentionTitle")}>
+              {alerts.map((a) => (
+                <li key={a.key}>
+                  <Link href={a.href} className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5 py-2 text-[0.875rem] hover:bg-surface-2 sm:px-6">
+                    <span className="min-w-0 break-words font-medium">{a.name}</span>
+                    <Badge tone={a.tone}>{a.text}</Badge>
+                  </Link>
+                </li>
               ))}
-            </tbody>
-          </Table>
+            </ul>
+          )}
         </Card>
-      ) : null}
+      </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      <div className="mt-6 grid gap-6 items-start lg:grid-cols-3">
         <Card className="overflow-hidden lg:col-span-2">
-          <CardHeader title={t("admin.control.allTitle")} description={t("admin.control.allHint")} action={<ButtonLink href="/admin/clinics" variant="ghost" size="sm">{t("nav.clinics")}</ButtonLink>} />
+          <CardHeader title={t("admin.control.allTitle")} action={<ButtonLink href="/admin/clinics" variant="ghost" size="sm">{t("nav.clinics")}</ButtonLink>} />
           {o.rows.length === 0 ? (
             <EmptyState icon={<Building2 className="size-6" />} title={t("admin.clinics.empty")} description={t("admin.clinics.emptyHint")} />
           ) : (
@@ -142,9 +108,7 @@ export default async function AdminDashboard() {
                   <Th>{t("admin.clinics.colPlan")}</Th>
                   <Th className="text-right">{t("admin.control.debt")}</Th>
                   <Th>{t("admin.control.lastActivity")}</Th>
-                  <Th className="text-right">{t("admin.control.staffCol")}</Th>
                   <Th className="text-right">{t("admin.control.visits30d")}</Th>
-                  <Th className="text-right">{t("admin.control.patients30d")}</Th>
                 </tr>
               </thead>
               <tbody>
@@ -178,12 +142,7 @@ export default async function AdminDashboard() {
                       <Td label={t("admin.control.lastActivity")} className="text-text-2">
                         {a?.lastLoginAt ? format.relativeTime(new Date(a.lastLoginAt)) : t("common.never")}
                       </Td>
-                      <Td label={t("admin.control.staffCol")} className="text-right tabular-nums">
-                        {format.number(a?.staff7d ?? 0)} / {format.number(a?.activeStaff ?? 0)}
-                        {plan?.maxUsers != null ? <span className="text-text-3"> ({format.number(plan.maxUsers)})</span> : null}
-                      </Td>
                       <Td label={t("admin.control.visits30d")} className="text-right tabular-nums">{format.number(a?.appointments30d ?? 0)}</Td>
-                      <Td label={t("admin.control.patients30d")} className="text-right tabular-nums">{format.number(a?.newPatients30d ?? 0)}</Td>
                     </tr>
                   );
                 })}
@@ -193,7 +152,7 @@ export default async function AdminDashboard() {
         </Card>
 
         <Card>
-          <CardHeader title={t("admin.activity.title")} description={t("admin.activity.hint")} action={<ButtonLink href="/admin/audit" variant="ghost" size="sm">{t("admin.activity.viewAll")}</ButtonLink>} />
+          <CardHeader title={t("admin.activity.title")} action={<ButtonLink href="/admin/audit" variant="ghost" size="sm">{t("admin.activity.viewAll")}</ButtonLink>} />
           {activity.length === 0 ? (
             <EmptyState icon={<Activity className="size-6" />} title={t("admin.activity.none")} />
           ) : (
