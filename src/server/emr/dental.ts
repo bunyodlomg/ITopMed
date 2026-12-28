@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import type { ToothCondition } from "@/generated/prisma/client";
+import type { Prisma, ToothCondition } from "@/generated/prisma/client";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { auditClinic, inClinic } from "../clinic/context";
@@ -47,9 +47,35 @@ export interface ToothState {
   recordedAt: Date;
 }
 
+/**
+ * Is this doctor's work dentistry: a dentist, or any doctor of a dental clinic. The module alone is
+ * not enough: in a clinic of several fields it would put teeth into a cardiologist's visits too.
+ */
+async function worksWithTeeth(tx: Tx, ctx: ClinicContext, doctorProfileId: string | null): Promise<boolean> {
+  const clinic = await tx.tenant.findUnique({ where: { id: ctx.tenant.id }, select: { practiceType: true } });
+  if (clinic?.practiceType === "DENTAL") return true;
+  if (!doctorProfileId) return false;
+  const doctor = await tx.doctorProfile.findFirst({ where: { id: doctorProfileId, tenantId: ctx.tenant.id }, select: { specialty: true } });
+  return doctor?.specialty === "dentistry";
+}
+
+/** The chart in a visit: only when the visit's own doctor works with teeth. */
+export async function dentalChartForVisit(tx: Tx, ctx: ClinicContext, patientId: string, doctorProfileId: string) {
+  if (!ctx.modules.has("dental") || !(await worksWithTeeth(tx, ctx, doctorProfileId))) return null;
+  return dentalChart(tx, { patientId });
+}
+
+/** The chart in the patient's record: for dentists; for everyone else only what a dentist has really recorded, never an empty chart. */
+export async function dentalChartForRecord(tx: Tx, ctx: ClinicContext, patientId: string, viewerProfileId: string | null) {
+  if (!ctx.modules.has("dental")) return null;
+  if (await worksWithTeeth(tx, ctx, viewerProfileId)) return dentalChart(tx, { patientId });
+  const chart = await dentalChart(tx, { patientId, encounter: { doctor: { specialty: "dentistry" } } });
+  return chart.history.length ? chart : null;
+}
+
 /** Current state per tooth + recent history (inside an access-checked transaction). */
-export async function dentalChartForRecord(tx: Tx, patientId: string) {
-  const entries = await tx.dentalChartEntry.findMany({ where: { patientId }, orderBy: { recordedAt: "desc" }, take: 500 });
+async function dentalChart(tx: Tx, where: Prisma.DentalChartEntryWhereInput) {
+  const entries = await tx.dentalChartEntry.findMany({ where, orderBy: { recordedAt: "desc" }, take: 500 });
   const current = new Map<number, ToothState>();
   for (const e of entries) if (!current.has(e.tooth)) current.set(e.tooth, { condition: e.condition, surfaces: e.surfaces, recordedAt: e.recordedAt });
   return { current: Object.fromEntries(current) as Record<number, ToothState>, history: entries.slice(0, 30) };
@@ -69,6 +95,7 @@ export async function recordTooth(ctx: ClinicContext, encounterId: string, raw: 
   });
   await withRecordAccess(ctx, enc.patientId, meta, { auditView: false }, async (tx, access) => {
     if (enc.doctorProfileId !== access.doctorProfileId) throw new DomainError("errors.notYourPatient");
+    if (!(await worksWithTeeth(tx, ctx, enc.doctorProfileId))) throw new DomainError("errors.forbidden");
     if (enc.status !== "OPEN") throw new DomainError("errors.encounterClosed");
     const id = uuidv7();
     await tx.dentalChartEntry.create({

@@ -167,6 +167,46 @@ describe("dental chart", () => {
   });
 });
 
+describe("dental chart in a clinic of several fields", () => {
+  it("a cardiologist never sees teeth, even with the module on; a dentist does; real dental work shows in the record", async () => {
+    const a = await clinicWithOwner(await platformActor());
+    await completeSetup(a.ctx, { ...SETUP, practiceType: "MULTI_SPECIALTY" }, META);
+    await setClinicModule(a.ctx, "dental", true, META);
+    const [branch] = await listBranches(a.ctx);
+    const reception = await staff(a, ["receptionist"]);
+    const p = await registerPatient(reception.ctx, { lastName: "Sintetik", firstName: "Yurak", birthDate: "1970-05-05", sex: "MALE" }, { confirmNotDuplicate: true }, META);
+    if (!p.ok) throw new Error("patient");
+    const doctor = async (specialty: string) => {
+      const d = await staff(a, ["doctor"]);
+      const profileId = await saveDoctorProfile(a.ctx, d.membershipId, { specialty, defaultSlotMinutes: 20, acceptsOnlineBooking: false }, META);
+      const appt = await registerWalkIn(reception.ctx, { patientId: p.id, doctorProfileId: profileId, branchId: branch!.id }, META);
+      const ctx = await fresh(d.login, a.slug);
+      return { ctx, enc: await startVisit(ctx, appt, META) };
+    };
+    const cardio = await doctor("cardiology");
+    expect((await getEncounter(cardio.ctx, cardio.enc, META)).dental).toBeNull();
+    expect((await getMedicalRecord(cardio.ctx, p.id, META)).dental).toBeNull();
+    await expect(recordTooth(cardio.ctx, cardio.enc, { tooth: "11", condition: "CARIES" }, META)).rejects.toThrow("errors.forbidden");
+
+    // A tooth written in a cardiologist's visit by mistake (possible before this rule) stays out of sight.
+    const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+    await owner.connect();
+    try {
+      await owner.query(`INSERT INTO "DentalChartEntry" (id, "tenantId", "patientId", "encounterId", tooth, surfaces, condition, "recordedById") VALUES (gen_random_uuid(), $1, $2, $3, 12, '{}', 'CARIES', $4)`, [a.tenantId, p.id, cardio.enc, a.ctx.principal.user.id]);
+    } finally {
+      await owner.end();
+    }
+    expect((await getMedicalRecord(cardio.ctx, p.id, META)).dental).toBeNull();
+
+    const dentist = await doctor("dentistry");
+    expect((await getEncounter(dentist.ctx, dentist.enc, META)).dental).not.toBeNull();
+    expect((await getMedicalRecord(cardio.ctx, p.id, META)).dental).toBeNull(); // nothing recorded yet
+    await recordTooth(dentist.ctx, dentist.enc, { tooth: "36", condition: "FILLED", surfaces: ["O"] }, META);
+    expect(Object.keys((await getMedicalRecord(cardio.ctx, p.id, META)).dental!.current)).toEqual(["36"]);
+    expect((await getEncounter(cardio.ctx, cardio.enc, META)).dental).toBeNull();
+  });
+});
+
 describe("specialty presets (e.g. a one-room cardiology office)", () => {
   it("adds the main specialty's typical services, translated, unpriced and without duplicate codes", async () => {
     const actor = await platformActor();

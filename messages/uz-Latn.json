@@ -3363,7 +3363,7 @@
     "hr": "Xodimlar maʼlumotlari, litsenziyalar va taʼtillar.",
     "patient_portal": "Bemorlar oʻz qabullari, ochilgan natijalari va hisoblarini koʻradi.",
     "reports": "Moliyaviy va operatsion hisobotlar.",
-    "dental": "Qabul va tibbiy kartada tish formulasi (odontogramma).",
+    "dental": "Qabul va tibbiy kartada tish formulasi (odontogramma). Faqat stomatologlarga koʻrinadi.",
     "results_inbox": "Shifokorga «Bugun» ekranida o'zi buyurgan, tayyor bo'lgan tahlillarni ko'rsatadi.",
     "inpatient": "Palata va yotoqlar, bemorni yotqizish va chiqarish, koʻriklar, dori berish vaqtlari."
   },

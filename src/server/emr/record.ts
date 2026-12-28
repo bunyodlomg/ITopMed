@@ -13,7 +13,7 @@ import { DomainError } from "../tenancy/provisioning";
 import { withRecordAccess, type BreakGlassReason } from "./access";
 import { labOrdersForRecord } from "../lab/lab";
 import { sequential } from "../db";
-import { dentalChartForRecord } from "./dental";
+import { dentalChartForRecord, dentalChartForVisit } from "./dental";
 import { scheduleVisitCheckIn } from "../notifications/notifications";
 import { syncReturnVisit } from "../appointments/return-visit";
 
@@ -82,7 +82,7 @@ export async function getMedicalRecord(ctx: ClinicContext, patientId: string, me
     const studies = await tx.diagnosticResult.findMany({ where: { patientId, enteredInErrorAt: null }, select: { id: true, kind: true, title: true, conclusion: true, performedAt: true, encounterId: true }, orderBy: { performedAt: "desc" }, take: 100 });
     const authorIds = [...new Set(encounters.flatMap((e) => e.notes.flatMap((n) => [n.authorId, ...n.amendments.map((a) => a.authorId)])))];
     const authors = new Map((await tx.user.findMany({ where: { id: { in: authorIds } }, select: { id: true, fullName: true } })).map((u) => [u.id, u.fullName]));
-    const dental = ctx.modules.has("dental") ? await dentalChartForRecord(tx, patientId) : null;
+    const dental = await dentalChartForRecord(tx, ctx, patientId, access.doctorProfileId);
     return {
       access,
       patient,
@@ -166,7 +166,7 @@ export async function getEncounter(ctx: ClinicContext, encounterId: string, meta
     const dayStart = localToInstant(instantToLocalDate(encounter.startedAt, ctx.tenant.timezone), 0, ctx.tenant.timezone);
     const desk = await tx.vitalSign.findMany({ where: { patientId: enc.patientId, encounterId: null, measuredAt: { gte: dayStart, lte: encounter.closedAt ?? new Date() } }, orderBy: { measuredAt: "desc" } });
     encounter.vitals = [...encounter.vitals, ...desk].sort((a, b) => +b.measuredAt - +a.measuredAt);
-    const dental = ctx.modules.has("dental") ? await dentalChartForRecord(tx, enc.patientId) : null;
+    const dental = await dentalChartForVisit(tx, ctx, enc.patientId, enc.doctorProfileId);
     return { encounter, allergies, labOrders, dental, isOwn: access.doctorProfileId === enc.doctorProfileId };
   });
 }

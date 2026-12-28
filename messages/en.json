@@ -3363,7 +3363,7 @@
     "hr": "Staff records, licences and leave.",
     "patient_portal": "Patients see their appointments, released results and invoices.",
     "reports": "Financial and operational reports.",
-    "dental": "Dental chart (odontogram) in visits and medical records.",
+    "dental": "Dental chart (odontogram) in visits and medical records. Shown to dentists only.",
     "results_inbox": "Shows the doctor, on the Today screen, their own lab orders that have come back.",
     "inpatient": "Wards and beds, admission and discharge, rounds, medicine times."
   },
