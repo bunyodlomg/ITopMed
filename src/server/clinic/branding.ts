@@ -6,7 +6,7 @@ import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { DomainError } from "../errors";
 import { auditClinic, inClinic, requirePermission } from "./context";
-import { paperLogo } from "./paper-logo";
+import { DEFAULT_INK, paperLogo } from "./paper-logo";
 
 export interface Letterhead {
   name: string;
@@ -18,6 +18,8 @@ export interface Letterhead {
   logo: string | null;
   /** The logo itself says the clinic's name: papers do not write it again. */
   wordmark: boolean;
+  /** Colour of the paper's line, icons and name, taken from the logo ("#rrggbb"). */
+  ink: string;
   license: string | null;
   /** Map link and its QR code (data URL) for the letterhead. */
   locationUrl: string | null;
@@ -46,6 +48,7 @@ export async function getLetterhead(ctx: ClinicContext): Promise<Letterhead> {
     taxId: t.taxId,
     logo: logo?.src ?? null,
     wordmark: logo?.wordmark ?? false,
+    ink: logo?.ink ?? DEFAULT_INK,
     license: t.licenseText,
     locationUrl: t.locationUrl,
     locationQr,

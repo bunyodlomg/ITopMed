@@ -1,4 +1,5 @@
 import { BadgeCheck, MapPin, Phone, type LucideIcon } from "lucide-react";
+import type { CSSProperties } from "react";
 import type { Letterhead as Data } from "@/server/clinic/branding";
 
 /**
@@ -21,8 +22,8 @@ const legalOf = (d: Data) => (d.legalName && d.legalName.trim().toLowerCase() !=
 function Detail({ icon: Icon, strong = false, children }: { icon: LucideIcon; strong?: boolean; children: string }) {
   return (
     <p className={`flex items-start gap-1.5 leading-snug ${strong ? "text-[0.875rem] font-bold tabular-nums" : "text-[0.75rem] font-medium text-text-2"}`}>
-      <Icon aria-hidden className={`shrink-0 text-accent ${strong ? "mt-[0.1875rem] size-3.5" : "mt-0.5 size-3.5"}`} strokeWidth={2.25} />
-      <span className="min-w-0 break-words">{children}</span>
+      <Icon aria-hidden className={`shrink-0 text-(--paper-ink) ${strong ? "mt-[0.1875rem] size-3.5" : "mt-0.5 size-3.5"}`} strokeWidth={2.25} />
+      <span className="min-w-0 text-pretty break-words">{children}</span>
     </p>
   );
 }
@@ -30,22 +31,24 @@ function Detail({ icon: Icon, strong = false, children }: { icon: LucideIcon; st
 /**
  * The top of an A4 paper. A logo that holds the clinic's name (a wordmark) stands alone, a third
  * of the sheet wide (38% of the printed width: 70 of 210 mm); an emblem stands beside the name.
- * Then the legal entity, address, phone and licence, the map QR on the right, and a two-tone band.
+ * Then the legal entity, address, phone and licence, and the map QR on the right, closed by one line across the
+ * sheet. The line, the icons and the name are in the logo's own dark colour (`data.ink`).
  */
 export function PaperHead({ data, locationLabel }: { data: Data; locationLabel?: string }) {
   const legal = legalOf(data);
   const wordmark = data.logo !== null && data.wordmark;
   const details = Boolean(!wordmark || legal || data.address || data.phone || data.license);
   return (
-    <header className="[print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+    // The line is a border, not a background: it prints also with "background graphics" off.
+    <header style={{ "--paper-ink": data.ink } as CSSProperties} className="border-b-2 border-(--paper-ink) pb-3.5 [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:flex-nowrap print:flex-nowrap">
         {data.logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- inline data URL uploaded by the clinic
           <img src={data.logo} alt={wordmark ? data.name : ""} className={wordmark ? "h-auto max-h-32 w-full max-w-[16rem] shrink-0 object-contain object-left sm:w-[38%] sm:max-w-none print:w-[38%] print:max-w-none" : "size-16 shrink-0 object-contain sm:size-24 print:size-24"} />
         ) : null}
         {details ? (
-          <div className={`min-w-0 flex-1 basis-44 space-y-1 sm:basis-0 print:basis-0 ${data.logo ? "border-l-2 border-accent-soft pl-4" : ""}`}>
-            {wordmark ? null : <p className="break-words text-[1.5rem] font-extrabold uppercase leading-none tracking-[0.03em] text-accent">{data.name}</p>}
+          <div className={`flex min-w-0 flex-1 basis-44 flex-col justify-center gap-1 sm:basis-0 print:basis-0 ${data.logo ? "sm:self-stretch sm:border-l sm:border-border sm:pl-4 print:self-stretch print:border-l print:border-border print:pl-4" : ""}`}>
+            {wordmark ? null : <p className="break-words text-[1.5rem] font-extrabold uppercase leading-none tracking-[0.03em] text-(--paper-ink)">{data.name}</p>}
             {legal ? <p className="break-words text-[0.9375rem] font-bold leading-snug">{legal}</p> : null}
             {data.address ? <Detail icon={MapPin}>{data.address}</Detail> : null}
             {data.phone ? <Detail icon={Phone} strong>{data.phone}</Detail> : null}
@@ -59,10 +62,6 @@ export function PaperHead({ data, locationLabel }: { data: Data; locationLabel?:
             {locationLabel ? <figcaption className="text-[0.625rem] text-text-2">{locationLabel}</figcaption> : null}
           </figure>
         ) : null}
-      </div>
-      <div aria-hidden className="mt-3 flex h-1 overflow-hidden rounded-full">
-        <span className="w-[38%] bg-accent" />
-        <span className="flex-1 bg-accent-soft" />
       </div>
     </header>
   );

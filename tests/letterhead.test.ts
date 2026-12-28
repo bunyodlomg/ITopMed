@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addStaffMember, listStaff } from "@/server/clinic/admin";
 import { getLetterhead, saveLetterhead } from "@/server/clinic/branding";
+import { DEFAULT_INK, paperLogo } from "@/server/clinic/paper-logo";
 import sharp from "sharp";
 import { imageFromDataUrl } from "@/server/papers/paper";
 import { imageSize } from "@/server/papers/docx";
@@ -34,6 +35,29 @@ describe("letterhead", () => {
     // A damaged picture still prints as uploaded, beside the name.
     await saveLetterhead(a.ctx, { logo: new File([new Uint8Array([0xff, 0xd8, 0xff, 0, 1, 2])], "x.jpg") }, META);
     expect(await getLetterhead(a.ctx)).toMatchObject({ logo: "data:image/jpeg;base64,/9j/AAEC", wordmark: false });
+  });
+
+  it("the paper's line takes the logo's own dark colour, always readable on white", async () => {
+    const logo = async (...parts: [w: number, color: string][]) => {
+      const boxes = await Promise.all(parts.map(async ([w, background]) => ({ input: await sharp({ create: { width: w, height: 200, channels: 3, background } }).png().toBuffer() })));
+      let left = 50;
+      const placed = boxes.map((b, i) => ({ ...b, top: 100, left: (left += i ? parts[i - 1]![0] : 0) }));
+      const bytes = await sharp({ create: { width: 800, height: 400, channels: 3, background: "#ffffff" } }).composite(placed).png().toBuffer();
+      return (await paperLogo(`data:image/png;base64,${bytes.toString("base64")}`))!;
+    };
+    // A red drawing with navy letters: navy, although red covers more.
+    expect((await logo([400, "#e01030"], [150, "#0a2a66"])).ink).toBe("#0a2a66");
+    // A tiny dark detail does not decide.
+    expect((await logo([500, "#b01020"], [10, "#000000"])).ink).toMatch(/^#[ab][0-9a-f][01][0-9a-f][12][0-9a-f]$/);
+    // Yellow alone could not be read on white: the same hue, darkened.
+    const yellow = (await logo([400, "#ffd000"])).ink;
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(yellow.slice(i, i + 2), 16)) as [number, number, number];
+    expect(r).toBeLessThan(150);
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+    // No drawing at all (a blank picture) and no logo: the default.
+    expect((await logo()).ink).toBe(DEFAULT_INK);
+    expect((await getLetterhead((await clinicWithOwner(await platformActor())).ctx)).ink).toBe(DEFAULT_INK);
   });
 
   it("licence line and a map link printed as a QR code; only https links; only managers change it", async () => {

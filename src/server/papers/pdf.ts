@@ -16,7 +16,11 @@ const M = { x: 50, top: 48, bottom: 56 };
 const WIDTH = A4.w - 2 * M.x;
 const INK = rgb(0.1, 0.12, 0.14);
 const MUTED = rgb(0.38, 0.4, 0.44);
-const ACCENT = rgb(0.04, 0.36, 0.45);
+/** "#rrggbb" of the clinic's logo; navy without one. */
+const inkColor = (hex = "#0b2545") => {
+  const part = (i: number) => parseInt(hex.slice(i, i + 2), 16) / 255;
+  return rgb(part(1), part(3), part(5));
+};
 const RULE = rgb(0.8, 0.82, 0.85);
 const HIGHLIGHT = rgb(1, 0.95, 0.78);
 const HIGHLIGHT_BAR = rgb(0.85, 0.55, 0.05);
@@ -146,6 +150,7 @@ export async function renderPdf(paper: Paper): Promise<Uint8Array> {
   // ── Letterhead ──
   const logo = paper.head.logo ? await embed(paper.head.logo) : null;
   const headTop = y;
+  const ink = inkColor(paper.head.ink);
   let textX = M.x;
   let textW = WIDTH;
   const align = logo ? "left" : "center";
@@ -167,12 +172,14 @@ export async function renderPdf(paper: Paper): Promise<Uint8Array> {
     y -= Math.max(0, (logoH - nameH - linesH) / 2);
   }
   const textTop = y;
-  if (paper.head.name) rich([{ text: paper.head.name.toUpperCase(), bold: true }], { size: nameSize, x: textX, width: textW, color: wordmark ? INK : ACCENT, align });
+  if (paper.head.name) rich([{ text: paper.head.name.toUpperCase(), bold: true }], { size: nameSize, x: textX, width: textW, color: wordmark ? INK : ink, align });
   for (const l of paper.head.lines) rich([{ text: l }], { size: 9, x: textX, width: textW, color: MUTED, align, leading: 12.5 });
-  if (logo && y < textTop) page.drawLine({ start: { x: textX - 12, y: textTop }, end: { x: textX - 12, y }, thickness: 1.2, color: RULE });
+  const textEnd = y;
   if (logo) y = Math.min(y, headTop - logoH);
-  y -= 10;
-  rule(ACCENT, 1.4);
+  // A hairline as tall as the whole head, between the logo and the text.
+  if (logo && textEnd < textTop) page.drawLine({ start: { x: textX - 12, y: headTop }, end: { x: textX - 12, y }, thickness: 0.6, color: RULE });
+  y -= 11;
+  rule(ink, 1.5);
   y -= 16;
 
   // ── Title ──

@@ -50,7 +50,7 @@ async function head(ctx: ClinicContext): Promise<Paper["head"]> {
   const h = await getLetterhead(ctx);
   const logo = imageFromDataUrl(h.logo);
   const wordmark = h.wordmark && logo !== null;
-  return { name: h.legalName ?? (wordmark ? null : h.name), lines: [h.address, h.phone, h.license].filter((x): x is string => Boolean(x)), logo, wordmark };
+  return { name: h.legalName ?? (wordmark ? null : h.name), lines: [h.address, h.phone, h.license].filter((x): x is string => Boolean(x)), logo, wordmark, ink: h.ink };
 }
 
 const strip = (n: string) => n.replace(/\.0+$/, "");
