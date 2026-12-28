@@ -48,7 +48,9 @@ export async function paperTranslator(locale: string | null | undefined, fallbac
 
 async function head(ctx: ClinicContext): Promise<Paper["head"]> {
   const h = await getLetterhead(ctx);
-  return { name: h.legalName ?? h.name, lines: [h.license, h.address, h.phone].filter((x): x is string => Boolean(x)), logo: imageFromDataUrl(h.logo) };
+  const logo = imageFromDataUrl(h.logo);
+  const wordmark = h.wordmark && logo !== null;
+  return { name: h.legalName ?? (wordmark ? null : h.name), lines: [h.address, h.phone, h.license].filter((x): x is string => Boolean(x)), logo, wordmark };
 }
 
 const strip = (n: string) => n.replace(/\.0+$/, "");

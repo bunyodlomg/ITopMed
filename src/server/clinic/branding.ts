@@ -6,6 +6,7 @@ import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { DomainError } from "../errors";
 import { auditClinic, inClinic, requirePermission } from "./context";
+import { paperLogo } from "./paper-logo";
 
 export interface Letterhead {
   name: string;
@@ -13,7 +14,10 @@ export interface Letterhead {
   address: string | null;
   phone: string | null;
   taxId: string | null;
+  /** The logo with its empty margins cut off. */
   logo: string | null;
+  /** The logo itself says the clinic's name: papers do not write it again. */
+  wordmark: boolean;
   license: string | null;
   /** Map link and its QR code (data URL) for the letterhead. */
   locationUrl: string | null;
@@ -33,14 +37,15 @@ export async function getLetterhead(ctx: ClinicContext): Promise<Letterhead> {
       select: { name: true, legalName: true, address: true, contactPhone: true, taxId: true, logoDataUrl: true, licenseText: true, locationUrl: true, telegramChannelUrl: true },
     }),
   );
-  const [locationQr, channelQr] = await Promise.all([t.locationUrl ? qr(t.locationUrl) : null, t.telegramChannelUrl ? qr(t.telegramChannelUrl) : null]);
+  const [logo, locationQr, channelQr] = await Promise.all([paperLogo(t.logoDataUrl), t.locationUrl ? qr(t.locationUrl) : null, t.telegramChannelUrl ? qr(t.telegramChannelUrl) : null]);
   return {
     name: t.name,
     legalName: t.legalName,
     address: t.address,
     phone: t.contactPhone,
     taxId: t.taxId,
-    logo: t.logoDataUrl,
+    logo: logo?.src ?? null,
+    wordmark: logo?.wordmark ?? false,
     license: t.licenseText,
     locationUrl: t.locationUrl,
     locationQr,

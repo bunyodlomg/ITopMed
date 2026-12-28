@@ -1,3 +1,4 @@
+import { BadgeCheck, MapPin, Phone, type LucideIcon } from "lucide-react";
 import type { Letterhead as Data } from "@/server/clinic/branding";
 
 /**
@@ -15,39 +16,52 @@ export function PaperWatermark({ logo }: { logo: string | null }) {
   );
 }
 
+const legalOf = (d: Data) => (d.legalName && d.legalName.trim().toLowerCase() !== d.name.trim().toLowerCase() ? d.legalName : null);
+
+function Detail({ icon: Icon, strong = false, children }: { icon: LucideIcon; strong?: boolean; children: string }) {
+  return (
+    <p className={`flex items-start gap-1.5 leading-snug ${strong ? "text-[0.875rem] font-bold tabular-nums" : "text-[0.75rem] font-medium text-text-2"}`}>
+      <Icon aria-hidden className={`shrink-0 text-accent ${strong ? "mt-[0.1875rem] size-3.5" : "mt-0.5 size-3.5"}`} strokeWidth={2.25} />
+      <span className="min-w-0 break-words">{children}</span>
+    </p>
+  );
+}
+
 /**
- * The top of an A4 paper: the logo in a soft round tile, the clinic's name large in its colour,
- * the legal entity, licence, address and phone under it, the map QR on the right, and a
- * two-tone band under it all. The logo also stands behind the text (PaperWatermark).
+ * The top of an A4 paper. A logo that holds the clinic's name (a wordmark) stands alone, a third
+ * of the sheet wide (38% of the printed width: 70 of 210 mm); an emblem stands beside the name.
+ * Then the legal entity, address, phone and licence, the map QR on the right, and a two-tone band.
  */
 export function PaperHead({ data, locationLabel }: { data: Data; locationLabel?: string }) {
-  const legal = data.legalName && data.legalName.trim().toLowerCase() !== data.name.trim().toLowerCase() ? data.legalName : null;
-  const contacts = [data.address, data.phone].filter(Boolean) as string[];
+  const legal = legalOf(data);
+  const wordmark = data.logo !== null && data.wordmark;
+  const details = Boolean(!wordmark || legal || data.address || data.phone || data.license);
   return (
     <header className="[print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:flex-nowrap print:flex-nowrap">
         {data.logo ? (
-          <div className="grid size-[4.5rem] shrink-0 place-items-center rounded-[18px] bg-accent-soft p-1.5">
-            {/* eslint-disable-next-line @next/next/no-img-element -- inline data URL uploaded by the clinic */}
-            <img src={data.logo} alt="" className="max-h-full max-w-full object-contain" />
+          // eslint-disable-next-line @next/next/no-img-element -- inline data URL uploaded by the clinic
+          <img src={data.logo} alt={wordmark ? data.name : ""} className={wordmark ? "h-auto max-h-32 w-full max-w-[16rem] shrink-0 object-contain object-left sm:w-[38%] sm:max-w-none print:w-[38%] print:max-w-none" : "size-16 shrink-0 object-contain sm:size-24 print:size-24"} />
+        ) : null}
+        {details ? (
+          <div className={`min-w-0 flex-1 basis-44 space-y-1 sm:basis-0 print:basis-0 ${data.logo ? "border-l-2 border-accent-soft pl-4" : ""}`}>
+            {wordmark ? null : <p className="break-words text-[1.5rem] font-extrabold uppercase leading-none tracking-[0.03em] text-accent">{data.name}</p>}
+            {legal ? <p className="break-words text-[0.9375rem] font-bold leading-snug">{legal}</p> : null}
+            {data.address ? <Detail icon={MapPin}>{data.address}</Detail> : null}
+            {data.phone ? <Detail icon={Phone} strong>{data.phone}</Detail> : null}
+            {data.license ? <Detail icon={BadgeCheck}>{data.license}</Detail> : null}
           </div>
         ) : null}
-        <div className="min-w-0 flex-1">
-          <p className="text-[1.5rem] font-extrabold uppercase leading-none tracking-[0.04em] text-accent">{data.name}</p>
-          {legal ? <p className="mt-1 text-[0.8125rem] font-semibold leading-snug">{legal}</p> : null}
-          {data.license ? <p className="text-[0.6875rem] leading-snug text-text-2">{data.license}</p> : null}
-          {contacts.length ? <p className="mt-0.5 text-[0.75rem] font-medium leading-snug text-text-2">{contacts.join(" · ")}</p> : null}
-        </div>
         {data.locationQr ? (
-          <figure className="shrink-0 text-center">
+          <figure className="ml-auto shrink-0 text-center">
             {/* eslint-disable-next-line @next/next/no-img-element -- QR code generated on the server */}
-            <img src={data.locationQr} alt={locationLabel ?? ""} width={60} height={60} className="mx-auto" />
-            {locationLabel ? <figcaption className="text-[0.5625rem] text-text-2">{locationLabel}</figcaption> : null}
+            <img src={data.locationQr} alt={locationLabel ?? ""} width={68} height={68} className="mx-auto" />
+            {locationLabel ? <figcaption className="text-[0.625rem] text-text-2">{locationLabel}</figcaption> : null}
           </figure>
         ) : null}
       </div>
-      <div aria-hidden className="mt-3 flex h-[5px] overflow-hidden rounded-full">
-        <span className="w-2/3 bg-accent" />
+      <div aria-hidden className="mt-3 flex h-1 overflow-hidden rounded-full">
+        <span className="w-[38%] bg-accent" />
         <span className="flex-1 bg-accent-soft" />
       </div>
     </header>
@@ -55,48 +69,23 @@ export function PaperHead({ data, locationLabel }: { data: Data; locationLabel?:
 }
 
 /**
- * Clinic letterhead on printed pages: the logo and the clinic's own name in large
- * letters (what patients know: "FARHOD MEDSERVIS"), the legal entity, licence,
- * address and phone in small type under it, and the map QR code when the clinic
- * set a location link. `compact` is for narrow receipt and ticket printers (58/80 mm).
+ * Clinic letterhead on printed pages: PaperHead on A4 papers; `compact` is for narrow receipt
+ * and ticket printers (58/80 mm). The name is left out when the logo already says it.
  */
 export function Letterhead({ data, compact = false, locationLabel }: { data: Data; compact?: boolean; locationLabel?: string }) {
-  const legal = data.legalName && data.legalName.trim().toLowerCase() !== data.name.trim().toLowerCase() ? data.legalName : null;
-  if (compact) {
-    return (
-      <header className="border-b border-dashed border-border-strong pb-2 text-center print:border-text">
-        {data.logo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- inline data URL uploaded by the clinic
-          <img src={data.logo} alt="" className="mx-auto mb-1 max-h-12 w-auto" />
-        ) : null}
-        <p className="text-[1rem] font-bold uppercase leading-tight tracking-[0.02em]">{data.name}</p>
-        {legal ? <p className="text-[0.6875rem] font-medium leading-snug">{legal}</p> : null}
-        {data.address ? <p className="text-[0.6875rem] leading-snug text-text-2 print:text-text">{data.address}</p> : null}
-        {data.phone ? <p className="text-[0.6875rem] font-semibold">{data.phone}</p> : null}
-      </header>
-    );
-  }
+  if (!compact) return <PaperHead data={data} locationLabel={locationLabel} />;
+  const legal = legalOf(data);
+  const wordmark = data.logo !== null && data.wordmark;
   return (
-    <header className="flex items-center gap-4 border-b-[3px] border-accent pb-3 [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+    <header className="border-b border-dashed border-border-strong pb-2 text-center print:border-text">
       {data.logo ? (
         // eslint-disable-next-line @next/next/no-img-element -- inline data URL uploaded by the clinic
-        <img src={data.logo} alt="" className="h-20 w-20 shrink-0 object-contain" />
+        <img src={data.logo} alt={wordmark ? data.name : ""} className={wordmark ? "mx-auto mb-1.5 h-auto max-h-24 w-[85%] max-w-[15rem] object-contain" : "mx-auto mb-1 max-h-12 w-auto"} />
       ) : null}
-      <div className="min-w-0 flex-1">
-        <p className="text-[1.5rem] font-extrabold uppercase leading-none tracking-[0.03em] text-accent">{data.name}</p>
-        {legal ? <p className="mt-1 text-[0.8125rem] font-semibold leading-snug">{legal}</p> : null}
-        {data.license ? <p className="text-[0.71875rem] leading-snug text-text-2">{data.license}</p> : null}
-        {data.address ? <p className="text-[0.71875rem] leading-snug text-text-2">{data.address}</p> : null}
-        {data.phone ? <p className="text-[0.78125rem] font-semibold leading-snug">{data.phone}</p> : null}
-      </div>
-      {data.locationQr ? (
-        <figure className="shrink-0 text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element -- QR code generated on the server */}
-          <img src={data.locationQr} alt={locationLabel ?? ""} width={64} height={64} className="mx-auto" />
-          {locationLabel ? <figcaption className="text-[0.625rem] text-text-2">{locationLabel}</figcaption> : null}
-        </figure>
-      ) : null}
+      {wordmark ? null : <p className="text-[1rem] font-bold uppercase leading-tight tracking-[0.02em]">{data.name}</p>}
+      {legal ? <p className="text-[0.75rem] font-semibold leading-snug">{legal}</p> : null}
+      {data.address ? <p className="text-[0.6875rem] leading-snug text-text-2 print:text-text">{data.address}</p> : null}
+      {data.phone ? <p className="text-[0.75rem] font-bold tabular-nums">{data.phone}</p> : null}
     </header>
   );
 }
-

@@ -148,16 +148,30 @@ export async function renderPdf(paper: Paper): Promise<Uint8Array> {
   const headTop = y;
   let textX = M.x;
   let textW = WIDTH;
+  const align = logo ? "left" : "center";
+  let logoH = 0;
+  const wordmark = Boolean(logo && paper.head.wordmark);
   if (logo) {
-    const s = Math.min(56 / logo.height, 110 / logo.width, 1);
-    page.drawImage(logo, { x: M.x, y: headTop - logo.height * s, width: logo.width * s, height: logo.height * s });
-    textX = M.x + logo.width * s + 12;
-    textW = WIDTH - (logo.width * s + 12) * 2;
+    // A wordmark stands a third of the sheet wide; an emblem keeps to a square.
+    const s = wordmark ? Math.min(A4.w / 3 / logo.width, 96 / logo.height) : Math.min(68 / logo.height, 110 / logo.width);
+    logoH = logo.height * s;
+    page.drawImage(logo, { x: M.x, y: headTop - logoH, width: logo.width * s, height: logoH });
+    textX = M.x + logo.width * s + 24;
+    textW = M.x + WIDTH - textX;
   }
-  rich([{ text: paper.head.name.toUpperCase(), bold: true }], { size: 14, x: textX, width: textW, color: ACCENT, align: "center" });
-  for (const l of paper.head.lines) rich([{ text: l }], { size: 8.5, x: textX, width: textW, color: MUTED, align: "center", leading: 11 });
-  if (logo) y = Math.min(y, headTop - 60);
-  y -= 4;
+  const nameSize = wordmark ? 11.5 : 14;
+  if (logo) {
+    // The text stands level with the middle of the logo.
+    const nameH = paper.head.name ? layout([{ text: paper.head.name.toUpperCase(), bold: true }], nameSize, textW).length * nameSize * 1.38 : 0;
+    const linesH = paper.head.lines.reduce((h, l) => h + layout([{ text: l }], 9, textW).length * 12.5, 0);
+    y -= Math.max(0, (logoH - nameH - linesH) / 2);
+  }
+  const textTop = y;
+  if (paper.head.name) rich([{ text: paper.head.name.toUpperCase(), bold: true }], { size: nameSize, x: textX, width: textW, color: wordmark ? INK : ACCENT, align });
+  for (const l of paper.head.lines) rich([{ text: l }], { size: 9, x: textX, width: textW, color: MUTED, align, leading: 12.5 });
+  if (logo && y < textTop) page.drawLine({ start: { x: textX - 12, y: textTop }, end: { x: textX - 12, y }, thickness: 1.2, color: RULE });
+  if (logo) y = Math.min(y, headTop - logoH);
+  y -= 10;
   rule(ACCENT, 1.4);
   y -= 16;
 

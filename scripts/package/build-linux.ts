@@ -43,7 +43,7 @@ async function bundle(entry: string, outfile: string) {
     format: "esm",
     conditions: ["react-server"],
     // Resolved on the server from app/node_modules (traced by Next) or the release's node_modules.
-    external: ["@prisma/client", "@prisma/client/*", "@node-rs/argon2", "pg", "pg-native", "embedded-postgres", "@embedded-postgres/*"],
+    external: ["@prisma/client", "@prisma/client/*", "@node-rs/argon2", "pg", "pg-native", "embedded-postgres", "@embedded-postgres/*", "sharp"],
     banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
     tsconfig: path.join(ROOT, "tsconfig.json"),
     logLevel: "warning",

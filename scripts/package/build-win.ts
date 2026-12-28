@@ -139,7 +139,7 @@ async function main() {
 
   step("Bundling the server, worker and controller…");
   // The worker runs next to the app and uses the app's own traced node_modules (Prisma, pg, argon2).
-  await bundle("scripts/worker.ts", path.join(app, "worker.mjs"), ["@prisma/client", "@prisma/client/*", "@node-rs/argon2", "pg-native"], ["react-server"]);
+  await bundle("scripts/worker.ts", path.join(app, "worker.mjs"), ["@prisma/client", "@prisma/client/*", "@node-rs/argon2", "pg-native", "sharp"], ["react-server"]);
   const rootExternal = ["embedded-postgres", "@embedded-postgres/*", "pg", "pg-native"];
   await bundle("scripts/local.ts", path.join(OUT, "launcher.mjs"), rootExternal);
   await bundle("scripts/app.ts", path.join(OUT, "app-control.mjs"), rootExternal);

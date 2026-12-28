@@ -31,8 +31,11 @@ export type PaperBlock =
 export interface Paper {
   kind: PaperKind;
   title: string;
-  /** Letterhead: clinic name and the small lines under it (licence, address, phone). */
-  head: { name: string; lines: string[]; logo?: PaperImage | null };
+  /**
+   * Letterhead: clinic name and the small lines under it (address, phone, licence). `wordmark`:
+   * the logo already says the name, so it stands large and `name` is only the legal entity, if any.
+   */
+  head: { name: string | null; lines: string[]; logo?: PaperImage | null; wordmark?: boolean };
   blocks: PaperBlock[];
   /** Small print at the very end (e.g. "not an electronic prescription"). */
   footer?: string;
