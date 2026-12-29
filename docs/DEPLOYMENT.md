@@ -73,6 +73,12 @@ What it creates (and nothing else): user `itopmed`; `/opt/itopmed` (own Node.js,
 - Status/logs: `systemctl status itopmed-app` · `journalctl -u itopmed-app -n 100`.
 - Rollback: point `/opt/itopmed/current` at the previous folder in `/opt/itopmed/releases` and restart the three services (migrations are additive; restore a backup if a migration must be undone).
 
+### Speed and "no connection" reports
+- The installer adds HTTP/2, 10-minute keep-alive and unbuffered responses to our own Nginx site files (`tune_site`, marked `# itopmed-speed`).
+- Texts of client components are one cached file per language (`src/i18n/messages-provider.tsx`), not part of every page: a page is ~25 KB instead of ~107 KB compressed. Never pass `messages` from the server to a provider again.
+- "No connection to the server" is shown only after the server missed two answers in a row; a slow answer says "slow". Check with `npm run e2e:slow` and `npm run e2e:offline`.
+- If clinics cannot open the site while `curl --resolve itopmed.itoppos.uz:443:54.37.75.27 https://itopmed.itoppos.uz/api/health` answers, the domain's name servers are the cause (2026-12-29: ns1-ns4.eskiz.uz, two addresses in all, did not answer): the fix is at the DNS provider, not in the app.
+
 ### SuperAdmin console on its own address (admin.itoppos.uz)
 1. DNS: an `A` record `admin.itoppos.uz` → the server's address.
 2. Add `ADMIN_URL=https://admin.itoppos.uz` to `/etc/itopmed/itopmed.env`.

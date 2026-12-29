@@ -308,6 +308,25 @@ EOF
   nginx -t && systemctl reload nginx
 fi
 
+# Speed of OUR site files only (once; tested before the reload, restored on failure). The server is
+# ~150 ms away from the clinics, so round trips are what people wait for:
+#  - HTTP/2: a page's files and data share one connection instead of queueing on six;
+#  - connections stay open 10 minutes: no new DNS lookup + TLS handshake (~0.5 s) after a short pause;
+#  - no response buffering: the first part of a page is shown while the rest is prepared.
+tune_site() {
+  local f="$1"
+  [ -f "$f" ] && ! grep -q "# itopmed-speed" "$f" || return 0
+  log "Nginx speed settings: $(basename "$f")"
+  cp "$f" "$f.bak"
+  sed -i -E \
+    -e 's/listen 443 ssl;/listen 443 ssl http2;/' \
+    -e 's/listen \[::\]:443 ssl( ipv6only=on)?;/listen [::]:443 ssl http2\1;/' \
+    -e 's/^( *)client_max_body_size [0-9]+m;/&\n\1# itopmed-speed\n\1keepalive_timeout 10m;\n\1proxy_buffering off;/' "$f"
+  if nginx -t; then systemctl reload nginx; rm -f "$f.bak"; else mv "$f.bak" "$f"; echo "nginx -t failed: speed settings not applied to $f" >&2; fi
+}
+tune_site "$SITE"
+if [ -n "$ADMIN_DOMAIN" ] && [ "$ADMIN_DOMAIN" != "$DOMAIN" ]; then tune_site "/etc/nginx/sites-available/$ADMIN_DOMAIN"; fi
+
 log "Helper commands"
 install -d -m 0755 "$BASE/bin"
 install -m 0755 "$(dirname "$0")/itopmed-admin.sh" "$BASE/bin/itopmed-admin" 2>/dev/null || true

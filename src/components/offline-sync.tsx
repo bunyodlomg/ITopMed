@@ -6,25 +6,23 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { visibleFields, type Envelope } from "@/lib/offline/codec";
 import { flush, listItems, offlineSupported, onConnectionLost, purgeExpired, readItem, removeItem, retryItem, subscribe, type OutboxItem } from "@/lib/offline/outbox";
+import { serverReachable } from "@/lib/offline/reachable";
 import { OfflineOwner } from "./offline-context";
 import { buttonClass, cx } from "./ui/primitives";
 
 /** How often the server is probed while offline or while records wait. */
-const PROBE_MS = 10_000;
+const PROBE_MS = 5_000;
 
-async function serverReachable(): Promise<boolean> {
-  try {
-    const res = await fetch("/api/health", { cache: "no-store", credentials: "omit" });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
-
-/** When the page was saved, if the service worker served it from the device (no or slow network). */
+/** When the page was saved, if the service worker served it from the device (no server, or a very slow one). */
 function savedCopyTime(): number | null {
   const v = Number(document.querySelector("meta[name=\"itm-cached-at\"]")?.getAttribute("content"));
   return Number.isFinite(v) && v > 0 ? v : null;
+}
+
+/** Bundles this page really loaded (the language's texts are loaded by code, so the HTML does not name them). */
+function loadedAssets(): string[] {
+  const paths = performance.getEntriesByType("resource").flatMap((e) => (e.name.startsWith(`${location.origin}/_next/static/`) ? [new URL(e.name).pathname] : []));
+  return [...new Set(paths)];
 }
 
 /**
@@ -50,6 +48,9 @@ function OfflineStatus({ owner, warm }: { owner: string; warm: string[] }) {
   const router = useRouter();
   const [online, setOnline] = useState(true);
   const [cachedAt, setCachedAt] = useState<number | null>(null);
+  /** The saved copy is shown only because the server is slow: not "no connection". */
+  const [slow, setSlow] = useState(false);
+  const checking = useRef(false);
   const [supported, setSupported] = useState(true);
   const [items, setItems] = useState<OutboxItem[]>([]);
   const [syncing, setSyncing] = useState(false);
@@ -93,8 +94,9 @@ function OfflineStatus({ owner, warm }: { owner: string; warm: string[] }) {
     setSupported(offlineSupported());
     const saved = savedCopyTime();
     setCachedAt(saved);
-    // A saved copy means the network failed just now: offline until the server answers.
-    setOnline(navigator.onLine && saved === null);
+    // A saved copy means the server could not be reached (or was very slow) just now.
+    setSlow(saved !== null && document.querySelector('meta[name="itm-slow"]') !== null);
+    setOnline(saved === null);
     if (!offlineSupported()) return;
     void purgeExpired()
       .catch(() => 0)
@@ -105,21 +107,34 @@ function OfflineStatus({ owner, warm }: { owner: string; warm: string[] }) {
 
   // Connection changes: browser events, a failed form send, returning to the app.
   useEffect(() => {
-    const goOnline = async () => {
-      if (await serverReachable()) {
-        setOnline(true);
-        void sync();
+    let live = true;
+    // The server decides, not navigator.onLine: that is wrong behind VPNs, while Wi-Fi switches, and
+    // on a clinic network without internet. "No connection" is said only after two missed answers.
+    const verify = async () => {
+      if (checking.current) return;
+      checking.current = true;
+      try {
+        const up = (await serverReachable()) || (await new Promise((r) => setTimeout(r, 1500)), await serverReachable());
+        if (!live) return;
+        setOnline(up);
+        if (up) void sync();
+        else setSlow(false);
+      } finally {
+        checking.current = false;
       }
     };
-    const goOffline = () => setOnline(false);
+    const goOnline = () => void verify();
+    const goOffline = () => void verify();
     const onVisible = () => {
-      if (document.visibilityState === "visible") void goOnline();
+      if (document.visibilityState === "visible") void verify();
     };
+    if (savedCopyTime() !== null || !navigator.onLine) void verify();
     window.addEventListener("online", goOnline);
     window.addEventListener("offline", goOffline);
     document.addEventListener("visibilitychange", onVisible);
     const off = onConnectionLost(goOffline);
     return () => {
+      live = false;
       window.removeEventListener("online", goOnline);
       window.removeEventListener("offline", goOffline);
       document.removeEventListener("visibilitychange", onVisible);
@@ -134,11 +149,14 @@ function OfflineStatus({ owner, warm }: { owner: string; warm: string[] }) {
   useEffect(() => {
     if (online && pending === 0) return;
     const id = setInterval(async () => {
-      if (navigator.onLine === false) return;
-      if (await serverReachable()) {
+      // One question at a time; one missed answer while online is not yet "no connection".
+      if (checking.current) return;
+      checking.current = true;
+      const up = await serverReachable().finally(() => (checking.current = false));
+      if (up) {
         setOnline(true);
         void sync();
-      } else setOnline(false);
+      }
     }, PROBE_MS);
     return () => clearInterval(id);
   }, [online, pending, sync]);
@@ -151,22 +169,31 @@ function OfflineStatus({ owner, warm }: { owner: string; warm: string[] }) {
   useEffect(() => {
     if (savedCopyTime() !== null || !("serviceWorker" in navigator)) return;
     const id = setTimeout(() => {
-      navigator.serviceWorker.ready.then((reg) => reg.active?.postMessage({ type: "owner", owner, warm: warmKey.split("|").filter(Boolean) })).catch(() => {});
-    }, 2500);
+      navigator.serviceWorker.ready.then((reg) => reg.active?.postMessage({ type: "owner", owner, assets: loadedAssets(), warm: warmKey.split("|").filter(Boolean) })).catch(() => {});
+    }, 5000);
     return () => clearTimeout(id);
   }, [owner, warmKey]);
 
   // Back online on a saved copy: show the live data.
   useEffect(() => {
     if (!online || cachedAt === null) return;
-    document.querySelector("meta[name=\"itm-cached-at\"]")?.remove();
+    document.querySelectorAll('meta[name="itm-cached-at"], meta[name="itm-slow"]').forEach((m) => m.remove());
+    if ("serviceWorker" in navigator) navigator.serviceWorker.controller?.postMessage({ type: "online" });
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one step after the connection returns
     setCachedAt(null);
+    setSlow(false);
     router.refresh();
   }, [online, cachedAt, router]);
 
   let pill: ReactNode = null;
-  if (!online) {
+  if (!online && slow && cachedAt !== null) {
+    pill = (
+      <Pill tone="accent" icon={<span aria-hidden className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" />}>
+        <span className="font-semibold">{t("slow")}</span>
+        <span className="text-[0.78125rem] opacity-90">{t("asOf", { time: new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(cachedAt) })}</span>
+      </Pill>
+    );
+  } else if (!online) {
     pill = (
       <Pill tone="warning" icon={<CloudOff aria-hidden className="size-4" />} onClick={items.length ? () => setOpen(true) : undefined}>
         <span className="font-semibold">{t("offline")}</span>

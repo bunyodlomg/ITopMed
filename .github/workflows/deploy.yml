@@ -73,7 +73,8 @@ jobs:
           f=dist/itopmed-linux.tar.gz
           # Header "<bytes> <sha256>" lets the server reject a broken upload before installing.
           { echo "$(stat -c %s "$f") $(sha256sum "$f" | cut -d' ' -f1)"; cat "$f"; } | ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o ServerAliveInterval=15 root@54.37.75.27
-          for i in $(seq 1 30); do curl -fsS https://itopmed.itoppos.uz/api/health && exit 0; sleep 4; done
+          # --resolve: the domain's own name servers being down must not stop a good release (nor the Windows build).
+          for i in $(seq 1 30); do curl -fsS --resolve itopmed.itoppos.uz:443:54.37.75.27 https://itopmed.itoppos.uz/api/health && exit 0; sleep 4; done
           echo "::error::The site does not answer after the deploy"; exit 1
 
   # The clinics' Windows app: built after the checks above passed and published to the same

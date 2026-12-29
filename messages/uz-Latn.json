@@ -4737,8 +4737,9 @@
     "choose": "Chapdagi roʻyxatdan bemorni tanlang."
   },
   "offline": {
-    "savedOnDevice": "Internet yoʻq. Maʼlumot shu qurilmada shifrlangan holda saqlandi va internet qaytishi bilan serverga oʻzi yuboriladi.",
-    "offline": "Internet yoʻq",
+    "savedOnDevice": "Server bilan aloqa uzildi. Maʼlumot shu qurilmada shifrlangan holda saqlandi va aloqa tiklanishi bilan serverga oʻzi yuboriladi.",
+    "offline": "Server bilan aloqa yoʻq",
+    "slow": "Aloqa sekin — maʼlumot yangilanmoqda…",
     "keepWorking": "Ishlashda davom eting — formalar qurilmada saqlanadi",
     "cannotSave": "Bu manzilda oflayn saqlash ishlamaydi (HTTPS kerak)",
     "savedCount": "{count} ta yozuv qurilmada saqlangan",

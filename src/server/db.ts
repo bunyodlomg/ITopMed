@@ -23,7 +23,9 @@ const clients: Clients = (g.__itmDb ??= {});
 function make(url: string) {
   // Pool size per app instance; tune with DB_POOL_MAX to the database max_connections budget.
   const max = Number(process.env.DB_POOL_MAX ?? 10);
-  return new PrismaClient({ adapter: serialTransactions(new PrismaPg({ connectionString: url, max: Number.isFinite(max) && max > 0 ? max : 10, idleTimeoutMillis: 30_000 })) });
+  // Connections stay open for 10 quiet minutes: opening one (a new PostgreSQL process, slow on
+  // Windows) used to be paid by the first click after every half minute of quiet.
+  return new PrismaClient({ adapter: serialTransactions(new PrismaPg({ connectionString: url, max: Number.isFinite(max) && max > 0 ? max : 10, idleTimeoutMillis: 10 * 60_000, allowExitOnIdle: true })) });
 }
 
 type QueuedTx = { queryRaw(...a: unknown[]): Promise<unknown>; executeRaw(...a: unknown[]): Promise<unknown>; commit(): Promise<unknown>; rollback(): Promise<unknown> };

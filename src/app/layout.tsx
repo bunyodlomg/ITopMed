@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
-import { NextIntlClientProvider } from "next-intl";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTimeZone } from "next-intl/server";
 import { currentTextSize, currentTheme } from "@/components/shell/app-shell";
 import { ServiceWorker } from "@/components/service-worker";
 import { TelegramViewport } from "@/components/telegram-viewport";
+import type { Locale } from "@/i18n/config";
+import { MessagesProvider } from "@/i18n/messages-provider";
 import "./globals.css";
 
 const sans = Manrope({ subsets: ["latin", "latin-ext", "cyrillic", "cyrillic-ext"], variable: "--font-manrope", display: "swap" });
@@ -29,13 +30,15 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [locale, theme, textSize] = await Promise.all([getLocale(), currentTheme(), currentTextSize()]);
+  const [locale, timeZone, theme, textSize] = await Promise.all([getLocale(), getTimeZone(), currentTheme(), currentTextSize()]);
   return (
     <html lang={locale} data-theme={theme === "system" ? undefined : theme} data-text={textSize === "normal" ? undefined : textSize} className={sans.variable} suppressHydrationWarning>
       <body>
         {/* The app has its own dark theme: the Dark Reader extension must not repaint it (it turned the light theme dark). */}
         <meta name="darkreader-lock" />
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <MessagesProvider locale={locale as Locale} timeZone={timeZone}>
+          {children}
+        </MessagesProvider>
         <ServiceWorker />
         <TelegramViewport />
       </body>

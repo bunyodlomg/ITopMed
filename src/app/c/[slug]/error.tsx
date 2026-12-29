@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { startTransition, useEffect, useState } from "react";
 import { buttonClass } from "@/components/ui/primitives";
+import { serverReachable } from "@/lib/offline/reachable";
 
 /**
  * Clinic workspace error screen. The most common cause in the field is a lost
@@ -19,16 +20,19 @@ export default function ClinicError({ error, reset }: { error: Error & { digest?
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- client-only fact
-    setOffline(!navigator.onLine);
+    let live = true;
+    // The server is asked: navigator.onLine is wrong behind VPNs and on a clinic network without internet.
+    const ask = () => void serverReachable().then((up) => live && setOffline(!up));
+    ask();
     const back = () => {
       setOffline(false);
       retry();
     };
-    const lost = () => setOffline(true);
+    const lost = ask;
     window.addEventListener("online", back);
     window.addEventListener("offline", lost);
     return () => {
+      live = false;
       window.removeEventListener("online", back);
       window.removeEventListener("offline", lost);
     };

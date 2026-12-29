@@ -4737,8 +4737,9 @@
     "choose": "Choose a patient in the list on the left."
   },
   "offline": {
-    "savedOnDevice": "No internet. Your entry was saved on this device, encrypted, and will be sent to the server automatically as soon as the connection is back.",
-    "offline": "No internet",
+    "savedOnDevice": "The connection to the server was lost. Your entry was saved on this device, encrypted, and will be sent automatically as soon as the connection is back.",
+    "offline": "No connection to the server",
+    "slow": "Slow connection — updating…",
     "keepWorking": "Keep working — forms are saved on this device",
     "cannotSave": "Offline saving needs HTTPS and is not available at this address",
     "savedCount": "{count} saved on this device",

@@ -16,11 +16,31 @@
  * one synthetic patient: development or demo databases only.
  */
 import "dotenv/config";
-import { chromium, type Page } from "playwright-core";
+import http from "node:http";
+import { chromium, type BrowserContext, type Page } from "playwright-core";
 
 const args = process.argv.slice(2);
 const arg = (n: string, d: string) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1]! : d);
-const BASE = arg("base", "http://127.0.0.1:3000");
+const TARGET = new URL(arg("base", "http://127.0.0.1:3000"));
+// The browser's "offline" switch does not reach the service worker's own requests, so the app is opened
+// through this proxy and the line is really cut there.
+const PORT = 3211;
+const BASE = `http://127.0.0.1:${PORT}`;
+let cut = false;
+const line = http.createServer((req, res) => {
+  if (cut) return void req.socket.destroy();
+  const up = http.request({ host: TARGET.hostname, port: TARGET.port, method: req.method, path: req.url, headers: req.headers }, (r) => {
+    res.writeHead(r.statusCode ?? 502, r.headers);
+    r.pipe(res);
+  });
+  up.on("error", () => res.destroy());
+  req.pipe(up);
+});
+async function setOffline(context: BrowserContext, off: boolean) {
+  cut = off;
+  if (off) line.closeAllConnections();
+  await context.setOffline(off);
+}
 const SLUG = arg("slug", "shifo-med");
 const C = `${BASE}/c/${SLUG}`;
 const stamp = Date.now().toString(36).slice(-5).toUpperCase();
@@ -87,6 +107,7 @@ async function main() {
   const password = process.env.ITM_AUDIT_PASSWORD;
   if (!login || !password) throw new Error("set ITM_AUDIT_LOGIN and ITM_AUDIT_PASSWORD");
 
+  await new Promise<void>((resolve) => line.listen(PORT, "127.0.0.1", resolve));
   const browser = await chromium.launch({ channel: "msedge" });
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
@@ -120,7 +141,7 @@ async function main() {
       if (r.leaked) throw new Error("plain HTML found in IndexedDB");
     });
 
-    await context.setOffline(true);
+    await setOffline(context, true);
 
     await ok(page, "offline: reload opens the screen from the device", async () => {
       await page.reload();
@@ -165,7 +186,7 @@ async function main() {
     });
 
     await ok(page, "network back: the record is sent and removed from the device", async () => {
-      await context.setOffline(false);
+      await setOffline(context, false);
       await until("outbox empty", async () => (await store(page, "outbox", lastName)).count === 0);
     });
 
@@ -193,6 +214,8 @@ async function main() {
     console.log(`\nOffline work checked (${step} steps).`);
   } finally {
     await browser.close();
+    line.close();
+    line.closeAllConnections();
   }
 }
 

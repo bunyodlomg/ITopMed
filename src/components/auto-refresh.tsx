@@ -42,8 +42,9 @@ export function AutoRefresh({ seconds = 20 }: { seconds?: number }) {
     let busy = false;
     const idle = () => {
       if (document.hidden) return false;
-      // Offline (or showing the copy saved on this device): a refresh would only reload that copy.
-      if (!navigator.onLine || document.querySelector('meta[name="itm-cached-at"]')) return false;
+      // Showing the copy saved on this device: a refresh would only reload that copy. (navigator.onLine is not
+      // asked: on a clinic network without internet it says "offline" while the clinic's server answers.)
+      if (document.querySelector('meta[name="itm-cached-at"]')) return false;
       const el = document.activeElement;
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el as HTMLElement).isContentEditable)) return false;
       return !document.querySelector("details[open]");
@@ -54,12 +55,14 @@ export function AutoRefresh({ seconds = 20 }: { seconds?: number }) {
     };
     const check = async (force = false) => {
       if (busy || !idle()) return;
-      if (!slug || force || Date.now() - fullAt >= FULL_EVERY_MS) return reload();
+      if (!slug) return reload();
       busy = true;
       try {
-        const res = await fetch(`/c/${slug}/changes`, { cache: "no-store", credentials: "same-origin" });
+        // Asked first even when a full reload is due: no answer = the screen stays as it is.
+        const res = await fetch(`/c/${slug}/changes`, { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(15_000) });
+        if (res.redirected) return reload(); // signed out meanwhile: the reload leads to sign-in
         const v = res.ok ? ((await res.json()) as { v?: string }).v ?? null : null;
-        if (v && last.current !== null && v !== last.current) reload();
+        if (force || Date.now() - fullAt >= FULL_EVERY_MS || (v && last.current !== null && v !== last.current)) reload();
         if (v) last.current = v;
       } catch {
         // Network hiccup: the next tick asks again.

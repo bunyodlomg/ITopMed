@@ -147,7 +147,7 @@ interface Failed {
 const tickets = new Set<{ failed: Failed | null }>();
 let patched = false;
 
-/** Marks the connection as down for the status pill (a failed send proves it, whatever navigator.onLine says). */
+/** Marks the connection as down for the status pill (a send failed; the status asks the server before saying so). */
 const downListeners = new Set<() => void>();
 export function onConnectionLost(l: () => void): () => void {
   downListeners.add(l);
@@ -172,8 +172,8 @@ function installFetchHook() {
     const watched = tickets.size > 0 && isActionRequest(init);
     if (!watched) return original(input, init);
     try {
-      // Known offline: don't wait for the browser's own failure.
-      if (navigator.onLine === false) throw new TypeError("offline");
+      // Always really tried: navigator.onLine is wrong behind some VPNs and on a clinic network without
+      // internet (the clinic's own server answers there). Truly offline, the browser fails it at once.
       return await original(input, init);
     } catch (e) {
       if (e instanceof TypeError) {
