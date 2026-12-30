@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, LockKeyhole, LogOut, Moon, Sun, Printer } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";

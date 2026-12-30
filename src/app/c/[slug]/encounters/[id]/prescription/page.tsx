@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { explain } from "@/server/auth/explain";
 import { labNames, nextVisitText, type Tr } from "@/server/papers/visit-values";
 import { Moon, Sun, Sunrise, Sunset } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Letterhead } from "@/components/letterhead";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";

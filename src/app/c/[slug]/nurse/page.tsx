@@ -1,5 +1,5 @@
 import { HeartPulse } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { VitalsForm } from "@/components/clinical";
 import { patientName } from "@/components/patients";

@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, LogOut, Printer, ShieldCheck } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { InstallApp } from "../install-app";

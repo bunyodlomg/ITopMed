@@ -55,7 +55,7 @@ export async function visitTasksFor(ctx: ClinicContext, rows: TaskRow[]): Promis
   const patientIds = [...new Set(rows.map((r) => r.patientId))];
   return inClinic(ctx, async (tx) => {
     const lines = await tx.invoiceLine.findMany({
-      where: { serviceId: { not: null }, invoice: { patientId: { in: patientIds }, status: { not: "VOID" }, createdAt: { gte: from, lt: to } } },
+      where: { tenantId: ctx.tenant.id, serviceId: { not: null }, invoice: { tenantId: ctx.tenant.id, patientId: { in: patientIds }, status: { not: "VOID" }, createdAt: { gte: from, lt: to } } },
       select: { serviceId: true, invoice: { select: { patientId: true } } },
       orderBy: { id: "asc" },
     });
@@ -64,7 +64,7 @@ export async function visitTasksFor(ctx: ClinicContext, rows: TaskRow[]): Promis
     const [services, templates, results, encounters] = await sequential([
       tx.service.findMany({ where: { id: { in: serviceIds } }, select: { id: true, name: true, kind: true } }),
       tx.clinicTemplate.findMany({ where: { tenantId: ctx.tenant.id, kind: "DIAGNOSTIC", archivedAt: null }, select: { id: true, name: true, serviceId: true }, orderBy: { name: "asc" } }),
-      tx.diagnosticResult.findMany({ where: { patientId: { in: patientIds }, enteredInErrorAt: null, performedAt: { gte: from, lt: to } }, select: { patientId: true, title: true, kind: true } }),
+      tx.diagnosticResult.findMany({ where: { tenantId: ctx.tenant.id, patientId: { in: patientIds }, enteredInErrorAt: null, performedAt: { gte: from, lt: to } }, select: { patientId: true, title: true, kind: true } }),
       tx.encounter.findMany({ where: { appointmentId: { in: rows.map((r) => r.appointmentId) } }, select: { appointmentId: true, status: true } }),
     ]);
     const byId = new Map(services.map((s) => [s.id, s]));

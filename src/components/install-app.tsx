@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, ChevronRight, Download, Share } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { buttonClass } from "./ui/primitives";

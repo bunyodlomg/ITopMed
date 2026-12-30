@@ -1,5 +1,5 @@
 import { ScanLine } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { DiagnosticFields } from "@/components/diagnostic-fields";
@@ -15,6 +15,10 @@ import { canRecordStudies, studiesWorklist, todayStudies } from "@/server/emr/di
 import { DomainError } from "@/server/errors";
 import { requestMeta } from "@/server/http";
 import { diagnosticAction, diagnosticErrorAction } from "../../../care-actions";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -51,6 +55,7 @@ export default async function StudiesPage({ params, searchParams }: { params: Pr
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
+      <Fresh />
       <PageHeader title={t("studies.title")} description={t("studies.subtitle")} count={list.length} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Card className="overflow-hidden">

@@ -85,6 +85,12 @@ function rowButton(page: Page, text: string) {
     .first();
 }
 
+/** Clicks a form's button and waits for the server's answer (the network is quiet before it, so "networkidle" alone proves nothing). */
+async function send(page: Page, button: Locator) {
+  await Promise.all([page.waitForResponse((r) => r.request().method() === "POST"), button.click()]);
+  await page.waitForLoadState("networkidle");
+}
+
 async function main() {
   const browser = await chromium.launch({ channel: "msedge" });
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
@@ -215,10 +221,9 @@ async function main() {
 
   await ok(page, "owner's templates: ready-made set available, visit summary prints with the visit's data", async () => {
     await page.goto(`${C}/templates`);
-    const add = page.locator('form:has(input[name="$slug"]) button[type="submit"]').first();
+    const add = page.locator('main form:has(input[name="$slug"]) button[type="submit"]').first(); // not the shell's work-mode switch
     if ((await page.locator('main a[href*="/templates/0"], main a[href*="/templates/01"]').count()) === 0) {
-      await add.click();
-      await page.waitForLoadState("networkidle");
+      await send(page, add);
     }
     await page.goto(encounterUrl);
     await visitStep(page, "finish");
@@ -232,8 +237,7 @@ async function main() {
     await visitStep(page, "finish");
     await page.locator('form:has(button) >> text=/Qabulni yakunlash|Finish/').first().waitFor().catch(() => undefined);
     const finish = page.locator("form").filter({ has: page.locator('input[name="encounterId"]') }).last().locator('button[type="submit"]').last();
-    await finish.click();
-    await page.waitForLoadState("networkidle");
+    await send(page, finish);
   });
 
   let invoiceUrl = "";
@@ -251,18 +255,15 @@ async function main() {
       const priced = await sel.locator("option").evaluateAll((os) => (os as HTMLOptionElement[]).map((o) => ({ v: o.value, t: o.textContent ?? "" })));
       const pick = priced.find((o) => /\d/.test(o.t) && !/ 0 /.test(o.t)) ?? priced[0]!;
       await sel.selectOption(pick.v);
-      await page.locator('button[name="op"][value="add"]').click();
-      await page.waitForLoadState("networkidle");
+      await send(page, page.locator('button[name="op"][value="add"]'));
     }
-    await page.locator("form").filter({ has: page.locator('input[name="invoiceId"]') }).locator('button[type="submit"]').filter({ hasText: /Chiqarish|Issue|Hisobni/ }).first().click();
-    await page.waitForLoadState("networkidle");
+    await send(page, page.locator("form").filter({ has: page.locator('input[name="invoiceId"]') }).locator('button[type="submit"]').filter({ hasText: /Chiqarish|Issue|Hisobni/ }).first());
     await page.locator('input[name="amount"]').waitFor();
   });
 
   await ok(page, "take the payment and open the receipt", async () => {
     await page.selectOption('select[name="method"]', "CARD");
-    await page.locator('form:has(input[name="amount"]) button[type="submit"]').click();
-    await page.waitForLoadState("networkidle");
+    await send(page, page.locator('form:has(input[name="amount"]) button[type="submit"]'));
     await page.goto(`${invoiceUrl}/receipt`);
     await page.getByText(firstName).first().waitFor();
   });

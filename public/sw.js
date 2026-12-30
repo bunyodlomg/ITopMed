@@ -22,9 +22,11 @@
  * encrypted outbox (src/lib/offline/outbox.ts) and replayed when back online.
  * Keep the IndexedDB layout in step with src/lib/offline/outbox.ts.
  */
+// Never rename: every file in it is named by its content (or refreshed on install), and a new name would make
+// every clinic download the whole program again after an update.
 const CACHE = "itm-static-v9";
 const OFFLINE_URL = "/offline.html";
-const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png", "/fonts/NotoSans-Regular.ttf", "/fonts/NotoSans-Bold.ttf"];
+const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"]; // small things only: this download competes with the first sign-in
 const STATIC = /^\/(_next\/static\/|icons\/|brand\/|fonts\/|manifest\.webmanifest$|offline\.html$|icon\.png$|apple-icon\.png$|favicon)/;
 const LOGO = /^\/c\/[^/]+\/logo$/;
 /** Clinic workspace pages that may be kept (not files, prints of documents or API routes). */
@@ -37,14 +39,16 @@ const PAGE_TTL_MS = 3 * 24 * 60 * 60 * 1000;
 const MAX_PAGES = 150;
 const MAX_STATIC = 800;
 /** How long a navigation waits for a slow server before a saved copy is shown meanwhile. */
-const NAV_TIMEOUT_MS = 10_000;
+const NAV_TIMEOUT_MS = 4_000;
 /** The same just after the server could not be reached at all. */
 const DOWN_TIMEOUT_MS = 2500;
 const DOWN_FOR_MS = 10_000;
 const RETRY_AFTER_MS = 400;
 const WARM_EVERY_MS = 2 * 60 * 60 * 1000;
-/** Pause between two background screens: the person's own requests go first. */
-const WARM_PAUSE_MS = 700;
+/** Background screens wait for this much quiet: the person's own requests go first. */
+const QUIET_MS = 2500;
+/** ...but the whole list is given up after this (tried again at the next opening of the app). */
+const WARM_MAX_MS = 4 * 60 * 1000;
 
 // ───────────── IndexedDB (same layout as src/lib/offline/outbox.ts) ─────────────
 
@@ -197,6 +201,9 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // Left by older versions: 1.2 MB of fonts only the server uses (PDF).
+      .then(() => caches.open(CACHE))
+      .then((c) => Promise.all(["/fonts/NotoSans-Regular.ttf", "/fonts/NotoSans-Bold.ttf"].map((u) => c.delete(u))))
       .then(() => self.registration.navigationPreload?.enable())
       .then(() => self.clients.claim()),
   );
@@ -244,6 +251,9 @@ self.addEventListener("message", (event) => {
   if (msg.type === "signed-out") event.waitUntil(wipePages());
 });
 
+/** The last request of the person (a page, menu navigation, a form). */
+let askedAt = 0;
+
 /** Fetches the main screens (and their bundles) in the background, at most every 2 hours, never on a poor connection. */
 async function warm(paths, owner) {
   const link = self.navigator.connection;
@@ -251,13 +261,16 @@ async function warm(paths, owner) {
   const last = (await getMeta("warmedAt")) || {};
   if (last.owner === owner && Date.now() - last.at < WARM_EVERY_MS) return;
   await setMeta("warmedAt", { owner, at: Date.now() });
+  const start = Date.now();
   for (const path of paths.slice(0, 20)) {
     if (typeof path !== "string" || !PAGE.test(path)) continue;
+    askedAt = Math.max(askedAt, Date.now() - QUIET_MS + 700); // at least a short pause between two
+    while (Date.now() - askedAt < QUIET_MS) await pause(QUIET_MS - (Date.now() - askedAt));
+    if (Date.now() - start > WARM_MAX_MS) return setMeta("warmedAt", {});
     try {
       const res = await fetch(path, { credentials: "same-origin", headers: { accept: "text/html" } });
       const html = await storePage(new URL(path, self.location.origin).href, res, false);
       if (html) await cacheStatic(assetsOf(html));
-      await pause(WARM_PAUSE_MS);
     } catch {
       return; // offline: try again next time
     }
@@ -338,6 +351,7 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (req.mode === "navigate" || req.headers.get("rsc") === "1" || req.method === "POST") askedAt = Date.now();
 
   if (req.method === "POST" && req.headers.get("next-action")) {
     // The server's answer is returned untouched — inspecting it must never turn a

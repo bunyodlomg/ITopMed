@@ -2,7 +2,7 @@
 
 import { Check, PencilLine, Printer, Settings2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 

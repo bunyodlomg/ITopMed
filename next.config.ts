@@ -35,7 +35,9 @@ const config: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       // Authenticated pages may contain personal data: never store them in shared or browser caches.
-      { source: "/((?!_next/static|icons|manifest.webmanifest|sw.js|offline.html).*)", headers: [{ key: "Cache-Control", value: "no-store" }] },
+      { source: "/((?!_next/static|icons|brand/|fonts/|icon\\.png|apple-icon\\.png|favicon|manifest.webmanifest|sw.js|offline.html).*)", headers: [{ key: "Cache-Control", value: "no-store" }] },
+      // Pictures of the program itself: asked for again only once a week (a new one gets a new ?v=).
+      { source: "/(icons|brand|fonts)/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] },
     ];
   },
 };

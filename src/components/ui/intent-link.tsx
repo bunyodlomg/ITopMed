@@ -1,20 +1,21 @@
 "use client";
 
-import Link from "next/link";
+import NextLink from "next/link";
 import { useState, type ComponentProps } from "react";
 
 /**
- * A Link for rows of long lists (patients, debtors): it prefetches only once the
- * pointer or focus is on it, not as soon as it scrolls into view. A list of 50
- * rows with two links each otherwise sends ~200 prefetch requests on every open
- * and every live refresh - each one a full sign-in check on the server.
+ * The app's link: use it everywhere instead of next/link (ESLint says so). It prepares the next
+ * screen only once the pointer, finger or focus is on it, not as soon as it is visible: a menu and
+ * a list otherwise send 20-200 requests on every opening and again after every live refresh - each
+ * a sign-in check on the server and all of them in the way of what the person asked for.
+ * prefetch={false}: never (pages that open in a new tab).
  */
-export function IntentLink({ onMouseEnter, onFocus, onTouchStart, ...rest }: Omit<ComponentProps<typeof Link>, "prefetch">) {
+export function IntentLink({ onMouseEnter, onFocus, onTouchStart, prefetch, ...rest }: ComponentProps<typeof NextLink>) {
   const [intent, setIntent] = useState(false);
   return (
-    <Link
+    <NextLink
       {...rest}
-      prefetch={intent ? null : false}
+      prefetch={intent && prefetch !== false ? null : false}
       onMouseEnter={(e) => {
         setIntent(true);
         onMouseEnter?.(e);

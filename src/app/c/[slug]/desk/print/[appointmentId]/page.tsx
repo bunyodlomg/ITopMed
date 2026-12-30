@@ -1,6 +1,6 @@
 import { CheckCircle2, ChevronDown, ClipboardList, FileText, FlaskConical, Pill, ScanLine, Send, XCircle } from "lucide-react";
 import { explain } from "@/server/auth/explain";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import type { ReactNode } from "react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { patientName } from "@/components/patients";

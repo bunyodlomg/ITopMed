@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, CircleAlert, FileUp, FolderUp, Loader2 } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/primitives";

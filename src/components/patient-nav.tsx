@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getTranslations } from "next-intl/server";
 
 export type PatientTab = "about" | "summary" | "visits" | "results" | "problems" | "vitals";

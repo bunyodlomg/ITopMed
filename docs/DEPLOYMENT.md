@@ -76,6 +76,8 @@ What it creates (and nothing else): user `itopmed`; `/opt/itopmed` (own Node.js,
 ### Speed and "no connection" reports
 - The installer adds HTTP/2, 10-minute keep-alive and unbuffered responses to our own Nginx site files (`tune_site`, marked `# itopmed-speed`).
 - Texts of client components are one cached file per language (`src/i18n/messages-provider.tsx`), not part of every page: a page is ~25 KB instead of ~107 KB compressed. Never pass `messages` from the server to a provider again.
+- `npm run speed` (after `npm run build`) shows what a clinic waits for on a poor line and fails over a limit; run it before a release that touches pages, navigation, `public/sw.js` or the clinic frame. The rules are in ARCHITECTURE.md, "Speed on a slow line".
+- Optional, by hand, because it changes the **whole server** and not only ITop Med: BBR keeps the speed on lines that lose packets. `echo tcp_bbr | sudo tee /etc/modules-load.d/bbr.conf; sudo modprobe tcp_bbr; printf 'net.core.default_qdisc=fq\nnet.ipv4.tcp_congestion_control=bbr\nnet.ipv4.tcp_slow_start_after_idle=0\n' | sudo tee /etc/sysctl.d/90-bbr.conf; sudo sysctl --system`. Undo: delete both files and restart the server. Not measured on our server yet.
 - "No connection to the server" is shown only after the server missed two answers in a row; a slow answer says "slow". Check with `npm run e2e:slow` and `npm run e2e:offline`.
 - If clinics cannot open the site while `curl --resolve itopmed.itoppos.uz:443:54.37.75.27 https://itopmed.itoppos.uz/api/health` answers, the domain's name servers are the cause (2026-12-29: ns1-ns4.eskiz.uz, two addresses in all, did not answer): the fix is at the DNS provider, not in the app.
 

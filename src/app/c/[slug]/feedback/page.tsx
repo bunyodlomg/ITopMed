@@ -1,5 +1,5 @@
 import { MessageSquareHeart } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { patientName } from "@/components/patients";
 import { Form, SelectField, SubmitButton, TextAreaField, TextField } from "@/components/ui/form";

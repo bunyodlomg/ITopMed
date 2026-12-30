@@ -1,9 +1,13 @@
 import { UserRound } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Badge, Card, EmptyState, PageHeader, Table, Td, Th } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
 import { listDoctors } from "@/server/clinic/doctors";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 export default async function DoctorsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -13,6 +17,7 @@ export default async function DoctorsPage({ params }: { params: Promise<{ slug: 
 
   return (
     <>
+      <Fresh />
       <PageHeader title={t("clinic.doctors.title")} description={t("clinic.doctors.subtitle")} />
       <Card className="overflow-hidden">
         {doctors.length === 0 ? (

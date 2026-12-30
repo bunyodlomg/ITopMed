@@ -164,13 +164,14 @@ function OfflineStatus({ owner, warm }: { owner: string; warm: string[] }) {
   useEffect(() => () => void (sentTimer.current && clearTimeout(sentTimer.current)), []);
 
   // A page fresh from the server proves the session: tell the service worker who may open saved
-  // pages, and let it fetch the main screens in the background (after this page has settled).
+  // pages - at once: the line may drop in the next second - and let it fetch the main screens in the
+  // background after this page has settled.
   const warmKey = warm.join("|");
   useEffect(() => {
     if (savedCopyTime() !== null || !("serviceWorker" in navigator)) return;
-    const id = setTimeout(() => {
-      navigator.serviceWorker.ready.then((reg) => reg.active?.postMessage({ type: "owner", owner, assets: loadedAssets(), warm: warmKey.split("|").filter(Boolean) })).catch(() => {});
-    }, 5000);
+    const tell = (more: object) => void navigator.serviceWorker.ready.then((reg) => reg.active?.postMessage({ type: "owner", owner, ...more })).catch(() => {});
+    tell({});
+    const id = setTimeout(() => tell({ assets: loadedAssets(), warm: warmKey.split("|").filter(Boolean) }), 5000);
     return () => clearTimeout(id);
   }, [owner, warmKey]);
 

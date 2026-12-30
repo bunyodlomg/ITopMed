@@ -180,7 +180,7 @@ export async function labWorklist(ctx: ClinicContext, statuses: LabOrderStatus[]
   if (!canWorkLab(ctx)) throw new DomainError("errors.forbidden");
   return inClinic(ctx, (tx) =>
     tx.labOrder.findMany({
-      where: { status: { in: statuses }, ...(ctx.branchIds ? { branchId: { in: ctx.branchIds } } : {}) },
+      where: { tenantId: ctx.tenant.id, status: { in: statuses }, ...(ctx.branchIds ? { branchId: { in: ctx.branchIds } } : {}) },
       include: orderInclude,
       orderBy: [{ priority: "desc" }, { orderedAt: "asc" }],
       take: 200,
@@ -350,7 +350,7 @@ export async function readyLabResults(ctx: ClinicContext, doctorProfileId: strin
   const since = new Date(Date.now() - days * 86_400_000);
   const orders = await inClinic(ctx, (tx) =>
     tx.labOrder.findMany({
-      where: { doctorProfileId, status: "VERIFIED", verifiedAt: { gte: since }, ...(ctx.branchIds ? { branchId: { in: ctx.branchIds } } : {}) },
+      where: { tenantId: ctx.tenant.id, doctorProfileId, status: "VERIFIED", verifiedAt: { gte: since }, ...(ctx.branchIds ? { branchId: { in: ctx.branchIds } } : {}) },
       orderBy: { verifiedAt: "desc" },
       take: 30,
       select: {

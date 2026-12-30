@@ -74,7 +74,7 @@ export async function myShifts(ctx: ClinicContext) {
   requirePermission(ctx, "cash.shift");
   return inClinic(ctx, async (tx) => {
     const shifts = await tx.cashShift.findMany({
-      where: { cashierId: ctx.principal.user.id },
+      where: { tenantId: ctx.tenant.id, cashierId: ctx.principal.user.id },
       include: { branch: { select: { name: true } } },
       orderBy: { openedAt: "desc" },
       take: 10,
@@ -133,7 +133,7 @@ export async function listExpenses(ctx: ClinicContext, from: string, to: string)
   requirePermission(ctx, "finance.manage", "finance.reports");
   return inClinic(ctx, (tx) =>
     tx.expense.findMany({
-      where: { spentOn: { gte: new Date(`${from}T00:00:00Z`), lte: new Date(`${to}T00:00:00Z`) } },
+      where: { tenantId: ctx.tenant.id, spentOn: { gte: new Date(`${from}T00:00:00Z`), lte: new Date(`${to}T00:00:00Z`) } },
       include: { branch: { select: { name: true } }, staff: { select: { user: { select: { fullName: true } } } } },
       orderBy: [{ spentOn: "desc" }, { createdAt: "desc" }],
       take: 300,
@@ -151,7 +151,7 @@ export async function listExpenses(ctx: ClinicContext, from: string, to: string)
 export async function shiftTakings(ctx: ClinicContext, shift: { branchId: string; currency: string; openedAt: Date; closedAt: Date | null }) {
   requirePermission(ctx, "cash.shift");
   const to = shift.closedAt ?? new Date();
-  const where = { receivedById: ctx.principal.user.id, branchId: shift.branchId, currency: shift.currency, receivedAt: { gte: shift.openedAt, lte: to }, movedFromId: null };
+  const where = { tenantId: ctx.tenant.id, receivedById: ctx.principal.user.id, branchId: shift.branchId, currency: shift.currency, receivedAt: { gte: shift.openedAt, lte: to }, movedFromId: null };
   const [payments, refunds] = await inClinic(ctx, (tx) =>
     sequential([
       tx.payment.findMany({
@@ -159,7 +159,7 @@ export async function shiftTakings(ctx: ClinicContext, shift: { branchId: string
         select: { id: true, amountMinor: true, method: true, receivedAt: true, refunds: { where: { reason: { not: "MOVED_TO_BILL" } }, select: { amountMinor: true } }, invoice: { select: { id: true, patient: { select: { id: true, lastName: true, firstName: true, middleName: true } } } } },
         orderBy: { receivedAt: "desc" },
       }),
-      tx.refund.findMany({ where: { createdById: ctx.principal.user.id, reason: { not: "MOVED_TO_BILL" }, createdAt: { gte: shift.openedAt, lte: to }, payment: { branchId: shift.branchId, currency: shift.currency } }, select: { amountMinor: true, createdAt: true, payment: { select: { method: true } } } }),
+      tx.refund.findMany({ where: { tenantId: ctx.tenant.id, createdById: ctx.principal.user.id, reason: { not: "MOVED_TO_BILL" }, createdAt: { gte: shift.openedAt, lte: to }, payment: { branchId: shift.branchId, currency: shift.currency } }, select: { amountMinor: true, createdAt: true, payment: { select: { method: true } } } }),
     ]),
   );
   const hourOf = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: ctx.tenant.timezone });

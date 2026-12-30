@@ -1,5 +1,5 @@
 import { CalendarPlus, PhoneCall } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { formatBirthDate, patientName } from "@/components/patients";
@@ -11,6 +11,10 @@ import { requireClinic } from "@/server/auth/guards";
 import { ABSENT_DAYS, INVITE_LISTS, RECALL_LISTS, recallList, recallReach, type RecallList } from "@/server/patients/recall";
 import { INVITE_EVERY_DAYS } from "@/server/notifications/notifications";
 import { inviteAction } from "../../../inpatient-actions";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 /** Whom to call back today: ready lists with the phone number and booking one click away. */
 export default async function RecallPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ list?: string }> }) {
@@ -28,6 +32,7 @@ export default async function RecallPage({ params, searchParams }: { params: Pro
 
   return (
     <div className="space-y-6">
+      <Fresh />
       <PageHeader title={t("recall.title")} description={t("recall.subtitle")} />
       <FilterChips label={t("recall.lists")} chips={offered.map((l) => ({ label: t(`recall.list.${l}` as never), href: l === "absent" ? `${base}/recall` : `${base}/recall?list=${l}`, active: l === list }))} />
       {reach && !reach.off ? (

@@ -1,5 +1,5 @@
 import { Banknote, BarChart3, CalendarCheck, CalendarClock, FileText, HandCoins, Users, Wallet } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getTranslations } from "next-intl/server";
 import type { ClinicContext } from "@/server/auth/clinic-auth";
 import { currentWorkMode } from "@/server/clinic/work-mode";

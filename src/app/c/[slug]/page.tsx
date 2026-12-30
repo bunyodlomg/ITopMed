@@ -1,5 +1,5 @@
 import { CalendarClock, CalendarDays, CheckCircle2, Circle, HandCoins, UserRound, Wallet } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Alert, ButtonLink, Card, CardBody, CardHeader, Delta, EmptyState, PageHeader, Stat } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
@@ -18,6 +18,10 @@ import { resolvePeriod } from "@/lib/finance-period";
 import { controlCenter } from "@/server/clinic/oversight";
 import { workplaces } from "@/server/clinic/structure";
 import { currentWorkMode, modeHome } from "@/server/clinic/work-mode";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 /**
  * One dashboard, composed from role-specific sections:
@@ -41,21 +45,27 @@ export default async function ClinicDashboard({ params, searchParams }: { params
   const isAdmin = has("clinic.settings.manage");
   const base = `/c/${ctx.tenant.slug}`;
 
-  const [subscription, memberCount] = await withAppContext({ tenantId: ctx.tenant.id, userId: ctx.principal.user.id }, async (tx) => [
-    await tx.subscription.findUnique({ where: { tenantId: ctx.tenant.id } }),
-    await tx.membership.count({ where: { tenantId: ctx.tenant.id, status: "ACTIVE" } }),
+  // Independent reads, each its own transaction: side by side, not one after another.
+  const [[subscription, memberCount], working, myDetail, ops, control, allPlaces, practice] = await Promise.all([
+    withAppContext({ tenantId: ctx.tenant.id, userId: ctx.principal.user.id }, async (tx) => [
+      await tx.subscription.findUnique({ where: { tenantId: ctx.tenant.id } }),
+      await tx.membership.count({ where: { tenantId: ctx.tenant.id, status: "ACTIVE" } }),
+    ] as const),
+    has("schedules.read") ? doctorsWorkingOn(ctx, today) : null,
+    getMyDoctorProfileId(ctx).then((id) => (id ? getDoctorDetail(ctx, id) : null)),
+    isAdmin
+      ? Promise.all([listServices(ctx), listDoctors(ctx)]).then(([s, d]) => ({
+          services: s.length,
+          doctors: d.length,
+          noSchedule: d.filter((x) => x.weeklyMinutes === 0).length,
+        }))
+      : null,
+    // The administrator's day: today's visits, what waits for a decision, and which workplaces are really used.
+    isAdmin && has("audit.read") ? controlCenter(ctx) : null,
+    isAdmin ? workplaces(ctx) : null,
+    ctx.roleKeys.includes("clinic_owner") && isAdmin ? practiceProfile(ctx) : null,
   ]);
-  const working = has("schedules.read") ? await doctorsWorkingOn(ctx, today) : null;
-  const myProfileId = await getMyDoctorProfileId(ctx);
-  const myDetail = myProfileId ? await getDoctorDetail(ctx, myProfileId) : null;
   const myToday = myDetail && !myDetail.exceptions.some((e) => e.localDate === today) ? myDetail.schedules.filter((s) => s.weekday === isoWeekday(today)) : [];
-  const ops = isAdmin
-    ? await Promise.all([listServices(ctx), listDoctors(ctx)]).then(([s, d]) => ({
-        services: s.length,
-        doctors: d.length,
-        noSchedule: d.filter((x) => x.weeklyMinutes === 0).length,
-      }))
-    : null;
 
   const steps = ops
     ? [
@@ -67,9 +77,7 @@ export default async function ClinicDashboard({ params, searchParams }: { params
     : [];
 
   const todo = steps.filter((s) => !s.done);
-  // The administrator's day: today's visits, what waits for a decision, and which workplaces are really used.
-  const control = isAdmin && has("audit.read") ? await controlCenter(ctx) : null;
-  const places = isAdmin ? (await workplaces(ctx)).filter((p) => p.on) : null;
+  const places = allPlaces?.filter((p) => p.on) ?? null;
   const booked = control?.appointments ?? {};
   const today4 = [
     { label: t("control.visitsToday"), value: Object.entries(booked).reduce((n, [k, v]) => n + (k === "CANCELLED" ? 0 : v), 0) },
@@ -106,10 +114,11 @@ export default async function ClinicDashboard({ params, searchParams }: { params
   const isOwner = ctx.roleKeys.includes("clinic_owner") && ctx.permissions.has("clinic.settings.manage");
   const setupParam = sp.setup;
   const setupDone = setupParam === "done" || setupParam === "ready";
-  const showSetup = isOwner && !setupDone && !(await practiceProfile(ctx))?.setupCompletedAt;
+  const showSetup = isOwner && !setupDone && !practice?.setupCompletedAt;
 
   return (
     <>
+      <Fresh />
       <PageHeader
         eyebrow={`${ctx.tenant.name} · ${todayLabel}`}
         title={t("clinic.dashboard.welcome", { name: ctx.principal.user.fullName })}

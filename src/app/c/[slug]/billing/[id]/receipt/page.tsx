@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { patientName } from "@/components/patients";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { MoneyReceipt } from "@/components/money-receipt";
 import { PAPER_PREVIEW, PaperStyle, paperFrom } from "@/components/paper";
 import { AutoPrint, PrintButton } from "@/components/print-button";

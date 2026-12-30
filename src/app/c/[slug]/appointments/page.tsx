@@ -1,5 +1,5 @@
 import { CatalogName } from "@/components/catalog-name";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { PatientPicker, formatBirthDate, patientName } from "@/components/patients";
 import { Form, SelectField, TextField } from "@/components/ui/form";
@@ -11,6 +11,10 @@ import { withAppContext } from "@/server/db";
 import { searchPatients } from "@/server/patients/patients";
 import { isLocalDate, todayIn } from "@/server/scheduling/time";
 import { bookAction } from "../../../care-actions";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -43,6 +47,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
+      <Fresh />
       <PageHeader title={t("clinic.booking.title")} description={t("clinic.booking.subtitle")} />
 
       <Card>

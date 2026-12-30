@@ -1081,3 +1081,17 @@ html[data-text="xl"] {
     font-size: 100%;
   }
 }
+
+/* From a click to the new screen (components/shell/route-progress.tsx). Only transform moves: no layout work. */
+.route-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left;
+  animation: itm-route 12s cubic-bezier(0.05, 0.7, 0.1, 1) forwards;
+  pointer-events: none;
+}
+@keyframes itm-route { from { transform: scaleX(0.08); } to { transform: scaleX(0.94); } }
+@media (prefers-reduced-motion: reduce) { .route-progress { animation: none; } }

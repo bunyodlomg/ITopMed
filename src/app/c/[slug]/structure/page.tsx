@@ -1,5 +1,5 @@
 import { Check, UserPlus } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { CatalogName } from "@/components/catalog-name";
 import { WorkerForm } from "@/components/worker-form";

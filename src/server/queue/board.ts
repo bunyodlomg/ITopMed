@@ -41,7 +41,7 @@ export async function callNextPatient(ctx: ClinicContext, meta: RequestMeta, opt
     if (!own) throw new DomainError("errors.notADoctor");
     const today = dayBounds(ctx.tenant.timezone);
     const waiting = await tx.appointment.findMany({
-      where: { doctorProfileId: own.id, status: "CHECKED_IN", startsAt: today },
+      where: { tenantId: ctx.tenant.id, doctorProfileId: own.id, status: "CHECKED_IN", startsAt: today },
       orderBy: [{ queueNumber: { sort: "asc", nulls: "last" } }, { checkedInAt: "asc" }],
       select: { id: true, queueNumber: true, calledAt: true },
     });
@@ -142,7 +142,7 @@ export async function boardForToken(token: string): Promise<Board | null> {
     const [tenant, branch] = [await tx.tenant.findUniqueOrThrow({ where: { id: s.tenant_id }, select: { name: true, timezone: true } }), await tx.branch.findUniqueOrThrow({ where: { id: s.branch_id }, select: { name: true } })];
     const today = dayBounds(tenant.timezone);
     const rows = await tx.appointment.findMany({
-      where: { branchId: s.branch_id, startsAt: today, status: { in: ["CHECKED_IN", "IN_PROGRESS"] } },
+      where: { tenantId: s.tenant_id, branchId: s.branch_id, startsAt: today, status: { in: ["CHECKED_IN", "IN_PROGRESS"] } },
       select: {
         id: true,
         queueNumber: true,

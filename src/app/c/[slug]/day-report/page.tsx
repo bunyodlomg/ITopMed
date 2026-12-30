@@ -10,6 +10,10 @@ import { requireClinic } from "@/server/auth/guards";
 import { dayReport, dayReportParts } from "@/server/billing/day-report";
 import { getLetterhead } from "@/server/clinic/branding";
 import { isLocalDate, todayIn } from "@/server/scheduling/time";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 /**
  * The day on one sheet (screen and A4): the cash desk, the reception, and both compared with the
@@ -32,6 +36,7 @@ export default async function DayReportPage({ params, searchParams }: { params: 
 
   return (
     <div className="space-y-6 print:space-y-0">
+      <Fresh />
       <PaperStyle width="a4" />
       <div className="print:hidden">
         <FinanceNav ctx={ctx} active="day-report" />

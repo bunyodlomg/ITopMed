@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { Card, CardBody, CardHeader, buttonClass, cx } from "@/components/ui/primitives";
@@ -261,8 +261,8 @@ export function StackedBars({
       </div>
       <div className="flex gap-1 sm:gap-2" aria-hidden>
         {items.map((b, i) => (
-          <span key={b.key} className="flex min-w-0 flex-1 justify-center text-[0.75rem] tabular-nums text-text-3">
-            {/* A label may be wider than its bar: it stands centred under it, over the empty places beside. */}
+          <span key={b.key} className={cx("flex min-w-0 flex-1 text-[0.75rem] tabular-nums text-text-3", every > 1 && i === items.length - 1 ? "justify-end" : "justify-center")}>
+            {/* A label may be wider than its bar: it stands centred under it, over the empty places beside (the last one: only to the left, the chart ends there). */}
             {i % every === 0 ? <span className={cx("whitespace-nowrap", every > 1 && i % (every * 2) !== 0 && "hidden sm:inline")}>{b.label}</span> : null}
           </span>
         ))}

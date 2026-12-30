@@ -97,13 +97,14 @@ export async function clinicalAnalysis(ctx: ClinicContext, f: AnalysisFilter, me
   return inClinic(ctx, async (tx) => {
     const own = await tx.doctorProfile.findUnique({ where: { membershipId: ctx.membershipId }, select: { id: true } });
     // No practitioner profile: "my work" is only the studies this person performed.
-    const encWhere = { startedAt: { gte: from, lt: to }, ...(scope === "mine" ? (own ? { doctorProfileId: own.id } : { id: { in: [] as string[] } }) : {}) };
+    const encWhere = { tenantId: ctx.tenant.id, startedAt: { gte: from, lt: to }, ...(scope === "mine" ? (own ? { doctorProfileId: own.id } : { id: { in: [] as string[] } }) : {}) };
     const encounters = await tx.encounter.findMany({ where: encWhere, select: { id: true, patientId: true, startedAt: true } });
     const [diagnoses, prescriptions, studies] = await sequential([
       tx.diagnosis.findMany({ where: { status: { not: "ENTERED_IN_ERROR" }, encounter: encWhere }, select: { patientId: true, encounterId: true, icd10Code: true, description: true, recordedAt: true } }),
       tx.prescription.findMany({ where: { status: { not: "CANCELLED" }, encounter: encWhere }, select: { patientId: true, drug: true, inn: true, createdAt: true, medicine: { select: { drugGroup: true } } } }),
       tx.diagnosticResult.findMany({
         where: {
+          tenantId: ctx.tenant.id,
           enteredInErrorAt: null,
           performedAt: { gte: from, lt: to },
           // Mine: studies I performed, and those entered in my visits (e.g. by the echo room).
@@ -117,7 +118,7 @@ export async function clinicalAnalysis(ctx: ClinicContext, f: AnalysisFilter, me
     // New or returning: the patient's very first visit (any doctor) inside the period or before it.
     const patientIds = [...new Set(encounters.map((e) => e.patientId))];
     const firsts = patientIds.length
-      ? await tx.encounter.groupBy({ by: ["patientId"], where: { patientId: { in: patientIds } }, _min: { startedAt: true } })
+      ? await tx.encounter.groupBy({ by: ["patientId"], where: { tenantId: ctx.tenant.id, patientId: { in: patientIds } }, _min: { startedAt: true } })
       : [];
     const newPatients = firsts.filter((r) => r._min.startedAt && r._min.startedAt >= from).length;
 

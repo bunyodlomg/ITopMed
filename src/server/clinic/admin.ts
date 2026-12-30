@@ -131,7 +131,7 @@ export async function addStaffMember(ctx: ClinicContext, raw: unknown, meta: Req
 export async function listClinicAudit(ctx: ClinicContext, take = 100) {
   require(ctx, "audit.read");
   return inClinic(ctx, async (tx) => {
-    const events = await tx.auditEvent.findMany({ orderBy: { seq: "desc" }, take });
+    const events = await tx.auditEvent.findMany({ where: { tenantId: ctx.tenant.id }, orderBy: [{ createdAt: "desc" }, { seq: "desc" }], take });
     // Names of this clinic's own users (RLS exposes only co-members, incl. former ones).
     // ITop Med staff are never named to clinics: they appear as "ITop Med".
     const userIds = [...new Set(events.filter((e) => e.actorType === "USER" && e.actorId).map((e) => e.actorId!))];

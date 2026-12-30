@@ -593,12 +593,12 @@ export async function listNotifications(ctx: ClinicContext, opts: { status?: str
   return inClinic(ctx, async (tx) => {
     const [rows, counts] = [
       await tx.notification.findMany({
-        where: status.success ? { status: status.data } : {},
+        where: { tenantId: ctx.tenant.id, ...(status.success ? { status: status.data } : {}) },
         include: { patient: { select: { mrn: true } } },
         orderBy: { createdAt: "desc" },
         take: 100,
       }),
-      await tx.notification.groupBy({ by: ["status"], _count: { _all: true } }),
+      await tx.notification.groupBy({ by: ["status"], where: { tenantId: ctx.tenant.id }, _count: { _all: true } }),
     ];
     return { rows, counts: Object.fromEntries(counts.map((c) => [c.status, c._count._all])) as Partial<Record<string, number>> };
   });

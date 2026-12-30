@@ -27,7 +27,7 @@ export async function deskSuggestions(ctx: ClinicContext, patientId: string | nu
   const since = new Date(Date.now() - 30 * 86_400_000);
   return inClinic(ctx, async (tx) => {
     const [popular, links] = await sequential([
-      tx.invoiceLine.groupBy({ by: ["serviceId"], where: { serviceId: { not: null }, invoice: { createdAt: { gte: since }, status: { not: "VOID" } } }, _count: { _all: true }, orderBy: { _count: { serviceId: "desc" } }, take: 8 }),
+      tx.invoiceLine.groupBy({ by: ["serviceId"], where: { tenantId: ctx.tenant.id, createdAt: { gte: since }, serviceId: { not: null }, invoice: { createdAt: { gte: since }, status: { not: "VOID" } } }, _count: { _all: true }, orderBy: { _count: { serviceId: "desc" } }, take: 8 }),
       tx.doctorService.findMany({ select: { serviceId: true, doctorProfileId: true } }),
     ]);
     const providers: Record<string, string[]> = {};

@@ -43,12 +43,24 @@ function worker(fetchImpl: () => Promise<Response>) {
 
 const down = () => Promise.reject(new TypeError("Failed to fetch"));
 
+describe("service worker: light on a slow line", () => {
+  const source = fs.readFileSync("public/sw.js", "utf8");
+  it("downloads only small things at its installation (it competes with the first sign-in)", () => {
+    const list = JSON.parse(/const PRECACHE = (\[[^\]]*\])/.exec(source)![1]!.replace("OFFLINE_URL", '"/offline.html"')) as string[];
+    const total = list.reduce((n, u) => n + fs.statSync(`public${u}`).size, 0);
+    expect(total).toBeLessThan(40 * 1024);
+  });
+  it("keeps the program's files over updates (a new cache name downloads everything again)", () => {
+    expect(source).toContain('const CACHE = "itm-static-v9";');
+  });
+});
+
 describe("service worker: slow is not offline", () => {
   it("waits for a server that answers late", async () => {
     let answer!: (r: Response) => void;
     const w = worker(() => new Promise((r) => (answer = r)));
     const page = w.open("/c/demo/patients");
-    await w.pass(9_000);
+    await w.pass(3_000);
     answer(new Response("live"));
     expect(await (await page).text()).toBe("live");
   });
@@ -56,7 +68,7 @@ describe("service worker: slow is not offline", () => {
   it("shows a copy marked as slow, not as down, when the answer takes very long", async () => {
     const w = worker(() => new Promise(() => undefined));
     const page = w.open("/c/demo/patients");
-    await w.pass(10_000);
+    await w.pass(4_000);
     await w.pass(0);
     expect(await (await page).text()).toBe("copy:slow");
   });

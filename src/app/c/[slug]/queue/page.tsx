@@ -1,7 +1,6 @@
 import { CatalogName } from "@/components/catalog-name";
 import { CalendarClock } from "lucide-react";
-import { AutoRefresh } from "@/components/auto-refresh";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { PatientPicker, patientName } from "@/components/patients";
 import { Form, SelectField, SubmitButton, TextField } from "@/components/ui/form";
@@ -16,6 +15,10 @@ import { isLocalDate, todayIn } from "@/server/scheduling/time";
 import { queueAction, rescheduleAction, walkInAction } from "../../../care-actions";
 import { FilterChips, hrefWith } from "@/components/ui/toolbar";
 import { queueEta, roundUp5 } from "@/lib/queue-eta";
+import { LiveFresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <LiveFresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -65,7 +68,7 @@ export default async function QueuePage({ params, searchParams }: { params: Prom
 
   return (
     <div className="space-y-6">
-      <AutoRefresh seconds={5} />
+      <LiveFresh seconds={5} />
       <PageHeader
         title={date === today ? t("clinic.queue.title") : t("clinic.queue.titleDay", { date: format.dateTime(new Date(`${date}T12:00:00Z`), { dateStyle: "full", timeZone: "UTC" }) })}
         description={t("clinic.queue.subtitle")}

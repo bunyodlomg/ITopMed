@@ -8,7 +8,7 @@ import { Form, SelectField, SubmitButton, TextField } from "@/components/ui/form
 import { FinanceNav } from "@/components/finance-nav";
 import { Badge, Card, CardBody, CardHeader, DescriptionList, PageHeader, Stat } from "@/components/ui/primitives";
 import { methodGroup } from "@/lib/finance-period";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { patientName } from "@/components/patients";
 import { requireClinic } from "@/server/auth/guards";
 import { myShifts, shiftTakings } from "@/server/billing/cash";

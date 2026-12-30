@@ -1,6 +1,6 @@
 import { CatalogName } from "@/components/catalog-name";
 import { ArrowRight, ChevronDown, Check, DoorOpen, FileText, FlaskConical, Megaphone, Pencil, RefreshCw, Stethoscope } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { lastMainDiagnoses } from "@/server/emr/timeline";
 import { moneyFormatter } from "@/components/money";
@@ -8,7 +8,6 @@ import { patientName } from "@/components/patients";
 import { todayMoney, todayVitals } from "@/server/reception/desk";
 import { historyBefore, patientVisitSummaries } from "@/server/patients/overview";
 import { Form, SubmitButton, TextField } from "@/components/ui/form";
-import { AutoRefresh } from "@/components/auto-refresh";
 import { cabinetAction, callNextAction } from "../../../queue-actions";
 import { Alert, Badge, Card, EmptyState, PageHeader, buttonClass, cx } from "@/components/ui/primitives";
 import { listDay } from "@/server/appointments/appointments";
@@ -24,6 +23,10 @@ import { cancelServiceAction } from "../../../desk-actions";
 import { openTaskAction, startVisitAction } from "../../../care-actions";
 import { doctorQueueTasks } from "@/server/emr/visit-tasks";
 import { QUEUE_TONE, QueueGroupHeading, QueueNumber, QueueSummary, type QueueGroup } from "@/components/queue-status";
+import { LiveFresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <LiveFresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 const ORDER: Record<string, number> = { IN_PROGRESS: 0, CHECKED_IN: 1, BOOKED: 2, COMPLETED: 3, NO_SHOW: 4, CANCELLED: 5 };
 
@@ -229,7 +232,7 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
           </details>
         </div>
       ) : null}
-      <AutoRefresh seconds={5} />
+      <LiveFresh seconds={5} />
       {ready.length > 0 ? (
         <Card className="overflow-hidden">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border bg-surface-2 px-5 py-2.5">

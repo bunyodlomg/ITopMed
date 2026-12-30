@@ -11,6 +11,10 @@ import { ageOn, listPatients, patientVisitSummaries, type PatientListFilter } fr
 import { searchPatients } from "@/server/patients/patients";
 import { todayMoney } from "@/server/reception/desk";
 import { todayIn } from "@/server/scheduling/time";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 const FILTERS: PatientListFilter[] = ["mine", "recent", "today", "debt", "new"];
 
@@ -53,6 +57,7 @@ export default async function PatientsPage({ params, searchParams }: { params: P
 
   return (
     <>
+      <Fresh />
       <PageHeader
         title={t("clinic.patients.title")}
         description={t("clinic.patients.subtitle")}

@@ -1,5 +1,5 @@
 import { UserPlus, Users } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { roleLabel } from "@/lib/role-label";
 import { matchesSearch } from "@/lib/search-text";
@@ -13,6 +13,10 @@ import { requireClinic } from "@/server/auth/guards";
 import { listStaff } from "@/server/clinic/admin";
 import { suggestPassword } from "@/server/security/password";
 import { addStaffAction } from "../../../clinic-actions";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 type Search = { q?: string; f?: string; panel?: string };
 
@@ -56,6 +60,7 @@ export default async function StaffPage({ params, searchParams }: { params: Prom
 
   return (
     <>
+      <Fresh />
       <PageHeader
         title={t("clinic.staff.title")}
         count={current.length}

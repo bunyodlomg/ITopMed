@@ -1,5 +1,5 @@
 import { UserRound } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getTranslations } from "next-intl/server";
 import { PatientTabBar } from "@/components/patient/tab-bar";
 import { requirePatient } from "@/server/portal/guards";

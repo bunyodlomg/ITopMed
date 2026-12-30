@@ -1,5 +1,5 @@
 import { CalendarPlus, ChevronLeft, ChevronRight, Stethoscope } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { PButtonLink, PCard, PEmpty, PLinkCard, PNote, PTitle, pButtonClass } from "@/components/patient/ui";
 import { PSubmit } from "@/components/patient/submit";

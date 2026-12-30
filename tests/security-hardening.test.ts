@@ -95,6 +95,8 @@ describe("security headers", () => {
     expect(h["Permissions-Policy"]).toContain("camera=()");
     const pages = rules.find((r) => r.headers.some((x) => x.key === "Cache-Control"))!;
     expect(pages.headers[0]).toEqual({ key: "Cache-Control", value: "no-store" });
+    const covers = new RegExp("^" + pages.source + "$");
+    for (const p of ["/c/demo", "/c/demo/patients", "/c/demo/fonts/x", "/p/demo/papers", "/admin", "/login"]) expect(covers.test(p), p).toBe(true);
     expect(config.poweredByHeader).toBe(false);
   });
 });

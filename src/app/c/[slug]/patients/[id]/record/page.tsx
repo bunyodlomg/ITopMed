@@ -1,7 +1,7 @@
 import { ArrowLeft, ChevronDown, ChevronRight, Printer, ShieldAlert } from "lucide-react";
 import { summarizeDiagnoses } from "@/lib/dx-summary";
 import { rxDrugLabel } from "@/lib/rx";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AllergyBanner, DiagnosisList, SignedNote, VitalsTable } from "@/components/clinical";

@@ -1163,6 +1163,7 @@ model Encounter {
 
   @@index([tenantId, patientId, startedAt])
   @@index([tenantId, createdAt])
+  @@index([tenantId, doctorProfileId, startedAt])
 }
 
 enum NoteStatus {
@@ -1498,6 +1499,7 @@ model Invoice {
   @@index([tenantId, patientId])
   @@index([tenantId, updatedAt])
   @@index([tenantId, issuedAt])
+  @@index([tenantId, createdAt])
 }
 
 model InvoiceLine {

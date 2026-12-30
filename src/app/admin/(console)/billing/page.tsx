@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { Form, SubmitButton, TextField } from "@/components/ui/form";

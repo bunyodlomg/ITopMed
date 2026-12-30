@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { explain } from "@/server/auth/explain";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
@@ -7,6 +7,10 @@ import { requireClinic } from "@/server/auth/guards";
 import { myAdjustments, myPayouts } from "@/server/billing/payouts";
 import { myEarnings } from "@/server/billing/earnings";
 import { addDays, isoWeekday, todayIn } from "@/server/scheduling/time";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 const PERIODS = ["today", "week", "month"] as const;
 
@@ -29,6 +33,7 @@ export default async function MyEarningsPage({ params, searchParams }: { params:
 
   return (
     <div className="space-y-6">
+      <Fresh />
       <PageHeader title={te("title")} description={te("subtitle")} />
       <div className="flex flex-wrap gap-2">
         {PERIODS.map((p) => (

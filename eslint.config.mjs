@@ -11,6 +11,12 @@ const config = [
       "no-console": ["error", { allow: ["warn", "error"] }],
     },
   },
+  {
+    // A plain next/link asks the server for every visible link (see intent-link.tsx).
+    files: ["src/**"],
+    ignores: ["src/components/ui/intent-link.tsx"],
+    rules: { "no-restricted-imports": ["error", { paths: [{ name: "next/link", message: "Use IntentLink from @/components/ui/intent-link (speed)." }] }] },
+  },
   { files: ["scripts/**", "prisma/**", "tests/**"], rules: { "no-console": "off" } },
 ];
 export default config;

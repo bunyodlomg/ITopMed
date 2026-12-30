@@ -105,7 +105,7 @@ export async function validateClinicSession(token: string | undefined | null): P
 
 export interface ClinicContext {
   principal: ClinicPrincipal;
-  tenant: { id: string; slug: string; name: string; status: string; defaultLocale: string; timezone: string; currency: string };
+  tenant: { id: string; slug: string; name: string; status: string; defaultLocale: string; timezone: string; currency: string; hasLogo: boolean; updatedAt: Date };
   membershipId: string;
   roleKeys: string[];
   permissions: Set<Permission>;
@@ -123,9 +123,9 @@ export async function resolveClinic(principal: ClinicPrincipal, slug: string): P
   return withAppContext({ userId: principal.user.id, tenantId: clinic.tenantId, sessionId: principal.sessionId }, async (tx) => {
     // One statement instead of eight: this runs on every request of every clinic screen.
     const [m] = await tx.$queryRaw<
-      { id: string; allBranches: boolean; slug: string; name: string; status: string; defaultLocale: string; timezone: string; currency: string; roleKeys: string[]; granted: string[]; branches: string[]; enabled: string[] }[]
+      { id: string; allBranches: boolean; slug: string; name: string; status: string; defaultLocale: string; timezone: string; currency: string; hasLogo: boolean; updatedAt: Date; roleKeys: string[]; granted: string[]; branches: string[]; enabled: string[] }[]
     >`
-      SELECT m.id, m."allBranches", t.slug, t.name, t.status::text AS status, t."defaultLocale", t.timezone, t.currency,
+      SELECT m.id, m."allBranches", t.slug, t.name, t.status::text AS status, t."defaultLocale", t.timezone, t.currency, (t."logoDataUrl" IS NOT NULL) AS "hasLogo", t."updatedAt",
         ARRAY(SELECT r.key FROM "MembershipRole" mr JOIN "Role" r ON r.id = mr."roleId" WHERE mr."membershipId" = m.id ORDER BY r.key) AS "roleKeys",
         ARRAY(SELECT DISTINCT rp.permission FROM "MembershipRole" mr JOIN "RolePermission" rp ON rp."roleId" = mr."roleId" WHERE mr."membershipId" = m.id) AS granted,
         ARRAY(SELECT mb."branchId"::text FROM "MembershipBranch" mb WHERE mb."membershipId" = m.id) AS branches,
@@ -138,7 +138,7 @@ export async function resolveClinic(principal: ClinicPrincipal, slug: string): P
     const modules = new Set<string>([...MODULES.filter((x) => x.core).map((x) => x.key), ...m.enabled]);
     return {
       principal,
-      tenant: { id: clinic.tenantId, slug: m.slug, name: m.name, status: m.status, defaultLocale: m.defaultLocale, timezone: m.timezone, currency: m.currency },
+      tenant: { id: clinic.tenantId, slug: m.slug, name: m.name, status: m.status, defaultLocale: m.defaultLocale, timezone: m.timezone, currency: m.currency, hasLogo: m.hasLogo, updatedAt: m.updatedAt },
       membershipId: m.id,
       roleKeys: m.roleKeys,
       permissions: applyModules(permissions, modules),

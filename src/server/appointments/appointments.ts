@@ -289,6 +289,7 @@ export async function listDay(ctx: ClinicContext, date: LocalDate, opts: { docto
     }
     return tx.appointment.findMany({
       where: {
+        tenantId: ctx.tenant.id,
         startsAt: { gte: localToInstant(date, 0, tz), lt: localToInstant(addDays(date, 1), 0, tz) },
         ...(doctorFilter ? { doctorProfileId: doctorFilter } : {}),
         ...(ctx.branchIds ? { branchId: { in: ctx.branchIds } } : {}),

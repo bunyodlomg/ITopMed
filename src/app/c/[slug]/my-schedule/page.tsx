@@ -3,6 +3,10 @@ import { ScheduleView } from "@/components/schedule-view";
 import { Alert, Card, CardBody, CardHeader, PageHeader } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
 import { getDoctorDetail, getMyDoctorProfileId } from "@/server/clinic/doctors";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 /** A doctor's own schedule. Needs no schedule permission: it is the caller's own data. */
 export default async function MySchedulePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -13,6 +17,7 @@ export default async function MySchedulePage({ params }: { params: Promise<{ slu
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
+      <Fresh />
       <PageHeader title={t("clinic.mySchedule.title")} description={t("clinic.mySchedule.subtitle")} />
       {!detail ? (
         <Alert tone="neutral">{t("clinic.mySchedule.noProfile")}</Alert>

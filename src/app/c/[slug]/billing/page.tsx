@@ -1,6 +1,6 @@
 import { CatalogName } from "@/components/catalog-name";
 import { Receipt } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { patientName } from "@/components/patients";
@@ -13,6 +13,10 @@ import type { InvoiceStatus } from "@/generated/prisma/client";
 import { requireClinic } from "@/server/auth/guards";
 import { listInvoices, uninvoicedVisits } from "@/server/billing/billing";
 import { createInvoiceAction } from "../../../billing-actions";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 const STATUSES: InvoiceStatus[] = ["DRAFT", "ISSUED", "PARTIALLY_PAID", "PAID", "VOID"];
 
@@ -28,6 +32,7 @@ export default async function BillingPage({ params, searchParams }: { params: Pr
 
   return (
     <>
+      <Fresh />
       <FinanceNav ctx={ctx} active="billing" />
       <PageHeader title={t("clinic.billing.title")} description={t("clinic.billing.subtitle")} />
 

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { DomainError } from "@/server/errors";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { explain } from "@/server/auth/explain";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Letterhead } from "@/components/letterhead";

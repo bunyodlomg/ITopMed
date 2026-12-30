@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getTranslations } from "next-intl/server";
 import { PermissionPicker } from "@/components/permission-picker";
 import { Form, SubmitButton, TextField } from "@/components/ui/form";
@@ -6,6 +6,10 @@ import { Alert, Badge, Card, CardBody, PageHeader, Table, Td, Th } from "@/compo
 import { requireClinic } from "@/server/auth/guards";
 import { listRoles } from "@/server/clinic/roles";
 import { createRoleAction } from "../../../clinic-actions";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 export default async function RolesPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ deleted?: string }> }) {
   const { slug } = await params;
@@ -16,6 +20,7 @@ export default async function RolesPage({ params, searchParams }: { params: Prom
 
   return (
     <>
+      <Fresh />
       <PageHeader title={t("clinic.roles.title")} description={t("clinic.roles.subtitle")} />
       {sp.deleted ? <div className="mb-6"><Alert tone="success">{t("clinic.roles.deleted")}</Alert></div> : null}
       <Card className="overflow-hidden">

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { StackedBars } from "@/components/finance-overview";
@@ -9,6 +9,10 @@ import { requireClinic } from "@/server/auth/guards";
 import { financialReport, operationalReport } from "@/server/billing/reports";
 import { doctorsEarnings } from "@/server/billing/earnings";
 import { addDays, isLocalDate, todayIn } from "@/server/scheduling/time";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 /**
  * Period reports. One chart only (net payments per day, a single series in the
@@ -39,6 +43,7 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
 
   return (
     <div className="space-y-6">
+      <Fresh />
       <FinanceNav ctx={ctx} active="reports" />
       <PageHeader
         title={t("clinic.reports.title")}

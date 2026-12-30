@@ -1,6 +1,6 @@
 import { CatalogName } from "@/components/catalog-name";
 import { ClipboardList, Plus, Stethoscope } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ServiceFields } from "@/components/service-form";
 import { Drawer } from "@/components/ui/drawer";
@@ -14,6 +14,10 @@ import { requireClinic } from "@/server/auth/guards";
 import { listDepartments, listServices } from "@/server/clinic/resources";
 import { createServiceAction } from "../../../workspace-actions";
 import { priceListAction } from "../../../desk-actions";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 type Search = { q?: string; f?: string; panel?: string };
 
@@ -49,6 +53,7 @@ export default async function ServicesPage({ params, searchParams }: { params: P
 
   return (
     <>
+      <Fresh />
       <PageHeader
         title={t("clinic.services.title")}
         count={active.length}

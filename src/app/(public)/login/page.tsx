@@ -1,5 +1,5 @@
 import { User } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { AuthLayout } from "@/components/shell/auth-layout";

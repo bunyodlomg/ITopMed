@@ -1,6 +1,6 @@
 import { CatalogName } from "@/components/catalog-name";
 import { Download, Upload } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getTranslations } from "next-intl/server";
 import { Drawer } from "@/components/ui/drawer";
 import { Form, SubmitButton } from "@/components/ui/form";
@@ -8,6 +8,10 @@ import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader, butto
 import { requireClinic } from "@/server/auth/guards";
 import { listTemplates } from "@/server/clinic/templates";
 import { importTemplatesAction, standardTemplatesAction } from "../../../practice-actions";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 /** The clinic's own templates: printable documents and doctor's note templates. */
 export default async function TemplatesPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ panel?: string }> }) {
@@ -49,6 +53,7 @@ export default async function TemplatesPage({ params, searchParams }: { params: 
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
+      <Fresh />
       <PageHeader
         title={t("templates.title")}
         description={t("templates.subtitle")}

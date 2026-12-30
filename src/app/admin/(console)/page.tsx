@@ -1,5 +1,5 @@
 import { Activity, Building2, CheckCircle2 } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, PageHeader, STATUS_TONE, Table, Td, Th } from "@/components/ui/primitives";

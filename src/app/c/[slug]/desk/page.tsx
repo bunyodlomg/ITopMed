@@ -1,7 +1,7 @@
 import { QUEUE_TONE, QueueGroupHeading, QueueNumber, QueueSummary } from "@/components/queue-status";
 import { ChevronRight, ConciergeBell, FileText, Plus, Printer, Receipt, UserPlus } from "lucide-react";
 import { AutoRefresh } from "@/components/auto-refresh";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { minorToDecimalString } from "@/lib/money";

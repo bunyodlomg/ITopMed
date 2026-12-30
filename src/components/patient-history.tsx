@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Activity, ChevronDown, ClipboardList, FileHeart, HeartPulse, Pill, Stethoscope } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { unitKey } from "@/lib/diagnostics";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { FormState } from "@/lib/form-state";
 import { DENTITION, SURFACES, TOOTH_CONDITIONS, type ToothState } from "@/server/emr/dental";

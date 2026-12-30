@@ -124,10 +124,12 @@ async function main() {
     await check("Windows says offline, the server answers", async () => {
       const p = await context.newPage();
       await p.addInitScript({ content: 'Object.defineProperty(Navigator.prototype, "onLine", { get: () => false })' });
-      const live = await p.goto(`${C}/desk`).then(async (r) => (r?.ok() && (await p.locator("main h1").count()) ? "desk" : "my-queue"));
+      await p.goto(`${C}/desk`);
+      await p.locator("main h1").first().waitFor({ state: "attached" });
+      const live = new URL(p.url()).pathname.endsWith("/desk") ? "desk" : "my-queue"; // no right to the desk: another page answers
       if (live !== "desk") await p.goto(`${C}/${live}`);
       seen.length = 0;
-      await noOfflineNote(p, 7000);
+      await noOfflineNote(p, 12_000); // asked every 5 s: two rounds, whenever the page became ready
       if (seen.filter((s) => s.url.endsWith("/changes")).length < 2) throw new Error("the live screen stopped asking the server");
       await p.close();
     });

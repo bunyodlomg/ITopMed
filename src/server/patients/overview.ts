@@ -44,7 +44,7 @@ export async function patientVisitSummaries(ctx: ClinicContext, patientIds: stri
   const to = localToInstant(addDays(day, 1), 0, tz);
   const rows = await inClinic(ctx, (tx) =>
     tx.appointment.findMany({
-      where: { patientId: { in: ids }, status: { not: "CANCELLED" } },
+      where: { tenantId: ctx.tenant.id, patientId: { in: ids }, status: { not: "CANCELLED" } },
       select: { patientId: true, startsAt: true, status: true, service: { select: { name: true } }, doctor: { select: { membership: { select: { user: { select: { fullName: true } } } } } } },
       orderBy: { startsAt: "desc" },
     }),
@@ -87,21 +87,27 @@ export async function listPatients(ctx: ClinicContext, filter: PatientListFilter
   const base = { tenantId: ctx.tenant.id, status: { not: "MERGED" as const } };
   return inClinic(ctx, async (tx) => {
     if (filter === "mine") {
-      const seen = await tx.encounter.findMany({ where: { doctor: { membershipId: ctx.membershipId } }, select: { patientId: true }, orderBy: { startedAt: "desc" }, distinct: ["patientId"], take });
+      const own = await tx.doctorProfile.findUnique({ where: { membershipId: ctx.membershipId }, select: { id: true } });
+      if (!own) return [];
+      // Grouped by PostgreSQL: Prisma's `distinct` would load every visit the doctor ever had.
+      const seen = await tx.$queryRaw<{ patientId: string }[]>`
+        SELECT "patientId" FROM "Encounter" WHERE "tenantId" = ${ctx.tenant.id}::uuid AND "doctorProfileId" = ${own.id}::uuid
+        GROUP BY "patientId" ORDER BY max("startedAt") DESC LIMIT ${take}`;
       const order = new Map(seen.map((e, i) => [e.patientId, i]));
       const rows = await tx.patient.findMany({ where: { ...base, id: { in: [...order.keys()] } }, select: listSelect });
       return rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
     }
     if (filter === "today") {
       return tx.patient.findMany({
-        where: { ...base, appointments: { some: { status: { not: "CANCELLED" }, startsAt: { gte: localToInstant(day, 0, tz), lt: localToInstant(addDays(day, 1), 0, tz) } } } },
+        where: { ...base, appointments: { some: { tenantId: ctx.tenant.id, status: { not: "CANCELLED" }, startsAt: { gte: localToInstant(day, 0, tz), lt: localToInstant(addDays(day, 1), 0, tz) } } } },
         select: listSelect,
         orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
         take,
       });
     }
     if (filter === "debt" && (ctx.permissions.has("billing.read") || ctx.permissions.has("billing.charge"))) {
-      const owing = await tx.invoice.findMany({ where: { tenantId: ctx.tenant.id, status: { in: ["ISSUED", "PARTIALLY_PAID"] } }, select: { patientId: true }, distinct: ["patientId"], take: 500 });
+      const owing = await tx.$queryRaw<{ patientId: string }[]>`
+        SELECT DISTINCT "patientId" FROM "Invoice" WHERE "tenantId" = ${ctx.tenant.id}::uuid AND status IN ('ISSUED', 'PARTIALLY_PAID') LIMIT 500`;
       return tx.patient.findMany({ where: { ...base, id: { in: owing.map((o) => o.patientId) } }, select: listSelect, orderBy: [{ lastName: "asc" }, { firstName: "asc" }], take });
     }
     if (filter === "new") {

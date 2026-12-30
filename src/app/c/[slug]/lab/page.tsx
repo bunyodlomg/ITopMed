@@ -1,5 +1,5 @@
 import { FlaskConical } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { patientName } from "@/components/patients";
 import { Badge, ButtonLink, Card, EmptyState, PageHeader, STATUS_TONE, buttonClass } from "@/components/ui/primitives";
@@ -7,6 +7,10 @@ import type { LabOrderStatus } from "@/generated/prisma/client";
 import { requireClinic } from "@/server/auth/guards";
 import { labWorklist } from "@/server/lab/lab";
 import { labReferralsToday } from "@/server/emr/lab-referral";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 const STAGES: Record<string, { statuses: LabOrderStatus[]; label: string }> = {
   collect: { statuses: ["ORDERED"], label: "toCollect" },
@@ -30,6 +34,7 @@ export default async function LabPage({ params, searchParams }: { params: Promis
 
   return (
     <div className="space-y-6">
+      <Fresh />
       <PageHeader
         title={t("clinic.lab.title")}
         description={t("clinic.lab.subtitle")}

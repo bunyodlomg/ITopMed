@@ -337,6 +337,7 @@ export async function listInvoices(ctx: ClinicContext, opts: { status?: InvoiceS
     const byName = q ? await patientIdsByName(tx, q) : [];
     return tx.invoice.findMany({
       where: {
+        tenantId: ctx.tenant.id,
         ...(opts.status ? { status: opts.status } : {}),
         ...(q ? { OR: [{ number: like }, { patientId: { in: byName } }, { patient: { mrn: like } }] } : {}),
         ...(opts.patientId && uuid.safeParse(opts.patientId).success ? { patientId: opts.patientId } : {}),
@@ -378,6 +379,7 @@ export async function uninvoicedVisits(ctx: ClinicContext) {
   return inClinic(ctx, (tx) =>
     tx.appointment.findMany({
       where: {
+        tenantId: ctx.tenant.id,
         startsAt: { gte: localToInstant(addDays(today, -1), 0, tz), lt: localToInstant(addDays(today, 1), 0, tz) },
         status: { in: ["CHECKED_IN", "IN_PROGRESS", "COMPLETED"] },
         invoice: null,

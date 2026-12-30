@@ -1,5 +1,5 @@
 import { Activity, BarChart3, Pill, Search, Stethoscope, Users, X } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Alert, Card, CardBody, CardHeader, EmptyState, PageHeader, Table, Td, Th, buttonClass, cx } from "@/components/ui/primitives";

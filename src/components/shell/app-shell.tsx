@@ -1,5 +1,5 @@
 import { LogOut, Menu, Printer, ShieldCheck } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
@@ -14,6 +14,7 @@ import { Preferences } from "./preferences";
 import { cx } from "../ui/primitives";
 import { BrandMark } from "../brand";
 import { BackNav } from "./back-nav";
+import { RouteProgress } from "./route-progress";
 
 export async function currentTheme(): Promise<"light" | "dark" | "system"> {
   const v = (await cookies()).get("itm_theme")?.value;
@@ -126,6 +127,7 @@ export async function AppShell({
     // edge, back/forward keep the position). On desktop the top bar and the rail stay in place
     // as sticky chrome while the page moves under them.
     <div data-shell-root className="min-h-dvh">
+      <RouteProgress />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[6px] focus:bg-surface focus:px-4 focus:py-2 focus:shadow-pop">
         {t("a11y.skipToContent")}
       </a>

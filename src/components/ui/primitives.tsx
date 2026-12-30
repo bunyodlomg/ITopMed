@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import type { ComponentProps, ReactNode } from "react";
 import { CountUp } from "./count-up";
 

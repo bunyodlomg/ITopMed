@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { AlertTriangle, CalendarClock, PackageX, Plus, Truck } from "lucide-react";
 import { explain } from "@/server/auth/explain";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Form, SelectField, SubmitButton, TextField } from "@/components/ui/form";
 import { Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader, Stat, Table, Td, Th } from "@/components/ui/primitives";

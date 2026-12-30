@@ -1,10 +1,14 @@
 import { BadgeAlert, Palmtree, Users } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { roleLabel } from "@/lib/role-label";
 import { Badge, Card, PageHeader, Stat, Table, Td, Th } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
 import { listStaffHr } from "@/server/hr/hr";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 export default async function HrPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -14,6 +18,7 @@ export default async function HrPage({ params }: { params: Promise<{ slug: strin
   const d = (x: Date) => format.dateTime(x, { day: "numeric", month: "short", timeZone: "UTC" });
   return (
     <div className="space-y-6">
+      <Fresh />
       <PageHeader title={t("clinic.hr.title")} description={t("clinic.hr.subtitle")} />
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label={t("clinic.hr.people")} value={staff.length} icon={<Users aria-hidden className="size-4" />} />

@@ -133,7 +133,10 @@ async function main() {
       await page.goto(`${C}/patients/new`);
       await page.locator('input[name="lastName"]').waitFor();
       visited = [`/c/${SLUG}/patients`, `/c/${SLUG}/patients/new`];
-      await until("page copies", async () => (await store(page, "pages", "")).count >= 3, 40_000);
+      await until("page copies", async () => {
+        const { urls } = await store(page, "pages", "");
+        return visited.every((v) => urls.includes(v)) && urls.some((u) => !visited.includes(u) && !u.includes("?"));
+      }, 40_000);
     });
 
     await ok(page, "page copies are encrypted (no readable HTML on the device)", async () => {

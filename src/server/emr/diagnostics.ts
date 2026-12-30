@@ -104,7 +104,7 @@ export async function studiesWorklist(ctx: ClinicContext) {
   const to = localToInstant(addDays(today, 1), 0, tz);
   return inClinic(ctx, async (tx) => {
     const appts = await tx.appointment.findMany({
-      where: { ...branchWhere(ctx), startsAt: { gte: from, lt: to }, status: { in: ["CHECKED_IN", "IN_PROGRESS", "COMPLETED"] } },
+      where: { tenantId: ctx.tenant.id, ...branchWhere(ctx), startsAt: { gte: from, lt: to }, status: { in: ["CHECKED_IN", "IN_PROGRESS", "COMPLETED"] } },
       orderBy: [{ queueNumber: "asc" }, { startsAt: "asc" }],
       take: 300,
       select: {

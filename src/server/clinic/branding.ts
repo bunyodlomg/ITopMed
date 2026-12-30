@@ -1,6 +1,5 @@
 import "server-only";
 import QRCode from "qrcode";
-import { cache } from "react";
 import { z } from "zod";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
@@ -131,13 +130,9 @@ export async function saveLetterhead(ctx: ClinicContext, raw: { licenseText?: un
  * version (the clinic record's last change), so a new logo shows at once instead of the
  * copy the browser and the service worker keep for an hour.
  */
-export const clinicLogoUrl = cache(async (ctx: ClinicContext): Promise<string> => {
-  const t = await inClinic(ctx, (tx) => tx.tenant.findUniqueOrThrow({ where: { id: ctx.tenant.id }, select: { updatedAt: true } }));
-  return `/c/${ctx.tenant.slug}/logo?v=${t.updatedAt.getTime().toString(36)}`;
-});
-
-/** Has the clinic a logo of its own? Without one its name stands beside the product emblem. */
-export const clinicHasLogo = cache(async (ctx: ClinicContext): Promise<boolean> => (await inClinic(ctx, (tx) => tx.tenant.count({ where: { id: ctx.tenant.id, logoDataUrl: { not: null } } }))) > 0);
+export function clinicLogoUrl(ctx: ClinicContext): string {
+  return `/c/${ctx.tenant.slug}/logo?v=${ctx.tenant.updatedAt.getTime().toString(36)}`;
+}
 
 /** The clinic's logo as bytes (for the cached /c/<slug>/logo image), or null when it has none. */
 export async function clinicLogo(ctx: ClinicContext): Promise<{ mime: string; bytes: Buffer } | null> {

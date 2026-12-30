@@ -26,14 +26,14 @@ function period(ctx: ClinicContext, from: string, to: string) {
   return { tz, start: localToInstant(from, 0, tz), end: localToInstant(addDays(to, 1), 0, tz) };
 }
 
-async function byDay(tx: Tx, doctorProfileId: string, tz: string, start: Date, end: Date) {
+async function byDay(tx: Tx, tenantId: string, doctorProfileId: string, tz: string, start: Date, end: Date) {
   return tx.$queryRaw<EarningsRow[]>`
     SELECT to_char((p."receivedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS day, p.currency,
            sum(p."amountMinor" - p."refundedMinor")::bigint AS net, (count(*) FILTER (WHERE p."movedFromId" IS NULL))::int AS payments
       FROM "Payment" p
-      JOIN "Invoice" i ON i.id = p."invoiceId"
-      JOIN "Appointment" a ON a.id = i."appointmentId"
-     WHERE a."doctorProfileId" = ${doctorProfileId}::uuid AND p."receivedAt" >= ${start} AND p."receivedAt" < ${end}
+      JOIN "Invoice" i ON i.id = p."invoiceId" AND i."tenantId" = ${tenantId}::uuid
+      JOIN "Appointment" a ON a.id = i."appointmentId" AND a."tenantId" = ${tenantId}::uuid
+     WHERE p."tenantId" = ${tenantId}::uuid AND a."doctorProfileId" = ${doctorProfileId}::uuid AND p."receivedAt" >= ${start} AND p."receivedAt" < ${end}
      GROUP BY 1, 2 ORDER BY 1, 2`;
 }
 
@@ -43,7 +43,7 @@ export async function myEarnings(ctx: ClinicContext, from: string, to: string): 
   return inClinic(ctx, async (tx) => {
     const own = await tx.doctorProfile.findUnique({ where: { membershipId: ctx.membershipId }, select: { id: true, commissionPercent: true } });
     if (!own) throw new DomainError("errors.forbidden");
-    const days = await byDay(tx, own.id, tz, start, end);
+    const days = await byDay(tx, ctx.tenant.id, own.id, tz, start, end);
     const currencies = [...new Set(days.map((d) => d.currency))];
     const totals = currencies.map((currency) => {
       const net = days.filter((d) => d.currency === currency).reduce((s, d) => s + d.net, 0n);
@@ -59,17 +59,20 @@ export async function doctorsEarnings(ctx: ClinicContext, from: string, to: stri
   const { start, end } = period(ctx, from, to);
   return inClinic(ctx, async (tx) => {
     const rows = await tx.$queryRaw<{ doctorProfileId: string; membershipId: string; doctor: string; percent: number | null; currency: string; net: bigint }[]>`
-      SELECT d.id AS "doctorProfileId", d."membershipId", u."fullName" AS doctor, d."commissionPercent" AS percent, p.currency,
-             sum(p."amountMinor" - p."refundedMinor")::bigint AS net
-        FROM "Payment" p
-        JOIN "Invoice" i ON i.id = p."invoiceId"
-        JOIN "Appointment" a ON a.id = i."appointmentId"
-        JOIN "DoctorProfile" d ON d.id = a."doctorProfileId"
+      WITH pay AS MATERIALIZED (
+        SELECT "invoiceId", currency, sum("amountMinor" - "refundedMinor") AS net FROM "Payment"
+         WHERE "tenantId" = ${ctx.tenant.id}::uuid AND "receivedAt" >= ${start} AND "receivedAt" < ${end}
+         GROUP BY 1, 2
+      ), per AS MATERIALIZED (
+        SELECT (SELECT a."doctorProfileId" FROM "Invoice" i JOIN "Appointment" a ON a.id = i."appointmentId" WHERE i.id = pay."invoiceId") AS doctor, currency, sum(net) AS net
+          FROM pay GROUP BY 1, 2
+      )
+      SELECT d.id AS "doctorProfileId", d."membershipId", u."fullName" AS doctor, d."commissionPercent" AS percent, per.currency, per.net::bigint AS net
+        FROM per
+        JOIN "DoctorProfile" d ON d.id = per.doctor
         JOIN "Membership" m ON m.id = d."membershipId"
         JOIN "User" u ON u.id = m."userId"
-       WHERE p."receivedAt" >= ${start} AND p."receivedAt" < ${end}
-       GROUP BY d.id, d."membershipId", u."fullName", d."commissionPercent", p.currency
-       ORDER BY net DESC`;
+       ORDER BY per.net DESC`;
     return rows.map((r) => ({ ...r, share: share(r.net, r.percent) }));
   });
 }

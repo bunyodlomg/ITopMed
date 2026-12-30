@@ -8,7 +8,7 @@ import type { FormState } from "@/lib/form-state";
 import { loginSchema } from "@/lib/validation";
 import { toFormState } from "@/server/actions-util";
 import { loginClinicUser, logoutClinic, resolveClinic, validateClinicSession } from "@/server/auth/clinic-auth";
-import { homeForRoles } from "@/server/auth/landing";
+import { homeForRoles, staffHome } from "@/server/auth/landing";
 import { clearClinicCookie, readClinicToken, setClinicSessionCookie } from "@/server/auth/cookies";
 import { requireClinic } from "@/server/auth/guards";
 import { addStaffMember, createBranch, updateClinicSettings } from "@/server/clinic/admin";
@@ -39,7 +39,8 @@ export async function clinicLoginAction(_: FormState, fd: FormData): Promise<For
   // From a clinic's own page (/login/<slug>): straight to that clinic, on the page for the person's role.
   const slug = String(fd.get("$slug") ?? "");
   const ctx = p && /^[a-z0-9-]{3,48}$/.test(slug) ? await resolveClinic(p, slug) : null;
-  redirect(ctx ? homeForRoles(ctx.tenant.slug, ctx.roleKeys) : (safeNext(fd.get("next")) ?? "/clinics"));
+  // The final address at once: every redirect in between is one more round trip to the server.
+  redirect(ctx ? homeForRoles(ctx.tenant.slug, ctx.roleKeys) : (safeNext(fd.get("next")) ?? (p ? await staffHome(p) : "/clinics")));
 }
 
 /** The owner-doctor switches between the doctor's work and running the clinic (a view choice only). */

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { LiveSearchInput } from "./live-search";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { LOCALES, LOCALE_NATIVE_NAMES } from "@/i18n/config";

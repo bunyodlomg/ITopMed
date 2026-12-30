@@ -15,7 +15,7 @@ import { getLabReferral } from "@/server/emr/lab-referral";
 import { paperLocale } from "@/lib/uz-script";
 import { PatientHistory } from "@/components/patient-history";
 import { patientTimeline } from "@/server/emr/timeline";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { AllergyBanner } from "@/components/clinical";
 import { patientName } from "@/components/patients";

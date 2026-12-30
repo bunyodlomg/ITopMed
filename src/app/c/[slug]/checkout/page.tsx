@@ -1,6 +1,5 @@
 import { CheckCircle2, Lock, Printer, Undo2, Wallet } from "lucide-react";
-import Link from "next/link";
-import { IntentLink } from "@/components/ui/intent-link";
+import { IntentLink, IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { FinanceNav } from "@/components/finance-nav";

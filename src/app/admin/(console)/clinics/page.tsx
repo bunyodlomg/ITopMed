@@ -1,5 +1,5 @@
 import { Building2, Plus, Search } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Alert, Badge, ButtonLink, Card, EmptyState, PageHeader, STATUS_TONE, Table, Td, Th } from "@/components/ui/primitives";
 import type { TenantStatus } from "@/generated/prisma/client";

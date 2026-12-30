@@ -1,5 +1,5 @@
 import { Pill, Plus } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { MedicineFields } from "@/components/medicine-fields";
@@ -13,6 +13,10 @@ import { MEDICINE_FORMS, medicineLabel } from "@/lib/medicines";
 import { requireClinic } from "@/server/auth/guards";
 import { canUseMedicines, countMedicines, listMedicines } from "@/server/emr/medicines";
 import { saveMedicineAction } from "../../../medicine-actions";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 /**
  * Dori bazasi - the clinic's own medicine catalog. Doctors search it while
@@ -41,6 +45,7 @@ export default async function MedicinesPage({ params, searchParams }: { params: 
 
   return (
     <div className="space-y-6">
+      <Fresh />
       <PageHeader
         title={t("medicines.title")}
         description={t("medicines.subtitle")}

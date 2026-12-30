@@ -1,9 +1,13 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { Alert, Badge, Card, CardBody, CardHeader, PageHeader, Stat } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
 import { controlCenter } from "@/server/clinic/oversight";
+import { Fresh } from "@/components/fresh";
+
+/** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
+export const unstable_dynamicStaleTime = 300;
 
 const STATUSES = ["BOOKED", "CHECKED_IN", "IN_PROGRESS", "COMPLETED", "NO_SHOW", "CANCELLED"] as const;
 
@@ -22,6 +26,7 @@ export default async function ControlCenterPage({ params }: { params: Promise<{ 
 
   return (
     <div className="space-y-6">
+      <Fresh />
       <PageHeader title={t("control.title")} description={t("control.subtitle")} />
 
       {attention === 0 ? <Alert tone="success">{t("control.allGood")}</Alert> : <Alert tone="warning">{t("control.attention", { count: attention })}</Alert>}
