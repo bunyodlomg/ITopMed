@@ -82,7 +82,7 @@ export default async function EncounterPage({ params, searchParams }: { params: 
   });
   const templates = e.doctorProfileId ? await templatesForVisit(ctx, { doctorProfileId: e.doctorProfileId, serviceIds: visitServiceIds }) : await listTemplates(ctx);
   const noteTemplates = templates.filter((x) => x.kind === "NOTE");
-  const rxSchemes = templates.filter((x) => x.kind === "PRESCRIPTION").map((x) => ({ ...x, items: parseSchemeContent(x.content).items }));
+  const rxSchemes = templates.filter((x) => x.kind === "PRESCRIPTION").map((x) => ({ ...x, items: parseSchemeContent(x.content).items })).filter((x) => x.items.length > 0);
   const docTemplates = templates.filter((x) => x.kind === "DOCUMENT");
   // When the clinic prints only at the desk, a doctor without documents.print gets no print buttons.
   const deskOnly = await printOnlyAtDesk(ctx);

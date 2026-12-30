@@ -47,7 +47,7 @@ import { mayCancelServices } from "@/server/billing/cancel-service";
 import type { RequestMeta } from "@/server/auth/platform-auth";
 import { historyBefore, patientVisitSummaries } from "@/server/patients/overview";
 import { addDays, instantToLocalDate } from "@/server/scheduling/time";
-import { cancelPrescriptionAction, changePrescriptionAction, hideSuggestionAction, nextPlanAction, openTaskAction, physioPhraseAction, prescriptionAction, removePatientFileAction, quickRxAction, visitSheetAction, vitalsAction } from "../../../../care-actions";
+import { cancelPrescriptionAction, changePrescriptionAction, hideSuggestionAction, nextPlanAction, openTaskAction, physioPhraseAction, prescriptionAction, removePatientFileAction, quickRxAction, undoRxAction, visitSheetAction, vitalsAction } from "../../../../care-actions";
 import { labReferralAction } from "../../../../lab-actions";
 import { cancelServiceAction, extraServicesAction } from "../../../../desk-actions";
 import { priceRulesFor } from "@/server/billing/rules";
@@ -201,12 +201,16 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   const assist = { vitalsLine: sentence(vitalsLine), vitalsRest: sentence(vitalsRest),vitalsMarker: sys !== undefined && dia !== undefined ? `${sys}/${dia}` : vitalsLine, dx: previous?.dxPrimary?.trim() || ruleDx, dxSecondary: previous?.dxSecondary ?? "", dxComplication: previous?.dxComplication ?? "", kb: knowledge.kb };
   const schemes = templates
     .filter((x) => x.kind === "PRESCRIPTION")
-    .map((x) => ({
-      id: x.id,
-      name: x.name,
-      lines: parseSchemeContent(x.content).items.map((it) => ({ drug: it.drug, inn: it.inn ?? "", dose: it.dose, frequency: it.frequency, route: "", durationDays: it.durationDays ?? "", times: it.times ?? "", instructions: it.instructions ?? "", medicineId: "" })),
-    }))
-    .filter((x) => x.lines.length > 0);
+    .map((x) => {
+      const { items, dxPrimary = "", dxSecondary = "", dxComplication = "", plan = "" } = parseSchemeContent(x.content);
+      return {
+        id: x.id,
+        name: x.name,
+        values: { dxPrimary, dxSecondary, dxComplication, plan },
+        lines: items.map((it) => ({ drug: it.drug, inn: it.inn ?? "", dose: it.dose, frequency: it.frequency, route: it.route ?? "", durationDays: it.durationDays ?? "", times: it.times ?? "", instructions: it.instructions ?? "", medicineId: "" })),
+      };
+    })
+    .filter((x) => x.lines.length > 0 || x.values.dxPrimary);
   const tvAll = await getTranslations({ locale: pLocale, namespace: "clinic.visit" });
   const doneStudies = (studies?.results ?? []).filter((r) => !r.enteredInErrorAt);
 
@@ -325,7 +329,8 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             kb={knowledge.kb}
             favorites={knowledge.favorites}
             previous={prevRx && prevRx.lines.length ? { when: format.dateTime(prevRx.at, { dateStyle: "medium", timeZone: tz }), lines: prevRx.lines } : null}
-            schemes={schemes}
+            // Those with a diagnosis are one click in the templates tab (diagnosis and medicines together).
+            schemes={schemes.filter((x) => !x.values.dxPrimary)}
             active={activeRx.map((p) => ({ drug: p.drug }))}
             initialDx={[initial.dxPrimary, initial.dxSecondary].join("\n")}
             allergies={allergies.map((a) => a.substance)}
@@ -601,6 +606,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             assist={assist}
             owner={ctx.principal.user.id}
             canSaveTemplate={ctx.permissions.has("clinic.settings.manage")}
+            treatments={canPrescribe ? { list: schemes, action: quickRxAction, undoAction: undoRxAction, allergies: allergies.map((a) => a.substance) } : null}
             paper={paper}
             canAddService={addable.length > 0}
             booked={returnVisit ? { date: returnVisit.date, time: hm(returnVisit.startsAt, tz), turn: returnVisit.turn } : null}

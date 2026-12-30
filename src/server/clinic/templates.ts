@@ -12,7 +12,7 @@ import { uuidv7 } from "../security/crypto";
 import { DIAGNOSTIC_KINDS } from "@/lib/diagnostics";
 import { toUzLatin } from "@/lib/uz-script";
 import { fieldLines, parseFieldLines, parseTemplateContent, unknownPlaceholders, type DiagnosticTemplateContent } from "@/lib/diagnostic-template";
-import { parseSchemeContent, parseSchemeLines, schemeLines, type RxSchemeContent } from "@/lib/rx-scheme";
+import { SCHEME_TEXTS, parseSchemeContent, parseSchemeLines, schemeLines, type RxSchemeContent, type RxSchemeTexts } from "@/lib/rx-scheme";
 import { prescriptionSchema } from "../emr/prescriptions";
 import { auditClinic, inClinic, requirePermission } from "./context";
 
@@ -160,6 +160,11 @@ export const templateSchema = z
     refs: z.string().max(20_000, "validation.tooLong").default(""),
     /** PRESCRIPTION: one medicine per line, see src/lib/rx-scheme.ts. */
     schemeText: z.string().max(20_000, "validation.tooLong").default(""),
+    /** PRESCRIPTION: the diagnosis the medicines are for, and the recommendations after them. */
+    dxPrimary: z.string().max(2_000, "validation.tooLong").default(""),
+    dxSecondary: z.string().max(2_000, "validation.tooLong").default(""),
+    dxComplication: z.string().max(2_000, "validation.tooLong").default(""),
+    plan: z.string().max(10_000, "validation.tooLong").default(""),
   })
   .transform((v, c) => {
     if (v.kind === "PRESCRIPTION") {
@@ -172,11 +177,12 @@ export const templateSchema = z
         c.addIssue({ code: "custom", message: "validation.templateFieldLines", path: ["schemeText"], params: { lines: [...new Set(badLines)].sort((a, b) => a - b).join(", ") } });
         return z.NEVER;
       }
-      if (!items.length || items.length > 30) {
+      const texts: RxSchemeTexts = Object.fromEntries(SCHEME_TEXTS.map((k) => [k, v[k].replace(/\r\n/g, "\n").trim()]).filter(([, x]) => x));
+      if ((!items.length && !texts.dxPrimary) || items.length > 30) {
         c.addIssue({ code: "custom", message: items.length ? "validation.tooLong" : "validation.required", path: ["schemeText"] });
         return z.NEVER;
       }
-      const content: RxSchemeContent = { items };
+      const content: RxSchemeContent = { items, ...texts };
       return { kind: "PRESCRIPTION" as TemplateKind, name: v.name, specialty: v.specialty ?? null, serviceId: v.serviceId ?? null, content: JSON.stringify(content) };
     }
     if (v.kind === "DIAGNOSTIC") {
@@ -410,6 +416,10 @@ const fileEntry = z.object({
   conclusion: lines,
   refs: lines,
   scheme: lines,
+  dxPrimary: lines,
+  dxSecondary: lines,
+  dxComplication: lines,
+  plan: lines,
   note: z.record(z.string(), lines).optional(),
 });
 const templateFile = z.object({ format: z.literal(TEMPLATE_FILE_FORMAT), version: z.literal(1), templates: z.array(z.unknown()).max(200) });
@@ -457,6 +467,10 @@ export function readTemplateFile(json: string): { ready: { kind: TemplateKind; n
       conclusion: e.data.conclusion,
       refs: e.data.refs,
       schemeText: e.data.scheme,
+      dxPrimary: e.data.dxPrimary,
+      dxSecondary: e.data.dxSecondary,
+      dxComplication: e.data.dxComplication,
+      plan: e.data.plan,
       ...(e.data.note ? { note: e.data.note } : {}),
     });
     if (!t.success) {
@@ -511,7 +525,10 @@ export async function exportTemplates(ctx: ClinicContext, meta: RequestMeta): Pr
         const c = parseTemplateContent(r.content);
         return c ? { ...base, study: c.study, fields: split(fieldLines(c.fields)), body: split(c.body), ...(c.conclusion ? { conclusion: split(c.conclusion) } : {}), ...(c.refs ? { refs: split(c.refs) } : {}) } : { ...base, body: split(r.content) };
       }
-      if (r.kind === "PRESCRIPTION") return { ...base, scheme: split(schemeLines(parseSchemeContent(r.content))) };
+      if (r.kind === "PRESCRIPTION") {
+        const c = parseSchemeContent(r.content);
+        return { ...base, ...Object.fromEntries(SCHEME_TEXTS.flatMap((k) => (c[k] ? [[k, split(c[k])]] : []))), scheme: split(schemeLines(c)) };
+      }
       if (r.kind === "NOTE") return { ...base, note: Object.fromEntries(Object.entries(parseNoteContent(r.content)).filter(([, v]) => v.trim()).map(([k, v]) => [k, split(v)])) };
       return { ...base, body: split(r.content) };
     });

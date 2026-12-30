@@ -7,6 +7,7 @@ import { DomainError } from "../errors";
 import { uuidv7 } from "../security/crypto";
 import type { Tx } from "../db";
 import { parseSchemeContent } from "@/lib/rx-scheme";
+import { drugKey } from "@/lib/treatment-assist";
 import { withRecordAccess } from "./access";
 import { catalogForPrescription } from "./medicines";
 import { loadEncounter, ownOpenEncounter } from "./record";
@@ -109,12 +110,15 @@ export async function addPrescription(ctx: ClinicContext, encounterId: string, r
  * medicines for the diagnosis, the patient's previous treatment), all or
  * nothing. Each line goes through the same validation and allergy screen as a
  * single prescription; one confirmation covers lines that match an allergy.
+ * `skipExisting` (a treatment template): a medicine already on the sheet is left
+ * as it is, so a repeated click never writes it twice. `others` = medicines on the
+ * sheet that are not among these lines.
  */
-export async function addPrescriptions(ctx: ClinicContext, encounterId: string, raw: { lines: unknown[]; allergyOverride: boolean }, meta: RequestMeta) {
+export async function addPrescriptions(ctx: ClinicContext, encounterId: string, raw: { lines: unknown[]; allergyOverride: boolean; skipExisting?: boolean }, meta: RequestMeta) {
   if (!ctx.permissions.has("prescriptions.write")) throw new DomainError("errors.forbidden");
   if (!Array.isArray(raw.lines) || raw.lines.length === 0) throw new DomainError("errors.schemeNothingChosen");
-  if (raw.lines.length > 20) throw new DomainError("errors.invalidInput");
-  const inputs = raw.lines.map((l) => {
+  if (raw.lines.length > 30) throw new DomainError("errors.invalidInput");
+  const all = raw.lines.map((l) => {
     const r = prescriptionSchema.safeParse({ ...(l as object), allergyOverride: false, saveToCatalog: false });
     if (!r.success) throw new DomainError("errors.invalidInput");
     return r.data;
@@ -122,11 +126,21 @@ export async function addPrescriptions(ctx: ClinicContext, encounterId: string, 
   const enc = await inClinic(ctx, (tx) => loadEncounter(tx, encounterId));
   return withRecordAccess(ctx, enc.patientId, meta, { auditView: false }, async (tx, access) => {
     await ownOpenEncounter(tx, enc.id, access.doctorProfileId);
+    let inputs = all;
+    let others = 0;
+    if (raw.skipExisting) {
+      const on = await tx.prescription.findMany({ where: { tenantId: ctx.tenant.id, encounterId: enc.id, status: "ACTIVE" }, select: { drug: true } });
+      const have = new Set(on.map(drugKey));
+      const wanted = new Set(all.map(drugKey));
+      others = on.filter((p) => !wanted.has(drugKey(p))).length;
+      inputs = all.filter((x) => !have.has(drugKey(x)));
+    }
     const allergies = (await tx.allergy.findMany({ where: { patientId: enc.patientId, status: "ACTIVE" }, select: { substance: true } })).map((a) => a.substance);
     const flagged = inputs.map((x) => conflictsFor(x, allergies).length > 0);
     if (flagged.some(Boolean) && !raw.allergyOverride) throw new DomainError("errors.allergyConflict");
-    for (const [i, input] of inputs.entries()) await insertPrescription(tx, ctx, enc, input, flagged[i]!, meta);
-    return { count: inputs.length, allergyOverride: flagged.some(Boolean) };
+    const ids: string[] = [];
+    for (const [i, input] of inputs.entries()) ids.push(await insertPrescription(tx, ctx, enc, input, flagged[i]!, meta));
+    return { count: inputs.length, allergyOverride: flagged.some(Boolean), ids, others };
   });
 }
 
@@ -195,4 +209,19 @@ export async function cancelPrescription(ctx: ClinicContext, prescriptionId: str
     if (r.count !== 1) throw new DomainError("errors.invalidTransition");
     await auditClinic(tx, ctx, meta, { action: "prescription.cancelled", entityType: "Prescription", entityId: rx.id });
   });
+}
+
+/** "Undo" of a treatment template: the medicines it wrote are cancelled; one already cancelled or changed since is left alone. */
+export async function cancelPrescriptions(ctx: ClinicContext, ids: string[], meta: RequestMeta): Promise<number> {
+  if (ids.length > 30) throw new DomainError("errors.invalidInput");
+  let count = 0;
+  for (const id of ids) {
+    try {
+      await cancelPrescription(ctx, id, meta);
+      count++;
+    } catch (e) {
+      if (!(e instanceof DomainError && e.message === "errors.invalidTransition")) throw e;
+    }
+  }
+  return count;
 }

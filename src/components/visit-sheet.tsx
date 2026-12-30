@@ -9,7 +9,7 @@ import { openRailTab } from "@/components/work-rail";
 import type { LearnedLine } from "@/lib/line-suggest";
 import { useLocale, useTranslations } from "next-intl";
 import { dateInWords } from "@/lib/local-date";
-import { numberPlan } from "@/lib/plan-number";
+import { numberPlan, planLineText } from "@/lib/plan-number";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { Form, useFormResult } from "@/components/ui/form";
 import { buttonClass, cx, moreItemClass } from "@/components/ui/primitives";
@@ -71,6 +71,15 @@ export interface SheetTemplate {
   /** Note sections of the template (complaints, history, examination, plan; assessment → dxPrimary). */
   values: Partial<Record<SheetField, string>>;
 }
+
+/** A treatment template: the diagnosis and the medicines the doctor gives for it, put on the sheet by one click. */
+export interface SheetTreatment {
+  id: string;
+  name: string;
+  values: Record<"dxPrimary" | "dxSecondary" | "dxComplication" | "plan", string>;
+  lines: RxLine[];
+}
+const TREATMENT_FIELDS = ["dxPrimary", "dxSecondary", "dxComplication", "plan"] as const;
 
 /** The doctor's paper around the writing, in the paper's own language (a Cyrillic blank gets Cyrillic labels). */
 export interface PaperFrame {
@@ -145,6 +154,8 @@ export function VisitSheet(props: {
   previousMeds?: { lines: RxLine[]; action: (s: FormState, fd: FormData) => Promise<FormState> } | null;
   /** Today's studies still without a result: finishing asks once. */
   pendingToday?: string[];
+  /** Diagnosis + medicines templates, and what writes the medicines and takes them back. */
+  treatments?: { list: SheetTreatment[]; action: (s: FormState, fd: FormData) => Promise<FormState>; undoAction: (s: FormState, fd: FormData) => Promise<FormState>; allergies: string[] } | null;
 }) {
   return (
     <Form id={props.formId} action={props.action} className="space-y-0">
@@ -153,7 +164,7 @@ export function VisitSheet(props: {
   );
 }
 
-function SheetBody({ formId, slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, papers = [], canSaveTemplate, help, paper, railSlot: railSlotId, booked, canAddService, hideAction, learned, planOptions, previousMeds, pendingToday = [] }: Parameters<typeof VisitSheet>[0]) {
+function SheetBody({ formId, slug, encounterId, initial, templates, previous, frequent, phrases, canFinish, minNextVisit, assist, owner, papers = [], canSaveTemplate, help, paper, railSlot: railSlotId, booked, canAddService, hideAction, learned, planOptions, previousMeds, pendingToday = [], treatments }: Parameters<typeof VisitSheet>[0]) {
   const t = useTranslations("visitSheet");
   const locale = useLocale();
   const result = useFormResult();
@@ -336,6 +347,90 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
     if (prevTaken) setValues(prevTaken);
     setPrevTaken(null);
     setPrevDismissed(true);
+  };
+  // A treatment template: one click puts its diagnosis and medicines on the sheet, one undo takes both back.
+  // Another one chosen after it replaces it, so two treatments never mix by a wrong click.
+  const [treat, setTreat] = useState<{ tpl: SheetTreatment; before: SheetValues; put: Partial<SheetValues>; ids: string[]; others: number; state: "sending" | "added" | "allergy" | "failed" } | null>(null);
+  const store = (next: SheetValues) => {
+    try {
+      localStorage.setItem(storeKey, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+  };
+  const treatForm = () => {
+    const fd = new FormData();
+    fd.set("$slug", slug);
+    fd.set("encounterId", encounterId);
+    return fd;
+  };
+  /** The sheet without a template's own untouched text (what the doctor corrected stays). */
+  const withoutTreat = (from: SheetValues): SheetValues => {
+    if (!treat) return from;
+    const out = { ...from };
+    for (const f of TREATMENT_FIELDS) if (treat.put[f] !== undefined && sameText(from[f], treat.put[f])) out[f] = treat.before[f];
+    return out;
+  };
+  const sendTreatment = async (tpl: SheetTreatment, override = false) => {
+    if (!treatments || !tpl.lines.length) return setTreat((x) => x && { ...x, state: "added" });
+    const fd = treatForm();
+    fd.set("lines", JSON.stringify(tpl.lines));
+    fd.set("skipExisting", "on");
+    if (override) fd.set("allergyOverride", "on");
+    setTreat((x) => x && { ...x, state: "sending" });
+    try {
+      const r = await treatments.action({ nonce: 0 }, fd);
+      const d = r.data as { ids?: string[]; others?: number } | undefined;
+      setTreat((x) => x && { ...x, state: r.ok ? "added" : r.message === "errors.allergyConflict" ? "allergy" : "failed", ids: [...x.ids, ...(d?.ids ?? [])], others: d?.others ?? 0 });
+    } catch {
+      setTreat((x) => x && { ...x, state: "failed" });
+    }
+  };
+  /** Cancels the medicines the last template wrote; false when the server did not take it. */
+  const takeBackMeds = async () => {
+    if (!treat?.ids.length || !treatments) return true;
+    const fd = treatForm();
+    fd.set("ids", treat.ids.join(","));
+    try {
+      return Boolean((await treatments.undoAction({ nonce: 0 }, fd)).ok);
+    } catch {
+      return false;
+    }
+  };
+  const takeTreatment = async (tpl: SheetTreatment) => {
+    if (treat?.state === "sending" || treat?.tpl.id === tpl.id) return;
+    if (treat) {
+      setTreat({ ...treat, state: "sending" });
+      if (!(await takeBackMeds())) return setTreat({ ...treat, state: "failed" });
+    }
+    const before = withoutTreat(values);
+    const next = { ...before };
+    const put: Partial<SheetValues> = {};
+    for (const f of TREATMENT_FIELDS) {
+      const v = tpl.values[f].trim();
+      if (!v) continue;
+      // The diagnosis is the template's; the doctor's own recommendations stay, the template's go after them.
+      next[f] = f === "plan" ? numberPlan(appendLines(before.plan.split("\n").map(planLineText).join("\n"), v.split("\n").map(planLineText)), rxCountRef.current) : v;
+      put[f] = next[f];
+    }
+    if (!layout.dx) setBlock("dx", true);
+    setValues(next);
+    store(next);
+    setDirty(true);
+    setTyped(true);
+    setTreat({ tpl, before, put, ids: [], others: 0, state: "sending" });
+    await sendTreatment(tpl);
+  };
+  const undoTreatment = async () => {
+    if (!treat || treat.state === "sending") return;
+    setTreat({ ...treat, state: "sending" });
+    if (!(await takeBackMeds())) return setTreat({ ...treat, state: "failed" });
+    setValues((old) => {
+      const next = withoutTreat(old);
+      store(next);
+      return next;
+    });
+    setTreat(null);
   };
   // Next visit in one click: today + n days (today = the earliest allowed date − 1).
   const inDays = (n: number) => {
@@ -803,6 +898,36 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
         </div>
       ) : null}
 
+      {treat ? (
+        <div role="status" className={cx("flex flex-wrap items-center gap-2 rounded-[10px] border px-4 py-2.5 text-[0.875rem]", treat.state === "allergy" || treat.state === "failed" ? "border-danger/50 bg-danger-soft" : "border-border bg-surface")}>
+          {treat.state === "added" ? <Check aria-hidden className="size-4 shrink-0 text-success" /> : null}
+          <span className="min-w-0 flex-1 basis-60 break-words">
+            <strong className="font-semibold">{treat.tpl.name}</strong>
+            {" — "}
+            {treat.state === "sending" ? t("treat.sending") : null}
+            {treat.state === "added" ? t("treat.added", { count: treat.ids.length }) : null}
+            {treat.state === "added" && treat.others ? <strong className="ml-1 font-semibold text-warning">{t("treat.others", { count: treat.others })}</strong> : null}
+            {treat.state === "allergy" ? t("treat.allergy", { list: treatments?.allergies.join(", ") ?? "" }) : null}
+            {treat.state === "failed" ? t("treat.failed") : null}
+          </span>
+          {treat.state === "allergy" ? (
+            <button type="button" onClick={() => void sendTreatment(treat.tpl, true)} className={buttonClass("secondary", "sm")}>
+              {t("treat.anyway")}
+            </button>
+          ) : null}
+          {treat.state === "failed" ? (
+            <button type="button" onClick={() => void sendTreatment(treat.tpl)} className={buttonClass("secondary", "sm")}>
+              {t("treat.retry")}
+            </button>
+          ) : null}
+          {treat.state !== "sending" ? (
+            <button type="button" onClick={() => void undoTreatment()} className={buttonClass("ghost", "sm")}>
+              <Undo2 aria-hidden className="size-4" /> {t("autoUndo")}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* The doctor's own paper, as it prints: letterhead, patient and date, diagnosis, the numbered
           recommendations (medicines first, written his way) and his signature. What is seen is what prints. */}
       <div>
@@ -853,7 +978,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
             {rxLines.length ? (
               <ol aria-label={t("paperRx")} className="mt-1 space-y-0.5">
                 {rxLines.map((line, i) => (
-                  <li key={`${i}-${line}`} className="group/rx relative -mx-2 flex gap-2 rounded-[6px] px-2 py-0.5 hover:bg-accent-soft/50">
+                  <li key={`${i}-${line}`} className="group/rx relative flex gap-2 rounded-[6px] py-0.5 hover:bg-accent-soft/50">
                     <span className="shrink-0 tabular-nums">{i + 1}.</span>
                     <span className="min-w-0 flex-1">{line}</span>
                     <button type="button" onClick={() => openRailTab("rx")} title={t("paperRxEdit")} aria-label={`${t("paperRxEdit")}: ${line}`} className="shrink-0 self-center rounded-[6px] px-2 text-[0.75rem] font-medium text-accent opacity-0 transition-opacity focus:opacity-100 group-hover/rx:opacity-100">
@@ -955,6 +1080,20 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
       {railSlot
         ? createPortal(
             <TemplatesPanel
+              treatments={(treatments?.list ?? []).map((x) => ({
+                key: x.id,
+                title: x.name,
+                dx: x.values.dxPrimary.trim() === x.name.trim() ? "" : x.values.dxPrimary.split("\n")[0]!.trim(),
+                lines: [...x.lines.map((l) => rxPaperLine({ ...l, durationDays: Number(l.durationDays) || null }, paperWords)), ...x.values.plan.split("\n").map((l) => l.trim()).filter(Boolean)].map(sc),
+                on: treat?.tpl.id === x.id,
+              }))}
+              onTreatment={(key) => {
+                const x = treatments?.list.find((y) => y.id === key);
+                if (x) void takeTreatment(x);
+              }}
+              treatmentBusy={treat?.state === "sending"}
+              manageHref={canSaveTemplate ? `/c/${slug}/templates` : undefined}
+              suggestedName={values.dxPrimary.split("\n")[0]!.trim().slice(0, 120)}
               mine={mine.map((k) => ({ key: k.dx, title: k.dx, uses: k.uses, lines: mineLines(k) }))}
               clinic={pageTemplates.map((tpl) => ({ key: tpl.id, title: tpl.name, lines: tplLines(tpl), on: applied?.id === tpl.id && tplLines(tpl).length > 0 && values.plan.includes(tplLines(tpl)[0]!) }))}
               blocks={(t.raw("blocks.items") as { label: string; line: string }[]).map((b) => ({ label: b.label, line: sc(b.line) }))}
@@ -970,7 +1109,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
               }}
               formId={formId}
               canSave={Boolean(canSaveTemplate)}
-              pageHasText={Boolean(values.plan.trim())}
+              pageHasText={Boolean(values.plan.trim() || values.dxPrimary.trim() || rxCount)}
             />,
             railSlot,
           )
@@ -1150,6 +1289,8 @@ interface TemplateCard {
   lines: string[];
   uses?: number;
   on?: boolean;
+  /** Treatment templates: the diagnosis, when the name does not already say it. */
+  dx?: string;
 }
 
 /**
@@ -1159,14 +1300,17 @@ interface TemplateCard {
  * until asked. The save field belongs to the sheet's form through `form=`.
  */
 const TPL_FIRST = 5;
-function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onHideMine, onClinic, formId, canSave, pageHasText }: { blocks: { label: string; line: string }[]; onBlock: (line: string) => void; mine: TemplateCard[]; clinic: TemplateCard[]; onMine: (key: string) => void; onHideMine?: (key: string) => void; onClinic: (key: string) => void; formId?: string; canSave: boolean; pageHasText: boolean }) {
+function TemplatesPanel({ treatments, onTreatment, treatmentBusy, manageHref, suggestedName, blocks, onBlock, mine, clinic, onMine, onHideMine, onClinic, formId, canSave, pageHasText }: { treatments: TemplateCard[]; onTreatment: (key: string) => void; treatmentBusy?: boolean; manageHref?: string; suggestedName: string; blocks: { label: string; line: string }[]; onBlock: (line: string) => void; mine: TemplateCard[]; clinic: TemplateCard[]; onMine: (key: string) => void; onHideMine?: (key: string) => void; onClinic: (key: string) => void; formId?: string; canSave: boolean; pageHasText: boolean }) {
   const t = useTranslations("visitSheet");
   const [q, setQ] = useState("");
-  const [name, setName] = useState("");
+  const [typedName, setName] = useState<string | null>(null);
+  // The diagnosis names the template until the doctor writes another name.
+  const name = typedName ?? suggestedName;
   const [all, setAll] = useState({ mine: false, clinic: false });
   const s = q.trim().toLocaleLowerCase();
-  const match = (c: TemplateCard) => !s || c.title.toLocaleLowerCase().includes(s) || c.lines.some((l) => l.toLocaleLowerCase().includes(s));
+  const match = (c: TemplateCard) => !s || c.title.toLocaleLowerCase().includes(s) || Boolean(c.dx?.toLocaleLowerCase().includes(s)) || c.lines.some((l) => l.toLocaleLowerCase().includes(s));
   const b = blocks.filter((x) => !s || `${x.label} ${x.line}`.toLocaleLowerCase().includes(s));
+  const tr = treatments.filter(match);
   const m = mine.filter(match);
   const c = clinic.filter(match);
   const heading = (id: string, text: string, count: number) => (
@@ -1276,7 +1420,7 @@ function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onHideMine, onC
     <div className="space-y-5">
       <div className="space-y-2">
         <p className="text-[0.8125rem] text-text-2">{t("tpl.intro")}</p>
-        {mine.length + clinic.length > 4 ? (
+        {treatments.length + mine.length + clinic.length > 4 ? (
           <div className="relative">
             <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-3" />
             <label htmlFor="rail-tpl-search" className="sr-only">
@@ -1286,6 +1430,50 @@ function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onHideMine, onC
           </div>
         ) : null}
       </div>
+      {/* First: the doctor's daily ones. All of them, no "show more": the click is what saves the time. */}
+      {tr.length || (canSave && !s) ? (
+        <section aria-labelledby="rail-tpl-treat" className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            {heading("rail-tpl-treat", t("treat.title"), tr.length)}
+            {manageHref ? (
+              <a href={manageHref} target="_blank" rel="noopener" className="rounded-[6px] px-1.5 py-1 text-[0.8125rem] font-medium text-accent hover:bg-accent-soft">
+                {t("treat.manage")}
+              </a>
+            ) : null}
+          </div>
+          {tr.length ? (
+            <ul className="space-y-2">
+              {tr.map((x) => (
+                <li key={x.key}>
+                  <button
+                    type="button"
+                    disabled={treatmentBusy}
+                    aria-pressed={Boolean(x.on)}
+                    onClick={() => onTreatment(x.key)}
+                    className={cx("block w-full rounded-[8px] border px-3 py-2.5 text-left transition-colors hover:border-brand-ink disabled:cursor-progress", x.on ? "border-accent bg-accent-soft" : "border-border-strong bg-surface hover:bg-surface-2")}
+                  >
+                    <span className="flex items-start gap-2">
+                      <span className="min-w-0 flex-1 break-words text-[0.9375rem] font-semibold leading-snug">{x.title}</span>
+                      {x.on ? <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" /> : null}
+                    </span>
+                    {x.dx ? <span className="mt-0.5 block break-words text-[0.8125rem] leading-snug">{x.dx}</span> : null}
+                    <span className="mt-1 block text-[0.8125rem] leading-snug text-text-2">
+                      {x.lines.slice(0, 3).map((l, i) => (
+                        <span key={i} className="block truncate">
+                          {i + 1}. {l}
+                        </span>
+                      ))}
+                      {x.lines.length > 3 ? <span className="block text-text-3">{t("tpl.more", { count: x.lines.length - 3 })}</span> : null}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-[8px] border border-dashed border-border-strong p-3 text-[0.8125rem] text-text-2">{t("treat.none")}</p>
+          )}
+        </section>
+      ) : null}
       {m.length ? (
         <section aria-labelledby="rail-tpl-mine" className="space-y-2">
           {heading("rail-tpl-mine", t("tpl.mine"), m.length)}
@@ -1322,7 +1510,7 @@ function TemplatesPanel({ blocks, onBlock, mine, clinic, onMine, onHideMine, onC
           </div>
         </section>
       ) : null}
-      {!m.length && !c.length && !b.length ? <p className="rounded-[10px] border border-dashed border-border-strong p-4 text-[0.875rem] text-text-2">{q ? t("tpl.noMatch") : t("tpl.none")}</p> : null}
+      {!tr.length && !m.length && !c.length && !b.length ? <p className="rounded-[10px] border border-dashed border-border-strong p-4 text-[0.875rem] text-text-2">{q ? t("tpl.noMatch") : t("tpl.none")}</p> : null}
       {canSave && foot ? createPortal(save, foot) : null}
     </div>
   );
@@ -1463,6 +1651,12 @@ function continueList(e: KeyboardEvent<HTMLTextAreaElement>, fallback: (v: strin
   }
   const marker = m[2] ? `${m[1]}${Number(m[2]) + 1}${m[3]} ` : `${m[1]}${m[4]} `;
   typeInto(el, pos, pos, `\n${marker}`, fallback);
+}
+
+/** The same recommendations or diagnosis, whatever numbers the page has given the lines. */
+function sameText(a: string, b: string | undefined): boolean {
+  const bare = (x: string) => x.split("\n").map(planLineText).filter(Boolean).join("\n");
+  return bare(a) === bare(b ?? "");
 }
 
 function fillEmpty<T extends Partial<Record<SheetField, string>>>(cur: SheetValues, from: T): SheetValues {

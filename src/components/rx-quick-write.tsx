@@ -39,21 +39,10 @@ export function RxQuickWrite({ action, ...props }: Props & { action: (s: FormSta
   );
 }
 
-function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
+/** A line as the doctor wrote it ("Таб. Брелор 90 1 таб 2 махал") as a prescription line. */
+export function useQuickToLine(tabletWord: string): (q: QuickRx) => RxLine {
   const t = useTranslations("clinic.rx");
-  const id = useId();
-  const [text, setText] = useState("");
-  const area = useRef<HTMLTextAreaElement>(null);
-
-  const words: RxWords = {
-    slot: Object.fromEntries(SLOTS.map((s) => [s, t(`slot.${s}`)])) as RxWords["slot"],
-    perDay: (count) => t("perDay", { count }),
-    days: (count) => t("days", { count }),
-    months: (count) => t("months", { count }),
-    total: (amount, unit) => t("totalShort", { amount, unit: unit || tabletWord }),
-  };
-
-  const toLine = (q: QuickRx): RxLine => {
+  return (q) => {
     // No amount written: a medicine by mouth is one tablet; a drip or an injection is one system.
     const byMouth = q.route === null || q.route === "oral" || q.route === "sublingual";
     const dose = q.dose ? (q.tablet && /^\d+(?:\/\d+)?$/.test(q.dose) ? `${q.dose} ${tabletWord}` : q.dose) : q.tablet || byMouth ? `1 ${tabletWord}` : t("quick.dripDose");
@@ -69,6 +58,23 @@ function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
       medicineId: "",
     };
   };
+}
+
+function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
+  const t = useTranslations("clinic.rx");
+  const id = useId();
+  const [text, setText] = useState("");
+  const area = useRef<HTMLTextAreaElement>(null);
+
+  const words: RxWords = {
+    slot: Object.fromEntries(SLOTS.map((s) => [s, t(`slot.${s}`)])) as RxWords["slot"],
+    perDay: (count) => t("perDay", { count }),
+    days: (count) => t("days", { count }),
+    months: (count) => t("months", { count }),
+    total: (amount, unit) => t("totalShort", { amount, unit: unit || tabletWord }),
+  };
+
+  const toLine = useQuickToLine(tabletWord);
 
   const parsed = useMemo(() => parseQuickLines(text), [text]);
   const meds = parsed.flatMap((p) => (p.kind === "rx" ? [toLine(p.rx)] : []));

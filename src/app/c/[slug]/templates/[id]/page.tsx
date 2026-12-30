@@ -11,7 +11,8 @@ import { SPECIALTIES } from "@/server/scheduling/specialties";
 import { archiveTemplateAction, saveTemplateAction } from "../../../../practice-actions";
 import { DIAGNOSTIC_KINDS } from "@/lib/diagnostics";
 import { fieldLines, parseTemplateContent } from "@/lib/diagnostic-template";
-import { parseSchemeContent, schemeLines } from "@/lib/rx-scheme";
+import { parseSchemeContent } from "@/lib/rx-scheme";
+import { TreatmentTemplateEditor } from "@/components/treatment-template-editor";
 
 /** Create (`/templates/new?kind=…`) or edit a template. */
 export default async function TemplateEditPage({ params, searchParams }: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ kind?: string }> }) {
@@ -68,14 +69,15 @@ export default async function TemplateEditPage({ params, searchParams }: { param
               </div>
               {services.length ? <p className="-mt-3 text-[0.78125rem] text-text-3">{t("templates.serviceHint")}</p> : null}
               {kind === "PRESCRIPTION" ? (
-                <TextAreaField
-                  name="schemeText"
-                  label={t("templates.schemeLines")}
-                  hint={t("templates.schemeLinesHint")}
-                  rows={12}
-                  defaultValue={scheme ? schemeLines(scheme) : ""}
-                  placeholder={t("templates.schemeLinesPlaceholder")}
-                />
+                <>
+                  <TextAreaField name="dxPrimary" label={t("visitSheet.dxPrimary")} rows={2} defaultValue={scheme?.dxPrimary} />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <TextAreaField name="dxSecondary" label={t("visitSheet.dxSecondary")} rows={2} defaultValue={scheme?.dxSecondary} optionalLabel={t("common.optional")} />
+                    <TextAreaField name="dxComplication" label={t("visitSheet.dxComplication")} rows={2} defaultValue={scheme?.dxComplication} optionalLabel={t("common.optional")} />
+                  </div>
+                  <TreatmentTemplateEditor slug={ctx.tenant.slug} initial={scheme?.items ?? []} tabletWord={t("clinic.rx.tabletWord")} />
+                  <TextAreaField name="plan" label={t("visitSheet.plan")} hint={t("templates.editor.planHint")} rows={4} defaultValue={scheme?.plan} optionalLabel={t("common.optional")} />
+                </>
               ) : kind === "DIAGNOSTIC" ? (
                 <>
                   <SelectField name="study" label={t("templates.study")} defaultValue={study?.study ?? "ULTRASOUND"} options={DIAGNOSTIC_KINDS.map((k) => ({ value: k, label: t(`diagnostics.kind.${k}`) }))} />

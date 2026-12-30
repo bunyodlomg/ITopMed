@@ -3673,12 +3673,9 @@
     "reportText": "Report text",
     "reportTextHint": "Write '{{'key'}}' where a value goes. '{{'key:N'}}' prints the norm for the patient's age, \"(N-80-130 mm)\". A line whose values are all empty is not printed.",
     "defaultConclusion": "Default conclusion",
-    "schemes": "Prescription schemes",
-    "schemesHint": "Frequent treatment schemes, added to a visit's prescription in one step. Doses are written by the clinic's doctors.",
-    "newScheme": "New prescription scheme",
-    "schemeLines": "Medicines (one per line)",
-    "schemeLinesHint": "Each line: Medicine | INN | Dose | How often | Times | Days | Instructions. The first 4 are required; the rest may be left empty.",
-    "schemeLinesPlaceholder": "Bisoprolol 5 mg | bisoprolol | 1 tablet | once daily | 08:00 | 30 | after food\nVeroshpiron 25 mg | spironolactone | 1/2 tablet | once daily | 09:00 | 30",
+    "schemes": "Treatment templates",
+    "schemesHint": "A diagnosis together with its medicines: one click puts them on the visit sheet, then anything can be changed. Diagnoses and doses are written by the doctor.",
+    "newScheme": "New treatment template",
     "import": "Import",
     "export": "Export",
     "importTitle": "Load templates from a file",
@@ -3693,7 +3690,25 @@
     "refs": "Reference tables",
     "refsHint": "Shown beside the blank, never printed. \"# Title\" starts a table, the next line is its header, the others are rows; cells separated by \"|\". With an \"Age\" column the row for the patient's age is highlighted.",
     "importReplace": "Replace templates of the same name with the file's newer text",
-    "importReplaceHint": "If you changed a template in the clinic, the file's text replaces your changes. Its service stays linked; results already written do not change."
+    "importReplaceHint": "If you changed a template in the clinic, the file's text replaces your changes. Its service stays linked; results already written do not change.",
+    "editor": {
+      "meds": "Medicines",
+      "drug": "Medicine",
+      "dose": "Dose",
+      "frequency": "How often",
+      "times": "Times",
+      "days": "Days",
+      "note": "Note",
+      "route": "Route",
+      "up": "{name}: move up",
+      "down": "{name}: move down",
+      "remove": "{name}: remove",
+      "add": "Add a medicine",
+      "addPlaceholder": "For example: Konkor 5 mg 1 tab 1 mahal 8:00 30 kun",
+      "addButton": "Add",
+      "unread": "No medicine recognised: write its name and dose.",
+      "planHint": "What is written after the medicines (diet, tests), each on its own line."
+    }
   },
   "connect": {
     "title": "Connect this device",
@@ -4673,9 +4688,9 @@
       "none": "No templates yet. Write on the page and press “Save as template”.",
       "start": "Start from a template (one click puts it on the page) or write below",
       "saveTitle": "Save as template",
-      "namePlaceholder": "Name, e.g. Inpatient treatment — IHD",
+      "namePlaceholder": "Name, e.g. IHD, exertional angina",
       "save": "Save",
-      "saveHint": "The page text is added to the clinic’s templates.",
+      "saveHint": "Saves the diagnosis, medicines and recommendations (no patient data). Your template with the same name is updated.",
       "blanksHint": "Tab — next blank (___)",
       "saved": "Template saved",
       "more": "{count} more lines",
@@ -4766,6 +4781,18 @@
       "title": "Today's work is not finished yet:",
       "open": "Fill in",
       "anyway": "Finish anyway"
+    },
+    "treat": {
+      "title": "Treatment templates",
+      "manage": "Edit",
+      "none": "None yet. Write a patient's diagnosis and medicines, then press “Save as template” below: next time one click brings them.",
+      "sending": "being written…",
+      "added": "{count, plural, =0 {on the sheet.} one {on the sheet, # medicine prescribed.} other {on the sheet, # medicines prescribed.}} Change what you need.",
+      "others": "{count, plural, one {# medicine written earlier is still on the sheet.} other {# medicines written earlier are still on the sheet.}}",
+      "allergy": "medicines not prescribed: the patient has an allergy ({list}).",
+      "anyway": "Prescribe anyway",
+      "failed": "not saved: check the connection and try again.",
+      "retry": "Try again"
     }
   },
   "reportEditor": {

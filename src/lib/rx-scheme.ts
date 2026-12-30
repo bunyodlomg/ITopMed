@@ -1,11 +1,11 @@
 /**
- * Ready-made prescription schemes ("tayyor davolash sxemalari"): the doctor's
- * own list of medicines for a typical case, written one per line and applied
- * to a visit with a click (unneeded lines are unticked first). ITop Med ships
- * no schemes of its own — doses are clinical decisions of the clinic.
+ * Treatment templates ("davolash shablonlari"): the doctor's own diagnosis
+ * (main, accompanying, complication) with the medicines they give for it, put
+ * on a visit's sheet with one click and corrected there. ITop Med ships none
+ * of its own — diagnoses and doses are clinical decisions of the clinic.
  *
  * Line format (pipe-separated, trailing columns optional):
- *   drug | INN | dose | how often | intake times | days | instructions
+ *   drug | INN | dose | how often | intake times | days | instructions | route
  *   Bisoprolol 5 mg | bisoprolol | 1 tabletka | kuniga 1 marta | 08:00 | 30 | ovqatdan keyin
  */
 export type RxSchemeItem = {
@@ -16,11 +16,15 @@ export type RxSchemeItem = {
   times?: string;
   durationDays?: string;
   instructions?: string;
+  route?: string;
 };
 
-export type RxSchemeContent = { items: RxSchemeItem[] };
+/** The diagnosis part of a treatment template, and the recommendations after the medicines. */
+export const SCHEME_TEXTS = ["dxPrimary", "dxSecondary", "dxComplication", "plan"] as const;
+export type RxSchemeTexts = Partial<Record<(typeof SCHEME_TEXTS)[number], string>>;
+export type RxSchemeContent = { items: RxSchemeItem[] } & RxSchemeTexts;
 
-const COLS = ["drug", "inn", "dose", "frequency", "times", "durationDays", "instructions"] as const;
+const COLS = ["drug", "inn", "dose", "frequency", "times", "durationDays", "instructions", "route"] as const;
 
 /** Parses the editor text. `badLines` are 1-based line numbers missing drug, dose or frequency. */
 export function parseSchemeLines(text: string): { items: RxSchemeItem[]; badLines: number[] } {
@@ -38,7 +42,7 @@ export function parseSchemeLines(text: string): { items: RxSchemeItem[]; badLine
 }
 
 /** Back to editor text (inverse of parseSchemeLines). */
-export function schemeLines(content: RxSchemeContent): string {
+export function schemeLines(content: { items: RxSchemeItem[] }): string {
   return content.items
     .map((it) => {
       const cells = COLS.map((k) => it[k] ?? "");
@@ -51,7 +55,9 @@ export function schemeLines(content: RxSchemeContent): string {
 export function parseSchemeContent(content: string): RxSchemeContent {
   try {
     const v = JSON.parse(content) as RxSchemeContent;
-    return { items: Array.isArray(v.items) ? v.items.filter((x) => x && typeof x.drug === "string" && typeof x.dose === "string" && typeof x.frequency === "string") : [] };
+    const texts: RxSchemeTexts = {};
+    for (const k of SCHEME_TEXTS) if (typeof v[k] === "string" && v[k].trim()) texts[k] = v[k];
+    return { items: Array.isArray(v.items) ? v.items.filter((x) => x && typeof x.drug === "string" && typeof x.dose === "string" && typeof x.frequency === "string") : [], ...texts };
   } catch {
     return { items: [] };
   }

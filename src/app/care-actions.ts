@@ -13,14 +13,14 @@ import { requireClinic } from "@/server/auth/guards";
 import { NOTE_SECTIONS, addAllergy, addDiagnosis, amendNote, finishEncounter, getEncounter, recordVitals, saveDraft, setClinicalStatus, setNextVisit, signNote, startVisit } from "@/server/emr/record";
 import { addDiagnosticResult, markDiagnosticError } from "@/server/emr/diagnostics";
 import { requestMeta } from "@/server/http";
-import { addPrescription, addPrescriptions, applyPrescriptionScheme, cancelPrescription, changePrescription } from "@/server/emr/prescriptions";
+import { addPrescription, addPrescriptions, applyPrescriptionScheme, cancelPrescription, cancelPrescriptions, changePrescription } from "@/server/emr/prescriptions";
 import { applyNoteTemplate } from "@/server/emr/documents";
 import { addPhrase, removePhrase } from "@/server/emr/doctor-lines";
 import { acceptPlan, applyPlanAtCheckIn, declinePlannedService } from "@/server/emr/next-visit-plan";
 import { hideSuggestion } from "@/server/emr/treatment-assist";
 import { removePatientFile } from "@/server/patients/files";
 import { saveVisitSheet } from "@/server/emr/visit-sheet";
-import { saveTemplate } from "@/server/clinic/templates";
+import { saveVisitAsTemplate } from "@/server/emr/treatment-templates";
 import { copyPreviousNote } from "@/server/emr/assist";
 import { deleteImportedPaper } from "@/server/import/word";
 import { setMyPaperOption } from "@/server/clinic/paper-options";
@@ -312,10 +312,10 @@ export async function visitSheetAction(_: FormState, fd: FormData): Promise<Form
   } catch (e) {
     return { ...toFormState(e), values };
   }
-  // "Save as template" (as in Word): the page's text becomes one of the clinic's note templates.
+  // "Save as template" (as in Word): the diagnosis, its medicines and the page's text, for the next patient.
   if (op === "template") {
     try {
-      await saveTemplate(ctx, null, { kind: "NOTE", name: str(fd, "templateName"), note: { complaints: "", history: "", examination: "", assessment: "", plan: values.plan ?? "" } }, await requestMeta());
+      await saveVisitAsTemplate(ctx, encounterId, str(fd, "templateName"), { dxPrimary: values.dxPrimary ?? "", dxSecondary: values.dxSecondary ?? "", dxComplication: values.dxComplication ?? "", plan: values.plan ?? "" }, await requestMeta());
     } catch (e) {
       return { ...toFormState(e), values };
     }
@@ -391,9 +391,21 @@ export async function quickRxAction(_: FormState, fd: FormData): Promise<FormSta
     return { message: "errors.invalidInput", nonce: Date.now() };
   }
   try {
-    const r = await addPrescriptions(ctx, encounterId, { lines, allergyOverride: fd.get("allergyOverride") === "on" }, await requestMeta());
+    const r = await addPrescriptions(ctx, encounterId, { lines, allergyOverride: fd.get("allergyOverride") === "on", skipExisting: fd.get("skipExisting") === "on" }, await requestMeta());
     revalidatePath(`/c/${slug}/encounters/${encounterId}`);
-    return ok(r.allergyOverride ? "clinic.rx.addedDespiteAllergy" : "clinic.rx.quickAdded", { count: r.count });
+    return { ...ok(r.allergyOverride ? "clinic.rx.addedDespiteAllergy" : "clinic.rx.quickAdded", { count: r.count }), data: { ids: r.ids, others: r.others } };
+  } catch (e) {
+    return toFormState(e);
+  }
+}
+
+/** Takes back the medicines a treatment template has just written. */
+export async function undoRxAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { slug, ctx } = await clinicFrom(fd);
+  try {
+    const count = await cancelPrescriptions(ctx, str(fd, "ids").split(",").filter(Boolean), await requestMeta());
+    revalidatePath(`/c/${slug}/encounters/${str(fd, "encounterId")}`);
+    return ok("clinic.rx.cancelled", { count });
   } catch (e) {
     return toFormState(e);
   }

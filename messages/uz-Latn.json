@@ -3673,12 +3673,9 @@
     "reportText": "Hisobot matni",
     "reportTextHint": "Qiymat oʻrniga '{{'kalit'}}' yozing. '{{'kalit:N'}}' — bemor yoshiga mos meʼyor «(N-80-130 mm)». Barcha qiymatlari boʻsh qator chop etilmaydi.",
     "defaultConclusion": "Standart xulosa",
-    "schemes": "Retsept sxemalari",
-    "schemesHint": "Tez-tez yoziladigan davolash sxemalari: qabulda bir bosishda retseptga qo'shiladi. Dozalarni klinika shifokori o'zi yozadi.",
-    "newScheme": "Yangi retsept sxemasi",
-    "schemeLines": "Dorilar (har biri alohida qatorda)",
-    "schemeLinesHint": "Har bir qator: Dori | Xalqaro nomi | Doza | Qabul qilish tartibi | Soatlar | Kun | Ko'rsatma. Birinchi 4 tasi majburiy, qolganini bo'sh qoldirish mumkin.",
-    "schemeLinesPlaceholder": "Bisoprolol 5 mg | bisoprolol | 1 tabletka | kuniga 1 marta | 08:00 | 30 | ovqatdan keyin\nVeroshpiron 25 mg | spironolakton | 1/2 tabletka | kuniga 1 marta | 09:00 | 30",
+    "schemes": "Davolash shablonlari",
+    "schemesHint": "Tashxis va unga beriladigan dorilar birga: qabulda bir bosishda varaqqa tushadi, keyin oʻzgartirsa boʻladi. Tashxis va dozalarni shifokor oʻzi yozadi.",
+    "newScheme": "Yangi davolash shabloni",
     "import": "Import",
     "export": "Eksport",
     "importTitle": "Shablonlarni fayldan yuklash",
@@ -3693,7 +3690,25 @@
     "refs": "Meʼyor jadvallari",
     "refsHint": "Blanka yonida koʻrinadi, chop etilmaydi. «# Sarlavha» — yangi jadval, keyingi qator — ustun nomlari, qolganlari — qatorlar; katakchalar «|» bilan. «Yosh» ustuni boʻlsa, bemor yoshiga mos qator ajratiladi.",
     "importReplace": "Bir xil nomdagi shablonlarni fayldagi yangi matn bilan almashtirish",
-    "importReplaceHint": "Shablonni klinikada oʻzgartirgan boʻlsangiz, oʻzgarishlaringiz oʻrniga fayldagi matn yoziladi. Xizmatga bogʻlanishi saqlanadi; avval yozilgan natijalar oʻzgarmaydi."
+    "importReplaceHint": "Shablonni klinikada oʻzgartirgan boʻlsangiz, oʻzgarishlaringiz oʻrniga fayldagi matn yoziladi. Xizmatga bogʻlanishi saqlanadi; avval yozilgan natijalar oʻzgarmaydi.",
+    "editor": {
+      "meds": "Dorilar",
+      "drug": "Dori",
+      "dose": "Doza",
+      "frequency": "Necha mahal",
+      "times": "Soatlari",
+      "days": "Kun",
+      "note": "Izoh",
+      "route": "Qabul usuli",
+      "up": "{name}: yuqoriga",
+      "down": "{name}: pastga",
+      "remove": "{name}: olib tashlash",
+      "add": "Dori qoʻshish",
+      "addPlaceholder": "Masalan: Konkor 5 mg 1 tab 1 mahal 8:00 30 kun",
+      "addButton": "Qoʻshish",
+      "unread": "Dori nomi topilmadi: nomini va dozasini yozing.",
+      "planHint": "Dorilardan keyin yoziladigan gaplar (parhez, tahlil), har biri alohida qatorda."
+    }
   },
   "connect": {
     "title": "Qurilmani ulash",
@@ -4673,9 +4688,9 @@
       "none": "Hali shablon yoʻq. Varaqqa yozing va “Shablon sifatida saqlash”ni bosing.",
       "start": "Shablon bilan boshlang (bir bosishda varaqqa tushadi) yoki pastga yozing",
       "saveTitle": "Shablon sifatida saqlash",
-      "namePlaceholder": "Nomi, masalan: Stasionar davo — YuIK",
+      "namePlaceholder": "Nomi, masalan: YuIK, zoʻriqish stenokardiyasi",
       "save": "Saqlash",
-      "saveHint": "Varaqdagi matn klinika shablonlariga qoʻshiladi.",
+      "saveHint": "Tashxis, dorilar va tavsiya saqlanadi (bemor maʼlumoti emas). Shu nomli shablon boʻlsa, yangilanadi.",
       "blanksHint": "Tab — keyingi boʻsh joy (___)",
       "saved": "Shablon saqlandi",
       "more": "yana {count} qator",
@@ -4766,6 +4781,18 @@
       "title": "Bugungi ishlar tugallanmagan:",
       "open": "Toʻldirish",
       "anyway": "Baribir yakunlash"
+    },
+    "treat": {
+      "title": "Davolash shablonlari",
+      "manage": "Tahrirlash",
+      "none": "Hali yoʻq. Bemorga tashxis va dorilarni yozing, pastdagi “Shablon sifatida saqlash”ni bosing: keyingi safar bir bosishda chiqadi.",
+      "sending": "yozilmoqda…",
+      "added": "{count, plural, =0 {varaqqa qoʻyildi.} other {varaqqa qoʻyildi, # ta dori yozildi.}} Kerakli joyini oʻzgartiring.",
+      "others": "Varaqda avval yozilgan yana {count} ta dori bor, ular qoldi.",
+      "allergy": "dorilar yozilmadi: bemorda allergiya bor ({list}).",
+      "anyway": "Baribir yozish",
+      "failed": "saqlanmadi: internetni tekshirib, qayta urining.",
+      "retry": "Qayta urinish"
     }
   },
   "reportEditor": {

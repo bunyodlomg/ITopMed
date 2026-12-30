@@ -133,7 +133,7 @@ describe("quick treatment and the doctor's own knowledge (database)", () => {
     expect(prev?.lines.map((l) => l.drug)).toEqual(["Amlodipin 5 mg", "Lozartan 50 mg"]);
     await addAllergy(c.doctor.ctx, a, { substance: "Amlodipin", severity: "MODERATE", reaction: "" }, META);
     await expect(addPrescriptions(c.doctor.ctx, v3, { lines: prev!.lines, allergyOverride: false }, META)).rejects.toThrow("errors.allergyConflict");
-    expect(await addPrescriptions(c.doctor.ctx, v3, { lines: prev!.lines, allergyOverride: true }, META)).toEqual({ count: 2, allergyOverride: true });
+    expect(await addPrescriptions(c.doctor.ctx, v3, { lines: prev!.lines, allergyOverride: true }, META)).toMatchObject({ count: 2, allergyOverride: true });
     e = (await getEncounter(c.doctor.ctx, v3, META)).encounter;
     expect(e.prescriptions.map((p) => [p.drug, p.allergyOverride])).toEqual([
       ["Amlodipin 5 mg", true],

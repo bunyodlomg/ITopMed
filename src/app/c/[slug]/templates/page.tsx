@@ -7,6 +7,7 @@ import { Form, SubmitButton } from "@/components/ui/form";
 import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader, buttonClass } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
 import { listTemplates } from "@/server/clinic/templates";
+import { parseSchemeContent } from "@/lib/rx-scheme";
 import { importTemplatesAction, standardTemplatesAction } from "../../../practice-actions";
 import { Fresh } from "@/components/fresh";
 
@@ -41,7 +42,10 @@ export default async function TemplatesPage({ params, searchParams }: { params: 
           {items.map((x) => (
             <li key={x.id}>
               <Link href={`${base}/${x.id}`} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 hover:bg-sunken sm:px-6">
-                <span className="min-w-0 font-medium"><CatalogName name={x.name} /></span>
+                <span className="min-w-0">
+                  <span className="block font-medium"><CatalogName name={x.name} /></span>
+                  {kind === "PRESCRIPTION" ? <SchemeSummary content={x.content} count={(n) => t("clinic.rx.schemeCount", { count: n })} /> : null}
+                </span>
                 {x.specialty ? <Badge tone="accent">{t(`specialties.${x.specialty}` as never)}</Badge> : <Badge tone="neutral">{t("templates.allSpecialties")}</Badge>}
               </Link>
             </li>
@@ -84,9 +88,9 @@ export default async function TemplatesPage({ params, searchParams }: { params: 
           </div>
         </Alert>
       ) : null}
+      {section(t("templates.schemes"), t("templates.schemesHint"), schemes, "PRESCRIPTION")}
       {section(t("templates.documents"), t("templates.documentsHint"), docs, "DOCUMENT")}
       {section(t("templates.notes"), t("templates.notesHint"), notes, "NOTE")}
-      {section(t("templates.schemes"), t("templates.schemesHint"), schemes, "PRESCRIPTION")}
       {section(t("templates.studies"), t("templates.studiesHint"), studies, "DIAGNOSTIC")}
       {list.length > 0 && canManage ? (
         <Form action={standardTemplatesAction} className="space-y-0">
@@ -123,4 +127,10 @@ export default async function TemplatesPage({ params, searchParams }: { params: 
       ) : null}
     </div>
   );
+}
+
+/** Under a treatment template's name: its diagnosis and how many medicines it writes. */
+function SchemeSummary({ content, count }: { content: string; count: (n: number) => string }) {
+  const c = parseSchemeContent(content);
+  return <span className="block break-words text-[0.8125rem] text-text-2">{[c.dxPrimary?.split("\n")[0], c.items.length ? count(c.items.length) : ""].filter(Boolean).join(" · ")}</span>;
 }

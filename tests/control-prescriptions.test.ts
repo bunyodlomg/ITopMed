@@ -177,7 +177,7 @@ describe("prescriptions", () => {
   });
 
   it("scheme lines round-trip and report the lines that miss a required column", () => {
-    const { items, badLines } = parseSchemeLines("Aspirin 100 mg | | 1 tabletka | kuniga 1 marta\n\nonly a name\nA | b | c | d | e | f | g | h");
+    const { items, badLines } = parseSchemeLines("Aspirin 100 mg | | 1 tabletka | kuniga 1 marta\n\nonly a name\nA | b | c | d | e | f | g | h | i");
     expect(items).toEqual([{ drug: "Aspirin 100 mg", dose: "1 tabletka", frequency: "kuniga 1 marta" }]);
     expect(badLines).toEqual([3, 4]);
     expect(schemeLines({ items })).toBe("Aspirin 100 mg |  | 1 tabletka | kuniga 1 marta");
