@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, ChevronRight, Printer, ShieldAlert } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, FileText, Printer, ShieldAlert } from "lucide-react";
 import { summarizeDiagnoses } from "@/lib/dx-summary";
 import { rxDrugLabel } from "@/lib/rx";
 import { IntentLink as Link } from "@/components/ui/intent-link";
@@ -12,9 +12,8 @@ import { VitalTrends } from "@/components/vital-trends";
 import { ageOn } from "@/server/patients/overview";
 import { todayIn } from "@/server/scheduling/time";
 import { formatBirthDate, patientName } from "@/components/patients";
-import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader, STATUS_TONE, Table, Td, Th, buttonClass, moreItemClass } from "@/components/ui/primitives";
-import { ImportedPapers } from "@/components/imported-papers";
-import { listImportedPapers } from "@/server/import/word";
+import { Alert, Badge, Card, CardBody, CardHeader, PageHeader, STATUS_TONE, Table, Td, Th, buttonClass, moreItemClass } from "@/components/ui/primitives";
+import { countImportedPapers } from "@/server/import/word";
 import { MoreMenu } from "@/components/ui/more-menu";
 import { requireClinic } from "@/server/auth/guards";
 import { BREAK_GLASS_REASONS, type BreakGlassReason } from "@/server/emr/access";
@@ -23,7 +22,7 @@ import { requestMeta } from "@/server/http";
 import { DomainError } from "@/server/tenancy/provisioning";
 import { PatientFiles } from "@/components/patient-files";
 import { canAddPatientFile, listPatientFiles } from "@/server/patients/files";
-import { amendAction, removePatientFileAction, breakGlassAction, clinicalStatusAction, deleteImportedPaperAction } from "../../../../../care-actions";
+import { amendAction, removePatientFileAction, breakGlassAction, clinicalStatusAction } from "../../../../../care-actions";
 import { cookies } from "next/headers";
 import { LabResultsList } from "@/components/lab";
 import { DentalChart, DentalHistory } from "@/components/dental";
@@ -92,15 +91,15 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
 
   const { patient, allergies, diagnoses, vitals, encounters, access, labOrders, dental, prescriptions, studies } = record;
   const dxAll = summarizeDiagnoses(diagnoses);
-  const tab: Exclude<PatientTab, "about"> = (["visits", "results", "problems", "vitals"] as const).find((k) => k === sp.tab) ?? "summary";
+  const tab: Exclude<PatientTab, "about" | "papers"> = (["visits", "results", "problems", "vitals"] as const).find((k) => k === sp.tab) ?? "summary";
   const tz = ctx.tenant.timezone;
   const s = ctx.tenant.slug;
   const activeAllergies = allergies.filter((a) => a.status === "ACTIVE");
   const activeMeds = prescriptions.filter((p) => p.status === "ACTIVE").slice(0, 30);
   const activeDx = dxAll.filter((d) => d.status === "ACTIVE");
   const canExtract = access.mode === "care" || access.mode === "oversight";
-  // Earlier papers imported from the doctor's Word files (same record access as the visits).
-  const imported = tab === "visits" && canExtract ? await listImportedPapers(ctx, patient.id) : [];
+  // Earlier papers from the doctor's Word archive have their own tab (same record access as the visits).
+  const imported = canExtract ? await countImportedPapers(ctx, patient.id) : 0;
   const dxByVisit = new Map<string, string[]>();
   for (const d of diagnoses) if (d.encounterId && d.status !== "ENTERED_IN_ERROR") dxByVisit.set(d.encounterId, [...(dxByVisit.get(d.encounterId) ?? []), d.icd10Code ? `${d.icd10Code} ${d.description}` : d.description]);
   const rxByVisit = new Map<string, string[]>();
@@ -212,10 +211,16 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
           </div>
         }
       />
-      <PatientNav slug={s} patientId={patient.id} active={tab} clinical counts={{ visits: encounters.length, results: labCount + studies.length, problems: activeDx.length }} />
+      <PatientNav slug={s} patientId={patient.id} active={tab} clinical counts={{ papers: imported + (canExtract ? encounters.filter((e) => e.status === "CLOSED").length + studies.length : 0), visits: encounters.length, results: labCount + studies.length, problems: activeDx.length }} />
       {access.mode === "break_glass" ? <Alert tone="danger">{t("clinic.record.accessAs", { mode: t(`accessMode.${access.mode}`) })}</Alert> : null}
       <AllergyBanner allergies={activeAllergies} />
 
+      {imported && (tab === "summary" || tab === "visits") ? (
+        <Link href={`/c/${s}/patients/${patient.id}/papers`} className="flex items-center justify-between gap-3 rounded-[12px] border border-accent bg-accent-soft/40 px-4 py-3 text-[0.9375rem] font-semibold hover:bg-accent-soft">
+          <span className="flex min-w-0 items-center gap-2"><FileText aria-hidden className="size-5 shrink-0 text-accent" /> {t("clinic.earlierPapers.banner", { count: imported })}</span>
+          <ChevronRight aria-hidden className="size-4 shrink-0 text-accent" />
+        </Link>
+      ) : null}
       {tab === "summary" ? (
         <>
           <div className="grid gap-6 lg:grid-cols-2">
@@ -295,21 +300,6 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
           )}
         </Card>
       ) : null}
-      {tab === "visits" && (imported.length || ctx.permissions.has("emr.write")) ? (
-        <Card>
-          <CardHeader
-            title={t("clinic.wordImport.historyTitle")}
-            description={t("clinic.wordImport.historyHint")}
-            action={ctx.permissions.has("emr.write") ? <ButtonLink href={`/c/${s}/patients/import?patient=${patient.id}`} variant="secondary" size="sm">{t("clinic.wordImport.addForPatient")}</ButtonLink> : null}
-          />
-          {imported.length ? (
-            <CardBody>
-              <ImportedPapers papers={imported} timeZone={tz} slug={s} patientId={patient.id} del={ctx.permissions.has("emr.write") ? deleteImportedPaperAction : undefined} />
-            </CardBody>
-          ) : null}
-        </Card>
-      ) : null}
-
       {tab === "results" ? (
         <>
           <Card>

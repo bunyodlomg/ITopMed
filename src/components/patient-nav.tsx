@@ -1,9 +1,9 @@
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getTranslations } from "next-intl/server";
 
-export type PatientTab = "about" | "summary" | "visits" | "results" | "problems" | "vitals";
+export type PatientTab = "about" | "summary" | "papers" | "visits" | "results" | "problems" | "vitals";
 
-const RECORD_TABS: Exclude<PatientTab, "about">[] = ["summary", "visits", "results", "problems", "vitals"];
+const RECORD_TABS: Exclude<PatientTab, "about">[] = ["summary", "papers", "visits", "results", "problems", "vitals"];
 
 /**
  * One tab bar for everything about a patient, so the registration card and the
@@ -15,7 +15,7 @@ export async function PatientNav({ slug, patientId, active, clinical, counts }: 
   const t = await getTranslations("clinic.patientNav");
   const base = `/c/${slug}/patients/${patientId}`;
   const tabs: { key: PatientTab; href: string }[] = [
-    ...(clinical ? RECORD_TABS.map((k) => ({ key: k, href: k === "summary" ? `${base}/record` : `${base}/record?tab=${k}` })) : []),
+    ...(clinical ? RECORD_TABS.map((k) => ({ key: k, href: k === "summary" ? `${base}/record` : k === "papers" ? `${base}/papers` : `${base}/record?tab=${k}` })) : []),
     { key: "about", href: base },
   ];
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, CircleAlert, FileUp, FolderUp, Loader2 } from "lucide-react";
+import { CheckCircle2, CircleAlert, FileUp, Loader2 } from "lucide-react";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
@@ -10,9 +10,9 @@ type Outcome = { status: string; patientId?: string; date?: string; created?: bo
 type Row = { name: string; outcome: Outcome | null };
 
 /**
- * Chooses Word papers (.docx files or a whole folder) and sends them one by one, showing each file's
+ * Chooses Word papers (.docx files) and sends them one by one, showing each file's
  * outcome: added to whose history (link), already there, or why not (no name found, two patients with
- * that name, not a Word file...). Other files in a folder are skipped.
+ * that name, not a Word file...). A whole archive goes through ArchiveImport.
  */
 export function WordImport({ slug, patientId, canCreate }: { slug: string; patientId?: string; canCreate: boolean }) {
   const t = useTranslations("clinic.wordImport");
@@ -20,13 +20,12 @@ export function WordImport({ slug, patientId, canCreate }: { slug: string; patie
   const [busy, setBusy] = useState(false);
   const [createMissing, setCreateMissing] = useState(false);
   const files = useRef<HTMLInputElement>(null);
-  const folder = useRef<HTMLInputElement>(null);
 
   const run = async (list: FileList | null) => {
     const docs = [...(list ?? [])].filter((f) => /\.docx$/i.test(f.name) && !f.name.startsWith("~$"));
     if (!docs.length) return;
     setBusy(true);
-    setRows(docs.map((f) => ({ name: f.webkitRelativePath || f.name, outcome: null })));
+    setRows(docs.map((f) => ({ name: f.name, outcome: null })));
     for (let i = 0; i < docs.length; i++) {
       const f = docs[i]!;
       const fd = new FormData();
@@ -45,7 +44,6 @@ export function WordImport({ slug, patientId, canCreate }: { slug: string; patie
     }
     setBusy(false);
     if (files.current) files.current.value = "";
-    if (folder.current) folder.current.value = "";
   };
 
   const done = rows.filter((r) => r.outcome).length;
@@ -58,15 +56,6 @@ export function WordImport({ slug, patientId, canCreate }: { slug: string; patie
           <FileUp aria-hidden className="size-4" />
           {t("chooseFiles")}
         </label>
-        {patientId ? null : (
-          <>
-            <input ref={folder} id="word-folder" type="file" multiple className="sr-only" onChange={(e) => run(e.target.files)} disabled={busy} {...({ webkitdirectory: "" } as Record<string, string>)} />
-            <label htmlFor="word-folder" className={buttonClass("secondary", "md", busy ? "pointer-events-none opacity-60" : "cursor-pointer")}>
-              <FolderUp aria-hidden className="size-4" />
-              {t("chooseFolder")}
-            </label>
-          </>
-        )}
         {busy ? (
           <span role="status" className="inline-flex items-center gap-2 text-[0.875rem] text-text-2">
             <Loader2 aria-hidden className="size-4 animate-spin" />
@@ -102,7 +91,7 @@ export function WordImport({ slug, patientId, canCreate }: { slug: string; patie
                   </span>
                 ) : null}
                 {r.outcome?.patientId ? (
-                  <Link href={`/c/${slug}/patients/${r.outcome.patientId}/record?tab=visits`} className="font-medium text-accent hover:underline">
+                  <Link href={`/c/${slug}/patients/${r.outcome.patientId}/papers`} className="font-medium text-accent hover:underline">
                     {t("open")}
                   </Link>
                 ) : null}

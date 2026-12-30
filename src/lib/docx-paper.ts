@@ -29,6 +29,11 @@ const TOKENS = new RegExp(String.raw`<w:t(?:\s[^>]*)?>([^<]*)</w:t>|<w:tab/>|<w:
 const ROW = new RegExp(String.raw`<w:tr\b[\s\S]*?</w:tr>`, "g");
 const CELL = new RegExp(String.raw`<w:tc\b[\s\S]*?</w:tc>`, "g");
 const PARA_END = "</w:p>";
+/** Text boxes (the printed letterhead's logo words), Word's second copy of a drawing, and deleted text are not the paper's text. */
+const NOT_TEXT = [/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, /<w:txbxContent>[\s\S]*?<\/w:txbxContent>/g, /<w:del\s[^>]*>[\s\S]*?<\/w:del>/g];
+const LIST_ITEM = /<w:numPr>(?:\s*<w:ilvl w:val="(\d+)"\/>)?\s*<w:numId w:val="(\d+)"\/>/;
+const RUN = /<w:r[\s>][\s\S]*?<\/w:r>/g;
+const MARKER = /<w:highlight w:val="(?:yellow|green|cyan|magenta)"\/>/;
 const TRAILING_TABS = new RegExp(String.raw`\t+$`);
 const SPACES = new RegExp(String.raw`[ \xa0]+`, "g");
 
@@ -42,14 +47,34 @@ const decode = (s: string) =>
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
     .replace(/&amp;/g, "&");
 
-/** The document's paragraphs (tables row by row, cells separated by a tab), or null for a file that is not a .docx. */
+/** The numbering ids of a document that count 1, 2, 3 (its other lists are bullets). */
+function countingLists(numbering: string): Set<string> {
+  const counting = new Set<string>();
+  for (const a of numbering.matchAll(/<w:abstractNum\s[^>]*w:abstractNumId="(\d+)"[\s\S]*?<\/w:abstractNum>/g)) {
+    const level0 = /<w:lvl\s[^>]*w:ilvl="0"[\s\S]*?<\/w:lvl>/.exec(a[0])?.[0] ?? "";
+    if (/<w:numFmt w:val="decimal"\/>/.test(level0)) counting.add(a[1]!);
+  }
+  const ids = new Set<string>();
+  for (const n of numbering.matchAll(/<w:num\s[^>]*w:numId="(\d+)"[^>]*>\s*<w:abstractNumId w:val="(\d+)"\/>/g)) if (counting.has(n[2]!)) ids.add(n[1]!);
+  return ids;
+}
+
+/** Every written run of the paragraph is marked with a marker pen (the doctor's "do not miss this"). */
+function marked(paragraph: string): boolean {
+  const runs = [...paragraph.matchAll(RUN)].map((r) => r[0]).filter((r) => /<w:t(?:\s[^>]*)?>[^<]*[^<\s][^<]*<\/w:t>/.test(r));
+  return runs.length > 0 && runs.every((r) => MARKER.test(r));
+}
+
+/** The document's paragraphs (tables row by row, cells separated by a tab; a numbered list keeps its numbers, a line marked with a marker pen starts with "!! "), or null for a file that is not a .docx. */
 export function docxLines(bytes: Uint8Array): string[] | null {
   let xml: string;
+  let counting: Set<string>;
   try {
-    const files = unzipSync(bytes, { filter: (f) => f.name === "word/document.xml" && f.originalSize <= MAX_XML });
+    const files = unzipSync(bytes, { filter: (f) => (f.name === "word/document.xml" || f.name === "word/numbering.xml") && f.originalSize <= MAX_XML });
     const doc = files["word/document.xml"];
     if (!doc) return null;
-    xml = strFromU8(doc);
+    xml = NOT_TEXT.reduce((x, re) => x.replace(re, ""), strFromU8(doc));
+    counting = countingLists(files["word/numbering.xml"] ? strFromU8(files["word/numbering.xml"]) : "");
   } catch {
     return null;
   }
@@ -65,9 +90,19 @@ export function docxLines(bytes: Uint8Array): string[] | null {
     return `<w:p><w:r><w:t>${cells.join(TAB)}</w:t></w:r></w:p>`;
   });
   const lines: string[] = [];
+  const at = new Map<string, number>();
   for (const p of body.split(PARA_END)) {
     let text = "";
     for (const m of p.matchAll(TOKENS)) text += m[1] !== undefined ? m[1] : m[0].startsWith("<w:br") ? NL : TAB;
+    if (text.trim()) {
+      const item = LIST_ITEM.exec(p);
+      if (marked(p)) text = `!! ${text.trimStart()}`;
+      else if (item && (item[1] ?? "0") === "0" && counting.has(item[2]!) && !/^\s*\d{1,2}[.)]/.test(text)) {
+        const n = (at.get(item[2]!) ?? 0) + 1;
+        at.set(item[2]!, n);
+        text = `${n}. ${text.trimStart()}`;
+      }
+    }
     for (const l of decode(text).split(NL)) lines.push(l.replace(TRAILING_TABS, "").replace(SPACES, " ").trimEnd());
   }
   // No empty runs of more than one line; no leading/trailing blank lines.

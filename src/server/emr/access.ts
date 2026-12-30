@@ -35,6 +35,8 @@ export interface RecordAccess {
  *  - `emr.read_all` (head doctor): oversight access, audited.
  *  - doctor: care relationship = a non-cancelled appointment or an encounter with
  *    this patient within the last 365 days or the next 30 days.
+ *  - doctor: also a patient whose earlier paper the same doctor brought in from their own archive
+ *    (ImportedPaper.createdById; each import is audited). No time limit: it is the doctor's own paper.
  *  - other clinical staff (nurses): the patient has a visit today in one of their branches.
  *  - otherwise only "break the glass" with a reason category, audited as a
  *    security event for review. Without it, access is denied — and the denial is audited.
@@ -55,6 +57,8 @@ async function decide(tx: Tx, ctx: ClinicContext, patientId: string, breakGlass?
     if (visit) return { mode: "care", doctorProfileId };
     const enc = await tx.encounter.findFirst({ where: { patientId, doctorProfileId: own.id, startedAt: { gte: window.gte } }, select: { id: true } });
     if (enc) return { mode: "care", doctorProfileId };
+    const paper = await tx.importedPaper.findFirst({ where: { tenantId: ctx.tenant.id, patientId, createdById: ctx.principal.user.id }, select: { id: true } });
+    if (paper) return { mode: "care", doctorProfileId };
   } else {
     const tz = ctx.tenant.timezone;
     const today = instantToLocalDate(new Date(), tz);

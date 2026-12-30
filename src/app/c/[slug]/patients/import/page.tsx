@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { Alert, Card, CardBody, PageHeader } from "@/components/ui/primitives";
+import { Alert, Card, CardBody, CardHeader, PageHeader } from "@/components/ui/primitives";
+import { ArchiveImport } from "@/components/archive-import";
 import { WordImport } from "@/components/word-import";
 import { requireClinic } from "@/server/auth/guards";
 
@@ -16,12 +17,23 @@ export default async function WordImportPage({ params, searchParams }: { params:
   return (
     <>
       <PageHeader title={t("title")} description={t("subtitle")} />
+      <div className="space-y-6">
+      {patientId ? null : (
+        <Card>
+          <CardHeader title={t("archiveTitle")} description={t("archiveHint")} />
+          <CardBody>
+            <ArchiveImport slug={ctx.tenant.slug} canCreate={ctx.permissions.has("patients.create")} />
+          </CardBody>
+        </Card>
+      )}
       <Card>
+        {patientId ? null : <CardHeader title={t("filesTitle")} />}
         <CardBody className="space-y-4">
           <Alert tone="accent">{t("how")}</Alert>
           <WordImport slug={ctx.tenant.slug} patientId={patientId} canCreate={ctx.permissions.has("patients.create")} />
         </CardBody>
       </Card>
+      </div>
     </>
   );
 }

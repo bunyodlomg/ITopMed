@@ -135,6 +135,9 @@ export async function saveVisitSheet(ctx: ClinicContext, encounterId: string, ra
   if (finish) await consumeForVisit(ctx, enc.id, meta);
 }
 
+/** Imported visit papers only: a study's report (ultrasound, echo) has no sheet sections to carry over. */
+const VISIT_PAPER = { OR: [{ complaints: { not: "" } }, { examination: { not: "" } }, { dxPrimary: { not: "" } }, { plan: { not: "" } }] };
+
 /**
  * The patient's last signed visit before this one, for "Copy from the last
  * visit": its note sections and its diagnoses by kind. Called after
@@ -151,7 +154,7 @@ export async function previousVisitSheet(ctx: ClinicContext, encounter: { id: st
     // An earlier paper imported from the doctor's Word files, when it is newer than the last signed sheet
     // (or there is none): carried over the same way ("from the last visit"), dated today on the new sheet.
     const imported = await tx.importedPaper.findFirst({
-      where: { tenantId: ctx.tenant.id, patientId: encounter.patientId, paperDate: { lt: encounter.startedAt, ...(note?.signedAt ? { gt: note.signedAt } : {}) } },
+      where: { tenantId: ctx.tenant.id, patientId: encounter.patientId, paperDate: { lt: encounter.startedAt, ...(note?.signedAt ? { gt: note.signedAt } : {}) }, ...VISIT_PAPER },
       orderBy: { paperDate: "desc" },
       select: { paperDate: true, complaints: true, history: true, examination: true, plan: true, dxPrimary: true, dxSecondary: true, dxComplication: true },
     });
