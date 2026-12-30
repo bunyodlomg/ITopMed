@@ -11,6 +11,9 @@ import { requestMeta } from "@/server/http";
 import { cancelService, returnCredit } from "@/server/billing/cancel-service";
 import { replaceService, replacementOptions } from "@/server/billing/replace-service";
 import { addExtraServices, approvePatientDebt, deskCheckIn, payPatientDebt } from "@/server/reception/desk";
+import { doctorIntake, firstTarget } from "@/server/reception/doctor-intake";
+import { startVisit } from "@/server/emr/record";
+import { taskPath } from "@/server/emr/visit-tasks";
 import { minorToDecimalString } from "@/lib/money";
 import { PAYMENT_METHODS } from "@/server/billing/billing";
 import { sendPapersToTelegram } from "@/server/papers/send";
@@ -43,16 +46,39 @@ export async function deskCheckInAction(_: FormState, fd: FormData): Promise<For
   redirect(`/c/${slug}/desk?done=${appointmentId}${vitalsLost ? "&vitals=lost" : ""}`);
 }
 
+/** The doctor receives a patient who came in past the desk; the visit (or the only study's form) opens. */
+export async function doctorIntakeAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { slug, ctx } = await clinicFrom(fd);
+  let r: Awaited<ReturnType<typeof doctorIntake>>;
+  try {
+    r = await doctorIntake(ctx, raw(fd), await requestMeta());
+    if (!r.ok) return { message: r.blocking ? "clinic.desk.duplicateBlocking" : "clinic.desk.duplicateFound", values: formValues(fd), nonce: Date.now() };
+  } catch (e) {
+    return toFormState(e, fd);
+  }
+  revalidatePath(`/c/${slug}/my-queue`);
+  redirect(taskPath(slug, r.encounterId, r.target));
+}
+
 /** Extra services (e.g. echo, ECG) decided during the visit: paid now or left as debt. */
 export async function extraServicesAction(_: FormState, fd: FormData): Promise<FormState> {
   const { slug, ctx } = await clinicFrom(fd);
+  let study: string | null = null;
   try {
-    await addExtraServices(ctx, raw(fd), await requestMeta());
+    const meta = await requestMeta();
+    await addExtraServices(ctx, raw(fd), meta);
+    // Added by the doctor in the visit: the only study chosen opens its form at once.
+    const appointmentId = String(fd.get("appointmentId") ?? "");
+    if (fd.get("$open") === "1" && appointmentId && ctx.permissions.has("emr.write")) {
+      const target = await firstTarget(ctx, appointmentId, fd.getAll("serviceIds").map(String));
+      if (target !== "visit") study = taskPath(slug, await startVisit(ctx, appointmentId, meta), target);
+    }
   } catch (e) {
     return toFormState(e, fd);
   }
   const back = String(fd.get("$back") ?? "");
   if (back.startsWith(`/c/${slug}/`)) revalidatePath(back);
+  if (study) redirect(study);
   return { ok: true, message: "clinic.desk.extraAdded", nonce: Date.now() };
 }
 

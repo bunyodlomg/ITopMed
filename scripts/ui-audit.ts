@@ -170,7 +170,7 @@ function routes(ids: Awaited<ReturnType<typeof sampleIds>>): string[] {
   const list = [
     "/admin", "/admin/clinics", "/admin/clinics/new", `/admin/clinics/${ids.tenant}`, ...["people", "money", "setup", "access"].map((k) => `/admin/clinics/${ids.tenant}?tab=${k}`), "/admin/billing", "/admin/billing?tab=plans", "/admin/billing?tab=rules", "/admin/networks", ...(ids.network ? [`/admin/networks/${ids.network}`] : []), "/admin/staff", "/admin/audit", "/admin/security",
     "/clinics", "/account/security",
-    c, `${c}/control`, `${c}/setup`, `${c}/patients`, `${c}/patients/new`, `${c}/appointments`, `${c}/queue`, `${c}/desk`, `${c}/my-queue`, `${c}/my-schedule`, `${c}/nurse`,
+    c, `${c}/control`, `${c}/setup`, `${c}/patients`, `${c}/patients/new`, `${c}/appointments`, `${c}/queue`, `${c}/desk`, `${c}/my-queue`, `${c}/my-queue/new`, `${c}/my-schedule`, `${c}/nurse`,
     `${c}/lab`, `${c}/lab/tests`, `${c}/billing`, `${c}/cash`, `${c}/checkout`, `${c}/day-report`, `${c}/reports`, `${c}/expenses`, `${c}/payment-plans`, `${c}/payouts`, `${c}/my-earnings`, `${c}/recall?list=no_visit`, `${c}/recall`, `${c}/recall?list=debt`, `${c}/feedback`, `${c}/inpatient`, `${c}/inpatient/wards`, `${c}/inventory`, `${c}/inventory/suppliers`,
     `${c}/hr`, `${c}/doctors`, `${c}/services`, `${c}/staff`, `${c}/roles`, `${c}/facilities`, `${c}/structure`, `${c}/structure?add=doctor`, `${c}/structure?tab=departments`, `${c}/structure?tab=parts`, `${c}/branches`, `${c}/integrations`,
     `${c}/settings`, `${c}/settings?tab=paper`, `${c}/settings?tab=rules`, `${c}/settings?tab=screen`, `${c}/settings?tab=data`, `${c}/printers`, `${c}/audit`, `${c}/support-access`, `${c}/templates`, `${c}/medicines`,

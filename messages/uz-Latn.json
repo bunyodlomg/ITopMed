@@ -1124,7 +1124,16 @@
       "readyResults": "Tayyor natijalar",
       "readyResultsHint": "siz buyurgan, tasdiqlangan tahlillar — ochish uchun bosing",
       "readyAbnormal": "me'yordan chetda",
-      "readyNormal": "me'yorda"
+      "readyNormal": "me'yorda",
+      "intake": {
+        "button": "Bemor qabul qilish",
+        "title": "Bemorni oʻzim qabul qilaman",
+        "hint": "Qabulxonadan oʻtmay kirgan bemor uchun: toping yoki yangisini yozing, xizmatni belgilang va boshlang.",
+        "services": "Nima qilinadi",
+        "servicesHint": "Xizmat puli bemorga qarz boʻlib yoziladi, kassir oladi. Faqat EXO yoki EKG belgilansa, uning varagʻi darrov ochiladi.",
+        "billed": "Bugun hisobga yozilgan: {list}. Qayta yozilmaydi.",
+        "again": "Yana xizmat (EXO, EKG…)"
+      }
     },
     "record": {
       "title": "Tibbiy karta",

@@ -1,5 +1,5 @@
 import { CatalogName } from "@/components/catalog-name";
-import { ArrowRight, ChevronDown, Check, DoorOpen, FileText, FlaskConical, Megaphone, Pencil, RefreshCw, Stethoscope } from "lucide-react";
+import { ArrowRight, ChevronDown, Check, DoorOpen, FileText, FlaskConical, Megaphone, Pencil, Plus, RefreshCw, Stethoscope, UserPlus } from "lucide-react";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { lastMainDiagnoses } from "@/server/emr/timeline";
@@ -9,7 +9,7 @@ import { todayMoney, todayVitals } from "@/server/reception/desk";
 import { historyBefore, patientVisitSummaries } from "@/server/patients/overview";
 import { Form, SubmitButton, TextField } from "@/components/ui/form";
 import { cabinetAction, callNextAction } from "../../../queue-actions";
-import { Alert, Badge, Card, EmptyState, PageHeader, buttonClass, cx } from "@/components/ui/primitives";
+import { Alert, Badge, ButtonLink, Card, EmptyState, PageHeader, buttonClass, cx } from "@/components/ui/primitives";
 import { listDay } from "@/server/appointments/appointments";
 import { sentBy } from "@/server/appointments/refer";
 import { readyLabResults } from "@/server/lab/lab";
@@ -157,6 +157,11 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2 max-sm:[&_a]:w-full max-sm:[&_button]:w-full max-sm:[&_form]:w-full">
+                    {a.status === "COMPLETED" ? (
+                      <Link href={`/c/${ctx.tenant.slug}/my-queue/new?patient=${a.patientId}`} className={buttonClass("ghost", "sm")}>
+                        <Plus aria-hidden className="size-4" /> {t("clinic.visit.intake.again")}
+                      </Link>
+                    ) : null}
                     {enc ? (
                       <Link href={`/c/${ctx.tenant.slug}/encounters/${enc}`} className={buttonClass(focus ? "primary" : "secondary", focus ? "md" : "sm")}>
                         {a.status === "COMPLETED" ? t("common.view") : t("clinic.visit.continue")}
@@ -176,7 +181,13 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
 
   return (
     <div className="mx-auto w-full max-w-[65rem] space-y-5">
-      <PageHeader title={t("clinic.visit.myQueue")} count={mine.length} description={t("clinic.visit.myQueueSubtitle")} />
+      <PageHeader title={t("clinic.visit.myQueue")} count={mine.length} description={t("clinic.visit.myQueueSubtitle")}
+        action={profileId ? (
+          <ButtonLink href={`/c/${ctx.tenant.slug}/my-queue/new`} variant={focusId ? "secondary" : "primary"}>
+            <UserPlus aria-hidden className="size-4" /> {t("clinic.visit.intake.button")}
+          </ButtonLink>
+        ) : undefined}
+      />
       {sp.finished ? (
         <Alert tone="success">
           <span className="flex flex-wrap items-center justify-between gap-2">

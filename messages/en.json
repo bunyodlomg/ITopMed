@@ -1124,7 +1124,16 @@
       "readyResults": "Ready results",
       "readyResultsHint": "your lab orders, verified — tap to open",
       "readyAbnormal": "out of range",
-      "readyNormal": "normal"
+      "readyNormal": "normal",
+      "intake": {
+        "button": "Receive a patient",
+        "title": "Receive a patient myself",
+        "hint": "For a patient who came in past the front desk: find them or add a new one, tick the services and start.",
+        "services": "What will be done",
+        "servicesHint": "The services go on the patient's bill unpaid; the cashier takes the money. If only an echo or ECG is ticked, its form opens at once.",
+        "billed": "Already on today's bill: {list}. Not charged again.",
+        "again": "Another service (echo, ECG…)"
+      }
     },
     "record": {
       "title": "Medical record",

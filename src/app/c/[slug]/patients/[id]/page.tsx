@@ -1,11 +1,12 @@
 import { CatalogName } from "@/components/catalog-name";
-import { BedDouble, CalendarPlus, ConciergeBell, Pencil, Printer } from "lucide-react";
+import { BedDouble, CalendarPlus, ConciergeBell, Pencil, Printer, Stethoscope } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { formatBirthDate, patientName } from "@/components/patients";
 import { Form, SelectField, SubmitButton } from "@/components/ui/form";
 import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, DescriptionList, PageHeader, STATUS_TONE, buttonClass } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
+import { getMyDoctorProfileId } from "@/server/clinic/doctors";
 import { requestMeta } from "@/server/http";
 import { CONSENT_METHODS, CONSENT_PURPOSES, getPatient } from "@/server/patients/patients";
 import { PatientFiles } from "@/components/patient-files";
@@ -37,6 +38,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
   const money = owes > 0n ? await moneyFormatter() : null;
   const ident = (type: string) => p.identifiers.find((i) => i.type === type)?.value ?? "—";
   const deskFiles = canAddPatientFile(ctx) && !ctx.permissions.has("emr.read") ? await listPatientFiles(ctx, p.id) : null;
+  const isDoctor = ctx.permissions.has("emr.write") && (await getMyDoctorProfileId(ctx)) !== null;
   const visit = (await patientVisitSummaries(ctx, [p.id])).get(p.id)!;
 
   return (
@@ -47,6 +49,12 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
         description={`${t("clinic.desk.age", { age: ageOn(p.birthDate, todayIn(tz)) })} · ${await formatBirthDate(p.birthDate, p.birthYearOnly)} · ${t(`sex.${p.sex}`)}`}
         action={
           <>
+            {isDoctor && p.status === "ACTIVE" ? (
+              <ButtonLink href={`${base}/my-queue/new?patient=${p.id}`}>
+                <Stethoscope aria-hidden className="size-4" />
+                {t("clinic.visit.start")}
+              </ButtonLink>
+            ) : null}
             {ctx.permissions.has("queue.manage") ? (
               <ButtonLink href={`${base}/desk?patient=${p.id}`}>
                 <ConciergeBell aria-hidden className="size-4" />

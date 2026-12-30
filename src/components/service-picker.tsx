@@ -44,6 +44,7 @@ export function ServicePicker({
   patientSex,
   suggest,
   rules,
+  payDefault = "full",
 }: {
   services: PickerService[];
   withPayment: boolean;
@@ -55,13 +56,15 @@ export function ServicePicker({
   suggest?: PickerSuggest;
   /** The clinic's discounts: shown on the tiles and in the total, as the bill will have them. */
   rules?: PriceRules;
+  /** What is ticked before anyone chooses: at the desk the money is taken, in the doctor's room it is not. */
+  payDefault?: PayMode;
 }) {
   const t = useTranslations("clinic.desk");
   const tm = useTranslations("paymentMethod");
   const locale = useLocale();
   const [chosen, setChosen] = useState<Set<string>>(new Set(initial));
   const [q, setQ] = useState("");
-  const [mode, setMode] = useState<PayMode>("full");
+  const [mode, setMode] = useState<PayMode>(payDefault);
   const [split, setSplit] = useState<Record<string, string>>({});
   const [epoch, setEpoch] = useState(0);
   // Services for the other sex go last and are marked (e.g. "Prostata UTT" for a woman).
@@ -109,7 +112,7 @@ export function ServicePicker({
     setSeenNonce(result.nonce);
     if (result.ok) {
       setChosen(new Set());
-      setMode("full");
+      setMode(payDefault);
       setSplit({});
       setQ("");
     } else {

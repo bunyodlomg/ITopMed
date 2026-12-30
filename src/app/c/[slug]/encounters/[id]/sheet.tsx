@@ -430,15 +430,21 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
         <p className="text-[0.8125rem] text-text-2">{canTakeMoney ? tv("addService.hintPay") : tv("addService.hint")}</p>
         <input type="hidden" name="$slug" value={s} />
         <input type="hidden" name="$back" value={`/c/${s}/encounters/${e.id}`} />
+        <input type="hidden" name="$open" value="1" />
         <input type="hidden" name="patientId" value={e.patient.id} />
         <input type="hidden" name="branchId" value={e.branchId} />
         {e.appointmentId ? <input type="hidden" name="appointmentId" value={e.appointmentId} /> : null}
-        <ServicePicker services={addable} rules={priceRules} withPayment={canTakeMoney} patientSex={e.patient.sex} dense />
+        <ServicePicker services={addable} rules={priceRules} withPayment={canTakeMoney} payDefault="debt" patientSex={e.patient.sex} dense />
         <SubmitButton>
           <Plus aria-hidden className="size-4" /> {canTakeMoney ? t("clinic.desk.addExtra") : t("clinic.checkout.addToBill")}
         </SubmitButton>
       </Form>
     </details>
+  ) : !open && isOwn && ctx.permissions.has("emr.write") ? (
+    // The visit is finished: one more study is a new visit of today, opened from here.
+    <ButtonLink href={`/c/${s}/my-queue/new?patient=${e.patient.id}`} variant="secondary" className="w-full">
+      <Plus aria-hidden className="size-4" /> {t("clinic.visit.intake.again")}
+    </ButtonLink>
   ) : null;
   const todayPanel =
     todayTasks.length || doneStudies.length || addService ? (
