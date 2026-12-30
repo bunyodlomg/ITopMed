@@ -119,7 +119,7 @@ export async function addPrescriptions(ctx: ClinicContext, encounterId: string, 
   if (!Array.isArray(raw.lines) || raw.lines.length === 0) throw new DomainError("errors.schemeNothingChosen");
   if (raw.lines.length > 30) throw new DomainError("errors.invalidInput");
   const all = raw.lines.map((l) => {
-    const r = prescriptionSchema.safeParse({ ...(l as object), allergyOverride: false, saveToCatalog: false });
+    const r = prescriptionSchema.safeParse({ ...(l as object), allergyOverride: false });
     if (!r.success) throw new DomainError("errors.invalidInput");
     return r.data;
   });

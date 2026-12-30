@@ -320,14 +320,28 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             </ol>
           </section>
         ) : null}
-        {/* One click first (the previous treatment, the usual for the diagnosis), then writing, then the catalogue. */}
+        {/* Writing first: the doctor's own earlier medicines come up there as they type. */}
+        {canPrescribe ? (
+          <RxQuickWrite
+            action={quickRxAction}
+            slug={s}
+            encounterId={e.id}
+            allergies={allergies.map((a) => a.substance)}
+            tabletWord={t("clinic.rx.tabletWord")}
+            mine={learned?.meds}
+            favorites={knowledge.favorites}
+            active={activeRx.map((p) => ({ drug: p.drug }))}
+            canSave={ctx.permissions.has("medicines.manage")}
+            hideAction={hideSuggestionAction}
+          />
+        ) : null}
+        {/* One click: the previous treatment, the usual for the diagnosis; then the catalogue. */}
         {canPrescribe ? (
           <TreatmentAssist
             action={quickRxAction}
             slug={s}
             encounterId={e.id}
             kb={knowledge.kb}
-            favorites={knowledge.favorites}
             previous={prevRx && prevRx.lines.length ? { when: format.dateTime(prevRx.at, { dateStyle: "medium", timeZone: tz }), lines: prevRx.lines } : null}
             // Those with a diagnosis are one click in the templates tab (diagnosis and medicines together).
             schemes={schemes.filter((x) => !x.values.dxPrimary)}
@@ -335,12 +349,10 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             initialDx={[initial.dxPrimary, initial.dxSecondary].join("\n")}
             allergies={allergies.map((a) => a.substance)}
             tabletWord={t("clinic.rx.tabletWord")}
-            hideAction={hideSuggestionAction}
             mine={learned?.meds ?? []}
           />
         ) : null}
         {sheetOpen ? <PhysioPanel action={physioPhraseAction} slug={s} initial={learned?.physio ?? []} /> : null}
-        {canPrescribe ? <RxQuickWrite action={quickRxAction} slug={s} encounterId={e.id} allergies={allergies.map((a) => a.substance)} tabletWord={t("clinic.rx.tabletWord")} /> : null}
         {canPrescribe ? (
           <details className="group rounded-[10px] border border-border-strong">
             <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-[0.875rem] font-semibold [&::-webkit-details-marker]:hidden">

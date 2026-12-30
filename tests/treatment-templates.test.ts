@@ -6,6 +6,7 @@ import { importPriceList } from "@/server/clinic/price-list";
 import { listServices } from "@/server/clinic/resources";
 import { exportTemplates, listTemplates, readTemplateFile, saveTemplate } from "@/server/clinic/templates";
 import { addPrescription, addPrescriptions, cancelPrescriptions } from "@/server/emr/prescriptions";
+import { countMedicines } from "@/server/emr/medicines";
 import { addAllergy, getEncounter, startVisit } from "@/server/emr/record";
 import { saveVisitAsTemplate } from "@/server/emr/treatment-templates";
 import { deskCheckIn } from "@/server/reception/desk";
@@ -67,6 +68,18 @@ describe("treatment templates", () => {
     expect(await cancelPrescriptions(c.doctor, first.ids, META)).toBe(2);
     expect(await cancelPrescriptions(c.doctor, first.ids, META)).toBe(0); // already taken back
     expect(await c.active()).toEqual(["Aspirin 100 mg"]);
+  });
+
+  it("a medicine ticked for the base goes there once, however often it is written", async () => {
+    const boss = { ...c.doctor, permissions: new Set([...c.doctor.permissions, "medicines.manage" as const]) } as typeof c.doctor;
+    const before = await countMedicines(c.owner);
+    const write = async (drug: string, more = {}) => cancelPrescriptions(c.doctor, (await addPrescriptions(boss, c.enc, { lines: [line(drug, more)], allergyOverride: false }, META)).ids, META);
+    await write("Sinteprol 5 mg", { saveToCatalog: true });
+    await write("Синтепрол 5мг", { saveToCatalog: true });
+    expect(await countMedicines(c.owner)).toBe(before + 1);
+    // Without the tick the base stays as it is.
+    await write("Sintefol 1 mg");
+    expect(await countMedicines(c.owner)).toBe(before + 1);
   });
 
   it("an allergy stops all of the template's medicines until the doctor confirms", async () => {

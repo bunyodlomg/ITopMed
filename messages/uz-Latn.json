@@ -1735,7 +1735,7 @@
       },
       "quick": {
         "title": "Dori yozing",
-        "hint": "Har bir dori — bitta qator, qogʻozdagidek. Dastur oʻzi ajratadi: pastda tekshirib, qoʻshasiz.",
+        "hint": "Nomidan 2 ta harf yozing: avval yozgan dorilaringiz dozasi bilan chiqadi. Bosing, tuzating, keyin qoʻshing.",
         "placeholder": "Tab. Brelor 90 1 tab 2 mahal 8:30-20:30 3 oy\nTivortin 100,0 venaga 5 kun",
         "chipsTime": "Soat",
         "chipsRoute": "Yoʻli",
@@ -1764,7 +1764,12 @@
         "add": "{count, plural, other {# ta dorini qoʻshish}}",
         "ctrlEnter": "yoki Ctrl+Enter",
         "dripDose": "1 tizim",
-        "adviceHint": "Bu dori boʻlsa, yoniga dozasini yozing, masalan «1 tab»."
+        "adviceHint": "Bu dori boʻlsa, yoniga dozasini yozing, masalan «1 tab».",
+        "own": "Avval yozganlaringiz",
+        "twiceSheet": "Bu dori varaqda bor: ikki marta yozilib qoladi.",
+        "twiceHere": "Bu dori yuqoridagi qatorda ham bor.",
+        "inBase": "Dori bazasida bor",
+        "notInBase": "Bazada yoʻq: bazaga ham qoʻshish"
       },
       "paper": {
         "tabPrefix": "Tab.",

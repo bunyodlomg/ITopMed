@@ -1735,7 +1735,7 @@
       },
       "quick": {
         "title": "Write the medicines",
-        "hint": "One medicine per line, as on paper. It is read for you: check below, then add.",
+        "hint": "Type 2 letters of the name: your earlier medicines come up with their dose. Click one, correct it, then add it.",
         "placeholder": "Tab. Brelor 90 1 tab 2 times a day 8:30-20:30 3 months\nTivortin 100.0 IV 5 days",
         "chipsTime": "Time",
         "chipsRoute": "Route",
@@ -1764,7 +1764,12 @@
         "add": "{count, plural, one {Add # medicine} other {Add # medicines}}",
         "ctrlEnter": "or Ctrl+Enter",
         "dripDose": "1 infusion",
-        "adviceHint": "If this is a medicine, add its dose, for example \"1 tab\"."
+        "adviceHint": "If this is a medicine, add its dose, for example \"1 tab\".",
+        "own": "Written by you before",
+        "twiceSheet": "This medicine is already on the sheet: it would be there twice.",
+        "twiceHere": "This medicine is also in a line above.",
+        "inBase": "In the medicine base",
+        "notInBase": "Not in the base: add it there too"
       },
       "paper": {
         "tabPrefix": "Tab.",
