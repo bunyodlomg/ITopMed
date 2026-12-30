@@ -31,8 +31,9 @@ export function RxEdit({ action, slug, encounterId, prescriptionId, line, label,
   };
   return (
     <details className="group/ed basis-full">
-      <summary aria-label={t("editOf", { name: label })} className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-[8px] px-2 text-[0.78125rem] font-medium text-accent hover:bg-accent-soft [&::-webkit-details-marker]:hidden">
-        <Pencil aria-hidden className="size-3.5" /> {t("edit")}
+      {/* The pencil stands in the row itself, beside the cross: the list stays short and the writing box near. */}
+      <summary aria-label={t("editOf", { name: label })} title={t("edit")} className="absolute right-10 top-2 grid size-8 cursor-pointer list-none place-items-center rounded-[8px] text-accent hover:bg-accent-soft group-open/ed:bg-accent-soft [&::-webkit-details-marker]:hidden">
+        <Pencil aria-hidden className="size-4" />
       </summary>
       <Form action={action} className="mt-2 space-y-3 rounded-[8px] border border-border bg-surface-2/60 p-3">
         <input type="hidden" name="$slug" value={slug} />

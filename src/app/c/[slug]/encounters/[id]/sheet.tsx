@@ -271,8 +271,8 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             {t("clinic.rx.sheetTitle")}
           </h2>
           {activeRx.length && canPrintHere ? (
-            <ButtonLink href={`/c/${s}/encounters/${e.id}/prescription`} variant="secondary" size="sm">
-              <Printer aria-hidden className="size-4" /> {t("clinic.rx.print")}
+            <ButtonLink href={`/c/${s}/encounters/${e.id}/prescription`} variant="secondary" size="sm" aria-label={t("clinic.rx.print")} title={t("clinic.rx.print")} className="shrink-0">
+              <Printer aria-hidden className="size-4" /> {t("clinic.rx.printNow")}
             </ButtonLink>
           ) : null}
         </div>
@@ -284,9 +284,9 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             </h3>
             <ol className="divide-y divide-border overflow-hidden rounded-[10px] border border-border">
               {activeRx.map((p, i) => (
-                <li key={p.id} className="group/rx flex flex-wrap items-start gap-2 px-3 py-2">
+                <li key={p.id} className="group/rx relative flex flex-wrap items-start gap-x-2 px-3 py-2">
                   <TabletFractionPicture dose={p.dose} wholeToo />
-                  <div className="min-w-0 flex-1">
+                  <div className={`min-w-0 flex-1 ${p.prescribedById === ctx.principal.user.id && canPrescribe ? "pr-8" : ""}`}>
                     <p className="text-[0.875rem] font-semibold leading-snug">
                       <span className="mr-1 tabular-nums text-text-3">{i + 1}.</span>
                       {rxDrugLabel(p)}
@@ -394,11 +394,11 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
         />
         <div className="flex items-center justify-between gap-2">
           <h2 data-help={thp("sheet.lab")} className="text-[1rem] font-semibold tracking-[-0.01em]">
-            {tl("section")}
+            {tl("title")}
           </h2>
           {(referral?.items.length || referral?.note) && canPrintHere ? (
-            <ButtonLink href={`/c/${s}/encounters/${e.id}/lab-referral`} variant="secondary" size="sm">
-              <Printer aria-hidden className="size-4" /> {tl("title")}
+            <ButtonLink href={`/c/${s}/encounters/${e.id}/lab-referral`} variant="secondary" size="sm" aria-label={tl("print")} title={tl("print")} className="shrink-0">
+              <Printer aria-hidden className="size-4" /> {t("clinic.rx.printNow")}
             </ButtonLink>
           ) : null}
         </div>

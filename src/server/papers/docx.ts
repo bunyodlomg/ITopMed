@@ -82,26 +82,25 @@ export function renderDocx(paper: Paper): Uint8Array {
   const { head } = paper;
   const wordmark = Boolean(head.wordmark);
   const ink = (head.ink ?? "#0b2545").slice(1).toUpperCase();
-  // A wordmark with a legal entity: logo at the left, the legal entity large in the exact middle of the
-  // sheet, the small lines in one strip under the line.
-  const centred = wordmark && head.logo && head.lines.length ? head.name : null;
-  // A wordmark stands a third of the sheet (198 pt) wide, beside a centred name 158 pt; an emblem keeps to a square.
-  const logo = head.logo ? picture(head.logo, centred ? 158 : wordmark ? 198 : 110, wordmark ? 96 : 68, "left", true) : "";
+  // A wordmark with a legal entity: logo at the left, the legal entity large beside it on one line, the small lines in one strip under the line.
+  const beside = wordmark && head.logo && head.lines.length ? head.name : null;
+  // A wordmark stands a third of the sheet (198 pt) wide, beside a legal entity 158 pt; an emblem keeps to a square.
+  const logo = head.logo ? picture(head.logo, beside ? 158 : wordmark ? 198 : 110, wordmark ? 96 : 68, "left", true) : "";
   const align = logo ? "left" : "center";
-  const legal = logo ? centred : null;
-  const legalWord = legal ? Math.max(...legal.split(/\s+/).map((w) => w.length)) : 0;
-  const legalSize = legal && legalWord <= 10 && legal.length <= 24 ? 22 : legal && legalWord <= 14 && legal.length <= 48 ? 13 : 10;
+  const legal = logo ? beside : null;
+  // One line in the 325 pt beside the logo (a bold capital is about 0.76 of the size wide in any font Word may put there).
+  const legalSize = legal ? Math.max(13, Math.min(26, Math.floor(325 / (legal.length * 0.76)))) : 0;
   const headText =
     (head.name && !legal ? para(run(head.name.toUpperCase(), wordmark ? { bold: true, size: 11.5 } : { bold: true, size: 14, color: ink }), { align, after: 40 }) : "") +
     head.lines.map((l) => para(run(l, { size: 9, color: "5F6670" }), { align, after: 20 })).join("");
   if (logo) {
-    // Logo, then the details or the centred name (twentieths of a point; the page's text is 9906 wide).
-    const w = legal ? [3303, 3300, 3303] : wordmark ? [4200, 5706] : [2500, 7406];
+    // Logo, then the details or the legal entity (twentieths of a point; the page's text is 9906 wide).
+    const w = legal ? [3400, 6506] : wordmark ? [4200, 5706] : [2500, 7406];
     const cell = (i: number, content: string) =>
       `<w:tc><w:tcPr><w:tcW w:w="${w[i]}" w:type="dxa"/>${i && content && !legal ? '<w:tcBorders><w:left w:val="single" w:sz="4" w:color="CCD1D9"/></w:tcBorders><w:tcMar><w:left w:w="240" w:type="dxa"/></w:tcMar>' : ""}<w:vAlign w:val="center"/></w:tcPr>${content || para("", { after: 0 })}</w:tc>`;
     body.push(
       `<w:tbl><w:tblPr><w:tblW w:w="9906" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${w.map((x) => `<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid>` +
-        `<w:tr>${cell(0, logo)}${legal ? cell(1, para(run(printedQuotes(legal), { bold: true, size: legalSize, color: ink }), { align: "center", after: 0 })) + cell(2, "") : cell(1, headText)}</w:tr></w:tbl>`,
+        `<w:tr>${cell(0, logo)}${legal ? cell(1, para(run(printedQuotes(legal), { bold: true, size: legalSize, color: ink }), { align: "center", after: 0 })) : cell(1, headText)}</w:tr></w:tbl>`,
     );
   } else body.push(headText);
   const line = (after: number, tiny = false) =>

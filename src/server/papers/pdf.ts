@@ -158,24 +158,25 @@ export async function renderPdf(paper: Paper): Promise<Uint8Array> {
   let logoH = 0;
   const gap = 24;
   const wordmark = Boolean(logo && paper.head.wordmark);
-  // A wordmark with a legal entity: logo at the left, the legal entity large in the exact middle of the
-  // sheet, the small lines in one strip under the line.
+  // A wordmark with a legal entity: logo at the left, the legal entity large beside it on one line, the small lines in one strip under the line.
   const legal = wordmark && paper.head.lines.length ? paper.head.name : null;
   if (logo && legal) {
-    const midW = WIDTH * 0.33;
-    const s = Math.min(((WIDTH - midW) / 2 - 10) / logo.width, 96 / logo.height);
+    const midX = WIDTH * 0.33 + 12;
+    const midW = WIDTH - midX;
+    const s = Math.min((WIDTH * 0.33) / logo.width, 96 / logo.height);
     logoH = logo.height * s;
-    // As large as fits: no word cut, at most three lines.
+    // As large as fits on one line; only a long name goes on more (no word cut, at most three lines).
     const runs = [{ text: printedQuotes(legal), bold: true }];
     const longest = Math.max(...clean(printedQuotes(legal)).split(/\s+/).map((w) => bold.widthOfTextAtSize(w, 1)));
-    let size = 23;
+    let size = 27;
+    while (size > 14 && layout(runs, size, midW).length > 1) size -= 0.5;
     while (size > 9 && (longest * size > midW || layout(runs, size, midW).length > 3)) size -= 0.5;
     const leading = size * 1.2;
     const h = layout(runs, size, midW).length * leading;
     const rowH = Math.max(logoH, h);
     page.drawImage(logo, { x: M.x, y: headTop - (rowH + logoH) / 2, width: logo.width * s, height: logoH });
     y = headTop - (rowH - h) / 2;
-    rich(runs, { size, x: M.x + (WIDTH - midW) / 2, width: midW, color: ink, align: "center", leading });
+    rich(runs, { size, x: M.x + midX, width: midW, color: ink, align: "center", leading });
     y = Math.min(y, headTop - rowH) - 8;
     rule(ink, 1.5);
     y -= 5;

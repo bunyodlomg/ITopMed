@@ -978,7 +978,7 @@ function SheetBody({ formId, slug, encounterId, initial, templates, previous, fr
             {rxLines.length ? (
               <ol aria-label={t("paperRx")} className="mt-1 space-y-0.5">
                 {rxLines.map((line, i) => (
-                  <li key={`${i}-${line}`} className="group/rx relative flex gap-2 rounded-[6px] py-0.5 hover:bg-accent-soft/50">
+                  <li key={`${i}-${line}`} className="group/rx relative flex gap-1 rounded-[6px] py-0.5 hover:bg-accent-soft/50">
                     <span className="shrink-0 tabular-nums">{i + 1}.</span>
                     <span className="min-w-0 flex-1">{line}</span>
                     <button type="button" onClick={() => openRailTab("rx")} title={t("paperRxEdit")} aria-label={`${t("paperRxEdit")}: ${line}`} className="shrink-0 self-center rounded-[6px] px-2 text-[0.75rem] font-medium text-accent opacity-0 transition-opacity focus:opacity-100 group-hover/rx:opacity-100">

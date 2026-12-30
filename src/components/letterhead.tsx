@@ -30,14 +30,12 @@ function Detail({ icon: Icon, strong = false, children }: { icon: LucideIcon; st
 }
 
 /**
- * The legal entity in the middle of the head, as large as its longest word and its length allow.
- * It never outgrows its third of the paper (cqi), so a word is not cut.
+ * The legal entity on one line beside the logo, as large as the place beside it allows (cqi of that
+ * place; a bold capital is about 0.72 of the size wide). Only a long name goes on more lines.
  */
-function legalSize(legal: string): string {
-  const word = Math.max(...legal.split(/\s+/).map((w) => w.length));
-  if (word <= 10 && legal.length <= 24) return "text-[1.75rem] sm:text-[min(2rem,4.6cqi)] print:text-[min(2rem,4.6cqi)]";
-  if (word <= 14 && legal.length <= 48) return "text-[1.25rem] sm:text-[min(1.25rem,2.9cqi)] print:text-[min(1.25rem,2.9cqi)]";
-  return "text-[0.9375rem]";
+function legalStyle(legal: string): { className: string; style?: CSSProperties } {
+  if (legal.length > 34) return { className: "text-balance break-words text-[1.125rem]" };
+  return { className: "whitespace-nowrap", style: { fontSize: `min(2.25rem, ${(100 / (legal.length * 0.72)).toFixed(2)}cqi)` } };
 }
 
 function MapQr({ data, label, className }: { data: Data; label?: string; className: string }) {
@@ -53,21 +51,26 @@ function MapQr({ data, label, className }: { data: Data; label?: string; classNa
 
 /**
  * The head of a clinic whose logo says its name and that has a legal entity: the logo at the left, the
- * legal entity large in the exact middle of the sheet (both sides are equally wide), the map QR at the
+ * legal entity large beside it on one line, in the middle of the place that is left, the map QR at the
  * right. Under the line one thin strip holds the address, phone and licence.
  */
-function CentredHead({ data, legal, locationLabel }: { data: Data; legal: string; locationLabel?: string }) {
+function OneLineHead({ data, legal, locationLabel }: { data: Data; legal: string; locationLabel?: string }) {
   const details = [
     { icon: MapPin, text: data.address, strong: false },
     { icon: Phone, text: data.phone, strong: true },
     { icon: BadgeCheck, text: data.license, strong: false },
   ].filter((d) => d.text);
+  const size = legalStyle(legal);
   return (
-    <header style={{ "--paper-ink": data.ink } as CSSProperties} className="@container [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
-      <div className="grid items-center justify-items-center gap-x-3.5 gap-y-3 border-b-2 border-(--paper-ink) pb-2.5 sm:grid-cols-[1fr_33%_1fr] print:grid-cols-[1fr_33%_1fr]">
+    <header style={{ "--paper-ink": data.ink } as CSSProperties} className="[print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+      <div className="grid items-center justify-items-center gap-x-3.5 gap-y-3 border-b-2 border-(--paper-ink) pb-2.5 sm:grid-cols-[33%_1fr_auto] print:grid-cols-[33%_1fr_auto]">
         {/* eslint-disable-next-line @next/next/no-img-element -- inline data URL uploaded by the clinic */}
         <img src={data.logo!} alt={data.name} className="h-auto max-h-32 w-full max-w-[16rem] object-contain sm:max-w-none sm:object-left print:max-w-none print:object-left" />
-        <p className={`max-w-full text-balance break-words text-center font-extrabold leading-[1.14] tracking-[0.01em] text-(--paper-ink) ${legalSize(legal)}`}>{printedQuotes(legal)}</p>
+        <div className="@container w-full min-w-0">
+          <p style={size.style} className={`text-center font-extrabold leading-[1.14] tracking-[0.01em] text-(--paper-ink) ${size.className}`}>
+            {printedQuotes(legal)}
+          </p>
+        </div>
         <MapQr data={data} label={locationLabel} className="sm:justify-self-end print:justify-self-end" />
       </div>
       {details.length ? (
@@ -88,13 +91,13 @@ function CentredHead({ data, legal, locationLabel }: { data: Data; legal: string
  * The top of an A4 paper. A logo that holds the clinic's name (a wordmark) stands alone, a third
  * of the sheet wide (38% of the printed width: 70 of 210 mm); an emblem stands beside the name.
  * Then the address, phone and licence, and the map QR on the right, closed by one line across the
- * sheet. A wordmark with a legal entity has its own layout (CentredHead). The line, the icons and
+ * sheet. A wordmark with a legal entity has its own layout (OneLineHead). The line, the icons and
  * the name are in the logo's own dark colour (`data.ink`).
  */
 export function PaperHead({ data, locationLabel }: { data: Data; locationLabel?: string }) {
   const legal = legalOf(data);
   const wordmark = data.logo !== null && data.wordmark;
-  if (wordmark && legal) return <CentredHead data={data} legal={legal} locationLabel={locationLabel} />;
+  if (wordmark && legal) return <OneLineHead data={data} legal={legal} locationLabel={locationLabel} />;
   const details = Boolean(!wordmark || data.address || data.phone || data.license);
   return (
     // The line is a border, not a background: it prints also with "background graphics" off.

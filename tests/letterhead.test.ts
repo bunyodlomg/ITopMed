@@ -42,7 +42,7 @@ describe("letterhead", () => {
     expect(await getLetterhead(a.ctx)).toMatchObject({ logo: "data:image/jpeg;base64,/9j/AAEC", wordmark: false });
   });
 
-  it("beside a wordmark the legal entity stands in the middle and the small lines under it; without one it stays under the name", async () => {
+  it("beside a wordmark the legal entity stands on one line and the small lines under it; without one it stays under the name", async () => {
     const a = await clinicWithOwner(await platformActor());
     await saveLetterhead(a.ctx, { licenseText: "Litsenziya 000000", logo: await logoFile(900, 300, "jpeg") }, META);
     const data = { ...(await getLetterhead(a.ctx)), legalName: "SINTETIK XK", address: "Sinov ko'chasi 1" };
@@ -56,6 +56,11 @@ describe("letterhead", () => {
 
     // Straight quotes typed in Settings are printed as real ones.
     expect(renderToStaticMarkup(createElement(PaperHead, { data: { ...data, legalName: '"SINTETIK" XK' } }))).toContain("“SINTETIK” XK");
+
+    // A short name never breaks into two lines; a long one may.
+    const legalLine = (legalName: string) => /<p[^>]*font-extrabold[^>]*>/.exec(renderToStaticMarkup(createElement(PaperHead, { data: { ...data, legalName } })))![0];
+    expect(legalLine('"SINTETIK NFF" XK')).toContain("whitespace-nowrap");
+    expect(legalLine("Sintetik uzun nomli mas'uliyati cheklangan jamiyat")).not.toContain("whitespace-nowrap");
 
     // The same order in Word; the PDF takes a very long name without failing.
     const paper = (name: string) => ({ kind: "document" as const, title: "Sinov", head: { name, lines: [data.address, "Litsenziya 000000"], logo: imageFromDataUrl(data.logo), wordmark: true, ink: data.ink }, blocks: [] });
