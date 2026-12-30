@@ -91,6 +91,19 @@ describe("service worker: slow is not offline", () => {
     expect(await (await page).text()).toBe("copy:down");
   });
 
+  it("a restarting server (502 from the proxy) is no answer: tried again, then the saved copy", async () => {
+    const away = () => Promise.resolve(new Response("Bad Gateway", { status: 502 }));
+    let n = 0;
+    const back = worker(() => (n++ === 0 ? away() : Promise.resolve(new Response("live"))));
+    const page = back.open("/c/demo/patients");
+    await back.pass(400);
+    expect(await (await page).text()).toBe("live");
+    const w = worker(away);
+    const copy = w.open("/c/demo/patients");
+    await w.pass(400);
+    expect(await (await copy).text()).toBe("copy:down");
+  });
+
   it("never fails slow menu navigation (that would load the whole page again)", async () => {
     let answer!: (r: Response) => void;
     const w = worker(() => new Promise((r) => (answer = r)));

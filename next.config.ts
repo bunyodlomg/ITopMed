@@ -19,6 +19,12 @@ const securityHeaders = [
 // server; it builds into its own folder so a running local installation is untouched.
 const packaging = process.env.ITM_STANDALONE === "1";
 
+// Next.js names every form action after this value; without it each build draws a random one, and after
+// every update the forms on screens left open (and entries kept offline) were refused by the server.
+// It is not a secret: no action is defined inside a component, so nothing is encrypted with it
+// (tests/connection-resilience.test.ts keeps it so). Never change it.
+process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY = "X6qvzX2alwk0iEJE3cL3HKCcQhzK79ccyl6fNOZhcNA=";
+
 const config: NextConfig = {
   // The dev badge would sit on the sidebar's fold button (bottom-left).
   devIndicators: { position: "bottom-right" },

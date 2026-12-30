@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { REQUEST_ID_HEADER } from "@/lib/offline/codec";
 import type { RequestMeta } from "./auth/platform-auth";
 
 /**
@@ -11,7 +12,15 @@ export async function requestMeta(): Promise<RequestMeta> {
   const h = await headers();
   const fwd = h.get("x-forwarded-for");
   const ip = fwd ? fwd.split(",")[0]!.trim() : h.get("x-real-ip");
-  return { ip: ip ?? null, userAgent: h.get("user-agent"), requestId: h.get("x-request-id") };
+  return { ip: ip ?? null, userAgent: h.get("user-agent"), requestId: submissionId(h) };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The id a clinic form gives one submission (the same on every try), or null. */
+export function submissionId(h: { get(name: string): string | null }): string | null {
+  const id = h.get(REQUEST_ID_HEADER);
+  return id && UUID.test(id) ? id.toLowerCase() : null;
 }
 
 /**

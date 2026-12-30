@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { visibleFields, type Envelope } from "@/lib/offline/codec";
 import { flush, listItems, offlineSupported, onConnectionLost, purgeExpired, readItem, removeItem, retryItem, subscribe, type OutboxItem } from "@/lib/offline/outbox";
-import { serverReachable } from "@/lib/offline/reachable";
+import { serverState, settledServerState } from "@/lib/offline/reachable";
 import { OfflineOwner } from "./offline-context";
 import { buttonClass, cx } from "./ui/primitives";
 
@@ -50,6 +50,8 @@ function OfflineStatus({ owner, warm }: { owner: string; warm: string[] }) {
   const [cachedAt, setCachedAt] = useState<number | null>(null);
   /** The saved copy is shown only because the server is slow: not "no connection". */
   const [slow, setSlow] = useState(false);
+  /** The connection is fine, the server is restarting. */
+  const [busy, setBusy] = useState(false);
   const checking = useRef(false);
   const [supported, setSupported] = useState(true);
   const [items, setItems] = useState<OutboxItem[]>([]);
@@ -80,7 +82,11 @@ function OfflineStatus({ owner, warm }: { owner: string; warm: string[] }) {
         sentTimer.current = setTimeout(() => setSent(0), 6000);
         router.refresh(); // show what the server now has
       }
-      if (r.stalled) setOnline(await serverReachable());
+      if (r.stalled) {
+        const state = await settledServerState();
+        setOnline(state === "up");
+        setBusy(state === "busy");
+      }
     } finally {
       setSyncing(false);
       void reload();
@@ -94,8 +100,9 @@ function OfflineStatus({ owner, warm }: { owner: string; warm: string[] }) {
     setSupported(offlineSupported());
     const saved = savedCopyTime();
     setCachedAt(saved);
-    // A saved copy means the server could not be reached (or was very slow) just now.
-    setSlow(saved !== null && document.querySelector('meta[name="itm-slow"]') !== null);
+    // A saved copy: the server was slow or missed two tries (a phone just waking up). "Updating" until
+    // the server has been asked properly below; only then is it called "no connection".
+    setSlow(saved !== null);
     setOnline(saved === null);
     if (!offlineSupported()) return;
     void purgeExpired()
@@ -109,13 +116,15 @@ function OfflineStatus({ owner, warm }: { owner: string; warm: string[] }) {
   useEffect(() => {
     let live = true;
     // The server decides, not navigator.onLine: that is wrong behind VPNs, while Wi-Fi switches, and
-    // on a clinic network without internet. "No connection" is said only after two missed answers.
+    // on a clinic network without internet. "No connection" is said only after three missed answers.
     const verify = async () => {
       if (checking.current) return;
       checking.current = true;
       try {
-        const up = (await serverReachable()) || (await new Promise((r) => setTimeout(r, 1500)), await serverReachable());
+        const state = await settledServerState();
+        const up = state === "up";
         if (!live) return;
+        setBusy(state === "busy");
         setOnline(up);
         if (up) void sync();
         else setSlow(false);
@@ -152,8 +161,9 @@ function OfflineStatus({ owner, warm }: { owner: string; warm: string[] }) {
       // One question at a time; one missed answer while online is not yet "no connection".
       if (checking.current) return;
       checking.current = true;
-      const up = await serverReachable().finally(() => (checking.current = false));
-      if (up) {
+      const state = await serverState().finally(() => (checking.current = false));
+      setBusy(state === "busy");
+      if (state === "up") {
         setOnline(true);
         void sync();
       }
@@ -197,7 +207,7 @@ function OfflineStatus({ owner, warm }: { owner: string; warm: string[] }) {
   } else if (!online) {
     pill = (
       <Pill tone="warning" icon={<CloudOff aria-hidden className="size-4" />} onClick={items.length ? () => setOpen(true) : undefined}>
-        <span className="font-semibold">{t("offline")}</span>
+        <span className="font-semibold">{t(busy ? "serverBusy" : "offline")}</span>
         <span className="text-[0.78125rem] opacity-90">
           {[
             cachedAt !== null ? t("asOf", { time: new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(cachedAt) }) : null,

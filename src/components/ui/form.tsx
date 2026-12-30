@@ -2,10 +2,12 @@
 
 import { useTranslations } from "next-intl";
 import { CloudOff, Eye, EyeOff, Lock } from "lucide-react";
-import { createContext, useActionState, useContext, useId, useMemo, useState, type ReactNode } from "react";
+import { unstable_isUnrecognizedActionError as isUnrecognizedAction } from "next/navigation";
+import { createContext, useActionState, useContext, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/form-state";
-import { runOfflineAware } from "@/lib/offline/outbox";
+import { SECRET_FIELD } from "@/lib/offline/codec";
+import { fateOf, runOfflineAware, subscribe } from "@/lib/offline/outbox";
 import { useOfflineOwner } from "../offline-context";
 import { Alert, buttonClass, cx } from "./primitives";
 
@@ -45,8 +47,15 @@ export function Form({
   const run = useMemo<Action>(() => {
     if (!owner) return action;
     return async (prev, fd) => {
-      const r = await runOfflineAware(owner, () => action(prev, fd), fd);
-      return r.queued ? { ok: true, queued: true, message: "offline.savedOnDevice", nonce: Date.now() } : r.value;
+      try {
+        const r = await runOfflineAware(owner, () => action(prev, fd), fd);
+        return r.queued ? { ok: true, queued: true, queuedId: r.id, message: "offline.savedOnDevice", nonce: Date.now() } : r.value;
+      } catch (e) {
+        // This screen is older than the program on the server: say so and keep what was typed.
+        if (!isUnrecognizedAction(e)) throw e;
+        const typed = [...fd.entries()].filter((f): f is [string, string] => typeof f[1] === "string" && !f[0].startsWith("$") && !SECRET_FIELD.test(f[0]));
+        return { message: "offline.appUpdated", values: Object.fromEntries(typed), nonce: Date.now() };
+      }
     };
   }, [owner, action]);
   const [state, formAction] = useActionState(run, {});
@@ -57,12 +66,7 @@ export function Form({
           two space-y utilities in one list fight over CSS order (an inline Save button would drop 20px). */}
       <form id={id} action={formAction} className={ownLayout(className) ? className : cx("space-y-5", className)} noValidate>
         {state.queued ? (
-          <Alert tone="accent" key={state.nonce} className={alertClassName}>
-            <span className="flex items-start gap-2">
-              <CloudOff aria-hidden className="mt-0.5 size-4 shrink-0" />
-              <span>{t("offline.savedOnDevice")}</span>
-            </span>
-          </Alert>
+          <QueuedNote key={state.nonce} id={state.queuedId} className={alertClassName} />
         ) : state.message ? (
           <Alert tone={state.ok ? "success" : "danger"} key={state.nonce} className={alertClassName}>
             {t(state.message as never, state.messageValues as never)}
@@ -75,6 +79,34 @@ export function Form({
         {children}
       </form>
     </Ctx.Provider>
+  );
+}
+
+/** A form kept on this device: the note follows the record until the server has it. */
+function QueuedNote({ id, className }: { id?: string; className?: string }) {
+  const t = useTranslations("offline");
+  const [fate, setFate] = useState<Awaited<ReturnType<typeof fateOf>>>("pending");
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    const look = () => void fateOf(id).then((f) => live && setFate(f)).catch(() => {});
+    look();
+    const off = subscribe(look);
+    return () => {
+      live = false;
+      off();
+    };
+  }, [id]);
+  if (fate === "gone") return null; // deleted by the user from the list of kept records
+  if (fate === "accepted") return <Alert tone="success" className={className}>{t("nowSent")}</Alert>;
+  if (fate === "rejected" || fate === "outdated") return <Alert tone="danger" className={className}>{t("notAccepted")}</Alert>;
+  return (
+    <Alert tone="accent" className={className}>
+      <span className="flex items-start gap-2">
+        <CloudOff aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <span>{t(fate === "signin" ? "statusSignin" : "savedOnDevice")}</span>
+      </span>
+    </Alert>
   );
 }
 

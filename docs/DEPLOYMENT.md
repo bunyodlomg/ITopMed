@@ -70,6 +70,7 @@ What it creates (and nothing else): user `itopmed`; `/opt/itopmed` (own Node.js,
 - Every update takes an encrypted backup with the running release (`itopmed-backup.service`) before migrating; if that backup fails, nothing is changed and the update stops.
 - First SuperAdmin: `sudo /opt/itopmed/bin/itopmed-admin LOGIN "Full Name"` (asks for the password).
 - There is no email and no self-service reset: a forgotten password is replaced by the clinic's Administrator (Staff page). Clinic bots (`TELEGRAM_TRANSPORT=api`) serve patients only.
+- Updates without a pause: Nginx sends requests to the upstream `itopmed_app` (`/etc/nginx/sites-available/itopmed-upstream`): the app on 3100 and, while it restarts, `itopmed-standby` (the new release on the first free port of 3101–3109, started and checked before the swap, stopped afterwards). A release that does not start leaves the running one live. Files of earlier releases (14 days) stay served for screens left open, and form ids are the same in every build (`next.config.ts`). CI rehearses the update under load first (`scripts/deploy/rehearse-update.sh`): one failed request stops the deploy.
 - Status/logs: `systemctl status itopmed-app` · `journalctl -u itopmed-app -n 100`.
 - Rollback: point `/opt/itopmed/current` at the previous folder in `/opt/itopmed/releases` and restart the three services (migrations are additive; restore a backup if a migration must be undone).
 

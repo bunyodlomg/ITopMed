@@ -46,6 +46,10 @@ jobs:
           npm run setup   # throwaway .env for the build only (random keys, never used on the server)
           npm run package:linux
 
+      # The same installer, on this throw-away machine: an update during which one request fails never reaches the clinics.
+      - name: Rehearse the update (no request may fail)
+        run: sudo --preserve-env=GITHUB_ACTIONS bash scripts/deploy/rehearse-update.sh dist/itopmed-linux.tar.gz
+
       # Lets the server update itself in one line (`ssh root@<server> itopmed-update`,
       # scripts/deploy/itopmed-update.sh). The release carries no settings or secrets
       # (stripPrivate refuses to package any .env) - only what the public source builds.

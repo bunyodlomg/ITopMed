@@ -7,6 +7,9 @@
  *      installed app's start page all open from the device (no error page)
  *   3. a form sent offline is kept on the device, encrypted
  *   4. network back: the record is sent by itself, deleted from the device, and exists on the server
+ *      and the note on the form says so
+ *   4a. one dropped connection while saving: nothing is noticed; the server's answer lost: the entry exists once;
+ *       a short server restart (502): waited for
  *   5. signing out deletes every saved page copy
  *   6. /install renders
  *
@@ -27,9 +30,18 @@ const TARGET = new URL(arg("base", "http://127.0.0.1:3000"));
 const PORT = 3211;
 const BASE = `http://127.0.0.1:${PORT}`;
 let cut = false;
+/** What happens to the next form requests: "drop" = never arrives, "lose" = done, but the answer is lost, "502" = server restarting. */
+const mishaps: ("drop" | "lose" | "502")[] = [];
 const line = http.createServer((req, res) => {
   if (cut) return void req.socket.destroy();
+  const mishap = req.method === "POST" && req.headers["next-action"] ? mishaps.shift() : undefined;
+  if (mishap === "drop") return void req.socket.destroy();
+  if (mishap === "502") {
+    req.resume();
+    return void res.writeHead(502, { "content-type": "text/html" }).end("<h1>502 Bad Gateway</h1>");
+  }
   const up = http.request({ host: TARGET.hostname, port: TARGET.port, method: req.method, path: req.url, headers: req.headers }, (r) => {
+    if (mishap === "lose") return void r.resume().on("end", () => req.socket.destroy());
     res.writeHead(r.statusCode ?? 502, r.headers);
     r.pipe(res);
   });
@@ -191,12 +203,36 @@ async function main() {
     await ok(page, "network back: the record is sent and removed from the device", async () => {
       await setOffline(context, false);
       await until("outbox empty", async () => (await store(page, "outbox", lastName)).count === 0);
+      await page.locator("form [role=status], form [role=alert]").filter({ hasNot: page.locator("svg.lucide-cloud-off") }).first().waitFor();
+      if (await page.locator("form svg.lucide-cloud-off").count()) throw new Error("the form still says it is only on this device");
     });
 
     await ok(page, "the patient exists on the server", async () => {
       await page.goto(`${C}/patients?q=${encodeURIComponent(lastName)}`);
       await page.locator("main").getByText(lastName).first().waitFor();
     });
+
+    for (const [i, mishap] of (["drop", "lose", "502"] as const).entries()) {
+      const name = `Uzilgan${"abc"[i]}${stamp}`;
+      await ok(page, `saving while the connection fails once (${mishap}): saved exactly once, nothing left on the device`, async () => {
+        await page.goto(`${C}/patients/new`);
+        await page.fill('input[name="lastName"]', name);
+        await page.fill('input[name="firstName"]', "Sinov");
+        const n = Math.floor(Date.now() / 1000) + i * 7;
+        await page.fill('input[name="birthDate"]', `${1930 + (n % 60)}-0${1 + (n % 9)}-1${n % 9}`);
+        await page.selectOption('select[name="sex"]', "FEMALE");
+        mishaps.push(mishap);
+        await page.locator('form button[type="submit"]').last().click();
+        await until("the form was sent again", async () => mishaps.length === 0, 10_000);
+        await page.waitForTimeout(5_000);
+        if ((await store(page, "outbox", name)).count) throw new Error("kept on the device although the server answers");
+        if (await page.locator("svg.lucide-cloud-off").count()) throw new Error('"no connection" is shown');
+        await page.goto(`${C}/patients?q=${encodeURIComponent(name)}`);
+        await page.locator("main").getByText(name).first().waitFor();
+        const ids = await page.locator("main a[href*='/patients/']").evaluateAll((as, x) => [...new Set(as.filter((a) => a.textContent?.includes(x)).map((a) => /patients\/([0-9a-f-]{36})/.exec((a as HTMLAnchorElement).href)?.[1]))].filter(Boolean), name);
+        if (ids.length !== 1) throw new Error(`${ids.length} patients instead of one`);
+      });
+    }
 
     await ok(page, "signing out deletes every saved page copy", async () => {
       await page.goto(`${C}/patients`);

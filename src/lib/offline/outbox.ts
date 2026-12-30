@@ -7,7 +7,7 @@
  * the moment the server accepts it. Records belong to one user in one clinic
  * (`owner`), so another person signing in on a shared device never sends them.
  */
-import { classifyReplay, hasSecretField, SECRET_FIELD, newDeviceKey, OUTBOX_TTL_MS, packBody, pickHeaders, seal, unpackBody, unseal, type Envelope, type ReplayOutcome } from "./codec";
+import { classifyReplay, hasSecretField, isServerAway, REQUEST_ID_HEADER, RETRY_HEADER, SECRET_FIELD, newDeviceKey, OUTBOX_TTL_MS, packBody, pickHeaders, seal, unpackBody, unseal, type Envelope, type ReplayOutcome } from "./codec";
 
 export type OutboxStatus = "pending" | "signin" | "outdated" | "rejected";
 
@@ -95,14 +95,21 @@ function deviceKey(): Promise<CryptoKey> {
 
 const listeners = new Set<() => void>();
 let channel: BroadcastChannel | null = null;
-function notify() {
+/** Records the server accepted (told apart from records the user deleted), also by another tab. */
+const accepted = new Set<string>();
+function notify(acceptedId?: string) {
+  if (acceptedId) accepted.add(acceptedId);
   for (const l of listeners) l();
-  channel?.postMessage("changed");
+  channel?.postMessage(acceptedId ? { accepted: acceptedId } : "changed");
 }
 export function subscribe(listener: () => void): () => void {
   if (!channel && typeof BroadcastChannel !== "undefined") {
     channel = new BroadcastChannel(CHANNEL);
-    channel.onmessage = () => listeners.forEach((l) => l());
+    channel.onmessage = (e: MessageEvent<unknown>) => {
+      const id = (e.data as { accepted?: unknown } | null)?.accepted;
+      if (typeof id === "string") accepted.add(id);
+      listeners.forEach((l) => l());
+    };
   }
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -115,9 +122,16 @@ export async function listItems(owner: string): Promise<OutboxItem[]> {
   return all.sort((a, b) => a.createdAt - b.createdAt);
 }
 
-export async function removeItem(id: string): Promise<void> {
+export async function removeItem(id: string, wasAccepted = false): Promise<void> {
   await tx(ITEMS, "readwrite", (s) => s.delete(id));
-  notify();
+  notify(wasAccepted ? id : undefined);
+}
+
+/** What became of a kept record: still here (its status), accepted by the server, or deleted by the user. */
+export async function fateOf(id: string): Promise<OutboxStatus | "accepted" | "gone"> {
+  if (accepted.has(id)) return "accepted";
+  const item = await tx<OutboxItem>(ITEMS, "readonly", (s) => s.get(id));
+  return item ? item.status : accepted.has(id) ? "accepted" : "gone";
 }
 
 async function putItem(item: OutboxItem, quiet = false): Promise<void> {
@@ -159,10 +173,38 @@ function isActionRequest(init: RequestInit | undefined): boolean {
   return "next-action" in pickHeaders(init.headers);
 }
 
+/** Pauses before a form that got no answer is sent again. Only after the last try is it kept on the device. */
+export const RESEND_AFTER_MS = [1500, 2500];
+
+/**
+ * Sends a form's request; a dropped connection or a restarting server (502-504) is tried again.
+ * Every try carries the same id, so the server never does the same thing twice even when only its
+ * answer was lost. Throws TypeError, like fetch, when the server stayed away. Exported for tests.
+ */
+export async function sendPatiently(send: (init: RequestInit) => Promise<Response>, init: RequestInit, pauses: readonly number[] = RESEND_AFTER_MS): Promise<Response> {
+  for (let n = 0; ; n++) {
+    let failure: unknown;
+    try {
+      const res = await send(n === 0 ? init : { ...init, headers: { ...pickAll(init.headers), [RETRY_HEADER]: crypto.randomUUID() } });
+      if (!isServerAway(res.status)) return res;
+      failure = new TypeError("server away");
+    } catch (e) {
+      if (!(e instanceof TypeError)) throw e;
+      failure = e;
+    }
+    if (n >= pauses.length) throw failure;
+    await new Promise((r) => setTimeout(r, pauses[n]));
+  }
+}
+
+function pickAll(h: HeadersInit | undefined): Record<string, string> {
+  return Object.fromEntries(new Headers(h).entries());
+}
+
 /**
  * Wraps window.fetch once: a server action that fails at the network level
- * while a form is waiting for it is remembered for that form. Nothing else
- * changes (other requests and successful ones pass straight through).
+ * while a form is waiting for it is tried again, then remembered for that form.
+ * Nothing else changes (other requests pass straight through).
  */
 function installFetchHook() {
   if (patched || typeof window === "undefined") return;
@@ -171,13 +213,14 @@ function installFetchHook() {
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const watched = tickets.size > 0 && isActionRequest(init);
     if (!watched) return original(input, init);
+    const named: RequestInit = { ...init, headers: { ...pickAll(init!.headers), [REQUEST_ID_HEADER]: crypto.randomUUID() } };
     try {
       // Always really tried: navigator.onLine is wrong behind some VPNs and on a clinic network without
       // internet (the clinic's own server answers there). Truly offline, the browser fails it at once.
-      return await original(input, init);
+      return await sendPatiently((i) => original(input, i), named);
     } catch (e) {
       if (e instanceof TypeError) {
-        for (const t of tickets) t.failed = { input, init: init! };
+        for (const t of tickets) t.failed = { input, init: named };
         downListeners.forEach((l) => l());
       }
       throw e;
@@ -205,19 +248,20 @@ function describe(fd: FormData): { name: string; value: string }[] {
   return out;
 }
 
-/** Saves a captured request. Returns false when it cannot or must not be kept. */
-async function save(failed: Failed, who: string, fd: FormData): Promise<boolean> {
-  if (hasSecretField(failed.init.body)) return false;
+/** Saves a captured request and returns its id; null when it cannot or must not be kept. */
+async function save(failed: Failed, who: string, fd: FormData): Promise<string | null> {
+  if (hasSecretField(failed.init.body)) return null;
   const body = await packBody(failed.init.body);
-  if (!body) return false;
+  if (!body) return null;
   const raw = failed.input instanceof Request ? failed.input.url : String(failed.input);
   const url = new URL(raw || location.href, location.href);
-  if (url.origin !== location.origin) return false;
+  if (url.origin !== location.origin) return null;
   const heading = document.querySelector("main h1")?.textContent?.replace(/\s+/g, " ").trim();
   const env: Envelope = { v: 1, url: url.pathname + url.search, headers: pickHeaders(failed.init.headers), label: heading || document.title, body, shown: describe(fd) };
   const { iv, data } = await seal(await deviceKey(), env);
-  await putItem({ id: crypto.randomUUID(), owner: who, createdAt: Date.now(), status: "pending", tries: 0, iv, data });
-  return true;
+  const id = crypto.randomUUID();
+  await putItem({ id, owner: who, createdAt: Date.now(), status: "pending", tries: 0, iv, data });
+  return id;
 }
 
 /**
@@ -225,7 +269,7 @@ async function save(failed: Failed, who: string, fd: FormData): Promise<boolean>
  * request is stored on the device for `who` and `{ queued: true }` is returned
  * instead of throwing.
  */
-export async function runOfflineAware<T>(who: string, run: () => Promise<T>, body: FormData): Promise<{ queued: true } | { queued: false; value: T }> {
+export async function runOfflineAware<T>(who: string, run: () => Promise<T>, body: FormData): Promise<{ queued: true; id: string } | { queued: false; value: T }> {
   if (!offlineSupported() || hasSecretField(body)) return { queued: false, value: await run() };
   installFetchHook();
   const ticket = { failed: null as Failed | null };
@@ -235,7 +279,8 @@ export async function runOfflineAware<T>(who: string, run: () => Promise<T>, bod
   } catch (e) {
     if (ticket.failed) {
       try {
-        if (await save(ticket.failed, who, body)) return { queued: true };
+        const id = await save(ticket.failed, who, body);
+        if (id) return { queued: true, id };
       } catch {
         /* storage full / blocked: fall through to the normal error */
       }
@@ -259,7 +304,7 @@ async function replay(item: OutboxItem): Promise<ReplayOutcome> {
   const env = await readItem(item);
   const res = await fetch(env.url, {
     method: "POST",
-    headers: { ...env.headers, "x-itm-offline-replay": "1" },
+    headers: { ...env.headers, [RETRY_HEADER]: crypto.randomUUID() },
     body: unpackBody(env.body),
     credentials: "same-origin",
     cache: "no-store",
@@ -284,7 +329,7 @@ async function flushNow(who: string): Promise<FlushResult> {
       outcome = { kind: "outdated" };
     }
     if (outcome.kind === "done") {
-      await removeItem(item.id);
+      await removeItem(item.id, true);
       result.sent++;
     } else if (outcome.kind === "retry") {
       const tries = item.tries + 1;

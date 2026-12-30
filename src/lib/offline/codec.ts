@@ -26,8 +26,16 @@ export interface Envelope {
   shown?: { name: string; value: string }[];
 }
 
+/** One id per submission, the same on every try: the server recognises what it has already done (src/server/auth/already-done.ts). */
+export const REQUEST_ID_HEADER = "x-itm-request-id";
+/** Present on a repeated try; a new value each time. */
+export const RETRY_HEADER = "x-itm-retry";
+
+/** The server (or the proxy in front of it) is not there just now, e.g. while it restarts: the same as no answer. */
+export const isServerAway = (status: number) => status === 502 || status === 503 || status === 504;
+
 /** Headers kept for the replay (all others are dropped). */
-const KEEP_HEADERS = new Set(["accept", "next-action", "next-router-state-tree", "next-url", "x-deployment-id", "content-type"]);
+const KEEP_HEADERS = new Set([REQUEST_ID_HEADER, "accept", "next-action", "next-router-state-tree", "next-url", "x-deployment-id", "content-type"]);
 
 /** Largest request kept on a device (files included). */
 export const MAX_ENVELOPE_BYTES = 8 * 1024 * 1024;

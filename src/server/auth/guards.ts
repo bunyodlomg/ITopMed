@@ -1,4 +1,5 @@
 import "server-only";
+import { stopIfAlreadyDone } from "./already-done";
 import { explainCode } from "./explain";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
@@ -43,6 +44,7 @@ export async function requireClinic(slug: string, permission?: Permission) {
     if (p?.clinics.some((c) => c.slug === slug && (c.status === "SUSPENDED" || c.status === "ARCHIVED"))) redirect("/clinics");
     notFound();
   }
+  await stopIfAlreadyDone(ctx); // a form sent again after its answer was lost
   // A member without the permission is told so (and which one) instead of a bare "not found";
   // someone who is not a member of the clinic still learns nothing about it.
   if (permission && !ctx.permissions.has(permission)) explainCode(ctx.tenant.slug, "errors.noPermission", permission);

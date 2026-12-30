@@ -23,7 +23,7 @@ export function auditClinic(
   meta: RequestMeta,
   e: { action: string; entityType: string; entityId: string; metadata?: Record<string, string | number | boolean | null | string[]> },
 ) {
-  return recordAudit(tx, { ...e, tenantId: ctx.tenant.id, actorType: "USER", actorId: ctx.principal.user.id, ipHash: hashIp(meta.ip), userAgent: meta.userAgent });
+  return recordAudit(tx, { ...e, tenantId: ctx.tenant.id, actorType: "USER", actorId: ctx.principal.user.id, ipHash: hashIp(meta.ip), userAgent: meta.userAgent, requestId: meta.requestId });
 }
 
 /**

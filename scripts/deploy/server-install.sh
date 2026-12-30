@@ -8,7 +8,9 @@
 #   and ONE new Nginx site file for the given domain. Existing sites, Node, pm2,
 #   MongoDB etc. are not changed. Nginx is tested (nginx -t) and only reloaded.
 # Safe to run again for updates: keeps settings and data, swaps the release,
-# applies migrations, restarts only itopmed-* services. The previous release
+# applies migrations, restarts only itopmed-* services. While the app restarts, a second
+# copy of the new release answers (itopmed-standby), so clinics notice nothing; a release
+# that does not start never replaces the running one. The previous release
 # stays in /opt/itopmed/releases for rollback.
 set -euo pipefail
 
@@ -60,6 +62,11 @@ REL="$BASE/releases/$STAMP"
 mkdir -p "$REL"
 tar -xzf "$TARBALL" -C "$REL"
 ( cd "$REL" && PATH="$BASE/node/bin:$PATH" "$NPM" install --omit=dev --no-audit --no-fund --loglevel=error )
+# Screens left open during an update still ask for the files of the release they came from.
+OLD_STATIC="$BASE/current/app/.next-pkg/static"
+if [ -d "$OLD_STATIC" ]; then
+  ( cd "$OLD_STATIC" && find . -type f -mtime -14 -print0 | xargs -0 -r cp -a -n --parents -t "$REL/app/.next-pkg/static" ) || true
+fi
 chown -R root:itopmed "$REL" && chmod -R g+rX,o-rwx "$REL"
 # The PostgreSQL package sets the execute bit on its own binaries at start: it must own them.
 chown -R itopmed:itopmed "$REL/node_modules/@embedded-postgres"
@@ -154,6 +161,7 @@ EnvironmentFile=$ETC/itopmed.env
 ExecStart=$NODE $exe
 Restart=always
 RestartSec=3
+TimeoutStopSec=30
 MemoryMax=$mem
 NoNewPrivileges=true
 PrivateTmp=true
@@ -218,17 +226,94 @@ if ! ( set -a; . "$ETC/itopmed.env"; set +a; cd "$REL/app"; runuser -p -u itopme
   echo "Migration with the new release failed: the running version stays live; $REL removed." >&2
   rm -rf "$REL"; exit 1
 fi
+
+# -- An update nobody notices --
+# Nginx asks the app on $APP_PORT; when nothing listens there it asks the standby at once
+# (a refused connection never reached an app, so forms are safe to pass on too).
+healthy() {
+  local i
+  for i in $(seq 1 60); do curl -fs -m 5 "http://127.0.0.1:$1/api/health" >/dev/null && return 0; sleep 1; done
+  return 1
+}
+STANDBY_PORT=""
+systemctl stop itopmed-standby.service 2>/dev/null || true
+for p in $(seq 3101 3109); do ss -ltn | grep -q ":$p " || { STANDBY_PORT="$p"; break; }; done
+UPSTREAM=/etc/nginx/sites-available/itopmed-upstream
+write_upstream() {
+  [ -n "$STANDBY_PORT" ] || return 1
+  if [ -f "$UPSTREAM" ]; then cp "$UPSTREAM" "$UPSTREAM.bak"; fi
+  cat > "$UPSTREAM" <<EOF
+# ITop Med - written by scripts/deploy/server-install.sh.
+upstream itopmed_app {
+    server 127.0.0.1:$APP_PORT max_fails=0;
+    server 127.0.0.1:$STANDBY_PORT backup max_fails=0;
+}
+EOF
+  ln -sfn "$UPSTREAM" /etc/nginx/sites-enabled/itopmed-upstream
+  if nginx -t; then rm -f "$UPSTREAM.bak"; return 0; fi
+  if [ -f "$UPSTREAM.bak" ]; then mv "$UPSTREAM.bak" "$UPSTREAM"; else rm -f "$UPSTREAM" /etc/nginx/sites-enabled/itopmed-upstream; fi
+  echo "nginx -t failed: standby not used" >&2
+  return 1
+}
+# Points one of OUR site files at the pair above (once; tested, restored on failure).
+use_upstream() {
+  local f="$1"
+  [ -f "$f" ] && [ -f "$UPSTREAM" ] && grep -q "proxy_pass http://127.0.0.1:$APP_PORT;" "$f" || return 0
+  cp "$f" "$f.bak"
+  sed -i "s#proxy_pass http://127.0.0.1:$APP_PORT;#proxy_pass http://itopmed_app;#" "$f"
+  if nginx -t; then rm -f "$f.bak"; else mv "$f.bak" "$f"; echo "nginx -t failed: $f unchanged" >&2; fi
+}
+SITE="/etc/nginx/sites-available/$DOMAIN"
+ADMIN_DOMAIN="$(sed -n 's#^ADMIN_URL=https\?://\([^/]*\).*#\1#p' "$ETC/itopmed.env" | tail -1)"
+if write_upstream; then
+  use_upstream "$SITE"
+  if [ -n "$ADMIN_DOMAIN" ]; then use_upstream "/etc/nginx/sites-available/$ADMIN_DOMAIN"; fi
+  nginx -t && systemctl reload nginx
+fi
+
+if [ "$UPDATE" = 1 ] && [ -n "$STANDBY_PORT" ]; then
+  log "Standby: the new release on 127.0.0.1:$STANDBY_PORT"
+  cat > /etc/systemd/system/itopmed-standby.service <<EOF
+[Unit]
+Description=ITop Med standby web app (only during an update)
+After=itopmed-db.service
+
+[Service]
+Type=simple
+User=itopmed
+Group=itopmed
+WorkingDirectory=$REL/app
+EnvironmentFile=$ETC/itopmed.env
+ExecStart=/usr/bin/env PORT=$STANDBY_PORT $NODE $REL/app/server.js
+TimeoutStopSec=30
+MemoryMax=900M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=$HOME_DIR $REL/app/.next-pkg/cache
+EOF
+  systemctl daemon-reload
+  systemctl start itopmed-standby.service
+  if ! healthy "$STANDBY_PORT"; then
+    systemctl stop itopmed-standby.service || true
+    echo "The new release does not start: the running version stays live; $REL removed." >&2
+    rm -rf "$REL"; exit 1
+  fi
+fi
 [ "$UPDATE" = 1 ] && swap_current
 
 log "Starting the app and worker"
 systemctl enable itopmed-app.service itopmed-worker.service itopmed-backup.timer >/dev/null
 systemctl restart itopmed-app.service itopmed-worker.service
 systemctl start itopmed-backup.timer
-for i in $(seq 1 60); do curl -fs "http://127.0.0.1:$APP_PORT/api/health" >/dev/null && break; sleep 1; done
-curl -fs "http://127.0.0.1:$APP_PORT/api/health" && echo
+if ! healthy "$APP_PORT"; then
+  echo "The app does not answer on $APP_PORT; the standby (if any) keeps serving. See: journalctl -u itopmed-app" >&2
+  exit 1
+fi
+if systemctl is-active --quiet itopmed-standby.service; then sleep 2; systemctl stop itopmed-standby.service; fi
 
 log "Nginx site for $DOMAIN only"
-SITE="/etc/nginx/sites-available/$DOMAIN"
 if [ ! -f "$SITE" ]; then
   cat > "$SITE" <<EOF
 # ITop Med ($DOMAIN) - added by scripts/deploy/server-install.sh; other sites are separate files.
@@ -273,7 +358,6 @@ nginx -t && systemctl reload nginx
 # SuperAdmin console on its own address: set ADMIN_URL=https://admin.example.uz in
 # $ETC/itopmed.env and point that name's DNS at this server; the next run adds its
 # own site file and certificate. A missing DNS record only skips the certificate.
-ADMIN_DOMAIN="$(sed -n 's#^ADMIN_URL=https\?://\([^/]*\).*#\1#p' "$ETC/itopmed.env" | tail -1)"
 if [ -n "$ADMIN_DOMAIN" ] && [ "$ADMIN_DOMAIN" != "$DOMAIN" ]; then
   log "Nginx site for the console: $ADMIN_DOMAIN"
   ASITE="/etc/nginx/sites-available/$ADMIN_DOMAIN"
@@ -326,6 +410,11 @@ tune_site() {
 }
 tune_site "$SITE"
 if [ -n "$ADMIN_DOMAIN" ] && [ "$ADMIN_DOMAIN" != "$DOMAIN" ]; then tune_site "/etc/nginx/sites-available/$ADMIN_DOMAIN"; fi
+
+# Sites created just now also get the standby.
+use_upstream "$SITE"
+if [ -n "$ADMIN_DOMAIN" ]; then use_upstream "/etc/nginx/sites-available/$ADMIN_DOMAIN"; fi
+nginx -t && systemctl reload nginx
 
 log "Helper commands"
 install -d -m 0755 "$BASE/bin"

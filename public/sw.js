@@ -212,17 +212,23 @@ self.addEventListener("activate", (event) => {
 /** Set when the server could not be reached just now: do not wait long for it for a moment. */
 let downUntil = 0;
 
+/** 502-504 come from the proxy while the server restarts: the same as no answer. */
+function answered(res) {
+  if (res.status >= 502 && res.status <= 504) throw new TypeError("server away");
+  return res;
+}
+
 /** A page or router request. One dropped connection (Wi-Fi switch, DNS hiccup, closed keep-alive) is tried again. */
 async function reach(req, preload) {
   try {
-    const res = (await preload) || (await fetch(req));
+    const res = answered((await preload) || (await fetch(req)));
     downUntil = 0;
     return res;
   } catch (e) {
     if (req.signal?.aborted) throw e;
     await pause(RETRY_AFTER_MS);
     try {
-      const res = await fetch(req);
+      const res = answered(await fetch(req));
       downUntil = 0;
       return res;
     } catch (again) {
