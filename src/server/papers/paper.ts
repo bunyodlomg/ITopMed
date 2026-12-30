@@ -35,7 +35,7 @@ export interface Paper {
   title: string;
   /**
    * Letterhead: clinic name and the small lines under it (address, phone, licence). `wordmark`:
-   * the logo already says the name, so it stands large and `name` is only the legal entity, if any (large, in the last third).
+   * the logo already says the name, so it stands large and `name` is only the legal entity, if any (large, in the middle; the lines then stand in one strip under it).
    * `ink`: the logo's dark colour ("#rrggbb") for the name and the line.
    */
   head: { name: string | null; lines: string[]; logo?: PaperImage | null; wordmark?: boolean; ink?: string };

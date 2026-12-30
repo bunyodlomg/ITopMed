@@ -42,22 +42,27 @@ describe("letterhead", () => {
     expect(await getLetterhead(a.ctx)).toMatchObject({ logo: "data:image/jpeg;base64,/9j/AAEC", wordmark: false });
   });
 
-  it("beside a wordmark the legal entity stands last, in a column of its own; without one it stays under the name", async () => {
+  it("beside a wordmark the legal entity stands in the middle and the small lines under it; without one it stays under the name", async () => {
     const a = await clinicWithOwner(await platformActor());
     await saveLetterhead(a.ctx, { licenseText: "Litsenziya 000000", logo: await logoFile(900, 300, "jpeg") }, META);
     const data = { ...(await getLetterhead(a.ctx)), legalName: "SINTETIK XK", address: "Sinov ko'chasi 1" };
     const order = (html: string) => ["Sinov ko", "Litsenziya 000000", "SINTETIK XK"].map((x) => html.indexOf(x));
     const [address, license, legal] = order(renderToStaticMarkup(createElement(PaperHead, { data })));
-    expect(address).toBeGreaterThan(0);
+    expect(legal).toBeGreaterThan(0);
+    expect(address).toBeGreaterThan(legal!);
     expect(license).toBeGreaterThan(address!);
-    expect(legal).toBeGreaterThan(license!);
     const plain = order(renderToStaticMarkup(createElement(PaperHead, { data: { ...data, wordmark: false } })));
     expect(plain[2]).toBeLessThan(plain[0]!);
 
-    // The same three columns in Word; the PDF takes a very long name without failing.
+    // Straight quotes typed in Settings are printed as real ones.
+    expect(renderToStaticMarkup(createElement(PaperHead, { data: { ...data, legalName: '"SINTETIK" XK' } }))).toContain("“SINTETIK” XK");
+
+    // The same order in Word; the PDF takes a very long name without failing.
     const paper = (name: string) => ({ kind: "document" as const, title: "Sinov", head: { name, lines: [data.address, "Litsenziya 000000"], logo: imageFromDataUrl(data.logo), wordmark: true, ink: data.ink }, blocks: [] });
     const text = docxLines(renderDocx(paper("SINTETIK XK")))!.join("\n");
-    expect(text.indexOf("SINTETIK XK")).toBeGreaterThan(text.indexOf("Litsenziya 000000"));
+    expect(text.indexOf("SINTETIK XK")).toBeGreaterThanOrEqual(0);
+    expect(text.indexOf(data.address)).toBeGreaterThan(text.indexOf("SINTETIK XK"));
+    expect(text.indexOf("Litsenziya 000000")).toBeGreaterThan(text.indexOf(data.address));
     expect((await renderPdf(paper("Juda uzun nomli sintetik mas'uliyati cheklangan jamiyat ".repeat(4)))).length).toBeGreaterThan(1000);
   });
 

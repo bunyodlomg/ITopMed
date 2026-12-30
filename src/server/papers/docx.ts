@@ -1,4 +1,5 @@
 import { strToU8, zipSync } from "fflate";
+import { printedQuotes } from "@/lib/quotes";
 import type { Paper, PaperImage } from "./paper";
 
 /**
@@ -81,27 +82,43 @@ export function renderDocx(paper: Paper): Uint8Array {
   const { head } = paper;
   const wordmark = Boolean(head.wordmark);
   const ink = (head.ink ?? "#0b2545").slice(1).toUpperCase();
-  // A wordmark stands a third of the sheet (198 pt) wide; an emblem keeps to a square.
-  const logo = head.logo ? picture(head.logo, wordmark ? 198 : 110, wordmark ? 96 : 68, "left", true) : "";
+  // A wordmark with a legal entity: logo at the left, the legal entity large in the exact middle of the
+  // sheet, the small lines in one strip under the line.
+  const centred = wordmark && head.logo && head.lines.length ? head.name : null;
+  // A wordmark stands a third of the sheet (198 pt) wide, beside a centred name 158 pt; an emblem keeps to a square.
+  const logo = head.logo ? picture(head.logo, centred ? 158 : wordmark ? 198 : 110, wordmark ? 96 : 68, "left", true) : "";
   const align = logo ? "left" : "center";
-  // Beside a wordmark the legal entity stands large in a column of its own: logo | details | legal entity.
-  const legal = logo && wordmark && head.lines.length ? head.name : null;
+  const legal = logo ? centred : null;
   const legalWord = legal ? Math.max(...legal.split(/\s+/).map((w) => w.length)) : 0;
-  const legalSize = legal && legalWord <= 10 && legal.length <= 24 ? 18 : legal && legalWord <= 14 && legal.length <= 48 ? 13 : 10;
+  const legalSize = legal && legalWord <= 10 && legal.length <= 24 ? 22 : legal && legalWord <= 14 && legal.length <= 48 ? 13 : 10;
   const headText =
     (head.name && !legal ? para(run(head.name.toUpperCase(), wordmark ? { bold: true, size: 11.5 } : { bold: true, size: 14, color: ink }), { align, after: 40 }) : "") +
     head.lines.map((l) => para(run(l, { size: 9, color: "5F6670" }), { align, after: 20 })).join("");
   if (logo) {
-    // Logo and details side by side (twentieths of a point; the page's text is 9906 wide).
-    const w = legal ? [4200, 2853, 2853] : wordmark ? [4200, 5706] : [2500, 7406];
+    // Logo, then the details or the centred name (twentieths of a point; the page's text is 9906 wide).
+    const w = legal ? [3303, 3300, 3303] : wordmark ? [4200, 5706] : [2500, 7406];
     const cell = (i: number, content: string) =>
-      `<w:tc><w:tcPr><w:tcW w:w="${w[i]}" w:type="dxa"/>${i && content ? '<w:tcBorders><w:left w:val="single" w:sz="4" w:color="CCD1D9"/></w:tcBorders><w:tcMar><w:left w:w="240" w:type="dxa"/></w:tcMar>' : ""}<w:vAlign w:val="center"/></w:tcPr>${content || para("", { after: 0 })}</w:tc>`;
+      `<w:tc><w:tcPr><w:tcW w:w="${w[i]}" w:type="dxa"/>${i && content && !legal ? '<w:tcBorders><w:left w:val="single" w:sz="4" w:color="CCD1D9"/></w:tcBorders><w:tcMar><w:left w:w="240" w:type="dxa"/></w:tcMar>' : ""}<w:vAlign w:val="center"/></w:tcPr>${content || para("", { after: 0 })}</w:tc>`;
     body.push(
       `<w:tbl><w:tblPr><w:tblW w:w="9906" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${w.map((x) => `<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid>` +
-        `<w:tr>${cell(0, logo)}${cell(1, headText)}${legal ? cell(2, para(run(legal, { bold: true, size: legalSize, color: ink }), { align: "center", after: 0 })) : ""}</w:tr></w:tbl>`,
+        `<w:tr>${cell(0, logo)}${legal ? cell(1, para(run(printedQuotes(legal), { bold: true, size: legalSize, color: ink }), { align: "center", after: 0 })) + cell(2, "") : cell(1, headText)}</w:tr></w:tbl>`,
     );
   } else body.push(headText);
-  body.push(`<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="12" w:space="1" w:color="${ink}"/></w:pBdr><w:spacing w:after="200"/></w:pPr></w:p>`);
+  const line = (after: number, tiny = false) =>
+    `<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="12" w:space="1" w:color="${ink}"/></w:pBdr><w:spacing w:after="${after}"${tiny ? ' w:line="60" w:lineRule="exact"' : ""}/></w:pPr></w:p>`;
+  if (legal) {
+    // Each line as wide as its text needs: the first at the left edge, the last at the right; a phone number is never broken.
+    const chars = head.lines.map((l) => Math.max(l.length, 22));
+    const total = chars.reduce((a, b) => a + b, 0);
+    const w = chars.map((c) => Math.floor((9906 * c) / total));
+    const last = head.lines.length - 1;
+    body.push(
+      line(40, true),
+      `<w:tbl><w:tblPr><w:tblW w:w="9906" w:type="dxa"/><w:tblBorders><w:bottom w:val="single" w:sz="4" w:color="CCD1D9"/></w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${w.map((x) => `<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid>` +
+        `<w:tr>${head.lines.map((l, i) => `<w:tc><w:tcPr><w:tcW w:w="${w[i]}" w:type="dxa"/></w:tcPr>${para(run(l.length <= 22 ? l.replace(/ /g, "\u00a0") : printedQuotes(l), { size: 7.5, color: "5F6670" }), { align: i === 0 ? "left" : i === last ? "right" : "center", after: 0 })}</w:tc>`).join("")}</w:tr></w:tbl>`,
+      para("", { after: 0 }),
+    );
+  } else body.push(line(200));
   body.push(para(run(paper.title.toUpperCase(), { bold: true, size: 13 }), { align: "center", after: 200 }));
 
   for (const b of paper.blocks) {
