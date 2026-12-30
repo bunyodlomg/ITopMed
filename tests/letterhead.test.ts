@@ -4,7 +4,12 @@ import { getLetterhead, saveLetterhead } from "@/server/clinic/branding";
 import { DEFAULT_INK, paperLogo } from "@/server/clinic/paper-logo";
 import sharp from "sharp";
 import { imageFromDataUrl } from "@/server/papers/paper";
-import { imageSize } from "@/server/papers/docx";
+import { imageSize, renderDocx } from "@/server/papers/docx";
+import { renderPdf } from "@/server/papers/pdf";
+import { docxLines } from "@/lib/docx-paper";
+import { PaperHead } from "@/components/letterhead";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { META, PASSWORD, clinicContext, clinicWithOwner, platformActor, uniq } from "./helpers/fixtures";
 
 /** A synthetic logo: a filled box of w x h in the middle of a 1200 x 800 white canvas. */
@@ -35,6 +40,25 @@ describe("letterhead", () => {
     // A damaged picture still prints as uploaded, beside the name.
     await saveLetterhead(a.ctx, { logo: new File([new Uint8Array([0xff, 0xd8, 0xff, 0, 1, 2])], "x.jpg") }, META);
     expect(await getLetterhead(a.ctx)).toMatchObject({ logo: "data:image/jpeg;base64,/9j/AAEC", wordmark: false });
+  });
+
+  it("beside a wordmark the legal entity stands last, in a column of its own; without one it stays under the name", async () => {
+    const a = await clinicWithOwner(await platformActor());
+    await saveLetterhead(a.ctx, { licenseText: "Litsenziya 000000", logo: await logoFile(900, 300, "jpeg") }, META);
+    const data = { ...(await getLetterhead(a.ctx)), legalName: "SINTETIK XK", address: "Sinov ko'chasi 1" };
+    const order = (html: string) => ["Sinov ko", "Litsenziya 000000", "SINTETIK XK"].map((x) => html.indexOf(x));
+    const [address, license, legal] = order(renderToStaticMarkup(createElement(PaperHead, { data })));
+    expect(address).toBeGreaterThan(0);
+    expect(license).toBeGreaterThan(address!);
+    expect(legal).toBeGreaterThan(license!);
+    const plain = order(renderToStaticMarkup(createElement(PaperHead, { data: { ...data, wordmark: false } })));
+    expect(plain[2]).toBeLessThan(plain[0]!);
+
+    // The same three columns in Word; the PDF takes a very long name without failing.
+    const paper = (name: string) => ({ kind: "document" as const, title: "Sinov", head: { name, lines: [data.address, "Litsenziya 000000"], logo: imageFromDataUrl(data.logo), wordmark: true, ink: data.ink }, blocks: [] });
+    const text = docxLines(renderDocx(paper("SINTETIK XK")))!.join("\n");
+    expect(text.indexOf("SINTETIK XK")).toBeGreaterThan(text.indexOf("Litsenziya 000000"));
+    expect((await renderPdf(paper("Juda uzun nomli sintetik mas'uliyati cheklangan jamiyat ".repeat(4)))).length).toBeGreaterThan(1000);
   });
 
   it("the paper's line takes the logo's own dark colour, always readable on white", async () => {

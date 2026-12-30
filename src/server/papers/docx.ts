@@ -84,17 +84,21 @@ export function renderDocx(paper: Paper): Uint8Array {
   // A wordmark stands a third of the sheet (198 pt) wide; an emblem keeps to a square.
   const logo = head.logo ? picture(head.logo, wordmark ? 198 : 110, wordmark ? 96 : 68, "left", true) : "";
   const align = logo ? "left" : "center";
+  // Beside a wordmark the legal entity stands large in a column of its own: logo | details | legal entity.
+  const legal = logo && wordmark && head.lines.length ? head.name : null;
+  const legalWord = legal ? Math.max(...legal.split(/\s+/).map((w) => w.length)) : 0;
+  const legalSize = legal && legalWord <= 10 && legal.length <= 24 ? 18 : legal && legalWord <= 14 && legal.length <= 48 ? 13 : 10;
   const headText =
-    (head.name ? para(run(head.name.toUpperCase(), wordmark ? { bold: true, size: 11.5 } : { bold: true, size: 14, color: ink }), { align, after: 40 }) : "") +
+    (head.name && !legal ? para(run(head.name.toUpperCase(), wordmark ? { bold: true, size: 11.5 } : { bold: true, size: 14, color: ink }), { align, after: 40 }) : "") +
     head.lines.map((l) => para(run(l, { size: 9, color: "5F6670" }), { align, after: 20 })).join("");
   if (logo) {
     // Logo and details side by side (twentieths of a point; the page's text is 9906 wide).
-    const w = wordmark ? [4200, 5706] : [2500, 7406];
-    const cell = (i: 0 | 1, content: string) =>
-      `<w:tc><w:tcPr><w:tcW w:w="${w[i]}" w:type="dxa"/>${i && headText ? '<w:tcBorders><w:left w:val="single" w:sz="4" w:color="CCD1D9"/></w:tcBorders><w:tcMar><w:left w:w="240" w:type="dxa"/></w:tcMar>' : ""}<w:vAlign w:val="center"/></w:tcPr>${content || para("", { after: 0 })}</w:tc>`;
+    const w = legal ? [4200, 2853, 2853] : wordmark ? [4200, 5706] : [2500, 7406];
+    const cell = (i: number, content: string) =>
+      `<w:tc><w:tcPr><w:tcW w:w="${w[i]}" w:type="dxa"/>${i && content ? '<w:tcBorders><w:left w:val="single" w:sz="4" w:color="CCD1D9"/></w:tcBorders><w:tcMar><w:left w:w="240" w:type="dxa"/></w:tcMar>' : ""}<w:vAlign w:val="center"/></w:tcPr>${content || para("", { after: 0 })}</w:tc>`;
     body.push(
       `<w:tbl><w:tblPr><w:tblW w:w="9906" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${w.map((x) => `<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid>` +
-        `<w:tr>${cell(0, logo)}${cell(1, headText)}</w:tr></w:tbl>`,
+        `<w:tr>${cell(0, logo)}${cell(1, headText)}${legal ? cell(2, para(run(legal, { bold: true, size: legalSize, color: ink }), { align: "center", after: 0 })) : ""}</w:tr></w:tbl>`,
     );
   } else body.push(headText);
   body.push(`<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="12" w:space="1" w:color="${ink}"/></w:pBdr><w:spacing w:after="200"/></w:pPr></w:p>`);

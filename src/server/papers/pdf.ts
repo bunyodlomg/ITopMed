@@ -155,27 +155,47 @@ export async function renderPdf(paper: Paper): Promise<Uint8Array> {
   let textW = WIDTH;
   const align = logo ? "left" : "center";
   let logoH = 0;
+  const gap = 24;
   const wordmark = Boolean(logo && paper.head.wordmark);
   if (logo) {
     // A wordmark stands a third of the sheet wide; an emblem keeps to a square.
     const s = wordmark ? Math.min(A4.w / 3 / logo.width, 96 / logo.height) : Math.min(68 / logo.height, 110 / logo.width);
     logoH = logo.height * s;
     page.drawImage(logo, { x: M.x, y: headTop - logoH, width: logo.width * s, height: logoH });
-    textX = M.x + logo.width * s + 24;
+    textX = M.x + logo.width * s + gap;
     textW = M.x + WIDTH - textX;
   }
+  // Beside a wordmark the legal entity stands large in a column of its own: logo | details | legal entity.
+  const legal = wordmark && paper.head.lines.length ? paper.head.name : null;
+  const name = legal ? null : paper.head.name;
+  if (legal) textW = (textW - gap) / 2;
   const nameSize = wordmark ? 11.5 : 14;
   if (logo) {
     // The text stands level with the middle of the logo.
-    const nameH = paper.head.name ? layout([{ text: paper.head.name.toUpperCase(), bold: true }], nameSize, textW).length * nameSize * 1.38 : 0;
+    const nameH = name ? layout([{ text: name.toUpperCase(), bold: true }], nameSize, textW).length * nameSize * 1.38 : 0;
     const linesH = paper.head.lines.reduce((h, l) => h + layout([{ text: l }], 9, textW).length * 12.5, 0);
     y -= Math.max(0, (logoH - nameH - linesH) / 2);
   }
   const textTop = y;
-  if (paper.head.name) rich([{ text: paper.head.name.toUpperCase(), bold: true }], { size: nameSize, x: textX, width: textW, color: wordmark ? INK : ink, align });
+  if (name) rich([{ text: name.toUpperCase(), bold: true }], { size: nameSize, x: textX, width: textW, color: wordmark ? INK : ink, align });
   for (const l of paper.head.lines) rich([{ text: l }], { size: 9, x: textX, width: textW, color: MUTED, align, leading: 12.5 });
   const textEnd = y;
   if (logo) y = Math.min(y, headTop - logoH);
+  if (legal) {
+    // As large as fits: no word cut, at most three lines.
+    const runs = [{ text: legal, bold: true }];
+    const longest = Math.max(...clean(legal).split(/\s+/).map((w) => bold.widthOfTextAtSize(w, 1)));
+    let size = 20;
+    while (size > 9 && (longest * size > textW || layout(runs, size, textW).length > 3)) size -= 0.5;
+    const leading = size * 1.25;
+    const h = layout(runs, size, textW).length * leading;
+    const x = textX + textW + gap;
+    const bottom = Math.min(y, headTop - h);
+    y = headTop - (headTop - bottom - h) / 2;
+    rich(runs, { size, x, width: textW, color: ink, align: "center", leading });
+    y = bottom;
+    page.drawLine({ start: { x: x - gap / 2, y: headTop }, end: { x: x - gap / 2, y }, thickness: 0.6, color: RULE });
+  }
   // A hairline as tall as the whole head, between the logo and the text.
   if (logo && textEnd < textTop) page.drawLine({ start: { x: textX - 12, y: headTop }, end: { x: textX - 12, y }, thickness: 0.6, color: RULE });
   y -= 11;
