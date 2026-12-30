@@ -1762,7 +1762,8 @@
         "toPlan": "Tavsiyaga qoʻshish",
         "add": "{count, plural, other {# ta dorini qoʻshish}}",
         "ctrlEnter": "yoki Ctrl+Enter",
-        "dripDose": "1 tizim"
+        "dripDose": "1 tizim",
+        "adviceHint": "Bu dori boʻlsa, yoniga dozasini yozing, masalan «1 tab»."
       },
       "paper": {
         "tabPrefix": "Tab.",
@@ -1782,8 +1783,8 @@
       "editOf": "{name} — oʻzgartirish",
       "edit": "Oʻzgartirish",
       "editSave": "Saqlash",
-      "mineSearch": "Dorilarim ichidan qidirish…",
-      "mineNone": "Bunday dori oldin yozilmagan. Pastdagi qidiruvdan qoʻshing.",
+      "mineSearch": "Dori qidirish: yozganlarim va baza…",
+      "mineNone": "Bunday dori topilmadi. Pastda oʻzingiz yozib qoʻshing.",
       "changed": "Dori oʻzgartirildi.",
       "nextVisitLine": "Keyingi koʻrik:",
       "bring": "Olib keling: {list}",
@@ -1792,7 +1793,10 @@
       "sizeCompact": "Ixcham (qog'oz tejash)",
       "colDrug": "Dori",
       "colDose": "Doza",
-      "colTimes": "Qabul vaqti"
+      "colTimes": "Qabul vaqti",
+      "fromBase": "Dori bazasidan",
+      "alreadyOn": "Varaqda bor",
+      "writeDose": "Tanlang va dozasini yozing"
     },
     "telegram": {
       "title": "Telegram bot",
@@ -4399,7 +4403,14 @@
       "patch": "Plastir",
       "solution": "Eritma",
       "other": "Boshqa"
-    }
+    },
+    "inBase": "Bazada bor:",
+    "exactInBase": "{name} bazada bor. Ikkinchi marta yozish shart emas.",
+    "notInBase": "Bazada bunday dori yoʻq, qoʻshsangiz boʻladi.",
+    "doublesTitle": "{count, plural, other {# ta dori bir necha marta yozilgan}}",
+    "doublesHint": "Har biridan bittasi qoladi, qolgani arxivga oʻtadi. Hech narsa oʻchmaydi, eski retseptlar oʻzgarmaydi.",
+    "merge": "Takrorlarini birlashtirish",
+    "merged": "{count, plural, other {# ta takror yozuv arxivga oʻtkazildi.}}"
   },
   "historyWizard": {
     "eyebrow": "Kasallik tarixi yaratish",

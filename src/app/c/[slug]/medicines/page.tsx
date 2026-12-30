@@ -9,10 +9,10 @@ import { Form, SubmitButton } from "@/components/ui/form";
 import { Alert, Badge, ButtonLink, Card, EmptyState, PageHeader, Table, Td, Th, buttonClass } from "@/components/ui/primitives";
 import { SearchBox } from "@/components/ui/search-box";
 import { FilterChips, Toolbar, hrefWith } from "@/components/ui/toolbar";
-import { MEDICINE_FORMS, medicineLabel } from "@/lib/medicines";
+import { MEDICINE_FORMS, duplicateMedicines, medicineLabel } from "@/lib/medicines";
 import { requireClinic } from "@/server/auth/guards";
 import { canUseMedicines, countMedicines, listMedicines } from "@/server/emr/medicines";
-import { saveMedicineAction } from "../../../medicine-actions";
+import { mergeMedicinesAction, saveMedicineAction } from "../../../medicine-actions";
 import { Fresh } from "@/components/fresh";
 
 /** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
@@ -24,7 +24,7 @@ export const unstable_dynamicStaleTime = 300;
  * form, usual dose and times, a photo of the box). ITop Med ships no
  * medicines or doses of its own.
  */
-export default async function MedicinesPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; panel?: string; show?: string; form?: string; added?: string; archived?: string }> }) {
+export default async function MedicinesPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; panel?: string; show?: string; form?: string; added?: string; archived?: string; merged?: string }> }) {
   const { slug } = await params;
   const ctx = await requireClinic(slug);
   if (!canUseMedicines(ctx)) notFound();
@@ -40,6 +40,7 @@ export default async function MedicinesPage({ params, searchParams }: { params: 
   const forms = MEDICINE_FORMS.map((f) => ({ f, count: found.filter((m) => m.form === f).length }))
     .filter((x) => x.count > 0 || x.f === form)
     .sort((a, b) => b.count - a.count);
+  const doubles = canManage && !sp.q && !showArchived ? duplicateMedicines(found) : [];
   const here = { q: sp.q, show: sp.show, form };
   const addHref = hrefWith(path, here, { panel: "new" });
 
@@ -59,6 +60,22 @@ export default async function MedicinesPage({ params, searchParams }: { params: 
         }
       />
       {sp.archived ? <Alert tone="success">{t("medicines.archived")}</Alert> : null}
+      {sp.merged && /^\d{1,4}$/.test(sp.merged) ? <Alert tone="success">{t("medicines.merged", { count: Number(sp.merged) })}</Alert> : null}
+      {doubles.length ? (
+        <Card>
+          <Form action={mergeMedicinesAction} className="space-y-3 p-4">
+            <input type="hidden" name="$slug" value={ctx.tenant.slug} />
+            <p className="text-[0.9375rem] font-semibold">{t("medicines.doublesTitle", { count: doubles.length })}</p>
+            <p className="text-[0.84375rem] text-text-2">{t("medicines.doublesHint")}</p>
+            <ul tabIndex={0} aria-label={t("medicines.doublesTitle", { count: doubles.length })} className="max-h-56 space-y-1 overflow-y-auto text-[0.84375rem]">
+              {doubles.map((g) => (
+                <li key={g[0]!.id} className="break-words">{g.map(medicineLabel).join(" = ")}</li>
+              ))}
+            </ul>
+            <SubmitButton>{t("medicines.merge")}</SubmitButton>
+          </Form>
+        </Card>
+      ) : null}
       <Toolbar
         search={<SearchBox placeholder={t("medicines.searchPlaceholder")} label={t("common.search")} clearLabel={t("common.clearSearch")} autoFocus />}
         filters={
@@ -147,7 +164,7 @@ export default async function MedicinesPage({ params, searchParams }: { params: 
           <Form key={sp.added ?? "new"} action={saveMedicineAction} className="space-y-5">
             {sp.added ? <Alert tone="success">{t("medicines.addedNext")}</Alert> : null}
             <input type="hidden" name="$slug" value={ctx.tenant.slug} />
-            <MedicineFields />
+            <MedicineFields slug={ctx.tenant.slug} />
             <div className="grid gap-2 sm:grid-cols-2">
               <SubmitButton full>{t("medicines.create")}</SubmitButton>
               <button name="op" value="another" className={buttonClass("secondary", "md", "w-full")}>

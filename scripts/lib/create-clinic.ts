@@ -19,6 +19,7 @@ import { importPriceList, parsePriceLine, upsertPriceItems, type PriceLine } fro
 import { LOGO_MAX_BYTES } from "../../src/server/clinic/branding";
 import { PLACEHOLDERS } from "../../src/server/clinic/templates";
 import { NOTE_SECTIONS } from "../../src/server/emr/record";
+import { medicineIdentity } from "../../src/lib/medicines";
 import { medicineRow, medicineSchema } from "../../src/server/emr/medicines";
 import { SPECIALTIES } from "../../src/server/scheduling/specialties";
 import { listServices, setServiceArchived } from "../../src/server/clinic/resources";
@@ -249,11 +250,12 @@ export async function applyClinicExtras(spec: ClinicSpec, specDir?: string): Pro
       const r = await tx.clinicTemplate.updateMany({ where: { tenantId: tenant.id, kind: "DIAGNOSTIC", name: t.name, archivedAt: null, serviceId: null }, data: { serviceId: service.id } });
       templatesBound += r.count;
     }
-    // Starter medicines: added by name + strength when missing.
+    // Starter medicines: added when missing; one the clinic archived or merged does not come back.
+    const have = new Set((await tx.medicine.findMany({ where: { tenantId: tenant.id }, select: { name: true, strength: true } })).map(medicineIdentity));
     let medicinesAdded = 0;
     for (const raw of spec.medicines) {
       const input = medicineSchema.parse(raw);
-      const exists = await tx.medicine.findFirst({ where: { tenantId: tenant.id, archivedAt: null, name: { equals: input.name, mode: "insensitive" }, strength: input.strength ? { equals: input.strength, mode: "insensitive" } : null }, select: { id: true } });
+      const exists = have.has(medicineIdentity(input));
       if (exists) continue;
       await tx.medicine.create({ data: { id: uuidv7(), tenantId: tenant.id, ...medicineRow(input), createdById: owner.userId }, select: { id: true } });
       medicinesAdded++;

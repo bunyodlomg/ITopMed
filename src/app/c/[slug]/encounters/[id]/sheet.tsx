@@ -207,7 +207,6 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
       lines: parseSchemeContent(x.content).items.map((it) => ({ drug: it.drug, inn: it.inn ?? "", dose: it.dose, frequency: it.frequency, route: "", durationDays: it.durationDays ?? "", times: it.times ?? "", instructions: it.instructions ?? "", medicineId: "" })),
     }))
     .filter((x) => x.lines.length > 0);
-  const hasQuick = knowledge.kb.length > 0 || knowledge.favorites.length > 0 || Boolean(prevRx?.lines.length) || schemes.length > 0;
   const tvAll = await getTranslations({ locale: pLocale, namespace: "clinic.visit" });
   const doneStudies = (studies?.results ?? []).filter((r) => !r.enteredInErrorAt);
 
@@ -318,7 +317,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
           </section>
         ) : null}
         {/* One click first (the previous treatment, the usual for the diagnosis), then writing, then the catalogue. */}
-        {canPrescribe && (hasQuick || learned?.meds.length) ? (
+        {canPrescribe ? (
           <TreatmentAssist
             action={quickRxAction}
             slug={s}

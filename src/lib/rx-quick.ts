@@ -205,6 +205,20 @@ export function parseQuickLine(raw: string): QuickLine | null {
   };
 }
 
+/**
+ * The medicine's name (and strength) while only that much of the line is written: "Таб. амлес" → "амлес".
+ * Null once the dose, hours, days or a way of taking follow, or when the line is a sentence.
+ */
+export function quickNameTyped(line: string): string | null {
+  const s = line.trim().replace(/^(?:\d{1,2}\s*[.)]\s*|[-•*·]\s+)/, "").replace(TABLET_PREFIX, "").replace(FORM_PREFIX, "").trim();
+  if (s.length < 2 || s.split(/\s+/).length > 4 || !/\p{L}{2}/u.test(s)) return null;
+  const q = parseQuickLine(line);
+  if (q?.kind !== "rx") return s;
+  const r = q.rx;
+  // A bare number may still be the strength ("Конкор 2,5").
+  return r.route || r.times || r.perDay || r.durationDays || r.longTerm || /\p{L}/u.test(r.dose) ? null : s;
+}
+
 export function parseQuickLines(text: string): QuickLine[] {
   return text
     .split(/\r?\n/)

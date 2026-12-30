@@ -1,3 +1,4 @@
+import { medicineIdentity } from "./medicines";
 import { searchText } from "./search-text";
 
 /**
@@ -80,7 +81,8 @@ export function knowledgeFor(dxText: string, kb: DxKnowledge[]): DxKnowledge[] {
   return out;
 }
 
-const drugKey = (r: { drug: string }) => searchText(r.drug);
+/** The same medicine and strength however it was spelled ("Конкор 5 мг" = "Konkor 5mg"). */
+export const drugKey = (r: { drug: string }) => medicineIdentity({ name: r.drug });
 
 /** Medicines for the diagnoses on the sheet, without the ones already prescribed today; each medicine once. */
 export function suggestedMeds(found: DxKnowledge[], already: { drug: string }[], max = 8): (RxLine & { share: number; forDx: string })[] {

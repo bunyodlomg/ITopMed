@@ -51,7 +51,7 @@ export default async function MedicinePage({ params, searchParams }: { params: P
               <Form action={saveMedicineAction} className="space-y-5">
                 <input type="hidden" name="$slug" value={ctx.tenant.slug} />
                 <input type="hidden" name="medicineId" value={m.id} />
-                <MedicineFields m={m} />
+                <MedicineFields slug={ctx.tenant.slug} m={m} />
                 <SubmitButton>{t("common.save")}</SubmitButton>
               </Form>
             ) : (

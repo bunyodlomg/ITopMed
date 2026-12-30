@@ -7,11 +7,15 @@ import { Form, useFormResult } from "@/components/ui/form";
 import { buttonClass } from "@/components/ui/primitives";
 import type { FormState } from "@/lib/form-state";
 import { rxDrugLabel, rxHowText, type RxWords } from "@/lib/rx";
-import { parseQuickLines, type QuickRx } from "@/lib/rx-quick";
+import { findMedicines, medicineLabel, medicineQuickLine, type MedicineOption } from "@/lib/medicines";
+import { parseQuickLines, quickNameTyped, type QuickRx } from "@/lib/rx-quick";
 import { SLOTS } from "@/lib/rx-schedule";
 import type { RxLine } from "@/lib/treatment-assist";
+import { useMedicineBase } from "@/components/use-medicine-base";
 import { SHEET_PLAN_EVENT } from "@/components/visit-sheet";
 
+/** A line sent here (a medicine chosen from the base) goes into the writing field, the cursor after it. */
+export const RX_WRITE_EVENT = "itm-rx-write";
 
 const TIME_CHIPS = ["8:00", "8:00-20:00", "8:30-20:30", "8:00-14:00-20:00", "19:00", "22:00"];
 const DAY_CHIPS = [3, 5, 7, 10, 14];
@@ -78,6 +82,42 @@ function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
     if (result.ok) setText("");
   }
 
+  // The clinic's base under the line being written: a name typed in part offers every strength of it.
+  const { items: base, load } = useMedicineBase(slug);
+  const [caret, setCaret] = useState(0);
+  const [chosen, setChosen] = useState("");
+  const from = text.lastIndexOf("\n", Math.max(0, caret - 1)) + 1;
+  const to = text.indexOf("\n", from) < 0 ? text.length : text.indexOf("\n", from);
+  const current = text.slice(from, to);
+  const name = current.trim() === chosen ? null : quickNameTyped(current);
+  const offered = name && base ? findMedicines(base, name, 30, !name.includes(" ")) : [];
+
+  const place = (next: string, at: number) => {
+    setText(next);
+    setCaret(at);
+    requestAnimationFrame(() => {
+      area.current?.focus();
+      area.current?.setSelectionRange(at, at);
+    });
+  };
+  const take = (m: MedicineOption) => {
+    const line = medicineQuickLine(m);
+    setChosen(line);
+    place(`${text.slice(0, from)}${line} ${text.slice(to)}`, from + line.length + 1);
+  };
+  useEffect(() => {
+    const on = (e: Event) => {
+      const line = String((e as CustomEvent<string>).detail ?? "");
+      if (!line) return;
+      const before = text.trimEnd();
+      const next = `${before}${before ? "\n" : ""}${line} `;
+      setChosen(line);
+      place(next, next.length);
+    };
+    window.addEventListener(RX_WRITE_EVENT, on);
+    return () => window.removeEventListener(RX_WRITE_EVENT, on);
+  }, [text]);
+
   /** Word buttons add to the end of the line the cursor is on. */
   const add = (piece: string) => {
     const el = area.current;
@@ -137,7 +177,12 @@ function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
         id={`${id}-text`}
         aria-describedby={`${id}-hint`}
         value={text}
-        onChange={(e) => setText(e.currentTarget.value)}
+        onFocus={() => void load()}
+        onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+        onChange={(e) => {
+          setText(e.currentTarget.value);
+          setCaret(e.currentTarget.selectionStart);
+        }}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && meds.length) {
             e.preventDefault();
@@ -150,6 +195,21 @@ function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
         placeholder={t("quick.placeholder")}
         className="block min-h-[5.75rem] w-full rounded-[var(--radius-control)] border border-border-strong bg-surface px-3 py-2.5 text-[0.9375rem] leading-relaxed text-text placeholder:text-text-3 focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]"
       />
+      {offered.length ? (
+        <div className="rounded-[8px] border border-accent/50 bg-accent-soft/40 p-2">
+          <p className="px-1 text-[0.8125rem] font-semibold text-text-2">{t("fromBase")}</p>
+          <ul tabIndex={0} aria-label={t("fromBase")} className="mt-1 max-h-56 space-y-0.5 overflow-y-auto">
+            {offered.map((m) => (
+              <li key={m.id}>
+                <button type="button" onClick={() => take(m)} className="block min-h-9 w-full rounded-[8px] px-2 py-1 text-left hover:bg-surface">
+                  <span className="break-words text-[0.875rem] font-semibold">{medicineLabel(m)}</span>
+                  {m.inn ? <span className="text-[0.8125rem] text-text-2"> ({m.inn})</span> : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {/* The word buttons come once there is a line to add them to: an empty box stays a plain box. */}
       {text.trim() ? (
         <div className="space-y-1.5">
@@ -185,6 +245,7 @@ function QuickWrite({ slug, encounterId, allergies, tabletWord }: Props) {
                   <li key={i}>{a}</li>
                 ))}
               </ul>
+              <p className="mt-1 text-[0.8125rem] text-text-2">{t("quick.adviceHint")}</p>
               {!meds.length ? (
                 <button type="button" onClick={() => { sendAdvice(); setText(""); }} className={buttonClass("secondary", "sm", "mt-2")}>
                   <Plus aria-hidden className="size-4" /> {t("quick.toPlan")}

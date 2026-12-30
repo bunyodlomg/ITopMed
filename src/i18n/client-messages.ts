@@ -624,6 +624,7 @@ export const SERVER_ONLY_MESSAGES: readonly string[] = [
   "templates.title",
   "validation.bpOrder",
   "validation.breakGlassReason",
+  "vitalNorm.legend",
   "voidReason",
   "waitingRoom",
   "welcome.accountSection",

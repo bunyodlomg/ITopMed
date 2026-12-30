@@ -11,8 +11,10 @@ import { TabletFractionPicture } from "@/components/tablet-fraction";
 import type { FormState } from "@/lib/form-state";
 import { rxDrugLabel, rxHowText, type RxWords } from "@/lib/rx";
 import { parseTimes, SLOTS } from "@/lib/rx-schedule";
-import { matchesSearch } from "@/lib/search-text";
-import { knowledgeFor, suggestedMeds, type DxKnowledge, type RxLine } from "@/lib/treatment-assist";
+import { findMedicines, matchScore, medicineLabel, medicineQuickLine, medicineSearchKey, type MedicineOption } from "@/lib/medicines";
+import { drugKey, knowledgeFor, suggestedMeds, type DxKnowledge, type RxLine } from "@/lib/treatment-assist";
+import { RX_WRITE_EVENT } from "@/components/rx-quick-write";
+import { useMedicineBase } from "@/components/use-medicine-base";
 import { SHEET_DX_EVENT } from "@/components/visit-sheet";
 
 /**
@@ -74,9 +76,9 @@ export function TreatmentAssist({
     total: (amount, unit) => t("totalShort", { amount, unit: unit || tabletWord }),
   };
   const found = useMemo(() => knowledgeFor(dx, kb), [dx, kb]);
-  const has = useMemo(() => new Set(active.map((a) => a.drug.trim().toLocaleLowerCase())), [active]);
+  const has = useMemo(() => new Set(active.map(drugKey)), [active]);
   // A returning patient: their previous treatment comes first; the usual medicines add only what it lacks.
-  const prevLines = useMemo(() => (previous?.lines ?? []).filter((l) => !has.has(l.drug.trim().toLocaleLowerCase())), [previous, has]);
+  const prevLines = useMemo(() => (previous?.lines ?? []).filter((l) => !has.has(drugKey(l))), [previous, has]);
   const byDx = useMemo(() => suggestedMeds(found, [...active, ...prevLines]), [found, active, prevLines]);
   // Medicines the doctor just took off the list (saved on the server; gone here at once).
   const [gone, setGone] = useState<string[]>([]);
@@ -89,15 +91,12 @@ export function TreatmentAssist({
     fd.set("key", drug);
     void hideAction({ nonce: 0 }, fd);
   };
-  const favs = favorites.filter((l) => !gone.includes(l.drug) && !has.has(l.drug.trim().toLocaleLowerCase()) && !byDx.some((b) => b.drug === l.drug) && !prevLines.some((p) => p.drug === l.drug)).slice(0, 10);
+  const favs = favorites.filter((l) => !gone.includes(l.drug) && !has.has(drugKey(l)) && !byDx.some((b) => b.drug === l.drug) && !prevLines.some((p) => p.drug === l.drug)).slice(0, 10);
 
   const linesRef = useRef<HTMLInputElement>(null);
   const send = (lines: RxLine[]) => {
     if (linesRef.current) linesRef.current.value = JSON.stringify(lines.map(clean));
   };
-
-  // Nothing to offer right now (everything usual is already prescribed): no empty panel.
-  if (!byDx.length && !prevLines.length && !favs.length && !schemes.length && !mine.length) return null;
 
   return (
     <Form action={action} className="space-y-4">
@@ -111,7 +110,7 @@ export function TreatmentAssist({
         <p className="text-[0.78125rem] text-text-2">{t("quickHint")}</p>
       </div>
 
-      {mine.length ? <MyMedicines lines={mine.filter((l) => !has.has(l.drug.trim().toLocaleLowerCase()))} words={words} onSend={send} /> : null}
+      <MyMedicines slug={slug} lines={mine} has={has} words={words} onSend={send} />
 
       {/* The patient's previous treatment */}
       {prevLines.length ? (
@@ -205,12 +204,51 @@ export function TreatmentAssist({
   );
 }
 
-/** A few letters of a medicine the doctor has written before: one click puts it on with the same dose, hours and note. */
-function MyMedicines({ lines, words, onSend }: { lines: RxLine[]; words: RxWords; onSend: (lines: RxLine[]) => void }) {
+/** A base entry with everything a prescription needs (the clinic's usual dose and how often), or null. */
+function completeLine(m: MedicineOption, perDay: (n: number) => string): RxLine | null {
+  const n = parseTimes(m.defaultTimes ?? "").length;
+  const frequency = m.defaultFrequency ?? (n ? perDay(n) : "");
+  if (!m.defaultDose || !frequency) return null;
+  return { drug: medicineLabel(m), inn: m.inn ?? "", dose: m.defaultDose, frequency, route: m.defaultRoute ?? "", durationDays: m.defaultDays ? String(m.defaultDays) : "", times: m.defaultTimes ?? "", instructions: m.instructions ?? "", medicineId: m.id };
+}
+
+/**
+ * A few letters find a medicine: first those the doctor has written before (one click puts it on with the
+ * same dose, hours and note), then the rest of the clinic's base, every strength. A base entry without a
+ * usual dose goes to the writing field below, where the doctor finishes the line.
+ */
+function MyMedicines({ slug, lines, has, words, onSend }: { slug: string; lines: RxLine[]; has: Set<string>; words: RxWords; onSend: (lines: RxLine[]) => void }) {
   const t = useTranslations("clinic.rx");
   const [q, setQ] = useState("");
-  const found = q.trim() ? lines.filter((l) => matchesSearch(`${l.drug} ${l.inn}`, q)).slice(0, 8) : [];
-  const first = useRef<HTMLButtonElement>(null);
+  const { items, load } = useMedicineBase(slug);
+  const typed = q.trim();
+  const own = typed ? lines.filter((l) => matchScore(typed, { name: l.drug, inn: l.inn, key: medicineSearchKey({ name: l.drug, inn: l.inn }) }) > 0).slice(0, 12) : [];
+  const ownKeys = new Set(own.map(drugKey));
+  const base = typed ? findMedicines(items ?? [], typed, 30, !own.length).filter((m) => !ownKeys.has(drugKey({ drug: medicineLabel(m) }))) : [];
+  const list = useRef<HTMLDivElement>(null);
+  const row = "flex w-full items-start gap-2 rounded-[8px] border border-border px-2.5 py-2 text-left hover:border-accent hover:bg-accent-soft disabled:opacity-60 disabled:hover:border-border disabled:hover:bg-transparent";
+  const line = (key: string, l: RxLine) => {
+    const on = has.has(drugKey(l));
+    return (
+      <li key={key}>
+        <button
+          type="submit"
+          disabled={on}
+          onClick={() => {
+            onSend([l]);
+            setTimeout(() => setQ(""), 0);
+          }}
+          className={row}
+        >
+          <Plus aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
+          <span className="min-w-0">
+            <span className="block break-words text-[0.875rem] font-semibold">{rxDrugLabel(l)}</span>
+            <span className="block text-[0.78125rem] text-text-2">{on ? t("alreadyOn") : rxHowText({ ...l, durationDays: Number(l.durationDays) || null }, words)}</span>
+          </span>
+        </button>
+      </li>
+    );
+  };
   return (
     <div className="space-y-1.5">
       <div className="relative">
@@ -220,39 +258,51 @@ function MyMedicines({ lines, words, onSend }: { lines: RxLine[]; words: RxWords
           value={q}
           aria-label={t("mineSearch")}
           placeholder={t("mineSearch")}
+          onFocus={() => void load()}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
             // Enter goes to the first match, it never sends the form by itself.
             if (e.key !== "Enter" && e.key !== "ArrowDown") return;
             e.preventDefault();
-            first.current?.focus();
+            list.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
           }}
           className="h-10 w-full rounded-[8px] border border-border-strong bg-surface-2 pl-9 pr-3 text-[0.9375rem] focus:border-brand-ink focus:bg-surface focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)]"
         />
       </div>
-      {found.length ? (
-        <ul className="space-y-1">
-          {found.map((l, i) => (
-            <li key={l.drug}>
-              <button
-                ref={i === 0 ? first : undefined}
-                type="submit"
-                onClick={() => {
-                  onSend([l]);
-                  setTimeout(() => setQ(""), 0);
-                }}
-                className="flex w-full items-start gap-2 rounded-[8px] border border-border px-2.5 py-2 text-left hover:border-accent hover:bg-accent-soft"
-              >
-                <Plus aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
-                <span className="min-w-0">
-                  <span className="block break-words text-[0.875rem] font-semibold">{rxDrugLabel(l)}</span>
-                  <span className="block text-[0.78125rem] text-text-2">{rxHowText({ ...l, durationDays: Number(l.durationDays) || null }, words)}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : q.trim() ? (
+      {own.length || base.length ? (
+        <div ref={list} tabIndex={0} role="group" aria-label={t("mineSearch")} className="max-h-96 space-y-1.5 overflow-y-auto">
+          {own.length ? <ul className="space-y-1">{own.map((l) => line(l.drug, l))}</ul> : null}
+          {base.length ? (
+            <>
+              <p className="pt-1 text-[0.8125rem] font-semibold text-text-2">{t("fromBase")}</p>
+              <ul className="space-y-1">
+                {base.map((m) => {
+                  const full = completeLine(m, words.perDay);
+                  if (full || has.has(drugKey({ drug: medicineLabel(m) }))) return line(m.id, full ?? { drug: medicineLabel(m), inn: m.inn ?? "", dose: "", frequency: "", route: "", durationDays: "", times: "", instructions: "", medicineId: m.id });
+                  return (
+                    <li key={m.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          window.dispatchEvent(new CustomEvent(RX_WRITE_EVENT, { detail: medicineQuickLine(m) }));
+                          setQ("");
+                        }}
+                        className={row}
+                      >
+                        <Plus aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
+                        <span className="min-w-0">
+                          <span className="block break-words text-[0.875rem] font-semibold">{rxDrugLabel({ drug: medicineLabel(m), inn: m.inn })}</span>
+                          <span className="block text-[0.78125rem] text-text-2">{t("writeDose")}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          ) : null}
+        </div>
+      ) : typed && items ? (
         <p className="text-[0.8125rem] text-text-2">{t("mineNone")}</p>
       ) : null}
     </div>

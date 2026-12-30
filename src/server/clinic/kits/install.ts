@@ -1,4 +1,5 @@
 import "server-only";
+import { medicineIdentity } from "@/lib/medicines";
 import { createTranslator } from "use-intl/core";
 import { Prisma } from "@/generated/prisma/client";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
@@ -138,11 +139,10 @@ export async function installKitIn(tx: Tx, ctx: ClinicContext, kit: Kit, meta: R
     });
   if (freshForms.length) await tx.clinicTemplate.createMany({ data: freshForms });
 
-  const medicineKey = (m: { name: string; strength?: string | null }) => `${norm(m.name)}|${norm(m.strength ?? "")}`;
   let medicines = 0;
   if (kit.medicines.length) {
-    const known = new Set((await tx.medicine.findMany({ where: { tenantId, archivedAt: null }, select: { name: true, strength: true } })).map(medicineKey));
-    const data = kit.medicines.map((m) => medicineSchema.parse(m)).filter((m) => !known.has(medicineKey(m))).map((m) => ({ id: uuidv7(), tenantId, ...medicineRow(m), createdById: ctx.principal.user.id }));
+    const known = new Set((await tx.medicine.findMany({ where: { tenantId, archivedAt: null }, select: { name: true, strength: true } })).map(medicineIdentity));
+    const data = kit.medicines.map((m) => medicineSchema.parse(m)).filter((m) => !known.has(medicineIdentity(m))).map((m) => ({ id: uuidv7(), tenantId, ...medicineRow(m), createdById: ctx.principal.user.id }));
     if (data.length) await tx.medicine.createMany({ data });
     medicines = data.length;
   }

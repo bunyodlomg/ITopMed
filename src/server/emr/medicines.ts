@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { sniffFileType } from "@/lib/diagnostics";
-import { MEDICINE_FORMS, matchScore, medicineSearchKey, splitStrength, searchText, type MedicineOption } from "@/lib/medicines";
+import { MEDICINE_FORMS, duplicateMedicines, matchScore, medicineIdentity, medicineLabel, medicineQueryWords, medicineSearchKey, medicineTokens, sameMedicine, splitStrength, searchText, type MedicineOption } from "@/lib/medicines";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
 import { auditClinic, inClinic, requirePermission } from "../clinic/context";
@@ -109,16 +109,18 @@ const toOption = (r: Row): MedicineOption => ({
 export async function searchMedicines(ctx: ClinicContext, q: string, take = 12): Promise<MedicineOption[]> {
   assertUse(ctx);
   const query = searchText(q.slice(0, 100));
-  const words = query.split(" ").filter(Boolean).slice(0, 6);
+  const words = medicineQueryWords(q.slice(0, 100));
   return inClinic(ctx, async (tx) => {
     if (!words.length) {
       const rows = await tx.medicine.findMany({ where: { archivedAt: null }, select: optionSelect, orderBy: [{ usageCount: "desc" }, { name: "asc" }], take });
       return rows.map(toOption);
     }
     const rows = await tx.medicine.findMany({
-      where: { archivedAt: null, AND: words.map((w) => ({ searchKey: { contains: w } })) },
+      where: { archivedAt: null, // The stored text keeps the decimal sign as it was typed.
+        AND: words.map((w) => (w.includes(".") ? { OR: [{ searchKey: { contains: w } }, { searchKey: { contains: w.replace(".", ",") } }] } : { searchKey: { contains: w } })),
+      },
       select: optionSelect,
-      take: 200,
+      take: BASE_MAX,
     });
     let hits = rows.map((r) => ({ r, s: matchScore(query, { name: r.name, inn: r.inn, key: r.searchKey, usageCount: r.usageCount }) })).filter((x) => x.s > 0);
     if (!hits.length && query.length >= 3) {
@@ -135,18 +137,37 @@ export async function searchMedicines(ctx: ClinicContext, q: string, take = 12):
       }
     }
     return hits
-      .sort((a, b) => b.s - a.s || a.r.name.localeCompare(b.r.name))
+      .sort((a, b) => b.s - a.s || medicineLabel(a.r).localeCompare(medicineLabel(b.r), undefined, { numeric: true }))
       .slice(0, take)
       .map((x) => toOption(x.r));
   });
 }
 
-/** The catalog page: everything, filtered by the search words, most used first. */
+/** No clinic's base comes near it; a list must never drop medicines silently. */
+const BASE_MAX = 5000;
+
+/** The whole active base for the browser: what is typed on a patient's sheet is then searched there and never leaves it. */
+export async function medicineBase(ctx: ClinicContext): Promise<MedicineOption[]> {
+  assertUse(ctx);
+  return inClinic(ctx, async (tx) => (await tx.medicine.findMany({ where: { tenantId: ctx.tenant.id, archivedAt: null }, select: optionSelect, orderBy: [{ usageCount: "desc" }, { name: "asc" }], take: BASE_MAX })).map(toOption));
+}
+
+/** Every strength of a name side by side, the most used name first (the rows come most used first). */
+function byName(rows: MedicineOption[]): MedicineOption[] {
+  const groups = new Map<string, MedicineOption[]>();
+  for (const m of rows) {
+    const k = medicineTokens(m.name).filter((x) => /^[a-z]/.test(x)).join(" ");
+    groups.set(k, [...(groups.get(k) ?? []), m]);
+  }
+  return [...groups.values()].flatMap((g) => g.sort((a, b) => medicineLabel(a).localeCompare(medicineLabel(b), undefined, { numeric: true })));
+}
+
+/** The catalog page: everything, filtered by the search words, most used first, the strengths of one name together. */
 export async function listMedicines(ctx: ClinicContext, opts: { q?: string; archived?: boolean } = {}) {
   assertUse(ctx);
-  if (opts.q?.trim()) return searchMedicines(ctx, opts.q, 200);
+  if (opts.q?.trim()) return searchMedicines(ctx, opts.q, 500);
   return inClinic(ctx, async (tx) =>
-    (await tx.medicine.findMany({ where: { archivedAt: opts.archived ? { not: null } : null }, select: optionSelect, orderBy: [{ usageCount: "desc" }, { name: "asc" }], take: 500 })).map(toOption),
+    byName((await tx.medicine.findMany({ where: { archivedAt: opts.archived ? { not: null } : null }, select: optionSelect, orderBy: [{ usageCount: "desc" }, { name: "asc" }], take: BASE_MAX })).map(toOption)),
   );
 }
 
@@ -175,18 +196,30 @@ function duplicate(e: unknown): never {
   throw e;
 }
 
-/** Creates (id null) or updates an entry. Name + strength are unique among the active entries. */
+/** The active entry that is this medicine already, however it was spelled (Cyrillic or Latin, "5mg" or "5 mg"). */
+async function findTwin(tx: Tx, tenantId: string, m: { name: string; strength?: string | null; form: string }, notId?: string): Promise<string | null> {
+  const rows = await tx.medicine.findMany({ where: { tenantId, archivedAt: null, ...(notId ? { id: { not: notId } } : {}) }, select: { id: true, name: true, strength: true, form: true }, orderBy: [{ usageCount: "desc" }, { createdAt: "asc" }] });
+  return rows.find((x) => sameMedicine(x, m))?.id ?? null;
+}
+
+/** Creates (id null) or updates an entry. One medicine in one strength and form is written once. */
 export async function saveMedicine(ctx: ClinicContext, id: string | null, raw: unknown, meta: RequestMeta): Promise<string> {
   requirePermission(ctx, "medicines.manage");
   const input = medicineSchema.parse(raw);
   return inClinic(ctx, async (tx) => {
     if (id) {
       if (!uuid.safeParse(id).success) throw new DomainError("errors.notFound");
+      const old = await tx.medicine.findFirst({ where: { id, archivedAt: null }, select: { name: true, strength: true, form: true } });
+      if (!old) throw new DomainError("errors.notFound");
+      // An entry written twice long ago can still be corrected; it may not become a new double.
+      const renamed = medicineIdentity(old) !== medicineIdentity(input) || old.form !== input.form;
+      if (renamed && (await findTwin(tx, ctx.tenant.id, input, id))) throw new DomainError("errors.medicineExists");
       const r = await tx.medicine.updateMany({ where: { id, archivedAt: null }, data: data(input) });
       if (r.count !== 1) throw new DomainError("errors.notFound");
       await auditClinic(tx, ctx, meta, { action: "medicine.updated", entityType: "Medicine", entityId: id });
       return id;
     }
+    if (await findTwin(tx, ctx.tenant.id, input)) throw new DomainError("errors.medicineExists");
     const newId = uuidv7();
     await tx.medicine.create({ data: { id: newId, tenantId: ctx.tenant.id, ...data(input), createdById: ctx.principal.user.id }, select: { id: true } });
     await auditClinic(tx, ctx, meta, { action: "medicine.created", entityType: "Medicine", entityId: newId });
@@ -194,11 +227,58 @@ export async function saveMedicine(ctx: ClinicContext, id: string | null, raw: u
   }).catch(duplicate);
 }
 
+/**
+ * Medicines written two or three times become one: the entry with a photo, then the most prescribed one
+ * stays, takes what only the others had and their count; the others go to the archive (nothing is deleted).
+ * Returns how many left the list.
+ */
+export async function mergeDuplicateMedicines(ctx: ClinicContext, meta: RequestMeta): Promise<number> {
+  requirePermission(ctx, "medicines.manage");
+  return inClinic(ctx, async (tx) => {
+    const rows = await tx.medicine.findMany({ where: { tenantId: ctx.tenant.id, archivedAt: null }, select: optionSelect, orderBy: [{ usageCount: "desc" }, { createdAt: "asc" }] });
+    let gone = 0;
+    for (const group of duplicateMedicines(rows)) {
+      const keep = group.find((m) => m.photoMime) ?? group[0]!;
+      const rest = group.filter((m) => m !== keep);
+      const first = <K extends keyof Row>(k: K): Row[K] => keep[k] ?? rest.find((m) => m[k] !== null)?.[k] ?? keep[k];
+      // The usual dose, hours and days belong together: all from one entry.
+      const usual = [keep, ...rest].find((m) => m.defaultDose) ?? keep;
+      const merged = { name: keep.name, strength: first("strength"), inn: first("inn"), drugGroup: first("drugGroup"), manufacturer: first("manufacturer") };
+      // The name may hold the strength already ("Amlessa 4/10"): not written a second time.
+      if (!keep.strength && medicineIdentity(keep) !== medicineIdentity(merged)) merged.strength = null;
+      await tx.medicine.updateMany({ where: { tenantId: ctx.tenant.id, id: { in: rest.map((m) => m.id) } }, data: { archivedAt: new Date() } });
+      await tx.medicine.updateMany({
+        where: { tenantId: ctx.tenant.id, id: keep.id },
+        data: {
+          ...merged,
+          form: keep.form === "other" ? (rest.find((m) => m.form !== "other")?.form ?? "other") : keep.form,
+          defaultDose: usual.defaultDose,
+          defaultFrequency: usual.defaultFrequency,
+          defaultRoute: usual.defaultRoute,
+          defaultTimes: usual.defaultTimes,
+          defaultDays: usual.defaultDays,
+          instructions: usual.instructions,
+          usageCount: group.reduce((n, m) => n + m.usageCount, 0),
+          searchKey: medicineSearchKey(merged),
+        },
+      });
+      for (const m of rest) await auditClinic(tx, ctx, meta, { action: "medicine.archived", entityType: "Medicine", entityId: m.id, metadata: { mergedInto: keep.id } });
+      await auditClinic(tx, ctx, meta, { action: "medicine.updated", entityType: "Medicine", entityId: keep.id, metadata: { merged: rest.length } });
+      gone += rest.length;
+    }
+    return gone;
+  });
+}
+
 /** Archived entries leave the search; prescriptions that used them keep their text. */
 export async function archiveMedicine(ctx: ClinicContext, id: string, restore: boolean, meta: RequestMeta) {
   requirePermission(ctx, "medicines.manage");
   if (!uuid.safeParse(id).success) throw new DomainError("errors.notFound");
   await inClinic(ctx, async (tx) => {
+    if (restore) {
+      const m = await tx.medicine.findUnique({ where: { id }, select: { name: true, strength: true, form: true } });
+      if (m && (await findTwin(tx, ctx.tenant.id, m, id))) throw new DomainError("errors.medicineExists");
+    }
     const r = await tx.medicine.updateMany({ where: { id, archivedAt: restore ? { not: null } : null }, data: { archivedAt: restore ? null : new Date() } });
     if (r.count !== 1) throw new DomainError("errors.notFound");
     await auditClinic(tx, ctx, meta, { action: restore ? "medicine.restored" : "medicine.archived", entityType: "Medicine", entityId: id });
@@ -249,16 +329,22 @@ export async function catalogForPrescription(
 ): Promise<string | null> {
   if (rx.medicineId) {
     const r = await tx.medicine.updateMany({ where: { id: rx.medicineId, archivedAt: null }, data: { usageCount: { increment: 1 } } });
-    if (r.count !== 1) throw new DomainError("errors.notFound");
-    return rx.medicineId;
+    if (r.count === 1) return rx.medicineId;
+    // Taken off the base since (an earlier prescription still names it): the prescription is written all the
+    // same, linked to the entry that replaced it, if there is one.
+    const old = await tx.medicine.findUnique({ where: { id: rx.medicineId }, select: { name: true, strength: true, form: true } });
+    if (!old) throw new DomainError("errors.notFound");
+    const twin = await findTwin(tx, ctx.tenant.id, old);
+    if (twin) await tx.medicine.updateMany({ where: { id: twin }, data: { usageCount: { increment: 1 } } });
+    return twin;
   }
   if (!rx.saveToCatalog || !ctx.permissions.has("medicines.manage")) return null;
   const { name, strength } = splitStrength(rx.drug);
   if (name.length < 2 || name.length > 120) return null;
-  const existing = await tx.medicine.findFirst({ where: { archivedAt: null, name: { equals: name, mode: "insensitive" }, strength: strength ? { equals: strength, mode: "insensitive" } : null }, select: { id: true } });
+  const existing = await findTwin(tx, ctx.tenant.id, { name, strength, form: guessForm(rx.dose) });
   if (existing) {
-    await tx.medicine.update({ where: { id: existing.id }, data: { usageCount: { increment: 1 } }, select: { id: true } });
-    return existing.id;
+    await tx.medicine.updateMany({ where: { id: existing }, data: { usageCount: { increment: 1 } } });
+    return existing;
   }
   const parsed = medicineSchema.safeParse({
     name,

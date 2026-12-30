@@ -1762,7 +1762,8 @@
         "toPlan": "Add to the recommendations",
         "add": "{count, plural, one {Add # medicine} other {Add # medicines}}",
         "ctrlEnter": "or Ctrl+Enter",
-        "dripDose": "1 infusion"
+        "dripDose": "1 infusion",
+        "adviceHint": "If this is a medicine, add its dose, for example \"1 tab\"."
       },
       "paper": {
         "tabPrefix": "Tab.",
@@ -1782,8 +1783,8 @@
       "editOf": "Change {name}",
       "edit": "Change",
       "editSave": "Save",
-      "mineSearch": "Search my medicines…",
-      "mineNone": "You have not prescribed this before. Add it with the search below.",
+      "mineSearch": "Find a medicine: mine and the base…",
+      "mineNone": "No such medicine found. Write it yourself below.",
       "changed": "The medicine was changed.",
       "nextVisitLine": "Next visit:",
       "bring": "Please bring: {list}",
@@ -1792,7 +1793,10 @@
       "sizeCompact": "Compact (saves paper)",
       "colDrug": "Medicine",
       "colDose": "Dose",
-      "colTimes": "Intake times"
+      "colTimes": "Intake times",
+      "fromBase": "From the medicine base",
+      "alreadyOn": "Already on the sheet",
+      "writeDose": "Choose it and write the dose"
     },
     "telegram": {
       "title": "Telegram bot",
@@ -4399,7 +4403,14 @@
       "patch": "Patch",
       "solution": "Solution",
       "other": "Other"
-    }
+    },
+    "inBase": "Already in the base:",
+    "exactInBase": "{name} is already in the base. No need to write it again.",
+    "notInBase": "Not in the base yet, you can add it.",
+    "doublesTitle": "{count, plural, one {# medicine is written more than once} other {# medicines are written more than once}}",
+    "doublesHint": "One entry of each stays, the others go to the archive. Nothing is deleted and old prescriptions do not change.",
+    "merge": "Merge the repeats",
+    "merged": "{count, plural, one {# repeated entry moved to the archive.} other {# repeated entries moved to the archive.}}"
   },
   "historyWizard": {
     "eyebrow": "Create the history",

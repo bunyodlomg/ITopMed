@@ -1,19 +1,25 @@
 import { getTranslations } from "next-intl/server";
+import { KnownMedicines } from "@/components/known-medicines";
 import { MedicineFormPicker } from "@/components/medicine-form-picker";
 import { TextAreaField, TextField } from "@/components/ui/form";
 import { MEDICINE_FORMS, type MedicineOption } from "@/lib/medicines";
 
 /** The catalog entry's fields (new entry in the drawer, or the entry's own page). */
-export async function MedicineFields({ m }: { m?: MedicineOption }) {
+export async function MedicineFields({ slug, m }: { slug: string; m?: MedicineOption }) {
   const t = await getTranslations("medicines");
   const opt = t("optional");
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
-        <TextField name="name" label={t("name")} hint={t("nameHint")} defaultValue={m?.name} />
-        <TextField name="strength" label={t("strength")} placeholder="5 mg" defaultValue={m?.strength ?? ""} optionalLabel={opt} />
-      </div>
-      <MedicineFormPicker label={t("formLabel")} defaultValue={m?.form ?? "tablet"} options={MEDICINE_FORMS.map((f) => ({ value: f, label: t(`form.${f}`) }))} />
+      <KnownMedicines
+        slug={slug}
+        self={m}
+        form={<MedicineFormPicker label={t("formLabel")} defaultValue={m?.form ?? "tablet"} options={MEDICINE_FORMS.map((f) => ({ value: f, label: t(`form.${f}`) }))} />}
+      >
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
+          <TextField name="name" label={t("name")} hint={t("nameHint")} defaultValue={m?.name} />
+          <TextField name="strength" label={t("strength")} placeholder="5 mg" defaultValue={m?.strength ?? ""} optionalLabel={opt} />
+        </div>
+      </KnownMedicines>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField name="inn" label={t("inn")} hint={t("innHint")} defaultValue={m?.inn ?? ""} optionalLabel={opt} className="sm:col-span-2" />
         <TextField name="drugGroup" label={t("group")} hint={t("groupHint")} defaultValue={m?.drugGroup ?? ""} optionalLabel={opt} />
