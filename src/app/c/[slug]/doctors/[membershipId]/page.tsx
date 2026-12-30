@@ -68,6 +68,7 @@ export default async function DoctorPage({ params, searchParams }: { params: Pro
               <TextField name="bufferMinutes" label={t("clinic.doctors.buffer")} hint={t("clinic.doctors.bufferHint")} inputMode="numeric" defaultValue={String(p?.bufferMinutes ?? 0)} />
               <TextField name="contactPhone" type="tel" label={t("clinic.doctors.contactPhone")} hint={t("clinic.doctors.contactHint")} defaultValue={p?.contactPhone ?? ""} optionalLabel={t("common.optional")} />
               <TextField name="contactTelegram" label={t("clinic.doctors.contactTelegram")} hint={t("clinic.doctors.contactTelegramHint")} defaultValue={p?.contactTelegram ?? ""} optionalLabel={t("common.optional")} />
+              <TextField name="paperName" label={t("clinic.doctors.paperName")} hint={t("clinic.doctors.paperNameHint")} defaultValue={p?.paperName ?? ""} optionalLabel={t("common.optional")} />
               <label className={`${choice} sm:col-span-2`}>
                 <input type="checkbox" name="acceptsOnlineBooking" defaultChecked={p?.acceptsOnlineBooking ?? false} className="size-4 accent-[var(--accent)]" />
                 {t("clinic.doctors.onlineBooking")}

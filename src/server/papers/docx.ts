@@ -29,9 +29,9 @@ function run(text: string, o: RunOpts = {}): string {
     .join("");
 }
 
-type ParaOpts = { align?: "center" | "left"; after?: number; shade?: string; barColor?: string };
+type ParaOpts = { align?: "center" | "left" | "right"; after?: number; shade?: string; barColor?: string };
 const para = (runs: string, o: ParaOpts = {}) =>
-  `<w:p><w:pPr>${o.barColor ? `<w:pBdr><w:left w:val="single" w:sz="24" w:space="6" w:color="${o.barColor}"/></w:pBdr>` : ""}${o.shade ? `<w:shd w:val="clear" w:color="auto" w:fill="${o.shade}"/>` : ""}<w:spacing w:after="${o.after ?? 80}"/>${o.align === "center" ? '<w:jc w:val="center"/>' : ""}</w:pPr>${runs}</w:p>`;
+  `<w:p><w:pPr>${o.barColor ? `<w:pBdr><w:left w:val="single" w:sz="24" w:space="6" w:color="${o.barColor}"/></w:pBdr>` : ""}${o.shade ? `<w:shd w:val="clear" w:color="auto" w:fill="${o.shade}"/>` : ""}<w:spacing w:after="${o.after ?? 80}"/>${o.align === "center" || o.align === "right" ? `<w:jc w:val="${o.align}"/>` : ""}</w:pPr>${runs}</w:p>`;
 
 /** Pixel size of a PNG / JPEG (for the picture's frame). */
 export function imageSize(img: PaperImage): { w: number; h: number } | null {
@@ -110,7 +110,7 @@ export function renderDocx(paper: Paper): Uint8Array {
         body.push(para(run(b.text, { bold: true, size: 11.5 }), { after: 60 }));
         break;
       case "text":
-        body.push(para(run(b.text, { bold: b.bold, size: b.small ? 8.5 : undefined, color: b.small ? "5F6670" : undefined }), { after: 120 }));
+        body.push(para(run(b.text, { bold: b.bold, size: b.small ? 8.5 : b.lead ? 12 : undefined, color: b.small ? "5F6670" : undefined }), { after: 120 }));
         break;
       case "fields":
         for (const [label, value] of b.rows) body.push(para(run(`${label}: `, { bold: true }) + run(value), { after: 40 }));
@@ -134,13 +134,22 @@ export function renderDocx(paper: Paper): Uint8Array {
         break;
       }
       case "highlight":
-        if (b.title) body.push(para(run(b.title, { bold: true }), { shade: "FFF2C7", barColor: "D98C0D", after: 0 }));
-        for (const l of b.lines) body.push(para(run(l, { bold: true }), { shade: "FFF2C7", barColor: "D98C0D", after: 0 }));
+        if (b.title) body.push(para(run(b.title, { bold: true, size: b.small ? 8.5 : undefined }), { shade: "FFF2C7", barColor: "D98C0D", after: 0 }));
+        for (const l of b.lines) body.push(para(run(l, { bold: true, size: b.small ? 8.5 : undefined }), { shade: "FFF2C7", barColor: "D98C0D", after: 0 }));
         body.push(para("", { after: 120 }));
         break;
       case "image":
         body.push(picture(b.image, 480, 330));
         break;
+      case "foot": {
+        const cell = (content: string) => `<w:tc><w:tcPr><w:tcW w:w="4953" w:type="dxa"/></w:tcPr>${content || para("", { after: 0 })}</w:tc>`;
+        body.push(
+          `<w:tbl><w:tblPr><w:tblW w:w="9906" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="8" w:color="${ink}"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="4953"/><w:gridCol w:w="4953"/></w:tblGrid>` +
+            `<w:tr>${cell(b.sign ? para(run(`${b.sign}  ____________________`), { after: 0 }) : "")}${cell(b.contact.map((l) => para(run(l, { bold: true, color: ink }), { align: "right", after: 0 })).join(""))}</w:tr></w:tbl>`,
+          para("", { after: 0 }),
+        );
+        break;
+      }
       case "signature":
         body.push(para(run(`${b.text}  ______________________`), { after: 120 }) );
         break;

@@ -83,19 +83,26 @@ export function visitPaperScore(content: string): number {
 }
 
 /**
- * The clinic's own visit blank may not foresee the tests to take and the next visit: both are
- * printed right under its recommendations then (nothing is added when the visit has neither).
+ * A visit blank in the parts the paper sets apart: `body` (patient, diagnosis, recommendations: the large
+ * text) and `sign` (the doctor's line under them, which goes to the foot of the sheet). The tests to take
+ * and the doctor's phone and Telegram leave the text: the foot prints them itself, whether the blank
+ * foresees them or not. Any other paper stays whole.
  */
-export function withVisitLines(content: string, label: { labs: string; next: string | null }): string {
-  if (visitPaperScore(content) < 4) return content;
-  const has = (k: string) => new RegExp(`\\{\\{\\s*${k.replace(".", "\\.")}\\s*\\}\\}`).test(content);
-  // `next: null`: the paper prints the next visit in a block of its own.
-  const add = [...(has("labs") ? [] : ["", label.labs, "{{labs}}"]), ...(has("visit.nextVisit") || label.next === null ? [] : ["", `${label.next} {{visit.nextVisit}}`])];
-  if (!add.length) return content;
+export function visitPaperParts(content: string): { body: string; sign: string | null } {
+  if (visitPaperScore(content) < 4) return { body: content, sign: null };
+  const has = (line: string, keys: string) => new RegExp(`\\{\\{\\s*(?:${keys})\\s*\\}\\}`).test(line);
   const lines = asOneTreatmentList(content).split("\n");
-  const at = lines.findLastIndex((l) => /\{\{\s*(treatment|prescriptions|note\.plan)\s*\}\}/.test(l));
-  if (at < 0) return content;
-  return [...lines.slice(0, at + 1), ...add, ...lines.slice(at + 1)].join("\n");
+  const plan = lines.findLastIndex((l) => has(l, "treatment|prescriptions|note\\.plan"));
+  const out: string[] = [];
+  let sign: string | null = null;
+  lines.forEach((line, i) => {
+    if (has(line, "labs")) {
+      // With its own heading ("Topshirilishi kerak bo'lgan tahlillar:").
+      if (/^[^{}]*:\s*$/.test(out.at(-1) ?? "") && out.at(-1)!.trim()) out.pop();
+    } else if (i > plan && has(line, "doctor\\.fullName") && sign === null) sign = line;
+    else if (!(i > plan && has(line, "doctor\\.phone|doctor\\.telegram"))) out.push(line);
+  });
+  return { body: out.join("\n").trimEnd(), sign };
 }
 
 /**

@@ -821,6 +821,8 @@
       "contactPhone": "Phone (for patients)",
       "contactHint": "Printed on conclusions for patients' questions.",
       "contactTelegram": "Telegram",
+      "paperName": "Name on papers",
+      "paperNameHint": "At the foot of the visit paper, beside the phone. E.g. F.N. Qoraboyev.",
       "contactTelegramHint": "E.g. @dr_farhod — printed on conclusions.",
       "commission": "Doctor's share",
       "commissionHint": "The doctor's percentage of money received for their patients; the doctor sees it day by day on “My earnings”. Empty = not set.",
@@ -2356,6 +2358,8 @@
       },
       "foot": {
         "papersTitle": "All your papers",
+        "phone": "Tel",
+        "telegram": "Telegram",
         "papersHint": "Scan with your phone camera: visit, echo and other papers as PDF, ready to print.",
         "channelTitle": "Our Telegram channel",
         "channelHint": "Scan and join: advice and news."

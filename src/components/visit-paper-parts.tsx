@@ -1,4 +1,5 @@
-import { CalendarClock, FlaskConical, Stethoscope } from "lucide-react";
+import { CalendarClock, FlaskConical, Phone, Send, Stethoscope } from "lucide-react";
+import type { CSSProperties } from "react";
 
 type Tr = (key: string, values?: Record<string, string | number>) => string;
 
@@ -13,70 +14,112 @@ export interface NextVisitView {
   note: string;
 }
 
-/**
- * "Qayta ko'rik" at the foot of the visit paper: the day, the approximate time and the expected
- * turn the program booked, what will be done then (the clinic's services) and the tests to take
- * before coming. Printed in the paper's language.
- */
-export function NextVisitBlock({ next, t }: { next: NextVisitView; t: Tr }) {
+const PRINT_COLOURS = "[print-color-adjust:exact] [-webkit-print-color-adjust:exact]";
+
+/** The tests to take, one small line under the recommendations; still marked, so that they are not skipped. */
+export function LabsToTake({ labs, t }: { labs: string[]; t: Tr }) {
+  if (!labs.length) return null;
   return (
-    <section aria-label={t("clinic.paper.next.title")} className="break-inside-avoid rounded-[12px] border-2 border-accent bg-accent-soft/40 px-4 py-3 [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
-      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="inline-flex items-center gap-1.5 text-[0.9375rem] font-bold uppercase tracking-[0.03em] text-accent">
-          <CalendarClock aria-hidden className="size-4" /> {t("clinic.paper.next.title")}
-        </span>
-        <span className="text-[1.0625rem] font-extrabold tabular-nums">{next.date}</span>
-        {next.time ? <span className="text-[0.9375rem] font-semibold tabular-nums">{t("clinic.paper.next.about", { time: next.time })}</span> : null}
-        {next.turn ? <span className="rounded-full bg-accent-solid px-2 py-px text-[0.8125rem] font-bold tabular-nums text-on-accent">{t("clinic.paper.next.turn", { turn: next.turn })}</span> : null}
+    <section className={`break-inside-avoid rounded-r-[6px] border-l-[3px] border-warning bg-warning-soft/60 px-2 py-1 text-[0.75rem] leading-snug ${PRINT_COLOURS}`}>
+      <p>
+        <FlaskConical aria-hidden className="mr-1 inline size-3.5 align-[-0.15em] text-warning" />
+        <strong className="font-semibold">{t("clinic.rx.labsToTake")}</strong> {labs.join(" · ")}
       </p>
-      {next.services.length ? (
-        <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
-          <span className="inline-flex items-center gap-1 font-semibold">
-            <Stethoscope aria-hidden className="size-3.5 text-accent" /> {t("clinic.paper.next.services")}:
-          </span>
-          {next.services.map((s) => (
-            <span key={s} className="rounded-[6px] border border-accent/40 bg-surface px-1.5 py-px font-medium">
-              {s}
-            </span>
-          ))}
-        </p>
-      ) : null}
-      {next.labs.length ? (
-        <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
-          <span className="inline-flex items-center gap-1 font-semibold">
-            <FlaskConical aria-hidden className="size-3.5 text-accent" /> {t("clinic.paper.next.labs")}:
-          </span>
-          {next.labs.map((s) => (
-            <span key={s} className="rounded-[6px] border-l-4 border-warning bg-warning-soft px-1.5 py-px font-semibold">
-              {s}
-            </span>
-          ))}
-        </p>
-      ) : null}
-      {next.note ? <p className="mt-1.5 text-[0.8125rem]">{next.note}</p> : null}
-      {next.time ? <p className="mt-1.5 text-[0.6875rem] text-text-2">{t("clinic.paper.next.approxHint")}</p> : null}
     </section>
   );
 }
 
-/** QR codes at the very foot of the paper: the patient's papers (portal) and the clinic's Telegram channel. */
-export function PaperFoot({ papers, channel, t }: { papers: { url: string; qr: string } | null; channel: { url: string; qr: string } | null; t: Tr }) {
-  if (!papers && !channel) return null;
+/**
+ * "Qayta ko'rik" near the foot of the visit paper, kept small: the day, the approximate time and the
+ * expected turn the program booked, what will be done then (the clinic's services) and the tests to
+ * take before coming. Printed in the paper's language.
+ */
+export function NextVisitBlock({ next, t }: { next: NextVisitView; t: Tr }) {
+  const more = [
+    { icon: Stethoscope, label: t("clinic.paper.next.services"), list: next.services },
+    { icon: FlaskConical, label: t("clinic.paper.next.labs"), list: next.labs },
+  ].filter((x) => x.list.length);
+  return (
+    <section aria-label={t("clinic.paper.next.title")} className={`break-inside-avoid rounded-[8px] border border-accent bg-accent-soft/40 px-2.5 py-1.5 text-[0.75rem] leading-snug ${PRINT_COLOURS}`}>
+      <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+        <span className="inline-flex items-center gap-1 font-bold uppercase tracking-[0.03em] text-accent">
+          <CalendarClock aria-hidden className="size-3.5" /> {t("clinic.paper.next.title")}
+        </span>
+        <span className="text-[0.875rem] font-extrabold tabular-nums">{next.date}</span>
+        {next.time ? <span className="font-semibold tabular-nums">{t("clinic.paper.next.about", { time: next.time })}</span> : null}
+        {next.turn ? <span className="font-semibold tabular-nums">· {t("clinic.paper.next.turn", { turn: next.turn })}</span> : null}
+        {next.time ? <span className="text-[0.625rem] text-text-2">{t("clinic.paper.next.approxHint")}</span> : null}
+      </p>
+      {more.length || next.note ? (
+        <p className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
+          {more.map(({ icon: Icon, label, list }) => (
+            <span key={label}>
+              <Icon aria-hidden className="mr-1 inline size-3 align-[-0.1em] text-accent" />
+              <strong className="font-semibold">{label}:</strong> {list.join(", ")}
+            </span>
+          ))}
+          {next.note ? <span>{next.note}</span> : null}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+export interface DoctorContact {
+  name: string;
+  phone: string | null;
+  telegram: string | null;
+}
+
+/**
+ * The very foot of the visit paper: the doctor's line to sign, then small QR codes (the patient's papers
+ * in the portal, the clinic's Telegram channel) and, in the bottom right corner, whom to call.
+ */
+export function PaperFoot({ sign, contact, ink, papers, channel, t }: { sign: string | null; contact: DoctorContact | null; ink: string; papers: { url: string; qr: string } | null; channel: { url: string; qr: string } | null; t: Tr }) {
+  if (!sign && !contact && !papers && !channel) return null;
   const item = (qr: string, title: string, hint: string, url: string) => (
-    <figure className="flex min-w-0 items-center gap-2.5">
+    <figure className="flex min-w-0 flex-1 basis-40 items-center gap-2">
       {/* eslint-disable-next-line @next/next/no-img-element -- QR code generated on the server */}
-      <img src={qr} alt="" width={64} height={64} className="shrink-0" />
-      <figcaption className="min-w-0 text-[0.6875rem] leading-snug">
-        <span className="block text-[0.75rem] font-bold">{title}</span>
+      <img src={qr} alt="" width={54} height={54} className="shrink-0" />
+      <figcaption className="min-w-0 text-[0.5625rem] leading-tight">
+        <span className="block text-[0.6875rem] font-bold">{title}</span>
         <span className="block text-text-2">{hint}</span>
-        <span className="block break-all font-medium text-accent">{url.replace(/^https?:\/\//, "")}</span>
+        <span className="block font-medium text-accent [overflow-wrap:anywhere]">{url.replace(/^https?:\/\//, "").replace(/\/login\?.*$/, "")}</span>
       </figcaption>
     </figure>
   );
+  const label = sign ? /^([^:]{2,40}:)(.*)$/.exec(sign) : null;
   return (
-    <footer className="grid break-inside-avoid gap-4 border-t border-dashed border-border-strong pt-3 sm:grid-cols-2 print:grid-cols-2">
-      {papers ? item(papers.qr, t("clinic.paper.foot.papersTitle"), t("clinic.paper.foot.papersHint"), papers.url) : null}
-      {channel ? item(channel.qr, t("clinic.paper.foot.channelTitle"), t("clinic.paper.foot.channelHint"), channel.url) : null}
+    <footer style={{ "--paper-ink": ink } as CSSProperties} className="break-inside-avoid">
+      {sign ? (
+        <p className="flex flex-wrap items-end gap-x-3 text-[0.875rem] leading-snug">
+          <span>{label ? <><strong className="font-semibold">{label[1]}</strong>{label[2]}</> : sign}</span>
+          <span aria-hidden className="mb-0.5 inline-block w-40 border-b border-text" />
+        </p>
+      ) : null}
+      {contact || papers || channel ? (
+        <div className={`mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-(--paper-ink) pt-2 sm:flex-nowrap print:flex-nowrap ${PRINT_COLOURS}`}>
+          {papers ? item(papers.qr, t("clinic.paper.foot.papersTitle"), t("clinic.paper.foot.papersHint"), papers.url) : null}
+          {channel ? item(channel.qr, t("clinic.paper.foot.channelTitle"), t("clinic.paper.foot.channelHint"), channel.url) : null}
+          {contact ? (
+            <address className="ml-auto max-w-full shrink-0 border-l-[3px] border-(--paper-ink) pl-3 not-italic leading-snug">
+              <p className="text-[1.0625rem] font-extrabold text-(--paper-ink)">{contact.name}</p>
+              {contact.phone ? (
+                <p className="whitespace-nowrap text-[0.875rem] font-bold tabular-nums">
+                  <Phone aria-hidden className="mr-1.5 inline size-3.5 align-[-0.15em] text-(--paper-ink)" />
+                  <span className="font-medium">{t("clinic.paper.foot.phone")}:</span> {contact.phone}
+                </p>
+              ) : null}
+              {contact.telegram ? (
+                <p className="whitespace-nowrap text-[0.875rem] font-bold">
+                  <Send aria-hidden className="mr-1.5 inline size-3.5 align-[-0.15em] text-(--paper-ink)" />
+                  <span className="font-medium">{t("clinic.paper.foot.telegram")}:</span> {contact.telegram}
+                </p>
+              ) : null}
+            </address>
+          ) : null}
+        </div>
+      ) : null}
     </footer>
   );
 }

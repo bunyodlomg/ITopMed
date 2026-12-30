@@ -107,6 +107,13 @@ export const doctorProfileSchema = z.object({
     .refine((v) => v === "" || /^\+?[\d\s()-]{7,32}$/.test(v), "validation.phone")
     .transform((v) => (v === "" ? undefined : v))
     .optional(),
+  /** The name as printed beside the phone at a paper's foot ("Ф.Н. Қорабоев"); not sent = unchanged. */
+  paperName: z
+    .string()
+    .trim()
+    .max(80, "validation.tooLong")
+    .transform((v) => (v === "" ? null : v))
+    .optional(),
   contactTelegram: z
     .string()
     .trim()

@@ -17,16 +17,18 @@ export type PaperBlock =
   /** A section heading (bold). */
   | { t: "heading"; text: string }
   /** Running text; "\n" starts a new line. */
-  | { t: "text"; text: string; bold?: boolean; small?: boolean }
+  | { t: "text"; text: string; bold?: boolean; small?: boolean; lead?: boolean }
   /** "Label: value" lines. */
   | { t: "fields"; rows: [label: string, value: string][] }
   /** A simple grid; `strong` rows (values outside the reference range) are bold; `compact`: two thirds of the width, small print. */
   | { t: "table"; compact?: boolean; head: string[]; rows: { cells: string[]; strong?: boolean }[] }
   /** Lines the patient must not miss (lab tests still to take, intake hours). */
-  | { t: "highlight"; title?: string; lines: string[] }
+  | { t: "highlight"; title?: string; lines: string[]; small?: boolean }
   | { t: "image"; image: PaperImage }
   /** "Doctor: Name ______" at the end. */
-  | { t: "signature"; text: string };
+  | { t: "signature"; text: string }
+  /** The visit paper's end, at the bottom of the sheet: the doctor's line to sign on the left, name, phone and Telegram in the right corner. */
+  | { t: "foot"; sign: string | null; contact: string[] };
 
 export interface Paper {
   kind: PaperKind;

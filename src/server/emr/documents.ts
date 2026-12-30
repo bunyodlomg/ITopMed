@@ -72,7 +72,7 @@ export async function documentForVisit(ctx: ClinicContext, encounterId: string, 
     const handed = await handOverVisit(tx, ctx, e, { ...opts, hold: e.status !== "CLOSED" && !isVisitPaper(template.content) });
     const tenant = await tx.tenant.findUniqueOrThrow({ where: { id: ctx.tenant.id }, select: { name: true, legalName: true, address: true, contactPhone: true } });
     const doctor = e.doctorProfileId
-      ? await tx.doctorProfile.findUnique({ where: { id: e.doctorProfileId }, select: { specialty: true, contactPhone: true, contactTelegram: true, membership: { select: { user: { select: { fullName: true } } } } } })
+      ? await tx.doctorProfile.findUnique({ where: { id: e.doctorProfileId }, select: { specialty: true, contactPhone: true, contactTelegram: true, paperName: true, membership: { select: { user: { select: { fullName: true } } } } } })
       : null;
     // Lab tests ordered in this visit and not yet taken: printed highlighted so the patient does not skip them.
     const labs = await labsToTakeIn(tx, e.id);

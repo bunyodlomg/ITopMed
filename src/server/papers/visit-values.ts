@@ -32,7 +32,7 @@ interface VisitDoc {
   };
   note: { complaints: string | null; history: string | null; examination: string | null; assessment: string | null; plan: string | null } | null;
   tenant: { name: string; legalName: string | null; address: string | null; contactPhone: string | null };
-  doctor: { specialty: string; contactPhone: string | null; contactTelegram: string | null; membership: { user: { fullName: string } } } | null;
+  doctor: { specialty: string; contactPhone: string | null; contactTelegram: string | null; paperName?: string | null; membership: { user: { fullName: string } } } | null;
   labsToTake: string[];
   labItems?: string[];
   labNote?: string;
@@ -241,6 +241,12 @@ export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: s
     today: dmy(new Date(), tz),
     "care.since": dmy(d.careSince ?? e.startedAt, tz),
   };
+}
+
+/** The doctor's name, phone and Telegram for the paper's bottom corner, in the paper's script; null without a phone or a Telegram. */
+export function doctorContact(doctor: VisitDoc["doctor"], paperLocale: string): { name: string; phone: string | null; telegram: string | null } | null {
+  if (!doctor?.contactPhone && !doctor?.contactTelegram) return null;
+  return { name: inScript(paperLocale, doctor.paperName ?? doctor.membership.user.fullName), phone: doctor.contactPhone || null, telegram: doctor.contactTelegram || null };
 }
 
 /** The latest value of each measurement kind as a number (for the paper's table). */

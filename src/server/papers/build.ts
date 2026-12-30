@@ -10,14 +10,14 @@ import type { RequestMeta } from "../auth/platform-auth";
 import { getLetterhead } from "../clinic/branding";
 import { inClinic } from "../clinic/context";
 import { paperOptionsOfUser } from "../clinic/paper-options";
-import { renderDocument, visitPaperScore, withVisitLines } from "../clinic/templates";
+import { renderDocument, visitPaperScore, visitPaperParts } from "../clinic/templates";
 import { vitalRows } from "@/lib/vital-norms";
 import { labNorm } from "@/lib/lab-norm";
 import { diagnosticForPrint } from "../emr/diagnostics";
 import { documentForVisit, prescriptionForPrint } from "../emr/documents";
 import { labOrderForPrint } from "../lab/lab";
 import { imageFromDataUrl, sniffImage, type Paper, type PaperBlock, type PaperKind } from "./paper";
-import { birthText, dmy, fullName, hm, intakeSchedule, labNames, latestVitals, nextVisitText, nextVisitView, prescriptionLines, visitDocumentValues, type Tr } from "./visit-values";
+import { birthText, dmy, fullName, hm, intakeSchedule, labNames, latestVitals, nextVisitText, nextVisitView, doctorContact, prescriptionLines, visitDocumentValues, type Tr } from "./visit-values";
 
 /**
  * Builds a patient's paper (the same content as the print pages) for a PDF or
@@ -72,10 +72,9 @@ export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta:
     const rows = visitPaper ? vitalRows(latestVitals(e.vitals), e.patient.sex) : [];
     const next = visitPaper ? nextVisitView(d, tp, tz) : null;
     const layout = { vitalsTable: rows.length > 0, nextBlock: next !== null };
-    const text = renderDocument(
-      withVisitLines(d.template.content, { labs: tp("clinic.rx.labsToTake"), next: layout.nextBlock ? null : tp("clinic.rx.nextVisitLine") }),
-      visitDocumentValues(d, tp, tz, birthText(e.patient.birthDate, e.patient.birthYearOnly), pl, layout),
-    );
+    const parts = visitPaperParts(d.template.content);
+    const values = visitDocumentValues(d, tp, tz, birthText(e.patient.birthDate, e.patient.birthYearOnly), pl, layout);
+    const text = renderDocument(parts.body, values);
     // "!! name" lines (lab tests to take) stand out, as on the printed page.
     const blocks: PaperBlock[] = [];
     if (rows.length) {
@@ -94,7 +93,7 @@ export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta:
     let buf: string[] = [];
     let marks: string[] = [];
     const flush = () => {
-      if (buf.length) blocks.push({ t: "text", text: buf.join("\n") });
+      if (buf.length) blocks.push({ t: "text", text: buf.join("\n"), lead: visitPaper });
       if (marks.length) blocks.push({ t: "highlight", lines: marks });
       buf = [];
       marks = [];
@@ -122,10 +121,13 @@ export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta:
         })),
       });
     }
+    const toTake = visitPaper ? labNames(d, tp) : [];
+    if (toTake.length) blocks.push({ t: "highlight", small: true, lines: [`${tp("clinic.rx.labsToTake")} ${toTake.join(" · ")}`] });
     if (next) {
       const when = [next.date, next.time ? tp("clinic.paper.next.about", { time: next.time }) : "", next.turn ? tp("clinic.paper.next.turn", { turn: next.turn }) : ""].filter(Boolean).join(", ");
       blocks.push({
         t: "highlight",
+        small: true,
         title: tp("clinic.paper.next.title"),
         lines: [
           when,
@@ -134,6 +136,12 @@ export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta:
           ...(next.note ? [next.note] : []),
         ].filter(Boolean),
       });
+    }
+    if (visitPaper) {
+      const c = doctorContact(d.doctor, pl);
+      const sign = parts.sign ? renderDocument(parts.sign, values).replace(/[\s_]+$/, "") || null : null;
+      const contact = c ? [c.name, c.phone ? `${tp("clinic.paper.foot.phone")}: ${c.phone}` : "", c.telegram ? `${tp("clinic.paper.foot.telegram")}: ${c.telegram}` : ""].filter(Boolean) : [];
+      if (sign || contact.length) blocks.push({ t: "foot", sign, contact });
     }
     return { paper: mk("document", d.template.name, blocks), attachments: [], day: e.startedAt };
   }

@@ -5,7 +5,7 @@ import { addDays, localToInstant, todayIn } from "@/server/scheduling/time";
 import { registerWalkIn } from "@/server/appointments/appointments";
 import { addStaffMember, listBranches, listStaff } from "@/server/clinic/admin";
 import { saveDoctorProfile } from "@/server/clinic/doctors";
-import { renderDocument, withVisitLines } from "@/server/clinic/templates";
+import { renderDocument, visitPaperParts } from "@/server/clinic/templates";
 import { listServices } from "@/server/clinic/resources";
 import { withAppContext, type Tx } from "@/server/db";
 import { addPhrase, doctorLines, removePhrase } from "@/server/emr/doctor-lines";
@@ -15,7 +15,7 @@ import { acceptPlan, declinePlannedService, planForVisit } from "@/server/emr/ne
 import { addPrescription, changePrescription } from "@/server/emr/prescriptions";
 import { finishEncounter, startVisit } from "@/server/emr/record";
 import { saveVisitSheet } from "@/server/emr/visit-sheet";
-import { labNames, nextVisitText, type Tr } from "@/server/papers/visit-values";
+import { doctorContact, labNames, nextVisitText, type Tr } from "@/server/papers/visit-values";
 import { addPatientFile, getPatientFile, listPatientFiles, removePatientFile } from "@/server/patients/files";
 import { registerPatient } from "@/server/patients/patients";
 import { chargeOrderedServices, deskCheckIn, todayMoney } from "@/server/reception/desk";
@@ -179,11 +179,24 @@ describe("medicines and papers", () => {
     expect(labNames(d, t)).toContain("Sintetik tahlil");
     expect(nextVisitText(d, t)).toBe("15.01.2099. Och qoringa");
     const blank = "{{note.complaints}}\n{{note.examination}}\n{{diagnoses.primary}}\nТавсия:\n{{prescriptions}}\n{{note.plan}}\n\nВрач: {{doctor.fullName}}";
-    const label = { labs: "Таҳлиллар:", next: "Кейинги кўрик:" };
-    const text = renderDocument(withVisitLines(blank, label), { treatment: "1. Dori", labs: "!! Sintetik tahlil", "visit.nextVisit": "15.01.2099", "doctor.fullName": "S. Doctor" });
-    expect(text).toBe("Тавсия:\n1. Dori\n\nТаҳлиллар:\n!! Sintetik tahlil\n\nКейинги кўрик: 15.01.2099\n\nВрач: S. Doctor");
-    // Neither on this visit: nothing is added.
-    expect(renderDocument(withVisitLines(blank, label), { treatment: "1. Dori", "doctor.fullName": "S. Doctor" })).toBe("Тавсия:\n1. Dori\n\nВрач: S. Doctor");
+    // The foot prints them itself, and the doctor's line to sign: the text keeps the diagnosis and the recommendations.
+    const { body, sign } = visitPaperParts(blank);
+    expect(renderDocument(body, { treatment: "1. Dori" })).toBe("Тавсия:\n1. Dori");
+    expect(sign).toBe("Врач: {{doctor.fullName}}");
+    // A blank with its own places for the tests and the phone: not printed twice.
+    const own = visitPaperParts(`${blank.replace("\n\nВрач", "\nТаҳлиллар:\n{{labs}}\nАсраб қўйинг.\n\nВрач")}   ______\n{{doctor.phone}} (телеграм)`);
+    expect(own.body).toBe(`${body}\nАсраб қўйинг.`);
+    expect(own.sign).toBe("Врач: {{doctor.fullName}}   ______");
+    // A certificate is not a visit paper: left whole.
+    expect(visitPaperParts("{{patient.fullName}}\nВрач: {{doctor.fullName}}")).toEqual({ body: "{{patient.fullName}}\nВрач: {{doctor.fullName}}", sign: null });
+  });
+
+  it("the paper's corner names the doctor as they sign, in the paper's script; without a phone or Telegram there is none", () => {
+    const doctor = { specialty: "cardiology", contactPhone: "+998 90 000 00 00", contactTelegram: "@synthetic_dr", paperName: "Ф.Н. Қорабоев", membership: { user: { fullName: "Sinovov Doktor" } } };
+    expect(doctorContact(doctor, "uz-Cyrl")).toEqual({ name: "Ф.Н. Қорабоев", phone: "+998 90 000 00 00", telegram: "@synthetic_dr" });
+    expect(doctorContact(doctor, "uz-Latn")?.name).toBe("F.N. Qoraboyev");
+    expect(doctorContact({ ...doctor, paperName: null }, "uz-Cyrl")?.name).toBe("Синовов Доктор");
+    expect(doctorContact({ ...doctor, contactPhone: null, contactTelegram: null }, "uz-Cyrl")).toBeNull();
   });
 
   it("the desk prints an earlier visit again once that day's bill is settled", async () => {

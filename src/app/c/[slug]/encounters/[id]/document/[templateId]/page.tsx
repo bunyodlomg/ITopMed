@@ -10,26 +10,27 @@ import { PaperHead, PaperWatermark } from "@/components/letterhead";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
 import { formatBirthDate } from "@/components/patients";
 import { AutoPrint, PrintButton } from "@/components/print-button";
-import { NextVisitBlock, PaperFoot } from "@/components/visit-paper-parts";
+import { LabsToTake, NextVisitBlock, PaperFoot } from "@/components/visit-paper-parts";
 import { VitalsPanel } from "@/components/vitals-panel";
 import { LabResultsPanel } from "@/components/lab-results-panel";
 import { PaperOptionsBar } from "@/components/paper-options";
 import { getMyDoctorProfileId } from "@/server/clinic/doctors";
 import { requireClinic } from "@/server/auth/guards";
 import { getLetterhead, portalPapersQr } from "@/server/clinic/branding";
-import { renderDocument, visitPaperScore, withVisitLines } from "@/server/clinic/templates";
+import { renderDocument, visitPaperParts, visitPaperScore } from "@/server/clinic/templates";
 import { documentForVisit } from "@/server/emr/documents";
 import { env } from "@/server/env";
 import { requestMeta } from "@/server/http";
 import { keepPaperForPatient } from "@/server/papers/keep";
-import { latestVitals, nextVisitView, visitDocumentValues, type Tr } from "@/server/papers/visit-values";
+import { doctorContact, labNames, latestVitals, nextVisitView, visitDocumentValues, type Tr } from "@/server/papers/visit-values";
 
 /**
  * Prints one of the clinic's document templates for this visit (A4) on the clinic letterhead,
- * the logo faint behind the text. A visit paper (the doctor's "Кардиолог кўруви" blank) also
- * gets today's measurements as a coloured table on its right edge, the next visit (date, the
- * approximate time and turn, what will be done and the tests to take) at its foot, and the QR
- * codes of the patient's papers and the clinic's Telegram channel. Contains no prices.
+ * the logo faint behind the text. A visit paper (the doctor's "Кардиолог кўруви" blank) sets the
+ * patient and the recommendations large, today's measurements as a small coloured table on the right
+ * edge, and at the bottom of the sheet, small: the tests to take, the next visit, the doctor's line to
+ * sign, QR codes (the patient's papers, the clinic's Telegram channel) and the doctor's phone and
+ * Telegram in the corner. Contains no prices.
  */
 export default async function VisitDocumentPage({ params }: { params: Promise<{ slug: string; id: string; templateId: string }> }) {
   const { slug, id, templateId } = await params;
@@ -58,8 +59,11 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
   const rows = visitPaper ? vitalRows(latestVitals(e.vitals), e.patient.sex) : [];
   const next = visitPaper ? nextVisitView(d, tp, tz) : null;
   const layout = { vitalsTable: rows.length > 0, nextBlock: next !== null };
-  const content = withVisitLines(d.template.content, { labs: tp("clinic.rx.labsToTake"), next: layout.nextBlock ? null : tp("clinic.rx.nextVisitLine") });
-  const text = renderDocument(content, visitDocumentValues(d, tp, tz, await formatBirthDate(e.patient.birthDate, e.patient.birthYearOnly), pl, layout));
+  const parts = visitPaperParts(d.template.content);
+  const values = visitDocumentValues(d, tp, tz, await formatBirthDate(e.patient.birthDate, e.patient.birthYearOnly), pl, layout);
+  const text = renderDocument(parts.body, values);
+  // The signature line itself is drawn by the foot.
+  const sign = parts.sign ? renderDocument(parts.sign, values).replace(/[\s_]+$/, "") : null;
   const papers = visitPaper ? await portalPapersQr(ctx, env().APP_URL) : null;
   const channel = visitPaper && head.channelUrl && head.channelQr ? { url: head.channelUrl, qr: head.channelQr } : null;
   // The visit's own doctor switches their paper choices right here (kept for next time).
@@ -73,7 +77,9 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
         {mine ? <PaperOptionsBar slug={ctx.tenant.slug} options={visitPaper ? { labs: d.labsOnPaper, oneSheet: d.oneSheet } : { oneSheet: d.oneSheet }} /> : null}
         <PrintButton label={t("clinic.rx.printNow")} editable />
       </div>
-      <article data-one-sheet={d.oneSheet ? "1" : undefined} className="paper relative isolate space-y-5 overflow-hidden rounded-[16px] border border-border bg-surface p-6 text-[0.9375rem] leading-relaxed print:overflow-visible print:border-0 print:p-0 print:text-[0.875rem]">
+      {/* Printed, the visit paper is as tall as the sheet, so that its foot stands at the very bottom. */}
+      {visitPaper ? <style>{"@media print { article.paper[data-visit-paper] { display: flex; flex-direction: column; min-height: calc(268mm / var(--fit, 1)); } }"}</style> : null}
+      <article data-one-sheet={d.oneSheet ? "1" : undefined} data-visit-paper={visitPaper ? "1" : undefined} className={`paper relative isolate overflow-hidden rounded-[16px] border border-border bg-surface p-6 print:overflow-visible print:border-0 print:p-0 ${visitPaper ? "space-y-4 text-[1rem] leading-normal print:space-y-3 print:text-[1rem]" : "space-y-5 text-[0.9375rem] leading-relaxed print:text-[0.875rem]"}`}>
         <PaperWatermark logo={head.logo} />
         <PaperHead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
         <h1 className="text-center text-[1.1875rem] font-bold uppercase tracking-[0.04em]">{inScript(pl, d.template.name)}</h1>
@@ -85,10 +91,15 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
               <LabResultsPanel rows={d.labResults} t={tp} decimal={tp("clinic.paperVitals.decimal")} />
             </div>
           ) : null}
-          <DocumentText text={text} />
+          <DocumentText text={text} lead={visitPaper} />
         </div>
-        {next ? <NextVisitBlock next={next} t={tp} /> : null}
-        <PaperFoot papers={papers} channel={channel} t={tp} />
+        {visitPaper ? (
+          <div className="mt-auto space-y-2">
+            <LabsToTake labs={labNames(d, tp)} t={tp} />
+            {next ? <NextVisitBlock next={next} t={tp} /> : null}
+            <PaperFoot sign={sign} contact={doctorContact(d.doctor, pl)} ink={head.ink} papers={papers} channel={channel} t={tp} />
+          </div>
+        ) : null}
       </article>
     </div>
   );

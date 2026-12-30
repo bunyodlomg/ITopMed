@@ -821,6 +821,8 @@
       "contactPhone": "Telefon (bemorlar uchun)",
       "contactHint": "Xulosada chiqadi: bemor savollari uchun.",
       "contactTelegram": "Telegram",
+      "paperName": "Qogʻozdagi ismi",
+      "paperNameHint": "Koʻrik qogʻozining pastida, telefon yonida. Masalan F.N. Qoraboyev.",
       "contactTelegramHint": "Masalan @dr_farhod — xulosada chiqadi.",
       "commission": "Shifokor ulushi",
       "commissionHint": "Shifokor o'z bemorlari uchun kassaga tushgan puldan oladigan foiz. Shifokor uni «Daromadim» sahifasida kunma-kun ko'radi. Bo'sh — belgilanmagan.",
@@ -2356,6 +2358,8 @@
       },
       "foot": {
         "papersTitle": "Barcha qogʻozlaringiz",
+        "phone": "Tel",
+        "telegram": "Telegram",
         "papersHint": "Telefon kamerasi bilan skanerlang: koʻrik, EXO va boshqa qogʻozlaringiz PDF holida, chop etish mumkin.",
         "channelTitle": "Telegram kanalimiz",
         "channelHint": "Skanerlang va kanalga qoʻshiling: maslahatlar va yangiliklar."

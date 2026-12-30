@@ -38,9 +38,11 @@ export function emphasize(text: string): ReactNode[] {
  *  - "!! ..." lines are highlighted like a marker pen (lab tests the patient
  *    still has to take — doctors colour them so patients do not skip them);
  *  - empty lines are paragraph breaks.
+ * `lead`: a visit paper, where the patient (the first line) and the recommendations are set larger.
  */
-export function DocumentText({ text }: { text: string }) {
+export function DocumentText({ text, lead = false }: { text: string; lead?: boolean }) {
   const lines = text.split("\n");
+  const first = lead ? lines.findIndex((l) => l.trim()) : -1;
   return (
     <div className="space-y-1 [overflow-wrap:anywhere]">
       {lines.map((line, i) => {
@@ -56,17 +58,31 @@ export function DocumentText({ text }: { text: string }) {
         const numbered = /^(\d{1,2})[.)]\s+(.*)$/.exec(line);
         if (numbered) {
           return (
-            <p key={i} className="grid grid-cols-[1.6em_1fr] pl-2">
+            <p key={i} className={`grid grid-cols-[1.6em_1fr] ${lead ? "text-[1.125rem] font-medium leading-snug" : "pl-2"}`}>
               <span>{numbered[1]}.</span>
               <span>{emphasize(numbered[2]!)}</span>
             </p>
           );
         }
+        // "Бемор: …      Сана: …": each part whole, so a date is never torn from its word.
+        if (i === first)
+          return (
+            <p key={i} className="flex flex-wrap items-baseline gap-x-6 text-[1.1875rem] font-semibold leading-snug">
+              {line.trim().split(/\s{3,}/).map((part, n) => {
+                const m = /^([^:\d]{2,40}:)(.*)$/.exec(part);
+                return (
+                  <span key={n} className={n ? "whitespace-nowrap text-[1rem]" : ""}>
+                    {m ? <><strong className="font-bold">{m[1]}</strong>{m[2]}</> : part}
+                  </span>
+                );
+              })}
+            </p>
+          );
         const label = /^([^:\d\n]{2,40}):(.*)$/.exec(line);
         if (label) {
           return (
-            <p key={i} className="whitespace-pre-wrap">
-              <strong className="font-semibold">{label[1]}:</strong>
+            <p key={i} className={`whitespace-pre-wrap ${lead && !label[2]!.trim() ? "text-[1.1875rem] uppercase tracking-[0.03em]" : ""}`}>
+              <strong className={lead ? "font-bold" : "font-semibold"}>{label[1]}:</strong>
               {label[2]}
             </p>
           );

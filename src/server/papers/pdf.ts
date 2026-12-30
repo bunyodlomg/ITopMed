@@ -215,7 +215,7 @@ export async function renderPdf(paper: Paper): Promise<Uint8Array> {
         y -= 2;
         break;
       case "text":
-        rich([{ text: b.text, bold: b.bold }], { size: b.small ? 8.5 : 10.5, color: b.small ? MUTED : INK });
+        rich([{ text: b.text, bold: b.bold }], { size: b.small ? 8.5 : b.lead ? 12 : 10.5, color: b.small ? MUTED : INK });
         y -= 4;
         break;
       case "fields":
@@ -256,14 +256,16 @@ export async function renderPdf(paper: Paper): Promise<Uint8Array> {
       }
       case "highlight": {
         const lines = [...(b.title ? [{ text: b.title, bold: true }] : []), ...b.lines.map((text) => ({ text, bold: true }))];
+        const size = b.small ? 8.5 : 10.5;
+        const leading = b.small ? 11.5 : 14.5;
         for (const l of lines) {
-          const laid = layout([l], 10.5, WIDTH - 16);
-          const h = laid.length * 14.5 + 4;
+          const laid = layout([l], size, WIDTH - 16);
+          const h = laid.length * leading + 4;
           need(h);
           page.drawRectangle({ x: M.x, y: y - h, width: WIDTH, height: h, color: HIGHLIGHT });
           page.drawRectangle({ x: M.x, y: y - h, width: 3, height: h, color: HIGHLIGHT_BAR });
           y -= 2;
-          rich([l], { x: M.x + 10, width: WIDTH - 16, leading: 14.5 });
+          rich([l], { size, x: M.x + 10, width: WIDTH - 16, leading });
           y -= 2;
         }
         y -= 6;
@@ -277,6 +279,27 @@ export async function renderPdf(paper: Paper): Promise<Uint8Array> {
         need(h + 8);
         page.drawImage(img, { x: M.x + (WIDTH - img.width * s) / 2, y: y - h, width: img.width * s, height: h });
         y -= h + 10;
+        break;
+      }
+      case "foot": {
+        const size = 10;
+        const leading = 14;
+        const w = Math.max(0, ...b.contact.map((l) => bold.widthOfTextAtSize(clean(l), size))) + 2;
+        const width = Math.min(w, WIDTH / 2);
+        const right = b.contact.flatMap((l) => layout([{ text: l, bold: true }], size, width));
+        const left = b.sign ? layout([{ text: `${b.sign}  ____________________` }], size, WIDTH - width - 24) : [];
+        const h = Math.max(right.length, left.length) * leading + 8;
+        need(h);
+        // At the bottom of the sheet, however short the paper is.
+        y = M.bottom + h;
+        rule(ink, 1);
+        y -= 8;
+        const top = y;
+        if (b.sign) rich([{ text: `${b.sign}  ____________________` }], { size, width: WIDTH - width - 24, leading });
+        const end = y;
+        y = top;
+        for (const l of b.contact) rich([{ text: l, bold: true }], { size, x: M.x + WIDTH - width, width, color: ink, leading });
+        y = Math.min(y, end);
         break;
       }
       case "signature":
