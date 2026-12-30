@@ -899,7 +899,8 @@
         "today": "Today",
         "debt": "With debt",
         "new": "New this month",
-        "mine": "My patients"
+        "mine": "My patients",
+        "all": "All"
       },
       "filterLabel": "Patient list",
       "filterTitle": {
@@ -907,7 +908,8 @@
         "today": "Today's patients",
         "debt": "Patients with an unpaid bill",
         "new": "Registered this month",
-        "mine": "Patients I have seen — latest visit first"
+        "mine": "Patients I have seen — latest visit first",
+        "all": "All"
       },
       "searchTips": "Search: surname or name, phone, card number (P-000123), birth year (1958), surname + year (Rahimov 1958), date (14.03.1962), PINFL.",
       "colVisits": "Visits",
@@ -2510,6 +2512,87 @@
       "norm": "Range",
       "low": "low",
       "high": "high"
+    },
+    "known": {
+      "ask": "Is this patient already in the clinic? Choose",
+      "similar": "Similar patients in the clinic",
+      "somebodyElse": "This is somebody else",
+      "take": "Choose",
+      "picked": "Found in the clinic and chosen",
+      "seen": "{count, plural, one {Seen once} other {Seen # times}}, latest {date}",
+      "notSeen": "Not seen yet",
+      "today": "in today's queue"
+    },
+    "base": {
+      "total": "All patients",
+      "cameMonth": "Came this month",
+      "firstMonth": "Of them, first time",
+      "returning": "Returning",
+      "returningHint": "patients who came on two or more days",
+      "monthsTitle": "Visits, last 12 months",
+      "monthsHint": "Everything a patient had on one day counts as one visit.",
+      "monthLine": "{month}: {visits} visits, {first} first-time",
+      "agesTitle": "Age and sex",
+      "agesHint": "Press a row to filter the list.",
+      "female": "Women",
+      "male": "Men",
+      "age": {
+        "0": "0–17",
+        "18": "18–39",
+        "40": "40–59",
+        "60": "60–74",
+        "75": "75 and over"
+      },
+      "oftenTitle": "How often they came",
+      "oftenHint": "Number of patients by days they came.",
+      "often": {
+        "1": "Once",
+        "2": "2–3 times",
+        "4": "4–6 times",
+        "7": "7 or more"
+      },
+      "sort": "Order",
+      "sortBy": {
+        "last": "Latest visit first",
+        "name": "Alphabetical",
+        "often": "Most visits",
+        "added": "Recently added"
+      },
+      "sex": "Sex",
+      "ageLabel": "Age",
+      "seen": "Last came",
+      "seenIn": {
+        "month": "In the last 30 days",
+        "halfyear": "In the last six months",
+        "away": "Not for over six months"
+      },
+      "any": "All",
+      "show": "Show",
+      "listTitle": "Patients: {count, number}",
+      "pages": "Pages",
+      "pageOf": "Page {page} of {pages} · {total} patients",
+      "toPage": "Page {page}"
+    },
+    "story": {
+      "title": "The patient's whole history",
+      "hint": "Visits, studies, lab tests and earlier papers, newest first.",
+      "none": "Nothing recorded yet.",
+      "came": "Days they came",
+      "cameHint": "in all",
+      "records": "Records",
+      "recordsHint": "visits, studies, papers",
+      "last": "Last came",
+      "first": "First came",
+      "mapTitle": "When they came",
+      "mapHint": "By year and month; each cell shows the number of days.",
+      "more": "Show {count} more",
+      "fromPaper": "From an earlier paper, {date}",
+      "kind": {
+        "visit": "Visit",
+        "paper": "Paper",
+        "study": "Study",
+        "lab": "Lab tests"
+      }
     }
   },
   "status": {

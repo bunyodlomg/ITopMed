@@ -7,6 +7,8 @@ import { Alert, Badge, ButtonLink, Card, CardHeader, EmptyState, PageHeader, Tab
 import { SearchBox } from "@/components/ui/search-box";
 import { FilterChips, Toolbar, hrefWith } from "@/components/ui/toolbar";
 import { requireClinic } from "@/server/auth/guards";
+import { PatientBaseFigures, PatientBaseFilter, Pager } from "@/components/patient-base";
+import { baseFilter, listPatientBase, patientBaseFigures } from "@/server/patients/base";
 import { ageOn, listPatients, patientVisitSummaries, type PatientListFilter } from "@/server/patients/overview";
 import { searchPatients } from "@/server/patients/patients";
 import { todayMoney } from "@/server/reception/desk";
@@ -16,7 +18,7 @@ import { Fresh } from "@/components/fresh";
 /** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
 export const unstable_dynamicStaleTime = 300;
 
-const FILTERS: PatientListFilter[] = ["mine", "recent", "today", "debt", "new"];
+const FILTERS: (PatientListFilter | "all")[] = ["all", "mine", "recent", "today", "debt", "new"];
 
 /**
  * Patients: search (name, phone, card number, birth year or date, PINFL), or a
@@ -24,7 +26,7 @@ const FILTERS: PatientListFilter[] = ["mine", "recent", "today", "debt", "new"];
  * shows what tells patients apart at the desk: age, phone, visits, the last
  * visit, today's queue and debt, with the next step one click away.
  */
-export default async function PatientsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; f?: string; deleted?: string }> }) {
+export default async function PatientsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; f?: string; deleted?: string; sort?: string; sex?: string; age?: string; seen?: string; page?: string }> }) {
   const { slug } = await params;
   const ctx = await requireClinic(slug, "patients.read");
   const sp = await searchParams;
@@ -33,11 +35,20 @@ export default async function PatientsPage({ params, searchParams }: { params: P
   const seesMoney = ctx.permissions.has("billing.read") || ctx.permissions.has("billing.charge");
   // Doctors start from the patients they have seen; the front desk from the latest registrations.
   const isClinician = ctx.permissions.has("emr.write");
-  const offered = (f: PatientListFilter) => (f !== "debt" || seesMoney) && (f !== "mine" || isClinician);
+  const offered = (f: PatientListFilter | "all") => (f !== "debt" || seesMoney) && (f !== "mine" || isClinician);
   const fallback: PatientListFilter = isClinician && !ctx.permissions.has("queue.manage") ? "mine" : "recent";
-  const filter: PatientListFilter = FILTERS.includes(sp.f as PatientListFilter) && offered(sp.f as PatientListFilter) ? (sp.f as PatientListFilter) : fallback;
+  const filter = FILTERS.find((f) => f === sp.f && offered(f)) ?? fallback;
+  // Everybody, page by page, with the base in figures above (on the first page, before a filter narrows it).
+  const whole = baseFilter(sp);
+  const wholeShown = !searching && filter === "all";
+  const figuresShown = wholeShown && whole.page === 1;
   const [t, format, money] = await Promise.all([getTranslations(), getFormatter(), moneyFormatter()]);
-  const rows = searching ? await searchPatients(ctx, q) : await listPatients(ctx, filter);
+  const [everybody, figures, listed] = await Promise.all([
+    wholeShown ? listPatientBase(ctx, whole) : null,
+    figuresShown ? patientBaseFigures(ctx) : null,
+    searching ? searchPatients(ctx, q) : filter !== "all" ? listPatients(ctx, filter) : null,
+  ]);
+  const rows = everybody?.rows ?? listed ?? [];
   const ids = rows.map((r) => r.id);
   const [visits, debts] = await Promise.all([patientVisitSummaries(ctx, ids), seesMoney ? todayMoney(ctx, ids).then((m) => m.debt) : Promise.resolve(new Map<string, bigint>())]);
   const base = `/c/${ctx.tenant.slug}/patients`;
@@ -49,6 +60,7 @@ export default async function PatientsPage({ params, searchParams }: { params: P
   const nameHref = (id: string) => (toRecord && !toDesk ? `${base}/${id}/record` : `${base}/${id}`);
   const birth = await Promise.all(rows.map((p) => formatBirthDate(p.birthDate, p.birthYearOnly)));
   const current = { q: sp.q, f: sp.f };
+  const wholeParams = { f: "all", sort: sp.sort, sex: whole.sex, age: whole.age, seen: whole.seen };
   const chips = FILTERS.filter(offered).map((f) => ({
     label: t(`clinic.patients.filter.${f}`),
     href: hrefWith(base, current, { f: f === fallback ? undefined : f, q: undefined }),
@@ -84,8 +96,10 @@ export default async function PatientsPage({ params, searchParams }: { params: P
         filters={<FilterChips chips={chips} label={t("clinic.patients.filterLabel")} />}
       />
       <p className="-mt-1 mb-3 text-[0.78125rem] text-text-3">{t("clinic.patients.searchTips")}</p>
+      {figures ? <PatientBaseFigures figures={figures} activeAge={whole.age} ageHref={(key) => hrefWith(base, wholeParams, { age: whole.age === key ? undefined : key })} /> : null}
+      {wholeShown ? <PatientBaseFilter action={base} filter={whole} /> : null}
       <Card className="overflow-hidden">
-        <CardHeader title={searching ? t("clinic.patients.resultsTitle", { count: rows.length }) : t(`clinic.patients.filterTitle.${filter}`)} />
+        <CardHeader title={searching ? t("clinic.patients.resultsTitle", { count: rows.length }) : everybody ? t("clinic.base.listTitle", { count: everybody.total }) : t(`clinic.patients.filterTitle.${filter}`)} />
         {rows.length === 0 ? (
           <EmptyState icon={<Users className="size-6" />} title={searching ? t("clinic.patients.noResults") : t("clinic.patients.noneYet")} />
         ) : (
@@ -167,6 +181,7 @@ export default async function PatientsPage({ params, searchParams }: { params: P
             </tbody>
           </Table>
         )}
+        {everybody ? <Pager page={everybody.page} pages={everybody.pages} total={everybody.total} href={(p) => hrefWith(base, wholeParams, { page: p > 1 ? String(p) : undefined })} /> : null}
       </Card>
     </>
   );

@@ -30,6 +30,8 @@ import { labReleaseAction } from "../../../../../portal-actions";
 import { StudiesList } from "@/components/patient-history";
 import { printOnlyAtDesk } from "@/server/clinic/policy";
 import { patientTimeline } from "@/server/emr/timeline";
+import { patientStory } from "@/server/emr/story";
+import { PatientPath } from "@/components/patient-story";
 
 /**
  * The patient's medical record. Access follows the care relationship; anyone
@@ -100,6 +102,9 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
   const canExtract = access.mode === "care" || access.mode === "oversight";
   // Earlier papers from the doctor's Word archive have their own tab (same record access as the visits).
   const imported = canExtract ? await countImportedPapers(ctx, patient.id) : 0;
+  // The first screen: the whole path in one line of time (a break-the-glass view keeps to the program's own record).
+  const story = tab === "summary" && canExtract ? await patientStory(ctx, patient.id, await requestMeta()) : null;
+  const sheet = story?.sheet ?? null;
   const dxByVisit = new Map<string, string[]>();
   for (const d of diagnoses) if (d.encounterId && d.status !== "ENTERED_IN_ERROR") dxByVisit.set(d.encounterId, [...(dxByVisit.get(d.encounterId) ?? []), d.icd10Code ? `${d.icd10Code} ${d.description}` : d.description]);
   const rxByVisit = new Map<string, string[]>();
@@ -215,7 +220,7 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
       {access.mode === "break_glass" ? <Alert tone="danger">{t("clinic.record.accessAs", { mode: t(`accessMode.${access.mode}`) })}</Alert> : null}
       <AllergyBanner allergies={activeAllergies} />
 
-      {imported && (tab === "summary" || tab === "visits") ? (
+      {imported && (tab === "visits" || (tab === "summary" && !story)) ? (
         <Link href={`/c/${s}/patients/${patient.id}/papers`} className="flex items-center justify-between gap-3 rounded-[12px] border border-accent bg-accent-soft/40 px-4 py-3 text-[0.9375rem] font-semibold hover:bg-accent-soft">
           <span className="flex min-w-0 items-center gap-2"><FileText aria-hidden className="size-5 shrink-0 text-accent" /> {t("clinic.earlierPapers.banner", { count: imported })}</span>
           <ChevronRight aria-hidden className="size-4 shrink-0 text-accent" />
@@ -226,7 +231,12 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader title={t("clinic.patientNav.activeProblems")} action={moreLink(`${recordHref}?tab=problems`, t("clinic.patientNav.all"))} />
-              {activeDx.length === 0 ? (
+              {activeDx.length === 0 && sheet?.dx.length ? (
+                <CardBody className="space-y-2 text-[0.875rem]">
+                  {sheet.dx.slice(0, 8).map((d, i) => <p key={i} className={i === 0 ? "font-semibold" : undefined}>{d}</p>)}
+                  <Link href={`/c/${s}/patients/${patient.id}/papers?p=${sheet.id}`} className="inline-flex min-h-9 items-center text-[0.8125rem] font-semibold text-accent hover:underline">{t("clinic.story.fromPaper", { date: date(sheet.at) })}</Link>
+                </CardBody>
+              ) : activeDx.length === 0 ? (
                 <CardBody><p className="text-[0.875rem] text-text-2">{t("clinic.profile.noDx")}</p></CardBody>
               ) : (
                 <ul className="divide-y divide-border">
@@ -245,7 +255,12 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
             </Card>
             <Card>
               <CardHeader title={t("clinic.profile.medsTitle")} />
-              {activeMeds.length === 0 ? (
+              {activeMeds.length === 0 && sheet?.plan.length ? (
+                <CardBody className="space-y-1.5 text-[0.875rem]">
+                  {sheet.plan.slice(0, 12).map((l, i) => <p key={i} className="break-words">{l}</p>)}
+                  <Link href={`/c/${s}/patients/${patient.id}/papers?p=${sheet.id}`} className="inline-flex min-h-9 items-center text-[0.8125rem] font-semibold text-accent hover:underline">{t("clinic.story.fromPaper", { date: date(sheet.at) })}</Link>
+                </CardBody>
+              ) : activeMeds.length === 0 ? (
                 <CardBody><p className="text-[0.875rem] text-text-2">{t("clinic.rx.none")}</p></CardBody>
               ) : (
                 <ul className="divide-y divide-border">
@@ -259,6 +274,8 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
               )}
             </Card>
           </div>
+          {story ? <PatientPath story={story} slug={s} patientId={patient.id} timeZone={tz} /> : (
+          <>
           <Card>
             <CardHeader title={t("clinic.patientNav.lastVisits")} action={encounters.length > 3 ? moreLink(`${recordHref}?tab=visits`, t("clinic.patientNav.allCount", { count: encounters.length })) : null} />
             {encounters.length === 0 ? (
@@ -281,6 +298,8 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
               </ul>
             </Card>
           ) : null}
+          </>
+          )}
           <Card>
             <CardHeader title={t("clinic.trend.title")} action={moreLink(`${recordHref}?tab=vitals`, t("clinic.patientNav.all"))} />
             <CardBody>

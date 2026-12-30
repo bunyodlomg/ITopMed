@@ -10,7 +10,9 @@ import { previousVisitSheet } from "@/server/emr/visit-sheet";
 import { importPaperBatch, patientPapers, readBatch } from "@/server/import/word";
 import { operationalReport } from "@/server/billing/reports";
 import { clinicalAnalysis } from "@/server/emr/analysis";
+import { patientStory } from "@/server/emr/story";
 import { patientTimeline } from "@/server/emr/timeline";
+import { baseFilter, listPatientBase, patientBaseFigures } from "@/server/patients/base";
 import { listPatients, patientVisitSummaries } from "@/server/patients/overview";
 import { registerPatient } from "@/server/patients/patients";
 import { recallList } from "@/server/patients/recall";
@@ -130,6 +132,50 @@ describe("Word archive import", () => {
     const past = await patientTimeline(s.doctor.ctx, id, META, { excludeEncounterId: enc });
     expect(past).toMatchObject({ visitCount: 0, paperCount: 1, papers: [{ title: "КАРДИОЛОГ КЎРУВИ", gist: "Керакли ташхис", text: "Ташхис: Керакли ташхис\nТавсия:\n1. Таб. Синовол 5мг" }] });
     expect((await clinicalAnalysis(s.doctor.ctx, { from: today, to: today, scope: "mine" }, META)).totals).toMatchObject({ patients: 1, newPatients: 0, returning: 1 });
+  });
+
+  it("everybody in one list with the base in figures; the record's first screen tells the whole path", async () => {
+    const s = await setup();
+    await importPaperBatch(s.doctor.ctx, { createMissing: true, papers: [
+      item("Синовова Биринчи 1962-й кардиолог куруви", visit("Синовова Биринчи 1962-й", "Синов ташхиси")),
+      item("Синовова Биринчи 1962-й умумий аёллар", study("Синовова Биринчи 1962-й", "14.03.2025")),
+      item("Синовова Биринчи 1962-й кардиолог", visit("Синовова Биринчи 1962-й", "Кейинги ташхис", "20.03.2025"), "Архив/2025-й/03.2025-й/20.03.2025-й"),
+    ] }, META);
+    const fresh = await registerPatient(s.reception.ctx, { lastName: "Azizov", firstName: "Sinov", birthDate: "1995", sex: "MALE" }, { confirmNotDuplicate: true }, META);
+    const never = await registerPatient(s.reception.ctx, { lastName: "Botirov", firstName: "Sinov", birthDate: "2020", sex: "MALE" }, { confirmNotDuplicate: true }, META);
+    if (!fresh.ok || !never.ok) throw new Error("not registered");
+    await registerWalkIn(s.reception.ctx, { patientId: fresh.id, doctorProfileId: s.doctor.profileId, branchId: s.branch.id }, META);
+    const list = async (sp: Record<string, string>) => (await listPatientBase(s.reception.ctx, baseFilter(sp))).rows.map((p) => p.id);
+    const everybody = await list({});
+    const old = everybody.find((id) => id !== fresh.id && id !== never.id)!;
+    expect(everybody).toEqual([fresh.id, old, never.id]);
+    expect(await list({ sort: "name" })).toEqual([fresh.id, never.id, old]);
+    expect((await list({ sort: "often" }))[0]).toBe(old);
+    expect(await list({ age: "0" })).toEqual([never.id]);
+    expect(await list({ age: "60", sex: "MALE" })).toEqual([]);
+    expect(await list({ seen: "month" })).toEqual([fresh.id]);
+    expect((await list({ seen: "away" })).sort()).toEqual([old, never.id].sort());
+    expect(await listPatientBase(s.reception.ctx, baseFilter({ page: "99" }))).toMatchObject({ total: 3, page: 1, pages: 1 });
+    expect(baseFilter({ sort: "x'; --", sex: "x", age: "5", seen: "?", page: "-1" })).toEqual({ sort: "last", sex: undefined, age: undefined, seen: undefined, page: 1 });
+
+    const f = await patientBaseFigures(s.reception.ctx);
+    // Two papers of one day are one visit: the archive patient came on two days.
+    expect(f).toMatchObject({ total: 3, month: { came: 1, first: 1 }, returning: 50 });
+    expect(f.often).toEqual([{ key: "1", patients: 1 }, { key: "2", patients: 1 }, { key: "4", patients: 0 }, { key: "7", patients: 0 }]);
+    expect(f.months).toHaveLength(12);
+    expect(f.months.at(-1)).toMatchObject({ month: todayIn(s.a.ctx.tenant.timezone).slice(0, 7), visits: 1, first: 1 });
+    expect(f.ages.reduce((n, a) => n + a.male + a.female + a.unknown, 0)).toBe(3);
+
+    const story = await patientStory(s.doctor.ctx, old, META);
+    expect(story.events.map((e) => e.kind)).toEqual(["paper", "paper", "paper"]);
+    expect(story.events[0]).toMatchObject({ gist: "Кейинги ташхис" });
+    expect(story.days).toEqual(["2025-03-20", "2025-03-14"]);
+    expect(story.sheet?.dx).toEqual(["Кейинги ташхис"]);
+    await expect(patientStory(s.colleague.ctx, old, META)).rejects.toThrow("errors.noCareRelationship");
+    await expect(patientStory(s.reception.ctx, old, META)).rejects.toThrow("errors.forbidden");
+    const other = await setup();
+    expect((await patientBaseFigures(other.reception.ctx)).total).toBe(0);
+    expect((await listPatientBase(other.reception.ctx, baseFilter({}))).total).toBe(0);
   });
 
   it("a batch body is unpacked within limits; anything else is refused", async () => {

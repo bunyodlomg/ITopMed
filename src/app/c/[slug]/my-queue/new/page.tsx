@@ -2,6 +2,7 @@ import { ArrowLeft, Stethoscope } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { DuplicateConfirm } from "@/components/duplicate-confirm";
+import { KnownPatients, PickedByItself } from "@/components/known-patients";
 import { PatientPicker, formatBirthDate, patientName } from "@/components/patients";
 import { ServicePicker } from "@/components/service-picker";
 import { SexChoice } from "@/components/sex-choice";
@@ -88,6 +89,7 @@ export default async function DoctorIntakePage({ params, searchParams }: { param
             {chosen ? (
               <div className="space-y-1 text-[0.875rem] text-text-2">
                 <input type="hidden" name="patientId" value={chosen.id} />
+                <PickedByItself patientId={chosen.id} backHref={here} />
                 <p>
                   {chosen.mrn} · {t("clinic.desk.age", { age: ageOn(chosen.birthDate, todayIn(tz)) })} ({await formatBirthDate(chosen.birthDate, chosen.birthYearOnly)}) · {t(`sex.${chosen.sex}`)}
                   {chosen.phone ? ` · ${chosen.phone}` : ""}
@@ -105,6 +107,7 @@ export default async function DoctorIntakePage({ params, searchParams }: { param
                   <TextField name="phone" type="tel" label={t("clinic.patients.phone")} inputMode="tel" placeholder="+998" autoComplete="off" optionalLabel={t("common.optional")} />
                   <TextField name="address" label={t("clinic.patients.address")} autoComplete="off" optionalLabel={t("common.optional")} />
                 </div>
+                <KnownPatients url={`/c/${ctx.tenant.slug}/patients/known`} chooseHref={here} />
                 <DuplicateConfirm label={t("clinic.desk.confirmNew")} />
               </>
             )}

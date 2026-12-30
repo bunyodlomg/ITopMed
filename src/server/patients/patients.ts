@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { Prisma, type ConsentPurpose } from "@/generated/prisma/client";
 import { LOCALES } from "@/i18n/config";
-import { searchText } from "@/lib/search-text";
+import { nameWords, personNameKey } from "@/lib/name-key";
 import { phoneSchema } from "@/lib/validation";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
@@ -100,7 +100,7 @@ const fullName = (p: { lastName: string; firstName: string; middleName: string |
  * Possible duplicates for human review. Exact identifier matches are always
  * blocking; other matches require the user to confirm "this is a new person".
  */
-async function findDuplicates(tx: Tx, input: PatientInput, excludeId?: string): Promise<DuplicateCandidate[]> {
+async function findDuplicates(tx: Tx, tenantId: string, input: Pick<PatientInput, "lastName" | "firstName" | "middleName" | "birthDate" | "birthYearOnly" | "phone" | "pinfl" | "passport">, excludeId?: string): Promise<DuplicateCandidate[]> {
   const found = new Map<string, DuplicateCandidate>();
   const add = (p: { id: string; mrn: string; lastName: string; firstName: string; middleName: string | null; birthDate: Date }, reason: DuplicateCandidate["reasons"][number]) => {
     if (p.id === excludeId) return;
@@ -115,26 +115,26 @@ async function findDuplicates(tx: Tx, input: PatientInput, excludeId?: string): 
     ...(input.passport ? [{ type: "PASSPORT" as const, value: input.passport }] : []),
   ];
   if (ids.length) {
-    const rows = await tx.patientIdentifier.findMany({ where: { OR: ids }, include: { patient: { select } } });
+    const rows = await tx.patientIdentifier.findMany({ where: { tenantId, OR: ids }, include: { patient: { select } } });
     for (const r of rows) add(r.patient, "identifier");
   }
-  if (input.phone) for (const p of await tx.patient.findMany({ where: { phone: input.phone, status: "ACTIVE" }, select, take: 10 })) add(p, "phone");
+  if (input.phone) for (const p of await tx.patient.findMany({ where: { tenantId, phone: input.phone, status: "ACTIVE" }, select, take: 10 })) add(p, "phone");
 
+  // The same person however the name was typed (letter case, alphabet, spelling), and with only the
+  // year known on either side: "14.03.1962" at the desk is the "1962" of an old paper.
   const bd = localDateToDbDate(input.birthDate);
-  for (const p of await tx.patient.findMany({
-    where: { birthDate: bd, status: "ACTIVE", lastName: { equals: input.lastName, mode: "insensitive" }, firstName: { equals: input.firstName, mode: "insensitive" } },
-    select,
-    take: 10,
-  }))
-    add(p, "name_birthdate");
-
-  const needle = searchText(`${input.lastName} ${input.firstName} ${input.middleName ?? ""}`);
-  const similar = await tx.$queryRaw<{ id: string; mrn: string; lastName: string; firstName: string; middleName: string | null; birthDate: Date }[]>`
-    SELECT id, mrn, "lastName", "firstName", "middleName", "birthDate" FROM "Patient"
-    WHERE status = 'ACTIVE' AND "birthDate" = ${bd}::date
-      AND similarity("searchKey", ${needle}) > 0.45
+  const year = Number(input.birthDate.slice(0, 4));
+  const short = personNameKey(`${input.lastName} ${input.firstName}`);
+  const needle = personNameKey(`${input.lastName} ${input.firstName} ${input.middleName ?? ""}`);
+  const alike = await tx.$queryRaw<{ id: string; mrn: string; lastName: string; firstName: string; middleName: string | null; birthDate: Date; same: boolean }[]>`
+    SELECT id, mrn, "lastName", "firstName", "middleName", "birthDate", ("nameKey" || ' ') LIKE ${short + " %"} AS same FROM "Patient"
+    WHERE "tenantId" = ${tenantId}::uuid AND status = 'ACTIVE'
+      AND "birthDate" >= ${`${year}-01-01`}::date AND "birthDate" < ${`${year + 1}-01-01`}::date
+      AND ("birthDate" = ${bd}::date OR "birthYearOnly" OR ${input.birthYearOnly}::boolean)
+      AND (("nameKey" || ' ') LIKE ${short + " %"} OR similarity("nameKey", ${needle}) > 0.6)
+    ORDER BY same DESC, similarity("nameKey", ${needle}) DESC
     LIMIT 10`;
-  for (const p of similar) add(p, "similar_name");
+  for (const p of alike) add(p, p.same ? "name_birthdate" : "similar_name");
   return [...found.values()];
 }
 
@@ -161,7 +161,7 @@ export async function registerPatient(
   const input = patientSchema.parse(raw);
   validateBirthDate(ctx, input.birthDate);
   return inClinic(ctx, async (tx) => {
-    const duplicates = await findDuplicates(tx, input);
+    const duplicates = await findDuplicates(tx, ctx.tenant.id, input);
     const blocking = duplicates.some((d) => d.reasons.includes("identifier"));
     if (duplicates.length && (blocking || !opts.confirmNotDuplicate)) return { ok: false, duplicates, blocking };
 
@@ -203,6 +203,80 @@ export async function registerPatient(
   });
 }
 
+/** Every typed word begins a word of the name, in any order ("ali kar" = "Karimov Alisher"). Words are [a-z0-9] only. */
+const hasWords = (words: string[]) => Prisma.join(words.map((w) => Prisma.sql`(' ' || "nameKey") LIKE ${`% ${w}%`}`), " AND ");
+
+const ordered = <T extends { id: string }>(ids: string[], rows: T[]): T[] => {
+  const at = new Map(ids.map((id, i) => [id, i]));
+  return rows.sort((a, b) => at.get(a.id)! - at.get(b.id)!);
+};
+
+/** Patients by name, the best match first; near misses (a mistyped letter) only when few names fit as typed. */
+async function idsByName(tx: Tx, tenantId: string, typed: string, take: number, year?: number): Promise<string[]> {
+  const words = nameWords(typed);
+  const key = words.join(" ");
+  if (key.replace(/ /g, "").length < 2) return [];
+  const scope = Prisma.sql`"tenantId" = ${tenantId}::uuid AND status <> 'MERGED' ${year ? Prisma.sql`AND "birthDate" >= ${`${year}-01-01`}::date AND "birthDate" < ${`${year + 1}-01-01`}::date` : Prisma.empty}`;
+  const whole = Prisma.join(words.map((w) => Prisma.sql`((' ' || "nameKey" || ' ') LIKE ${`% ${w} %`})::int`), " + ");
+  const fit = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "Patient" WHERE ${scope} AND ${hasWords(words)}
+    ORDER BY (${whole}) DESC, ("nameKey" LIKE ${key + "%"}) DESC, "nameKey", id LIMIT ${take}`;
+  if (fit.length >= 5 || key.length < 4) return fit.map((r) => r.id);
+  const near = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "Patient" WHERE ${scope} AND similarity("nameKey", ${key}) > 0.4
+    ORDER BY similarity("nameKey", ${key}) DESC, id LIMIT ${take}`;
+  return [...new Set([...fit, ...near].map((r) => r.id))].slice(0, take);
+}
+
+export interface KnownPatient {
+  id: string;
+  mrn: string;
+  name: string;
+  birth: string;
+  sex: "MALE" | "FEMALE" | "UNKNOWN";
+  phone: string | null;
+  /** The desk has to decide before going on: same person as typed, or somebody new? */
+  duplicate: boolean;
+  /** Same name and same birth (year): nothing typed speaks against it. */
+  same: boolean;
+}
+
+/**
+ * While a new patient is being typed at the desk: who of the clinic's patients this may be. The same
+ * rules as the check on saving (findDuplicates), so nothing comes up for the first time at the end.
+ */
+export async function knownPatients(ctx: ClinicContext, raw: { lastName?: string; firstName?: string; birthDate?: string; phone?: string }): Promise<KnownPatient[]> {
+  requirePermission(ctx, "patients.read");
+  const lastName = (raw.lastName ?? "").trim().slice(0, 80);
+  const firstName = (raw.firstName ?? "").trim().slice(0, 80);
+  const birth = parseBirthInput(raw.birthDate ?? "");
+  const digits = (raw.phone ?? "").replace(/\D/g, "");
+  const phone = digits.length === 9 || digits.length === 12 ? normalizePhone(raw.phone) : undefined;
+  if (personNameKey(`${lastName} ${firstName}`).length < 3 && !phone) return [];
+  return inClinic(ctx, async (tx) => {
+    const reasons = new Map<string, DuplicateCandidate["reasons"]>();
+    if (lastName && firstName && birth) {
+      for (const d of await findDuplicates(tx, ctx.tenant.id, { lastName, firstName, birthDate: birth.date, birthYearOnly: birth.yearOnly, phone })) reasons.set(d.id, d.reasons);
+    } else if (phone) {
+      for (const p of await tx.patient.findMany({ where: { tenantId: ctx.tenant.id, phone, status: "ACTIVE" }, select: { id: true }, take: 5 })) reasons.set(p.id, ["phone"]);
+    }
+    const byName = lastName || firstName ? await idsByName(tx, ctx.tenant.id, `${lastName} ${firstName}`, 6, birth ? Number(birth.date.slice(0, 4)) : undefined) : [];
+    const ids = [...new Set([...reasons.keys(), ...byName])].slice(0, 6);
+    if (!ids.length) return [];
+    const rows = await tx.patient.findMany({ where: { id: { in: ids }, status: "ACTIVE" }, select: { id: true, mrn: true, lastName: true, firstName: true, middleName: true, birthDate: true, birthYearOnly: true, sex: true, phone: true } });
+    return ordered(ids, rows).map((p) => ({
+      id: p.id,
+      mrn: p.mrn,
+      name: fullName(p),
+      birth: p.birthYearOnly ? String(p.birthDate.getUTCFullYear()) : p.birthDate.toISOString().slice(0, 10).split("-").reverse().join("."),
+      sex: p.sex,
+      phone: p.phone,
+      duplicate: Boolean(birth && reasons.has(p.id)),
+      same: reasons.get(p.id)?.includes("name_birthdate") ?? false,
+    }));
+  });
+}
+
 /**
  * Smart search: MRN, PINFL, passport, phone digits, birth date (DD.MM.YYYY or
  * YYYY-MM-DD) or fuzzy name. Search terms are never written to logs or audit.
@@ -223,14 +297,8 @@ export async function searchPatients(ctx: ClinicContext, qRaw: string) {
     if (yearOnly) return tx.patient.findMany({ where: { ...base, birthDate: yearRange(yearOnly) }, select, take: 50, orderBy: [{ lastName: "asc" }, { firstName: "asc" }] });
     const nameYear = /^(.{2,}?)\s+((?:19|20)\d{2})$/.exec(q);
     if (nameYear) {
-      const n = searchText(nameYear[1]!);
-      const ids = await tx.$queryRaw<{ id: string }[]>`
-        SELECT id FROM "Patient"
-        WHERE "tenantId" = ${ctx.tenant.id}::uuid AND status <> 'MERGED' AND extract(year FROM "birthDate") = ${Number(nameYear[2])}
-          AND ("searchKey" LIKE ${"%" + n.replace(/[%_\\]/g, "\\$&") + "%"}
-            OR similarity("searchKey", ${n}) > 0.3)
-        LIMIT 20`;
-      return ids.length ? tx.patient.findMany({ where: { id: { in: ids.map((r) => r.id) } }, select, orderBy: [{ lastName: "asc" }, { firstName: "asc" }] }) : [];
+      const ids = await idsByName(tx, ctx.tenant.id, nameYear[1]!, 20, Number(nameYear[2]));
+      return ordered(ids, await tx.patient.findMany({ where: { id: { in: ids } }, select }));
     }
     const dmy = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(q);
     const iso = dmy ? `${dmy[3]}-${dmy[2]}-${dmy[1]}` : q;
@@ -244,20 +312,8 @@ export async function searchPatients(ctx: ClinicContext, qRaw: string) {
     }
     if (/^\d{5,13}$/.test(digits)) return tx.patient.findMany({ where: { ...base, phone: { contains: digits } }, select, take: 20 });
 
-    const needle = searchText(q);
-    if (needle.length < 2) return [];
-    const ids = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id FROM "Patient"
-      WHERE "tenantId" = ${ctx.tenant.id}::uuid AND status <> 'MERGED' AND (
-        "searchKey" LIKE ${"%" + needle.replace(/[%_\\]/g, "\\$&") + "%"}
-        OR similarity("searchKey", ${needle}) > 0.3
-      )
-      ORDER BY similarity("searchKey", ${needle}) DESC
-      LIMIT 20`;
-    if (!ids.length) return [];
-    const rows = await tx.patient.findMany({ where: { id: { in: ids.map((r) => r.id) } }, select });
-    const order = new Map(ids.map((r, i) => [r.id, i]));
-    return rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+    const ids = await idsByName(tx, ctx.tenant.id, q, 20);
+    return ordered(ids, await tx.patient.findMany({ where: { id: { in: ids } }, select }));
   });
 }
 
@@ -304,7 +360,7 @@ export async function updatePatient(ctx: ClinicContext, id: string, raw: unknown
   await inClinic(ctx, async (tx) => {
     const p = await tx.patient.findUnique({ where: { id: uuid.parse(id) } });
     if (!p || p.status !== "ACTIVE") throw new DomainError("errors.notFound");
-    const dupes = await findDuplicates(tx, input, p.id);
+    const dupes = await findDuplicates(tx, ctx.tenant.id, input, p.id);
     if (dupes.some((d) => d.reasons.includes("identifier"))) throw new DomainError("errors.identifierInUse");
     await tx.patient.update({
       where: { id: p.id },
@@ -383,13 +439,9 @@ function yearRange(year: number) {
  * for list filters (cash desk, invoices). Runs inside the caller's clinic transaction.
  */
 export async function patientIdsByName(tx: Tx, q: string, take = 500): Promise<string[]> {
-  const needle = searchText(q);
-  if (needle.length < 2) return [];
-  const rows = await tx.$queryRaw<{ id: string }[]>`
-    SELECT id FROM "Patient"
-    WHERE status <> 'MERGED'
-      AND "searchKey" LIKE ${"%" + needle.replace(/[%_\\]/g, "\\$&") + "%"}
-    LIMIT ${take}`;
+  const words = nameWords(q);
+  if (words.join("").length < 2) return [];
+  const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Patient" WHERE status <> 'MERGED' AND ${hasWords(words)} LIMIT ${take}`;
   return rows.map((r) => r.id);
 }
 

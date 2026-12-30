@@ -899,7 +899,8 @@
         "today": "Bugungi",
         "debt": "Qarzi borlar",
         "new": "Shu oy yangi",
-        "mine": "Mening bemorlarim"
+        "mine": "Mening bemorlarim",
+        "all": "Hammasi"
       },
       "filterLabel": "Bemorlar roʻyxati",
       "filterTitle": {
@@ -907,7 +908,8 @@
         "today": "Bugun kelgan va kelayotgan bemorlar",
         "debt": "Toʻlanmagan hisobi bor bemorlar",
         "new": "Shu oy roʻyxatga olinganlar",
-        "mine": "Men koʻrgan bemorlar — oxirgi qabul birinchi"
+        "mine": "Men koʻrgan bemorlar — oxirgi qabul birinchi",
+        "all": "Hammasi"
       },
       "searchTips": "Qidirish: familiya yoki ism, telefon, karta raqami (P-000123), tugʻilgan yil (1958), familiya + yil (Rahimov 1958), sana (14.03.1962), JShShIR.",
       "colVisits": "Tashriflar",
@@ -2510,6 +2512,87 @@
       "norm": "Me'yor",
       "low": "past",
       "high": "yuqori"
+    },
+    "known": {
+      "ask": "Bu bemor bazada bormi? Tanlang",
+      "similar": "Bazadagi oʻxshash bemorlar",
+      "somebodyElse": "Bu boshqa odam",
+      "take": "Tanlash",
+      "picked": "Bazadan topildi va tanlandi",
+      "seen": "{count} marta kelgan, oxirgisi {date}",
+      "notSeen": "Hali kelmagan",
+      "today": "bugun navbatda"
+    },
+    "base": {
+      "total": "Jami bemorlar",
+      "cameMonth": "Shu oy kelganlar",
+      "firstMonth": "Shundan birinchi marta",
+      "returning": "Qayta kelganlar",
+      "returningHint": "ikki va undan koʻp kun kelgan bemorlar",
+      "monthsTitle": "Qabullar, oxirgi 12 oy",
+      "monthsHint": "Bir bemorning bir kundagi hamma xizmati bitta qabul hisoblanadi.",
+      "monthLine": "{month}: {visits} ta qabul, {first} tasi birinchi marta",
+      "agesTitle": "Yosh va jins",
+      "agesHint": "Roʻyxatni saralash uchun qatorni bosing.",
+      "female": "Ayollar",
+      "male": "Erkaklar",
+      "age": {
+        "0": "0–17 yosh",
+        "18": "18–39 yosh",
+        "40": "40–59 yosh",
+        "60": "60–74 yosh",
+        "75": "75 dan katta"
+      },
+      "oftenTitle": "Necha marta kelgan",
+      "oftenHint": "Bemorlar soni, kelgan kunlari boʻyicha.",
+      "often": {
+        "1": "1 marta",
+        "2": "2–3 marta",
+        "4": "4–6 marta",
+        "7": "7 va koʻp"
+      },
+      "sort": "Tartib",
+      "sortBy": {
+        "last": "Oxirgi kelgani birinchi",
+        "name": "Alifbo boʻyicha",
+        "often": "Eng koʻp kelganlar",
+        "added": "Oxirgi qoʻshilgan"
+      },
+      "sex": "Jinsi",
+      "ageLabel": "Yoshi",
+      "seen": "Qachon kelgan",
+      "seenIn": {
+        "month": "Oxirgi 30 kunda",
+        "halfyear": "Oxirgi yarim yilda",
+        "away": "Yarim yildan beri kelmagan"
+      },
+      "any": "Hammasi",
+      "show": "Koʻrsatish",
+      "listTitle": "Bemorlar: {count, number}",
+      "pages": "Sahifalar",
+      "pageOf": "{page}-sahifa, jami {pages} ta · {total} bemor",
+      "toPage": "{page}-sahifa"
+    },
+    "story": {
+      "title": "Bemorning toʻliq tarixi",
+      "hint": "Koʻriklar, tekshiruvlar, tahlillar va eski qogʻozlar, yangisi birinchi.",
+      "none": "Hali hech narsa yozilmagan.",
+      "came": "Kelgan kunlari",
+      "cameHint": "jami",
+      "records": "Yozuvlar",
+      "recordsHint": "koʻrik, tekshiruv, qogʻoz",
+      "last": "Oxirgi kelgani",
+      "first": "Birinchi kelgani",
+      "mapTitle": "Qachon kelgan",
+      "mapHint": "Yillar va oylar boʻyicha, katakda kelgan kunlar soni.",
+      "more": "Yana {count} tasini koʻrsatish",
+      "fromPaper": "Eski qogʻozdan, {date}",
+      "kind": {
+        "visit": "Koʻrik",
+        "paper": "Qogʻoz",
+        "study": "Tekshiruv",
+        "lab": "Tahlil"
+      }
     }
   },
   "status": {

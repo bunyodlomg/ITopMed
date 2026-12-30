@@ -13,6 +13,7 @@ import { labItemName } from "@/lib/lab-catalog";
 import { deskSuggestions } from "@/server/reception/suggest";
 import { DoctorCodeInput } from "@/components/doctor-code";
 import { DuplicateConfirm } from "@/components/duplicate-confirm";
+import { KnownPatients, PickedByItself } from "@/components/known-patients";
 import { SexChoice } from "@/components/sex-choice";
 import { DeskWizard, type DeskWizardStep } from "@/components/desk-wizard";
 import { Form, SelectField, SubmitButton, TextField } from "@/components/ui/form";
@@ -314,7 +315,9 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
       ) : null}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_22.5rem]">
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-4">
+        {/* Above the steps: a chosen patient opens on step 2, and the way back must be seen there too. */}
+        {chosen ? <PickedByItself patientId={chosen.id} backHref={`${base}/desk`} /> : null}
         <DeskWizard key={done?.id ?? chosen?.id ?? "new"} steps={wizardSteps} initial={chosen ? 1 : 0} formId="desk-form" patientLabel={chosen ? patientName(chosen) : undefined} services={priced} rules={rules} currency={ctx.tenant.currency}>
         {!chosen ? (
           <Card data-step={0} className="bg-transparent shadow-none!">
@@ -371,6 +374,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                     <TextField name="phone" type="tel" label={t("clinic.patients.phone")} inputMode="tel" placeholder="+998" autoComplete="off" optionalLabel={t("common.optional")} />
                     <TextField name="address" label={t("clinic.patients.address")} autoComplete="off" optionalLabel={t("common.optional")} />
                   </div>
+                  <KnownPatients url={`${base}/patients/known`} chooseHref={`${base}/desk`} />
                   <details className="group rounded-[var(--radius-control)] border border-dashed border-border-strong bg-surface-2 px-3.5">
                     <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[0.8125rem] font-medium [&::-webkit-details-marker]:hidden">
                       <Plus aria-hidden className="size-4 shrink-0 text-text-2" />

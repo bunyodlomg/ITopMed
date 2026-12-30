@@ -96,6 +96,13 @@ export function DeskWizard({
    * reported in the interface language before the step can be left.
    */
   const check = (i: number) => {
+    // "Is this one of your patients?" (KnownPatients) is answered before the step can be left.
+    const asked = root.current?.querySelector<HTMLElement>(`[data-step="${i}"] [data-known-open]`);
+    if (asked) {
+      asked.scrollIntoView({ block: "center", behavior: "smooth" });
+      asked.focus({ preventScroll: true });
+      return false;
+    }
     for (const el of fields(i)) {
       if (el.form?.id !== formId) continue;
       el.setCustomValidity("");
@@ -158,6 +165,17 @@ export function DeskWizard({
     obs.observe(box, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-invalid"] });
     return () => obs.disconnect();
   }, [formId]);
+
+  // The answer about a known patient came after the desk had already gone on.
+  useEffect(() => {
+    const box = root.current;
+    const back = (e: Event) => {
+      const step = (e.target as HTMLElement).closest<HTMLElement>("[data-step]")?.dataset.step;
+      if (step !== undefined) setActive(Number(step));
+    };
+    box?.addEventListener("itm:known-patient", back);
+    return () => box?.removeEventListener("itm:known-patient", back);
+  }, []);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const el = e.target as HTMLElement;

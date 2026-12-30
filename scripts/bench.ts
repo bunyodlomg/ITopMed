@@ -58,6 +58,7 @@ async function cases(big: { slug: string; login: string; doctor: string }) {
   const { liveFingerprint } = (await import("../src/server/clinic/live").catch(() => ({ liveFingerprint: null }))) as { liveFingerprint: null | ((c: unknown) => Promise<unknown>) };
   const { listBranches } = await import("../src/server/clinic/admin");
   const { listServices } = await import("../src/server/clinic/resources");
+  const { baseFilter, listPatientBase, patientBaseFigures } = await import("../src/server/patients/base");
   const { recallList } = await import("../src/server/patients/recall");
   const { addDays, todayIn } = await import("../src/server/scheduling/time");
 
@@ -93,6 +94,11 @@ async function cases(big: { slug: string; login: string; doctor: string }) {
   await measure("search: name", () => patients.searchPatients(reception, "karimovab ali"));
   await measure("search: phone", () => patients.searchPatients(reception, "9989007919"));
   await measure("search: name + year", () => patients.searchPatients(reception, "Karimov 1958"));
+  await measure("patients: everybody, page 1", () => listPatientBase(reception, baseFilter({})));
+  await measure("patients: everybody, page 200", () => listPatientBase(reception, baseFilter({ page: "200", sort: "name" })));
+  await measure("patients: base in figures", () => patientBaseFigures(reception));
+  await measure("desk: known while typing", () => patients.knownPatients(reception, { lastName: "karimovab", firstName: "ali" }));
+  await measure("desk: known, all typed", () => patients.knownPatients(reception, { lastName: "karimovab", firstName: "alisher", birthDate: "1958" }));
   await measure("patients: recent", () => listPatients(reception, "recent"));
   await measure("patients: new this month", () => listPatients(reception, "new"));
   await measure("patients: the doctor's own", () => listPatients(doctor, "mine"));

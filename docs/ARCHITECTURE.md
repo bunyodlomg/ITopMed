@@ -57,7 +57,8 @@ Future: object storage (documents), native apps via the same service layer expos
 
 ### Speed under row-level security
 * **Write `"tenantId" = …` in the query as well**, in Prisma `where`s and raw SQL. RLS alone is correct but slow: the policy is worked out for every row and the planner guesses badly. The explicit condition uses the index and stays inside what the policy allows.
-* Under RLS PostgreSQL cannot use a trigram index for `LIKE`/similarity. Patient names are searched on the generated column `Patient.searchKey`.
+* Under RLS PostgreSQL cannot use a trigram index for `LIKE`/similarity. Patient names are searched on the generated column `Patient.nameKey` (`itm_name_key()`; its twin in the program is `personNameKey()` in `src/lib/name-key.ts`: letter case, alphabet and usual spellings fold to one key, words match in any order).
+* Under RLS PostgreSQL also expects very few rows: a query that joins whole tables (the patient base and its figures, `src/server/patients/base.ts`) sets `SET LOCAL enable_nestloop = off`, or it compares every row with every row (27 s instead of 0.1 s on the benchmark clinic).
 * Sums and top-N lists are worked out in SQL, not by loading bills into Node. Next numbers come from `lastNumber()` (`src/server/clinic/numbering.ts`).
 * `npm run bench` measures the busiest screens on a throw-away database with a large synthetic clinic (15 000 patients, 60 000 visits). Run it before and after a change to these queries.
 * Never Prisma's `distinct` on a table that grows: it loads every row and sorts out the doubles in Node. Use `GROUP BY` / `DISTINCT` with a `LIMIT` in SQL.

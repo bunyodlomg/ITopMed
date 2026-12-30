@@ -63,7 +63,10 @@ describe("patient registry", () => {
 
     const similar = await registerPatient(reception.ctx, person({ lastName: "Karimow", firstName: "Aziz", birthDate: "1985-03-12" }), { confirmNotDuplicate: false }, META);
     expect(similar.ok).toBe(false);
-    if (!similar.ok) expect(similar.duplicates[0]!.reasons).toContain("similar_name");
+    // "Karimow" is another spelling of "Karimov": the same name, not merely a similar one.
+    if (!similar.ok) expect(similar.duplicates[0]!.reasons).toContain("name_birthdate");
+    const typo = await registerPatient(reception.ctx, person({ lastName: "Karimovb", firstName: "Aziz", birthDate: "1985-03-12" }), { confirmNotDuplicate: false }, META);
+    expect(typo.ok ? [] : typo.duplicates[0]!.reasons).toEqual(["similar_name"]);
 
     const sameId = await registerPatient(reception.ctx, person({ pinfl: "12345678901234" }), { confirmNotDuplicate: true }, META);
     expect(sameId).toMatchObject({ ok: false, blocking: true }); // confirmation cannot override an identical PINFL
