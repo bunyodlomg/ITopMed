@@ -120,13 +120,14 @@ export function renderDocx(paper: Paper): Uint8Array {
         const cell = (text: string, o: RunOpts, w: number) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="pct"/></w:tcPr>${para(run(text, o), { after: 0 })}</w:tc>`;
         const n = b.head.length;
         // Widths in fiftieths of a percent: the first column 40 %, the rest share 60 %.
+        const pad = b.compact ? 10 : 40;
         const widths = n > 1 ? [2000, ...Array.from({ length: n - 1 }, () => Math.floor(3000 / (n - 1)))] : [5000];
         const border = '<w:top w:val="single" w:sz="4" w:color="C8CDD3"/><w:bottom w:val="single" w:sz="4" w:color="C8CDD3"/><w:insideH w:val="single" w:sz="4" w:color="C8CDD3"/>';
         body.push(
-          `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${border}</w:tblBorders><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
+          `<w:tbl><w:tblPr><w:tblW w:w="${b.compact ? 3333 : 5000}" w:type="pct"/><w:tblBorders>${border}</w:tblBorders><w:tblCellMar><w:top w:w="${pad}" w:type="dxa"/><w:bottom w:w="${pad}" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
             `<w:tblGrid>${widths.map(() => "<w:gridCol/>").join("")}</w:tblGrid>` +
-            `<w:tr><w:trPr><w:tblHeader/></w:trPr>${b.head.map((h, i) => cell(h, { bold: true, size: 9, color: "5F6670" }, widths[i]!)).join("")}</w:tr>` +
-            b.rows.map((r) => `<w:tr>${r.cells.map((c, i) => cell(c, { bold: r.strong, size: 10 }, widths[i]!)).join("")}</w:tr>`).join("") +
+            `<w:tr><w:trPr><w:tblHeader/></w:trPr>${b.head.map((h, i) => cell(h, { bold: true, size: b.compact ? 7 : 9, color: "5F6670" }, widths[i]!)).join("")}</w:tr>` +
+            b.rows.map((r) => `<w:tr>${r.cells.map((c, i) => cell(c, { bold: r.strong, size: b.compact ? 8 : 10 }, widths[i]!)).join("")}</w:tr>`).join("") +
             `</w:tbl>`,
         );
         body.push(para("", { after: 120 }));

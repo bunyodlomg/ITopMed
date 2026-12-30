@@ -79,10 +79,10 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
         <h1 className="text-center text-[1.1875rem] font-bold uppercase tracking-[0.04em]">{inScript(pl, d.template.name)}</h1>
         <div className="flow-root">
           {/* The right column: today's measurements, then the visit's lab results - beside the text, before the signature. */}
-          {rows.length || (visitPaper && d.labResults.length) ? (
-            <div className="mb-2 w-full space-y-2 sm:float-right sm:ml-4 sm:w-[47%] print:float-right print:ml-4 print:w-[47%]">
-              {rows.length ? <VitalsPanel rows={rows} t={tp} decimal={tp("clinic.paperVitals.decimal")} /> : null}
-              {visitPaper && d.labResults.length ? <LabResultsPanel rows={d.labResults} t={tp} decimal={tp("clinic.paperVitals.decimal")} /> : null}
+          {rows.length ? <VitalsPanel rows={rows} t={tp} decimal={tp("clinic.paperVitals.decimal")} className="mb-2 w-full sm:float-right sm:ml-4 sm:w-[31.5%] print:float-right print:ml-4 print:w-[31.5%]" /> : null}
+          {visitPaper && d.labResults.length ? (
+            <div className="mb-2 w-full sm:float-right sm:clear-right sm:ml-4 sm:w-[47%] print:float-right print:clear-right print:ml-4 print:w-[47%]">
+              <LabResultsPanel rows={d.labResults} t={tp} decimal={tp("clinic.paperVitals.decimal")} />
             </div>
           ) : null}
           <DocumentText text={text} />

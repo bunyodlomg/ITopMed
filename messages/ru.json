@@ -3799,6 +3799,62 @@
     "indexFile": "Список пациентов",
     "file": "Файл"
   },
+  "vitalShort": {
+    "param": "Показ.",
+    "bpUnit": "мм рт.ст.",
+    "row": {
+      "bp": "АД",
+      "bpLeft": "АД лев.",
+      "pulse": "Пульс",
+      "rhythm": "Ритм",
+      "spo2": "SpO₂",
+      "temp": "Т°",
+      "resp": "ЧДД",
+      "weight": "Вес",
+      "height": "Рост",
+      "bmi": "ИМТ",
+      "waist": "Талия",
+      "glucose": "Глюк."
+    },
+    "level": {
+      "bpLow": "Гипот.",
+      "bpOptimal": "Оптим.",
+      "bpNormal": "Норма",
+      "bpHighNormal": "Выс. н.",
+      "bp1": "АГ 1 ст.",
+      "bp2": "АГ 2 ст.",
+      "bp3": "АГ 3 ст.",
+      "norm": "Норма",
+      "brady": "Брадик.",
+      "tachy": "Тахик.",
+      "pulseUpper": "Граница",
+      "regular": "Ритм.",
+      "irregular": "Аритм.",
+      "spo2Low": "Сниж.",
+      "hypoxaemia": "Гипокс.",
+      "hypothermia": "Пониж.",
+      "subfebrile": "Субфеб.",
+      "fever": "Жар",
+      "bradypnoea": "Брадип.",
+      "tachypnoea": "Тахип.",
+      "underweight": "Дефицит",
+      "overweight": "Изб. вес",
+      "obesity1": "Ожир. I",
+      "obesity2": "Ожир. II",
+      "obesity3": "Ожир. III",
+      "waistUp": "Увел.",
+      "abdominal": "Абд. ож.",
+      "hypoglycaemia": "Гипогл.",
+      "prediabetes": "Граница",
+      "hyperglycaemia": "Гипергл."
+    },
+    "legend": {
+      "low": "ниже",
+      "normal": "норма",
+      "borderline": "граница",
+      "high": "выше"
+    }
+  },
   "vitalUnit": {
     "SYSTOLIC_BP": "мм рт. ст.",
     "DIASTOLIC_BP": "мм рт. ст.",
@@ -5538,10 +5594,6 @@
       "status": "Оценка"
     },
     "legend": "Синий — ниже нормы · зелёный — норма · жёлтый — пограничное · красный — выше нормы",
-    "legendLow": "ниже нормы",
-    "legendNormal": "норма",
-    "legendBorderline": "пограничное",
-    "legendHigh": "выше нормы",
     "row": {
       "bp": "Артериальное давление",
       "bpLeft": "АД (левая рука)",

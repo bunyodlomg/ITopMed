@@ -224,16 +224,17 @@ export async function renderPdf(paper: Paper): Promise<Uint8Array> {
         break;
       case "table": {
         const n = b.head.length;
-        const first = n > 1 ? WIDTH * 0.4 : WIDTH;
-        const widths = [first, ...Array.from({ length: n - 1 }, () => (WIDTH - first) / (n - 1))];
+        const full = b.compact ? (WIDTH * 2) / 3 : WIDTH;
+        const first = n > 1 ? full * (b.compact ? 0.25 : 0.4) : full;
+        const widths = [first, ...Array.from({ length: n - 1 }, () => (full - first) / (n - 1))];
         const row = (cells: string[], o: { bold?: boolean; size: number; color?: ReturnType<typeof rgb> }) => {
           const laid = cells.map((c, i) => layout([{ text: c, bold: o.bold }], o.size, widths[i]! - 6));
-          const leading = o.size * 1.35;
-          const h = Math.max(...laid.map((l) => l.length)) * leading + 5;
+          const leading = o.size * (b.compact ? 1.2 : 1.35);
+          const h = Math.max(...laid.map((l) => l.length)) * leading + (b.compact ? 3 : 5);
           need(h);
           let x = M.x;
           laid.forEach((lines, i) => {
-            let ly = y - 3;
+            let ly = y - (b.compact ? 1.5 : 3);
             for (const line of lines) {
               let lx = x;
               for (const [j, w] of line.entries()) {
@@ -246,10 +247,10 @@ export async function renderPdf(paper: Paper): Promise<Uint8Array> {
             x += widths[i]!;
           });
           y -= h;
-          rule();
+          page.drawLine({ start: { x: M.x, y }, end: { x: M.x + full, y }, thickness: 0.6, color: RULE });
         };
-        row(b.head, { bold: true, size: 9, color: MUTED });
-        for (const r of b.rows) row(r.cells, { bold: r.strong, size: 10 });
+        row(b.head, { bold: true, size: b.compact ? 7 : 9, color: MUTED });
+        for (const r of b.rows) row(r.cells, { bold: r.strong, size: b.compact ? 8 : 10 });
         y -= 8;
         break;
       }

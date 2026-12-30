@@ -80,12 +80,13 @@ export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta:
     const blocks: PaperBlock[] = [];
     if (rows.length) {
       const dec = (v: string) => (tp("clinic.paperVitals.decimal") === "," ? v.replace(/\./g, ",") : v);
-      const unit = (u: string) => (!u ? "" : u === "bmi" ? tp("vitalNorm.unit.bmi") : tp(`vitalUnit.${u}`));
+      const unit = (u: string) => (!u ? "" : u === "bmi" ? tp("vitalNorm.unit.bmi") : u === "SYSTOLIC_BP" ? tp("vitalShort.bpUnit") : tp(`vitalUnit.${u}`));
       blocks.push({
         t: "table",
-        head: [tp("vitalNorm.col.param"), tp("vitalNorm.col.value"), tp("vitalNorm.col.norm"), tp("vitalNorm.col.status")],
+        compact: true,
+        head: [tp("vitalShort.param"), tp("vitalNorm.col.value"), tp("vitalNorm.col.norm"), tp("vitalNorm.col.status")],
         rows: rows.map((r) => ({
-          cells: [tp(`vitalNorm.row.${r.key}`), r.value ? `${dec(r.value)} ${unit(r.unit)}`.trim() : "", r.norm ? tp(`vitalNorm.norm.${r.norm}`) : "—", r.level ? tp(`vitalNorm.level.${r.level}`) : ""],
+          cells: [tp(`vitalShort.row.${r.key}`), r.value ? `${dec(r.value)} ${unit(r.unit)}`.trim() : "", r.norm === "rhythm" ? tp("vitalShort.level.regular") : r.norm ? tp(`vitalNorm.norm.${r.norm}`) : "—", r.level ? tp(`vitalShort.level.${r.level}`) : ""],
           strong: r.tone !== null && r.tone !== "normal",
         })),
       });

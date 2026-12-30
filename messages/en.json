@@ -3799,6 +3799,62 @@
     "indexFile": "Patient list",
     "file": "File"
   },
+  "vitalShort": {
+    "param": "Item",
+    "bpUnit": "mmHg",
+    "row": {
+      "bp": "BP",
+      "bpLeft": "BP left",
+      "pulse": "Pulse",
+      "rhythm": "Rhythm",
+      "spo2": "SpO₂",
+      "temp": "T°",
+      "resp": "Resp.",
+      "weight": "Weight",
+      "height": "Height",
+      "bmi": "BMI",
+      "waist": "Waist",
+      "glucose": "Gluc."
+    },
+    "level": {
+      "bpLow": "Low",
+      "bpOptimal": "Optimal",
+      "bpNormal": "Normal",
+      "bpHighNormal": "High n.",
+      "bp1": "HTN 1",
+      "bp2": "HTN 2",
+      "bp3": "HTN 3",
+      "norm": "Normal",
+      "brady": "Bradyc.",
+      "tachy": "Tachyc.",
+      "pulseUpper": "Upper",
+      "regular": "Regular",
+      "irregular": "Irregular",
+      "spo2Low": "Low",
+      "hypoxaemia": "Hypox.",
+      "hypothermia": "Low",
+      "subfebrile": "Subfeb.",
+      "fever": "Fever",
+      "bradypnoea": "Slow",
+      "tachypnoea": "Fast",
+      "underweight": "Underwt.",
+      "overweight": "Overwt.",
+      "obesity1": "Obese I",
+      "obesity2": "Obese II",
+      "obesity3": "Obese III",
+      "waistUp": "Raised",
+      "abdominal": "Abd. ob.",
+      "hypoglycaemia": "Hypogl.",
+      "prediabetes": "Border.",
+      "hyperglycaemia": "Hypergl."
+    },
+    "legend": {
+      "low": "low",
+      "normal": "normal",
+      "borderline": "border.",
+      "high": "high"
+    }
+  },
   "vitalUnit": {
     "SYSTOLIC_BP": "mmHg",
     "DIASTOLIC_BP": "mmHg",
@@ -5538,10 +5594,6 @@
       "status": "Reading"
     },
     "legend": "Blue — below normal · green — normal · yellow — borderline · red — above normal",
-    "legendLow": "below normal",
-    "legendNormal": "normal",
-    "legendBorderline": "borderline",
-    "legendHigh": "above normal",
     "row": {
       "bp": "Blood pressure",
       "bpLeft": "BP (left arm)",

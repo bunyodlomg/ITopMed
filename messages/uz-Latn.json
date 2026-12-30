@@ -3799,6 +3799,62 @@
     "indexFile": "Bemorlar roʻyxati",
     "file": "Fayl"
   },
+  "vitalShort": {
+    "param": "Koʻrs.",
+    "bpUnit": "mm s.u.",
+    "row": {
+      "bp": "A/B",
+      "bpLeft": "A/B chap",
+      "pulse": "Puls",
+      "rhythm": "Ritm",
+      "spo2": "SpO₂",
+      "temp": "T°",
+      "resp": "Nafas",
+      "weight": "Vazn",
+      "height": "Boʻy",
+      "bmi": "IMT",
+      "waist": "Bel",
+      "glucose": "Glyuk."
+    },
+    "level": {
+      "bpLow": "Gipot.",
+      "bpOptimal": "Optim.",
+      "bpNormal": "Meʼyor",
+      "bpHighNormal": "Yuq. m.",
+      "bp1": "AG 1-d.",
+      "bp2": "AG 2-d.",
+      "bp3": "AG 3-d.",
+      "norm": "Meʼyor",
+      "brady": "Bradik.",
+      "tachy": "Taxik.",
+      "pulseUpper": "Chegara",
+      "regular": "Ritmik",
+      "irregular": "Aritmik",
+      "spo2Low": "Past",
+      "hypoxaemia": "Gipoks.",
+      "hypothermia": "Past",
+      "subfebrile": "Subfeb.",
+      "fever": "Isitma",
+      "bradypnoea": "Bradip.",
+      "tachypnoea": "Taxip.",
+      "underweight": "Vazn kam",
+      "overweight": "Ort. vazn",
+      "obesity1": "Semiz. I",
+      "obesity2": "Semiz. II",
+      "obesity3": "Semiz. III",
+      "waistUp": "Oshgan",
+      "abdominal": "Abd. sem.",
+      "hypoglycaemia": "Gipogl.",
+      "prediabetes": "Chegara",
+      "hyperglycaemia": "Gipergl."
+    },
+    "legend": {
+      "low": "past",
+      "normal": "meʼyor",
+      "borderline": "chegara",
+      "high": "yuqori"
+    }
+  },
   "vitalUnit": {
     "SYSTOLIC_BP": "mm sim. ust.",
     "DIASTOLIC_BP": "mm sim. ust.",
@@ -5538,10 +5594,6 @@
       "status": "Holati"
     },
     "legend": "Koʻk — meʼyordan past · yashil — meʼyor · sariq — chegarada · qizil — meʼyordan yuqori",
-    "legendLow": "meʼyordan past",
-    "legendNormal": "meʼyor",
-    "legendBorderline": "chegarada",
-    "legendHigh": "meʼyordan yuqori",
     "row": {
       "bp": "Arterial bosim",
       "bpLeft": "A/B (chap qoʻl)",

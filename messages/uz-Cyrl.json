@@ -3799,6 +3799,62 @@
     "indexFile": "Беморлар рўйхати",
     "file": "Файл"
   },
+  "vitalShort": {
+    "param": "Кўрс.",
+    "bpUnit": "мм с.у.",
+    "row": {
+      "bp": "А/Б",
+      "bpLeft": "А/Б чап",
+      "pulse": "Пульс",
+      "rhythm": "Ритм",
+      "spo2": "SpO₂",
+      "temp": "Т°",
+      "resp": "Нафас",
+      "weight": "Вазн",
+      "height": "Бўй",
+      "bmi": "ИМТ",
+      "waist": "Бел",
+      "glucose": "Глюк."
+    },
+    "level": {
+      "bpLow": "Гипот.",
+      "bpOptimal": "Оптим.",
+      "bpNormal": "Меъёр",
+      "bpHighNormal": "Юқ. м.",
+      "bp1": "АГ 1-д.",
+      "bp2": "АГ 2-д.",
+      "bp3": "АГ 3-д.",
+      "norm": "Меъёр",
+      "brady": "Брадик.",
+      "tachy": "Тахик.",
+      "pulseUpper": "Чегара",
+      "regular": "Ритмик",
+      "irregular": "Аритмик",
+      "spo2Low": "Паст",
+      "hypoxaemia": "Гипокс.",
+      "hypothermia": "Паст",
+      "subfebrile": "Субфеб.",
+      "fever": "Иситма",
+      "bradypnoea": "Брадип.",
+      "tachypnoea": "Тахип.",
+      "underweight": "Вазн кам",
+      "overweight": "Орт. вазн",
+      "obesity1": "Семиз. I",
+      "obesity2": "Семиз. II",
+      "obesity3": "Семиз. III",
+      "waistUp": "Ошган",
+      "abdominal": "Абд. сем.",
+      "hypoglycaemia": "Гипогл.",
+      "prediabetes": "Чегара",
+      "hyperglycaemia": "Гипергл."
+    },
+    "legend": {
+      "low": "паст",
+      "normal": "меъёр",
+      "borderline": "чегара",
+      "high": "юқори"
+    }
+  },
   "vitalUnit": {
     "SYSTOLIC_BP": "мм сим. уст.",
     "DIASTOLIC_BP": "мм сим. уст.",
@@ -5538,10 +5594,6 @@
       "status": "Ҳолати"
     },
     "legend": "Кўк — меъёрдан паст · яшил — меъёр · сариқ — чегарада · қизил — меъёрдан юқори",
-    "legendLow": "меъёрдан паст",
-    "legendNormal": "меъёр",
-    "legendBorderline": "чегарада",
-    "legendHigh": "меъёрдан юқори",
     "row": {
       "bp": "Артериал босим",
       "bpLeft": "А/Б (чап қўл)",

@@ -20,8 +20,8 @@ export type PaperBlock =
   | { t: "text"; text: string; bold?: boolean; small?: boolean }
   /** "Label: value" lines. */
   | { t: "fields"; rows: [label: string, value: string][] }
-  /** A simple grid; `strong` rows (values outside the reference range) are bold. */
-  | { t: "table"; head: string[]; rows: { cells: string[]; strong?: boolean }[] }
+  /** A simple grid; `strong` rows (values outside the reference range) are bold; `compact`: two thirds of the width, small print. */
+  | { t: "table"; compact?: boolean; head: string[]; rows: { cells: string[]; strong?: boolean }[] }
   /** Lines the patient must not miss (lab tests still to take, intake hours). */
   | { t: "highlight"; title?: string; lines: string[] }
   | { t: "image"; image: PaperImage }

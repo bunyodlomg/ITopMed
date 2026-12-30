@@ -44,6 +44,16 @@ describe("measurements against the usual adult ranges", () => {
     expect(waistLevel(90, "FEMALE")?.level).toBe("abdominal");
     expect(waistLevel(90, "UNKNOWN")).toBeNull();
   });
+  it("the paper has a short word for every measurement and reading, in all four languages", async () => {
+    for (const l of ["uz-Latn", "uz-Cyrl", "ru", "en"]) {
+      const m = (await import(`../messages/${l}.json`)).default as { vitalNorm: Record<"row" | "level", Record<string, string>>; vitalShort: Record<"row" | "level", Record<string, string>> };
+      for (const part of ["row", "level"] as const) {
+        expect(Object.keys(m.vitalShort[part])).toEqual(Object.keys(m.vitalNorm[part]));
+        for (const word of Object.values(m.vitalShort[part])) expect(word.length).toBeLessThanOrEqual(10);
+      }
+    }
+  });
+
   it("the table lists what was measured, in reading order, with the rhythm and BMI", () => {
     const v: Record<string, number> = { SYSTOLIC_BP: 150, DIASTOLIC_BP: 95, HEART_RATE: 88, PULSE_RHYTHM: 1, SPO2: 96, WEIGHT: 92, HEIGHT: 170 };
     const rows = vitalRows((k) => v[k], "MALE");
