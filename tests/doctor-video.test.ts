@@ -193,7 +193,7 @@ describe("medicines and papers", () => {
 
   it("the paper's corner names the doctor as they sign, in the paper's script; without a phone or Telegram there is none", () => {
     const doctor = { specialty: "cardiology", contactPhone: "+998 90 000 00 00", contactTelegram: "@synthetic_dr", paperName: "Ф.Н. Қорабоев", membership: { user: { fullName: "Sinovov Doktor" } } };
-    expect(doctorContact(doctor, "uz-Cyrl")).toEqual({ name: "Ф.Н. Қорабоев", phone: "+998 90 000 00 00", telegram: "@synthetic_dr" });
+    expect(doctorContact(doctor, "uz-Cyrl")).toEqual({ name: "Ф.Н. Қорабоев", phone: "+998 90 000 00 00", telegram: "@synthetic_dr", messengers: false });
     expect(doctorContact(doctor, "uz-Latn")?.name).toBe("F.N. Qoraboyev");
     expect(doctorContact({ ...doctor, paperName: null }, "uz-Cyrl")?.name).toBe("Синовов Доктор");
     expect(doctorContact({ ...doctor, contactPhone: null, contactTelegram: null }, "uz-Cyrl")).toBeNull();

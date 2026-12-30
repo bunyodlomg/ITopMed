@@ -38,11 +38,12 @@ export function emphasize(text: string): ReactNode[] {
  *  - "!! ..." lines are highlighted like a marker pen (lab tests the patient
  *    still has to take — doctors colour them so patients do not skip them);
  *  - empty lines are paragraph breaks.
- * `lead`: a visit paper, where the patient (the first line) and the recommendations are set larger.
+ * `lead`: a visit paper, where the patient (the first line) and the recommendations are set larger;
+ * "rest": the same paper's text after the patient.
  */
-export function DocumentText({ text, lead = false }: { text: string; lead?: boolean }) {
+export function DocumentText({ text, lead = false }: { text: string; lead?: boolean | "rest" }) {
   const lines = text.split("\n");
-  const first = lead ? lines.findIndex((l) => l.trim()) : -1;
+  const first = lead === true ? lines.findIndex((l) => l.trim()) : -1;
   return (
     <div className="space-y-1 [overflow-wrap:anywhere]">
       {lines.map((line, i) => {

@@ -70,6 +70,10 @@ export default async function DoctorPage({ params, searchParams }: { params: Pro
               <TextField name="contactTelegram" label={t("clinic.doctors.contactTelegram")} hint={t("clinic.doctors.contactTelegramHint")} defaultValue={p?.contactTelegram ?? ""} optionalLabel={t("common.optional")} />
               <TextField name="paperName" label={t("clinic.doctors.paperName")} hint={t("clinic.doctors.paperNameHint")} defaultValue={p?.paperName ?? ""} optionalLabel={t("common.optional")} />
               <label className={`${choice} sm:col-span-2`}>
+                <input type="checkbox" name="phoneMessengers" defaultChecked={p?.phoneMessengers ?? false} className="size-4 accent-[var(--accent)]" />
+                {t("clinic.doctors.phoneMessengers")}
+              </label>
+              <label className={`${choice} sm:col-span-2`}>
                 <input type="checkbox" name="acceptsOnlineBooking" defaultChecked={p?.acceptsOnlineBooking ?? false} className="size-4 accent-[var(--accent)]" />
                 {t("clinic.doctors.onlineBooking")}
               </label>

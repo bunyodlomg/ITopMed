@@ -11,13 +11,13 @@ import { getLetterhead } from "../clinic/branding";
 import { inClinic } from "../clinic/context";
 import { paperOptionsOfUser } from "../clinic/paper-options";
 import { renderDocument, visitPaperScore, visitPaperParts } from "../clinic/templates";
-import { vitalRows } from "@/lib/vital-norms";
+import { shortVitalRows, vitalRows } from "@/lib/vital-norms";
 import { labNorm } from "@/lib/lab-norm";
 import { diagnosticForPrint } from "../emr/diagnostics";
 import { documentForVisit, prescriptionForPrint } from "../emr/documents";
 import { labOrderForPrint } from "../lab/lab";
 import { imageFromDataUrl, sniffImage, type Paper, type PaperBlock, type PaperKind } from "./paper";
-import { birthText, dmy, fullName, hm, intakeSchedule, labNames, latestVitals, nextVisitText, nextVisitView, doctorContact, prescriptionLines, visitDocumentValues, type Tr } from "./visit-values";
+import { birthText, dmy, fullName, hm, intakeSchedule, labNames, latestVitals, nextVisitText, nextVisitView, doctorContact, patientPart, prescriptionLines, visitDocumentValues, type Tr } from "./visit-values";
 
 /**
  * Builds a patient's paper (the same content as the print pages) for a PDF or
@@ -69,14 +69,18 @@ export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta:
     const tp = pl === locale ? t : (await paperTranslator(pl, pl)).t;
     // A visit paper: today's measurements as a table and the next visit in a block, as on the printed page.
     const visitPaper = visitPaperScore(d.template.content) >= 4;
-    const rows = visitPaper ? vitalRows(latestVitals(e.vitals), e.patient.sex) : [];
+    const allRows = visitPaper ? vitalRows(latestVitals(e.vitals), e.patient.sex) : [];
+    const rows = d.short ? shortVitalRows(allRows) : allRows;
     const next = visitPaper ? nextVisitView(d, tp, tz) : null;
-    const layout = { vitalsTable: rows.length > 0, nextBlock: next !== null };
+    const layout = { vitalsTable: rows.length > 0, nextBlock: next !== null, short: d.short };
     const parts = visitPaperParts(d.template.content);
     const values = visitDocumentValues(d, tp, tz, birthText(e.patient.birthDate, e.patient.birthYearOnly), pl, layout);
-    const text = renderDocument(parts.body, values);
+    // The short paper: the patient, the measurements, then the rest.
+    const whole = renderDocument(parts.body, values);
+    const [patient, text] = d.short ? patientPart(whole) : ["", whole];
     // "!! name" lines (lab tests to take) stand out, as on the printed page.
     const blocks: PaperBlock[] = [];
+    if (patient) blocks.push({ t: "text", text: patient, lead: true });
     if (rows.length) {
       const dec = (v: string) => (tp("clinic.paperVitals.decimal") === "," ? v.replace(/\./g, ",") : v);
       const unit = (u: string) => (!u ? "" : u === "bmi" ? tp("vitalNorm.unit.bmi") : u === "SYSTOLIC_BP" ? tp("vitalShort.bpUnit") : tp(`vitalUnit.${u}`));
@@ -141,7 +145,11 @@ export async function buildPaper(ctx: ClinicContext, ref: PaperRef, t: Tr, meta:
       const c = doctorContact(d.doctor, pl);
       const sign = parts.sign ? renderDocument(parts.sign, values).replace(/[\s_]+$/, "") || null : null;
       const contact = c ? [c.name, c.phone ? `${tp("clinic.paper.foot.phone")}: ${c.phone}` : "", c.telegram ? `${tp("clinic.paper.foot.telegram")}: ${c.telegram}` : ""].filter(Boolean) : [];
-      if (sign || contact.length) blocks.push({ t: "foot", sign, contact });
+      if (d.short && c) {
+        const phone = c.phone ? `${c.messengers ? "Telegram, WhatsApp" : tp("clinic.paper.foot.phone")}: ${c.phone}` : "";
+        const telegram = c.telegram && !c.messengers ? `${tp("clinic.paper.foot.telegram")}: ${c.telegram}` : "";
+        blocks.push({ t: "foot", sign: null, contact: [`____________________  ${c.name}`, phone, telegram].filter(Boolean) });
+      } else if (sign || contact.length) blocks.push({ t: "foot", sign, contact });
     }
     return { paper: mk("document", d.template.name, blocks), attachments: [], day: e.startedAt };
   }

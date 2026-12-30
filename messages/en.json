@@ -823,6 +823,7 @@
       "contactTelegram": "Telegram",
       "paperName": "Name on papers",
       "paperNameHint": "At the foot of the visit paper, beside the phone. E.g. F.N. Qoraboyev.",
+      "phoneMessengers": "This number is on Telegram and WhatsApp (both marks are printed on papers)",
       "contactTelegramHint": "E.g. @dr_farhod — printed on conclusions.",
       "commission": "Doctor's share",
       "commissionHint": "The doctor's percentage of money received for their patients; the doctor sees it day by day on “My earnings”. Empty = not set.",
@@ -2426,6 +2427,8 @@
     },
     "paperOptions": {
       "legend": "Paper:",
+      "short": "Short paper",
+      "shortHint": "Only the patient, blood pressure, pulse, saturation, diagnosis and recommendations are printed. Complaints, examination and lab results stay in the patient's record.",
       "labs": "Lab results on the paper",
       "labsHint": "The visit's verified lab results are printed as a table on the visit paper itself; no separate sheet.",
       "oneSheet": "Fit on one sheet",

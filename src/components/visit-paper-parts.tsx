@@ -1,5 +1,6 @@
-import { CalendarClock, FlaskConical, Phone, Send, Stethoscope } from "lucide-react";
-import type { CSSProperties } from "react";
+import { CalendarClock, FileText, FlaskConical, Phone, Send, Stethoscope } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
+import { TelegramMark, WhatsAppMark } from "@/components/messenger-marks";
 
 type Tr = (key: string, values?: Record<string, string | number>) => string;
 
@@ -69,6 +70,8 @@ export interface DoctorContact {
   name: string;
   phone: string | null;
   telegram: string | null;
+  /** The phone also answers on Telegram and WhatsApp. */
+  messengers: boolean;
 }
 
 /**
@@ -120,6 +123,43 @@ export function PaperFoot({ sign, contact, ink, papers, channel, t }: { sign: st
           ) : null}
         </div>
       ) : null}
+    </footer>
+  );
+}
+
+/**
+ * The foot of the short visit paper: the QR codes without any wording (a small mark says which is which),
+ * then a line for the signature and the seal, the doctor's name after it and the phone under the name.
+ */
+export function ShortPaperFoot({ contact, ink, papers, channel, t }: { contact: DoctorContact; ink: string; papers: { qr: string } | null; channel: { qr: string } | null; t: Tr }) {
+  const code = (qr: string, title: string, mark: ReactNode) => (
+    <figure className="relative shrink-0">
+      {/* eslint-disable-next-line @next/next/no-img-element -- QR code generated on the server */}
+      <img src={qr} alt={title} width={64} height={64} />
+      <figcaption aria-hidden className="mt-0.5 flex justify-center">{mark}</figcaption>
+    </figure>
+  );
+  return (
+    <footer style={{ "--paper-ink": ink } as CSSProperties} className={`break-inside-avoid border-t border-(--paper-ink) pt-2 ${PRINT_COLOURS}`}>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:flex-nowrap print:flex-nowrap">
+        <div className="flex gap-5">
+          {papers ? code(papers.qr, t("clinic.paper.foot.papersTitle"), <FileText className="size-3.5 text-(--paper-ink)" />) : null}
+          {channel ? code(channel.qr, t("clinic.paper.foot.channelTitle"), <TelegramMark className="size-3.5" />) : null}
+        </div>
+        <address className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 sm:w-auto sm:grid-cols-[11rem_auto] print:w-auto print:grid-cols-[11rem_auto] gap-y-1 pt-6 not-italic leading-snug">
+          <span aria-hidden className="mb-1 self-end border-b border-text" />
+          <span className="text-[1.1875rem] font-extrabold text-(--paper-ink) sm:whitespace-nowrap print:whitespace-nowrap">{contact.name}</span>
+          {contact.phone ? (
+            <span className="col-start-2 flex items-center gap-1.5 whitespace-nowrap text-[1rem] font-bold tabular-nums">
+              {contact.messengers ? <><TelegramMark className="size-[1.125rem]" /><WhatsAppMark className="size-[1.125rem]" /></> : <Phone aria-hidden className="size-4 text-(--paper-ink)" />}
+              {contact.phone}
+            </span>
+          ) : null}
+          {contact.telegram && !contact.messengers ? (
+            <span className="col-start-2 flex items-center gap-1.5 whitespace-nowrap text-[1rem] font-bold"><TelegramMark className="size-[1.125rem]" />{contact.telegram}</span>
+          ) : null}
+        </address>
+      </div>
     </footer>
   );
 }

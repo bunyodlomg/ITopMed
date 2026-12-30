@@ -32,7 +32,7 @@ interface VisitDoc {
   };
   note: { complaints: string | null; history: string | null; examination: string | null; assessment: string | null; plan: string | null } | null;
   tenant: { name: string; legalName: string | null; address: string | null; contactPhone: string | null };
-  doctor: { specialty: string; contactPhone: string | null; contactTelegram: string | null; paperName?: string | null; membership: { user: { fullName: string } } } | null;
+  doctor: { specialty: string; contactPhone: string | null; contactTelegram: string | null; paperName?: string | null; phoneMessengers?: boolean; membership: { user: { fullName: string } } } | null;
   labsToTake: string[];
   labItems?: string[];
   labNote?: string;
@@ -179,6 +179,8 @@ export function intakeSchedule(rx: { drug: string; inn: string | null; dose: str
 export interface PaperLayout {
   vitalsTable?: boolean;
   nextBlock?: boolean;
+  /** The short paper: what was said and seen stays in the record only. */
+  short?: boolean;
 }
 
 /**
@@ -212,10 +214,10 @@ export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: s
     "clinic.name": d.tenant.legalName ?? d.tenant.name,
     "clinic.address": d.tenant.address ?? "",
     "clinic.phone": d.tenant.contactPhone ?? "",
-    "note.complaints": d.note?.complaints ?? "",
-    "note.history": d.note?.history ?? "",
+    "note.complaints": layout.short ? "" : (d.note?.complaints ?? ""),
+    "note.history": layout.short ? "" : (d.note?.history ?? ""),
     // With the measurements table on the paper, the text only gets its blanks filled ("А/Б __/__").
-    "note.examination": examinationWithVitals(d.note?.examination ?? "", latest, t, !layout.vitalsTable),
+    "note.examination": layout.short ? "" : examinationWithVitals(d.note?.examination ?? "", latest, t, !layout.vitalsTable),
     "note.assessment": d.note?.assessment ?? "",
     "note.plan": planOnItsOwn(d.note?.plan ?? ""),
     diagnoses: active.map((x) => (x.icd10Code ? `${x.icd10Code} — ${x.description}` : x.description)).join("\n"),
@@ -227,7 +229,7 @@ export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: s
     "vitals.weight": latest("WEIGHT") ?? "",
     "vitals.height": latest("HEIGHT") ?? "",
     "vitals.spo2": latest("SPO2") ?? "",
-    "vitals.line": vitalsSentence(latest, t),
+    "vitals.line": layout.short ? "" : vitalsSentence(latest, t),
     prescriptions: prescriptionLines(rx, t).map(sc).join("\n"),
     "prescriptions.schedule": intakeSchedule(rx),
     // The paper's "Tavsiya": medicines first, then the doctor's recommendations, numbered on as one list.
@@ -244,9 +246,16 @@ export function visitDocumentValues(d: VisitDoc, t: Tr, tz: string, birthDate: s
 }
 
 /** The doctor's name, phone and Telegram for the paper's bottom corner, in the paper's script; null without a phone or a Telegram. */
-export function doctorContact(doctor: VisitDoc["doctor"], paperLocale: string): { name: string; phone: string | null; telegram: string | null } | null {
+export function doctorContact(doctor: VisitDoc["doctor"], paperLocale: string): { name: string; phone: string | null; telegram: string | null; messengers: boolean } | null {
   if (!doctor?.contactPhone && !doctor?.contactTelegram) return null;
-  return { name: inScript(paperLocale, doctor.paperName ?? doctor.membership.user.fullName), phone: doctor.contactPhone || null, telegram: doctor.contactTelegram || null };
+  return { name: inScript(paperLocale, doctor.paperName ?? doctor.membership.user.fullName), phone: doctor.contactPhone || null, telegram: doctor.contactTelegram || null, messengers: Boolean(doctor.contactPhone && doctor.phoneMessengers) };
+}
+
+/** A visit paper's text in two: the patient (up to the first gap) and the rest, so that the measurements end above the diagnosis. */
+export function patientPart(text: string): [head: string, rest: string] {
+  const gap = text.search(/\n[ \t]*\n/);
+  const cut = gap > 0 ? gap : text.indexOf("\n");
+  return cut > 0 ? [text.slice(0, cut), text.slice(cut).replace(/^\s*\n/, "")] : [text, ""];
 }
 
 /** The latest value of each measurement kind as a number (for the paper's table). */

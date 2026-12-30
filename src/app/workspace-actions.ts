@@ -119,6 +119,7 @@ export async function doctorProfileAction(_: FormState, fd: FormData): Promise<F
         contactPhone: String(fd.get("contactPhone") ?? ""),
         contactTelegram: String(fd.get("contactTelegram") ?? ""),
         paperName: String(fd.get("paperName") ?? ""),
+        phoneMessengers: fd.get("phoneMessengers") === "on",
         code: String(fd.get("code") ?? ""),
       },
       await requestMeta(),

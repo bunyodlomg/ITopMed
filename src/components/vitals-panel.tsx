@@ -15,7 +15,7 @@ const TONE_TEXT: Record<NormTone, string> = { low: "text-accent", normal: "text-
  * range at the end and the reading beside the name, so the colour is
  * never the only cue. `t` speaks the paper's language; `decimal` is its separator.
  */
-export function VitalsPanel({ rows, t, decimal = ",", className = "" }: { rows: VitalRow[]; t: Tr; decimal?: string; className?: string }) {
+export function VitalsPanel({ rows, t, decimal = ",", legend = true, className = "" }: { rows: VitalRow[]; t: Tr; decimal?: string; legend?: boolean; className?: string }) {
   if (!rows.length) return null;
   const num = (v: string) => (decimal === "," ? v.replace(/\./g, ",") : v);
   // "А/Б 120/80" is read without its unit; the narrow table leaves it out.
@@ -50,14 +50,14 @@ export function VitalsPanel({ rows, t, decimal = ",", className = "" }: { rows: 
           ))}
         </tbody>
       </table>
-      <p className="flex flex-wrap gap-x-1.5 border-t border-border bg-surface-2 px-1.5 py-0.5 text-[0.53125rem] text-text-2">
+      {legend ? <p className="flex flex-wrap gap-x-1.5 border-t border-border bg-surface-2 px-1.5 py-0.5 text-[0.53125rem] text-text-2">
         {LEGEND.map((tone) => (
           <span key={tone} className="inline-flex items-center gap-0.5">
             <span aria-hidden className={`inline-block size-1.5 rounded-full ${TONE_CLASS[tone].split(" ")[0]} ring-1 ring-current ${TONE_TEXT[tone]}`} />
             {t(`vitalShort.legend.${tone}`)}
           </span>
         ))}
-      </p>
+      </p> : null}
     </section>
   );
 }

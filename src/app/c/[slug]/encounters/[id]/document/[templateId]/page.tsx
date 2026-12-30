@@ -4,13 +4,13 @@ import { after } from "next/server";
 import { explain } from "@/server/auth/explain";
 import { getLocale, getTranslations } from "next-intl/server";
 import { inScript, paperLocale } from "@/lib/uz-script";
-import { vitalRows } from "@/lib/vital-norms";
+import { shortVitalRows, vitalRows } from "@/lib/vital-norms";
 import { DocumentText } from "@/components/document-text";
 import { PaperHead, PaperWatermark } from "@/components/letterhead";
 import { DeskPrintRefused, PaperStyle } from "@/components/paper";
 import { formatBirthDate } from "@/components/patients";
 import { AutoPrint, PrintButton } from "@/components/print-button";
-import { LabsToTake, NextVisitBlock, PaperFoot } from "@/components/visit-paper-parts";
+import { LabsToTake, NextVisitBlock, PaperFoot, ShortPaperFoot } from "@/components/visit-paper-parts";
 import { VitalsPanel } from "@/components/vitals-panel";
 import { LabResultsPanel } from "@/components/lab-results-panel";
 import { PaperOptionsBar } from "@/components/paper-options";
@@ -22,7 +22,7 @@ import { documentForVisit } from "@/server/emr/documents";
 import { env } from "@/server/env";
 import { requestMeta } from "@/server/http";
 import { keepPaperForPatient } from "@/server/papers/keep";
-import { doctorContact, labNames, latestVitals, nextVisitView, visitDocumentValues, type Tr } from "@/server/papers/visit-values";
+import { doctorContact, labNames, latestVitals, nextVisitView, patientPart, visitDocumentValues, type Tr } from "@/server/papers/visit-values";
 
 /**
  * Prints one of the clinic's document templates for this visit (A4) on the clinic letterhead,
@@ -30,7 +30,8 @@ import { doctorContact, labNames, latestVitals, nextVisitView, visitDocumentValu
  * patient and the recommendations large, today's measurements as a small coloured table on the right
  * edge, and at the bottom of the sheet, small: the tests to take, the next visit, the doctor's line to
  * sign, QR codes (the patient's papers, the clinic's Telegram channel) and the doctor's phone and
- * Telegram in the corner. Contains no prices.
+ * Telegram in the corner. A doctor may choose the short paper: the patient beside blood pressure, pulse
+ * and saturation, then straight the diagnosis and the recommendations. Contains no prices.
  */
 export default async function VisitDocumentPage({ params }: { params: Promise<{ slug: string; id: string; templateId: string }> }) {
   const { slug, id, templateId } = await params;
@@ -56,12 +57,16 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
   const pl = paperLocale(await getLocale(), d.template.content);
   const tp = (await getTranslations({ locale: pl })) as unknown as Tr;
   const visitPaper = visitPaperScore(d.template.content) >= 4;
-  const rows = visitPaper ? vitalRows(latestVitals(e.vitals), e.patient.sex) : [];
+  const short = d.short;
+  const allRows = visitPaper ? vitalRows(latestVitals(e.vitals), e.patient.sex) : [];
+  const rows = short ? shortVitalRows(allRows) : allRows;
   const next = visitPaper ? nextVisitView(d, tp, tz) : null;
-  const layout = { vitalsTable: rows.length > 0, nextBlock: next !== null };
+  const layout = { vitalsTable: rows.length > 0, nextBlock: next !== null, short };
   const parts = visitPaperParts(d.template.content);
   const values = visitDocumentValues(d, tp, tz, await formatBirthDate(e.patient.birthDate, e.patient.birthYearOnly), pl, layout);
   const text = renderDocument(parts.body, values);
+  const [patient, rest] = short ? patientPart(text) : ["", ""];
+  const contact = doctorContact(d.doctor, pl);
   // The signature line itself is drawn by the foot.
   const sign = parts.sign ? renderDocument(parts.sign, values).replace(/[\s_]+$/, "") : null;
   const papers = visitPaper ? await portalPapersQr(ctx, env().APP_URL) : null;
@@ -74,7 +79,7 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
       <PaperStyle width="a4" />
       <AutoPrint />
       <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
-        {mine ? <PaperOptionsBar slug={ctx.tenant.slug} options={visitPaper ? { labs: d.labsOnPaper, oneSheet: d.oneSheet } : { oneSheet: d.oneSheet }} /> : null}
+        {mine ? <PaperOptionsBar slug={ctx.tenant.slug} options={visitPaper ? { short, ...(short ? {} : { labs: d.labsOnPaper }), oneSheet: d.oneSheet } : { oneSheet: d.oneSheet }} /> : null}
         <PrintButton label={t("clinic.rx.printNow")} editable />
       </div>
       {/* Printed, the visit paper is as tall as the sheet, so that its foot stands at the very bottom. */}
@@ -83,6 +88,15 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
         <PaperWatermark logo={head.logo} />
         <PaperHead data={head} locationLabel={t("clinic.settings.locationQrLabel")} />
         <h1 className="text-center text-[1.1875rem] font-bold uppercase tracking-[0.04em]">{inScript(pl, d.template.name)}</h1>
+        {short ? (
+          <div>
+            <div className="mb-3 grid items-start gap-x-4 gap-y-2 sm:grid-cols-[1fr_auto] print:grid-cols-[1fr_auto]">
+              <DocumentText text={patient} lead />
+              <VitalsPanel rows={rows} t={tp} decimal={tp("clinic.paperVitals.decimal")} legend={false} className="sm:w-60 print:w-60" />
+            </div>
+            <DocumentText text={rest} lead="rest" />
+          </div>
+        ) : (
         <div className="flow-root">
           {/* The right column: today's measurements, then the visit's lab results - beside the text, before the signature. */}
           {rows.length ? <VitalsPanel rows={rows} t={tp} decimal={tp("clinic.paperVitals.decimal")} className="mb-2 w-full sm:float-right sm:ml-4 sm:w-[31.5%] print:float-right print:ml-4 print:w-[31.5%]" /> : null}
@@ -93,11 +107,16 @@ export default async function VisitDocumentPage({ params }: { params: Promise<{ 
           ) : null}
           <DocumentText text={text} lead={visitPaper} />
         </div>
+        )}
         {visitPaper ? (
           <div className="mt-auto space-y-2">
             <LabsToTake labs={labNames(d, tp)} t={tp} />
             {next ? <NextVisitBlock next={next} t={tp} /> : null}
-            <PaperFoot sign={sign} contact={doctorContact(d.doctor, pl)} ink={head.ink} papers={papers} channel={channel} t={tp} />
+            {short && contact ? (
+              <ShortPaperFoot contact={contact} ink={head.ink} papers={papers} channel={channel} t={tp} />
+            ) : (
+              <PaperFoot sign={sign} contact={contact} ink={head.ink} papers={papers} channel={channel} t={tp} />
+            )}
           </div>
         ) : null}
       </article>

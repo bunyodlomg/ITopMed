@@ -137,6 +137,10 @@ export function vitalRows(get: (kind: string) => number | undefined, sex: string
   return rows;
 }
 
+/** The short visit paper keeps the blood pressure, the pulse and the saturation. */
+const SHORT_ROWS: readonly VitalRowKey[] = ["bp", "bpLeft", "pulse", "spo2"];
+export const shortVitalRows = (rows: VitalRow[]) => rows.filter((r) => SHORT_ROWS.includes(r.key));
+
 /** Tailwind classes of each tone (colour tokens only; printed in colour). */
 export const TONE_CLASS: Record<NormTone, string> = {
   low: "bg-accent-soft text-accent",

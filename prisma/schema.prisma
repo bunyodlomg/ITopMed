@@ -733,6 +733,8 @@ model DoctorProfile {
   contactTelegram      String?
   /// The name as the doctor signs papers ("Ф.Н. Қорабоев"), beside the phone at the paper's foot; null = the full name.
   paperName            String?
+  /// The contact phone also answers on Telegram and WhatsApp: both emblems stand before it on papers.
+  phoneMessengers      Boolean   @default(false)
   /// The doctor's own paper choices (switched on the paper itself): the visit's lab results on the visit paper,
   /// a long paper squeezed onto one sheet (smaller letters), and the study conclusion drafted while the blank is filled.
   paperLabResults      Boolean   @default(true)
@@ -740,6 +742,8 @@ model DoctorProfile {
   autoConclusion       Boolean   @default(true)
   /// A study paper prints the whole blank (empty lines and table rows stay, as on the printed form).
   paperFullBlank       Boolean   @default(true)
+  /// The short visit paper: patient, blood pressure / pulse / saturation, diagnosis, recommendations, signature line.
+  paperShort           Boolean   @default(false)
   archivedAt           DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt

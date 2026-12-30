@@ -114,6 +114,8 @@ export const doctorProfileSchema = z.object({
     .max(80, "validation.tooLong")
     .transform((v) => (v === "" ? null : v))
     .optional(),
+  /** The phone also answers on Telegram and WhatsApp; not sent = unchanged. */
+  phoneMessengers: z.boolean().optional(),
   contactTelegram: z
     .string()
     .trim()

@@ -72,7 +72,7 @@ export async function documentForVisit(ctx: ClinicContext, encounterId: string, 
     const handed = await handOverVisit(tx, ctx, e, { ...opts, hold: e.status !== "CLOSED" && !isVisitPaper(template.content) });
     const tenant = await tx.tenant.findUniqueOrThrow({ where: { id: ctx.tenant.id }, select: { name: true, legalName: true, address: true, contactPhone: true } });
     const doctor = e.doctorProfileId
-      ? await tx.doctorProfile.findUnique({ where: { id: e.doctorProfileId }, select: { specialty: true, contactPhone: true, contactTelegram: true, paperName: true, membership: { select: { user: { select: { fullName: true } } } } } })
+      ? await tx.doctorProfile.findUnique({ where: { id: e.doctorProfileId }, select: { specialty: true, contactPhone: true, contactTelegram: true, paperName: true, phoneMessengers: true, membership: { select: { user: { select: { fullName: true } } } } } })
       : null;
     // Lab tests ordered in this visit and not yet taken: printed highlighted so the patient does not skip them.
     const labs = await labsToTakeIn(tx, e.id);
@@ -80,10 +80,11 @@ export async function documentForVisit(ctx: ClinicContext, encounterId: string, 
     const careSince = (await tx.encounter.findFirst({ where: { patientId: e.patientId }, orderBy: { startedAt: "asc" }, select: { startedAt: true } }))?.startedAt ?? null;
     const next = await nextVisitOn(tx, e.id, ctx.tenant.timezone);
     // The visit's own lab results, on the visit paper itself when its doctor wants them there.
-    const paper = e.doctorProfileId ? await tx.doctorProfile.findUnique({ where: { id: e.doctorProfileId }, select: { paperLabResults: true, paperOneSheet: true } }) : null;
-    const labResults = paper?.paperLabResults === false ? [] : await handOverLabs(tx, ctx, e.patientId, await visitLabResults(tx, { id: e.id, patientId: e.patientId, startedAt: e.startedAt }, ctx.tenant.timezone), handed);
+    const paper = e.doctorProfileId ? await tx.doctorProfile.findUnique({ where: { id: e.doctorProfileId }, select: { paperLabResults: true, paperOneSheet: true, paperShort: true } }) : null;
+    const short = (paper?.paperShort ?? false) && isVisitPaper(template.content);
+    const labResults = short || paper?.paperLabResults === false ? [] : await handOverLabs(tx, ctx, e.patientId, await visitLabResults(tx, { id: e.id, patientId: e.patientId, startedAt: e.startedAt }, ctx.tenant.timezone), handed);
     await auditClinic(tx, ctx, meta, { action: opts?.via === "telegram" ? "document.sent_telegram" : opts?.via === "portal" ? "document.kept_portal" : desk ? "document.printed_at_desk" : "document.printed", entityType: "Encounter", entityId: e.id, metadata: { templateId } });
-    return { tenant, doctor, ...labs, careSince, ...next, labResults, oneSheet: paper?.paperOneSheet ?? true, labsOnPaper: paper?.paperLabResults ?? true };
+    return { tenant, doctor, ...labs, careSince, ...next, labResults, oneSheet: paper?.paperOneSheet ?? true, labsOnPaper: paper?.paperLabResults ?? true, short };
   });
   const note = [...e.notes].reverse().find((n) => n.status === "SIGNED") ?? e.notes[e.notes.length - 1] ?? null;
   return { template, encounter: e, note, ...extra };

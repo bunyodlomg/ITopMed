@@ -823,6 +823,7 @@
       "contactTelegram": "Telegram",
       "paperName": "Qogʻozdagi ismi",
       "paperNameHint": "Koʻrik qogʻozining pastida, telefon yonida. Masalan F.N. Qoraboyev.",
+      "phoneMessengers": "Bu raqamda Telegram va WhatsApp bor (qogʻozda ikkalasining belgisi chiqadi)",
       "contactTelegramHint": "Masalan @dr_farhod — xulosada chiqadi.",
       "commission": "Shifokor ulushi",
       "commissionHint": "Shifokor o'z bemorlari uchun kassaga tushgan puldan oladigan foiz. Shifokor uni «Daromadim» sahifasida kunma-kun ko'radi. Bo'sh — belgilanmagan.",
@@ -2426,6 +2427,8 @@
     },
     "paperOptions": {
       "legend": "Qog'oz:",
+      "short": "Qisqa qog'oz",
+      "shortHint": "Qog'ozda faqat bemor, bosim, puls, saturatsiya, tashxis va tavsiya chiqadi. Shikoyat, ko'rik matni va tahlillar bemor kartasida qoladi.",
       "labs": "Tahlil natijalari qog'ozda",
       "labsHint": "Shu ko'rikdagi tasdiqlangan laboratoriya natijalari ko'rik qog'ozining o'zida jadval bo'lib chiqadi, alohida varaq kerak emas.",
       "oneSheet": "Bir varaqqa sig'dirish",

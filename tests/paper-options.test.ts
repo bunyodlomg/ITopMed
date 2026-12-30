@@ -49,9 +49,9 @@ describe("the doctor's own paper choices", () => {
     expect(await myPaperOptions(s.doctor.ctx)).toMatchObject({ labs: true, oneSheet: true, autoConclusion: true, fullBlank: true, own: true });
     await setMyPaperOption(s.doctor.ctx, "labs", false, META);
     await setMyPaperOption(s.doctor.ctx, "autoConclusion", false, META);
-    expect(await paperOptionsOf(s.doctor.ctx, s.profileId)).toEqual({ labs: false, oneSheet: true, autoConclusion: false, fullBlank: true });
+    expect(await paperOptionsOf(s.doctor.ctx, s.profileId)).toEqual({ labs: false, oneSheet: true, autoConclusion: false, fullBlank: true, short: false });
     // A colleague's choices are untouched; an unknown choice, the desk and a person without a doctor profile are refused.
-    expect(await paperOptionsOf(s.doctor.ctx, s.otherProfile)).toEqual({ labs: true, oneSheet: true, autoConclusion: true, fullBlank: true });
+    expect(await paperOptionsOf(s.doctor.ctx, s.otherProfile)).toEqual({ labs: true, oneSheet: true, autoConclusion: true, fullBlank: true, short: false });
     await expect(setMyPaperOption(s.doctor.ctx, "price", true, META)).rejects.toThrow("errors.invalidInput");
     await expect(setMyPaperOption(s.desk.ctx, "labs", true, META)).rejects.toThrow("errors.forbidden");
     const nurseOnly = await staff(s.o, ["doctor"]);
