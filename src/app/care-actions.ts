@@ -656,6 +656,7 @@ export async function deleteImportedPaperAction(_: FormState, fd: FormData): Pro
     return toFormState(e);
   }
   revalidatePath(`/c/${slug}/patients/${str(fd, "patientId")}/record`);
+  revalidatePath(`/c/${slug}/patients/${str(fd, "patientId")}/papers`);
   return ok("clinic.wordImport.deleted");
 }
 

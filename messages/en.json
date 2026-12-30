@@ -924,6 +924,7 @@
       "nextBooking": "Next appointment",
       "registeredOn": "Registered",
       "returning": "Returning: {count} visits, last {date} · {doctor}",
+      "seenOnPaper": "Seen before: {count, plural, one {# earlier paper} other {# earlier papers}}, latest {date}",
       "firstVisit": "First visit",
       "alreadyToday": "Note: this patient is already in today's queue — do not add them twice.",
       "addService": "Add a service",
@@ -2471,6 +2472,8 @@
       "pick": "Choose a paper from the list.",
       "otherDate": "The paper itself says another date: {date}. The day of its archive folder was used.",
       "source": "Word file: {file}",
+      "deleteSure": "The paper leaves the patient's history. If needed, it can be added again from the Word file.",
+      "deleteYes": "Yes, delete",
       "banner": "{count, plural, one {# earlier paper} other {# earlier papers}}: open"
     },
     "problem": {
@@ -5172,6 +5175,9 @@
     "open": "Patient history",
     "openCount": "Patient history · {count} visits",
     "firstVisit": "First visit: the patient has not been to this clinic before, nothing earlier to show.",
+    "onlyPapers": "First visit in the program, but there are earlier papers: {count}.",
+    "papersTitle": "Earlier papers",
+    "papersAll": "All papers ({count})",
     "summary": "{count} visits · first: {date}",
     "fullRecord": "Full record",
     "dxTitle": "Standing diagnoses",

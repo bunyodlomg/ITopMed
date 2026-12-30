@@ -133,7 +133,7 @@ export default async function PatientsPage({ params, searchParams }: { params: P
                           </span>
                         </>
                       ) : (
-                        <span className="text-[0.8125rem] text-text-3">{t("clinic.patients.noVisits")}</span>
+                        <span className="text-[0.8125rem] text-text-3">{v?.papers ? t("clinic.patients.seenOnPaper", { count: v.papers.count, date: format.dateTime(v.papers.last, { dateStyle: "medium", timeZone: tz }) }) : t("clinic.patients.noVisits")}</span>
                       )}
                       {v?.next ? <span className="block text-[0.78125rem] text-accent">{t("clinic.patients.nextVisit", { date: format.dateTime(v.next.at, { dateStyle: "medium", timeStyle: "short", timeZone: tz }) })}</span> : null}
                     </Td>

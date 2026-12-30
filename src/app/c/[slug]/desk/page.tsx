@@ -349,7 +349,9 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                     <p className="mt-1 text-[0.8125rem] text-text-2">
                       {chosenVisits?.lastEarlier
                         ? t("clinic.patients.returning", { count: chosenVisits.earlier, date: format.dateTime(chosenVisits.lastEarlier.at, { dateStyle: "medium", timeZone: tz }), doctor: chosenVisits.lastEarlier.doctor })
-                        : t("clinic.patients.firstVisit")}
+                        : chosenVisits?.papers
+                          ? t("clinic.patients.seenOnPaper", { count: chosenVisits.papers.count, date: format.dateTime(chosenVisits.papers.last, { dateStyle: "medium", timeZone: tz }) })
+                          : t("clinic.patients.firstVisit")}
                     </p>
                     {chosenVisits?.today ? <p className="mt-1 text-[0.8125rem] font-semibold text-warning">{t("clinic.patients.alreadyToday")}</p> : null}
                     {(debt.get(chosen.id) ?? 0n) > 0n ? <p className="mt-1 text-[0.8125rem] font-semibold text-danger">{t("clinic.desk.hasDebt", { amount: money(debt.get(chosen.id)!, ctx.tenant.currency) })}</p> : null}

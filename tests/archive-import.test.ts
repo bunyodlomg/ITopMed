@@ -8,7 +8,13 @@ import { inClinic } from "@/server/clinic/context";
 import { startVisit } from "@/server/emr/record";
 import { previousVisitSheet } from "@/server/emr/visit-sheet";
 import { importPaperBatch, patientPapers, readBatch } from "@/server/import/word";
+import { operationalReport } from "@/server/billing/reports";
+import { clinicalAnalysis } from "@/server/emr/analysis";
+import { patientTimeline } from "@/server/emr/timeline";
+import { listPatients, patientVisitSummaries } from "@/server/patients/overview";
 import { registerPatient } from "@/server/patients/patients";
+import { recallList } from "@/server/patients/recall";
+import { todayIn } from "@/server/scheduling/time";
 import { META, PASSWORD, clinicContext, clinicWithOwner, platformActor, uniq } from "./helpers/fixtures";
 
 /** A doctor's whole Word archive into patients' histories, in batches. Synthetic papers only. */
@@ -94,6 +100,36 @@ describe("Word archive import", () => {
     const appt = await registerWalkIn(s.reception.ctx, { patientId: o.patientId, doctorProfileId: s.doctor.profileId, branchId: s.branch.id }, META);
     const enc = await startVisit(s.doctor.ctx, appt, META);
     expect(await previousVisitSheet(s.doctor.ctx, { id: enc, patientId: o.patientId, startedAt: new Date() })).toMatchObject({ dxPrimary: "Керакли ташхис", plan: "1. Таб. Синовол 5мг" });
+  });
+
+  it("a patient from the archive is not a newcomer anywhere: lists, reports, call-backs, the visit's history", async () => {
+    const s = await setup();
+    const year = new Date().getUTCFullYear() - 1;
+    const day = `Архив/${year}-й/03.${year}-й/14.03.${year}-й`;
+    const [o] = await importPaperBatch(s.doctor.ctx, { createMissing: true, papers: [item("Синовов Биринчи 1962-й кардиолог куруви", visit("Синовов Биринчи 1962-й", "Керакли ташхис", `14.03.${year}`), day)] }, META);
+    if (o?.status !== "added") throw new Error("not added");
+    const id = o.patientId;
+    const fresh = await registerPatient(s.reception.ctx, { lastName: "Sinovov", firstName: "Yangi", birthDate: "1980", sex: "MALE" }, { confirmNotDuplicate: true }, META);
+    if (!fresh.ok) throw new Error("not registered");
+    const list = async (c: typeof s.doctor.ctx, f: Parameters<typeof listPatients>[1]) => (await listPatients(c, f)).map((p) => p.id);
+    expect(await list(s.doctor.ctx, "mine")).toEqual([id]);
+    expect(await list(s.colleague.ctx, "mine")).toEqual([]);
+    expect(await list(s.reception.ctx, "new")).toEqual([fresh.id]);
+    const today = todayIn(s.a.ctx.tenant.timezone);
+    expect((await operationalReport(s.a.ctx, today, today)).newPatients).toBe(1);
+    const recall = async (l: "no_visit" | "absent") => (await recallList(s.reception.ctx, l)).rows.map((r) => r.id);
+    expect(await recall("no_visit")).toEqual([fresh.id]);
+    expect(await recall("absent")).toEqual([]); // nobody to call without a phone
+    await inClinic(s.reception.ctx, (tx) => tx.patient.update({ where: { id }, data: { phone: "+998900000001" }, select: { id: true } }));
+    expect(await recall("absent")).toEqual([id]);
+    expect((await patientVisitSummaries(s.reception.ctx, [id, fresh.id])).get(id)).toMatchObject({ visits: 0, papers: { count: 1 } });
+    expect((await patientVisitSummaries(s.reception.ctx, [id, fresh.id])).get(fresh.id)!.papers).toBeNull();
+
+    const appt = await registerWalkIn(s.reception.ctx, { patientId: id, doctorProfileId: s.doctor.profileId, branchId: s.branch.id }, META);
+    const enc = await startVisit(s.doctor.ctx, appt, META);
+    const past = await patientTimeline(s.doctor.ctx, id, META, { excludeEncounterId: enc });
+    expect(past).toMatchObject({ visitCount: 0, paperCount: 1, papers: [{ title: "КАРДИОЛОГ КЎРУВИ", gist: "Керакли ташхис", text: "Ташхис: Керакли ташхис\nТавсия:\n1. Таб. Синовол 5мг" }] });
+    expect((await clinicalAnalysis(s.doctor.ctx, { from: today, to: today, scope: "mine" }, META)).totals).toMatchObject({ patients: 1, newPatients: 0, returning: 1 });
   });
 
   it("a batch body is unpacked within limits; anything else is refused", async () => {

@@ -2682,6 +2682,7 @@ model ImportedPaper {
 
   @@unique([tenantId, sha256])
   @@index([tenantId, patientId, paperDate])
+  @@index([tenantId, createdById, patientId, paperDate])
 }
 
 enum CheckInAnswer {

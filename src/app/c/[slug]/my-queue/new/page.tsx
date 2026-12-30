@@ -67,6 +67,7 @@ export default async function DoctorIntakePage({ params, searchParams }: { param
   const already = priced.filter((s) => billed.has(s.id));
   const owes = chosen ? (sums?.debt.get(chosen.id) ?? 0n) : 0n;
   const last = chosen ? visits.get(chosen.id)?.last : null;
+  const papers = chosen ? visits.get(chosen.id)?.papers : null;
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5">
@@ -91,7 +92,7 @@ export default async function DoctorIntakePage({ params, searchParams }: { param
                   {chosen.mrn} · {t("clinic.desk.age", { age: ageOn(chosen.birthDate, todayIn(tz)) })} ({await formatBirthDate(chosen.birthDate, chosen.birthYearOnly)}) · {t(`sex.${chosen.sex}`)}
                   {chosen.phone ? ` · ${chosen.phone}` : ""}
                 </p>
-                <p>{last ? t("clinic.patients.lastVisitShort", { date: format.dateTime(last.at, { dateStyle: "medium", timeZone: tz }), doctor: last.doctor }) : t("clinic.patients.firstVisit")}</p>
+                <p>{last ? t("clinic.patients.lastVisitShort", { date: format.dateTime(last.at, { dateStyle: "medium", timeZone: tz }), doctor: last.doctor }) : papers ? t("clinic.patients.seenOnPaper", { count: papers.count, date: format.dateTime(papers.last, { dateStyle: "medium", timeZone: tz }) }) : t("clinic.patients.firstVisit")}</p>
                 {owes > 0n ? <p className="font-semibold text-danger">{t("clinic.desk.hasDebt", { amount: money(owes, ctx.tenant.currency) })}</p> : null}
               </div>
             ) : (

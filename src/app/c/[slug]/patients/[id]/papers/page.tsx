@@ -8,8 +8,8 @@ import { formatBirthDate, patientName } from "@/components/patients";
 import { AutoPrint, PrintButton } from "@/components/print-button";
 import { Form, SubmitButton } from "@/components/ui/form";
 import { IntentLink as Link } from "@/components/ui/intent-link";
-import { Alert, ButtonLink, Card, CardBody, PageHeader } from "@/components/ui/primitives";
-import { viewPaper, type PaperView } from "@/lib/paper-archive";
+import { Alert, buttonClass, ButtonLink, Card, CardBody, PageHeader } from "@/components/ui/primitives";
+import { paperGist, viewPaper } from "@/lib/paper-archive";
 import { inScript, paperLocale } from "@/lib/uz-script";
 import { requireClinic } from "@/server/auth/guards";
 import { getLetterhead } from "@/server/clinic/branding";
@@ -24,12 +24,6 @@ import { DomainError } from "@/server/tenancy/provisioning";
 import { deleteImportedPaperAction } from "../../../../../care-actions";
 
 type Tr = (key: string, values?: Record<string, string | number>) => string;
-
-/** The line that says what a paper is about: the diagnosis, or the study's conclusion. */
-const gist = (v: PaperView) => {
-  const key = v.blocks.find((b) => b.t === "key");
-  return key?.t === "key" ? key.lines.join(" ") : "";
-};
 
 /**
  * All of a patient's papers in one place, newest first by year and month: those from the doctor's Word
@@ -62,7 +56,7 @@ export default async function PatientPapersPage({ params, searchParams }: { para
   if (!chosen.length && papers[0]) chosen.push(papers[0]);
 
   const rows = [
-    ...papers.map((p) => ({ id: p.id, at: p.paperDate, title: views.get(p.id)!.title || p.title, about: gist(views.get(p.id)!), href: `${base}/papers?p=${p.id}`, here: true })),
+    ...papers.map((p) => ({ id: p.id, at: p.paperDate, title: views.get(p.id)!.title || p.title, about: paperGist(views.get(p.id)!), href: `${base}/papers?p=${p.id}`, here: true })),
     ...visits.map((v) => ({ id: v.id, at: v.startedAt, title: template?.name ?? t("clinic.earlierPapers.visit"), about: "", href: template ? `/c/${s}/encounters/${v.id}/document/${template.id}` : `${base}/record?tab=visits`, here: false })),
     ...studies.map((r) => ({ id: r.id, at: r.performedAt, title: r.title, about: "", href: canPrint ? `/c/${s}/diagnostics/${r.id}/print` : `${base}/record?tab=results`, here: false })),
   ].sort((a, b) => +b.at - +a.at);
@@ -144,12 +138,16 @@ export default async function PatientPapersPage({ params, searchParams }: { para
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <p className="min-w-0 break-words text-[0.8125rem] text-text-2">{t("clinic.earlierPapers.source", { file: p.sourceName })}</p>
                         {canWrite ? (
-                          <Form action={deleteImportedPaperAction} className="space-y-0">
+                          <details>
+                          <summary className={buttonClass("secondary", "sm", "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}><Trash2 aria-hidden className="size-4" /> {t("clinic.wordImport.delete")}</summary>
+                          <Form action={deleteImportedPaperAction} className="mt-2 max-w-sm space-y-2">
+                            <p className="text-[0.8125rem] text-text-2">{t("clinic.earlierPapers.deleteSure")}</p>
                             <input type="hidden" name="$slug" value={s} />
                             <input type="hidden" name="patientId" value={patient.id} />
                             <input type="hidden" name="id" value={p.id} />
-                            <SubmitButton variant="secondary" size="sm"><Trash2 aria-hidden className="size-4" /> {t("clinic.wordImport.delete")}</SubmitButton>
+                            <SubmitButton variant="danger" size="sm">{t("clinic.earlierPapers.deleteYes")}</SubmitButton>
                           </Form>
+                          </details>
                         ) : null}
                       </div>
                     </div>

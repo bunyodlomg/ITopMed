@@ -120,7 +120,9 @@ export async function clinicalAnalysis(ctx: ClinicContext, f: AnalysisFilter, me
     const firsts = patientIds.length
       ? await tx.encounter.groupBy({ by: ["patientId"], where: { tenantId: ctx.tenant.id, patientId: { in: patientIds } }, _min: { startedAt: true } })
       : [];
-    const newPatients = firsts.filter((r) => r._min.startedAt && r._min.startedAt >= from).length;
+    // Seen before the program, on a paper of the Word archive: returning too.
+    const onPaper = new Set(patientIds.length ? (await tx.importedPaper.groupBy({ by: ["patientId"], where: { tenantId: ctx.tenant.id, patientId: { in: patientIds }, paperDate: { lt: from } } })).map((r) => r.patientId) : []);
+    const newPatients = firsts.filter((r) => r._min.startedAt && r._min.startedAt >= from && !onPaper.has(r.patientId)).length;
 
     // Diagnoses by ICD-10 code (each patient counted once per code), and by 3-character block. One
     // written without a code is grouped by its wording.

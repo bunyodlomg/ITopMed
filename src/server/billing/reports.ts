@@ -215,7 +215,8 @@ export async function operationalReport(ctx: ClinicContext, from: string, to: st
       JOIN "Membership" m ON m.id = d."membershipId" JOIN "User" u ON u.id = m."userId"
       WHERE a."tenantId" = ${ctx.tenant.id}::uuid AND a."startsAt" >= ${start} AND a."startsAt" < ${end} AND (${scoped}::uuid[] IS NULL OR a."branchId" = ANY(${scoped}::uuid[]))
       GROUP BY u."fullName" ORDER BY completed DESC`;
-    const newPatients = await tx.patient.count({ where: { tenantId: ctx.tenant.id, createdAt: { gte: start, lt: end } } });
+    // A patient with a paper from before the period (the doctor's Word archive) was seen earlier: not new.
+    const newPatients = await tx.patient.count({ where: { tenantId: ctx.tenant.id, createdAt: { gte: start, lt: end }, importedPapers: { none: { tenantId: ctx.tenant.id, paperDate: { lt: start } } } } });
     const done = byStatus.find((s) => s.status === "COMPLETED")?.count ?? 0;
     const noShow = byStatus.find((s) => s.status === "NO_SHOW")?.count ?? 0;
     return { appointmentsByStatus: byStatus, newPatients, visitsByDoctor: byDoctor, noShowRate: done + noShow > 0 ? noShow / (done + noShow) : null };

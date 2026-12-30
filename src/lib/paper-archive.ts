@@ -245,3 +245,19 @@ export function viewPaper(text: string, clinic: (string | null | undefined)[] = 
   const dx = blocks.some((b) => b.t === "key" && /^(?:ташхис|tashxis|диагноз)$/iu.test(b.title));
   return { over, title, visit: !study && dx, person, writtenDate: paperDate(at < 0 ? lines : lines.slice(at)), blocks: blocks.filter((b) => !("lines" in b) || b.lines.length > 0), doctor, phone, messengers };
 }
+
+/** The line that says what a paper is about: the diagnosis, or the study's conclusion. */
+export function paperGist(v: PaperView): string {
+  const key = v.blocks.find((b) => b.t === "key");
+  return key?.t === "key" ? key.lines.join(" ") : "";
+}
+
+/** What the doctor wrote, without the old letterhead, the patient line and the signature (for reading beside a visit). */
+export function paperBody(text: string): string {
+  const lines = text.replace(/^!! /gm, "").split("\n");
+  const at = lines.findIndex((l) => /^\s*(?:бемор|bemor)/iu.test(l));
+  const end = lines.findLastIndex((l) => /^\s*(?:врач|шифокор|vrach|shifokor)\s*:/iu.test(l));
+  const body = lines.slice(at + 1, end > at ? end : undefined);
+  if (at >= 0 && /^\s*(?:сана|sana)\s*:?[\s\d./-]*(?:й|y)?\.?\s*$/iu.test(body[0] ?? "")) body.shift();
+  return body.join("\n").trim() || text.trim();
+}

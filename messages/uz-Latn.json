@@ -924,6 +924,7 @@
       "nextBooking": "Keyingi qabul",
       "registeredOn": "Roʻyxatga olingan",
       "returning": "Qayta kelgan: {count} ta tashrif, oxirgisi {date} · {doctor}",
+      "seenOnPaper": "Avval koʻrilgan: {count} ta eski qogʻoz, oxirgisi {date}",
       "firstVisit": "Birinchi marta kelmoqda",
       "alreadyToday": "Diqqat: bu bemor bugun navbatda bor — ikkinchi marta qoʻshmang.",
       "addService": "Yana xizmat qo'shish",
@@ -2471,6 +2472,8 @@
       "pick": "Qogʻozni ochish uchun roʻyxatdan tanlang.",
       "otherDate": "Qogʻozning oʻzida boshqa sana yozilgan: {date}. Arxivdagi papka kuni olindi.",
       "source": "Word fayli: {file}",
+      "deleteSure": "Qogʻoz bemor tarixidan oʻchadi. Kerak boʻlsa, Word faylidan qayta qoʻshish mumkin.",
+      "deleteYes": "Ha, oʻchirilsin",
       "banner": "{count, plural, one {# ta avvalgi qogʻoz} other {# ta avvalgi qogʻoz}}: ochib koʻrish"
     },
     "problem": {
@@ -5172,6 +5175,9 @@
     "open": "Bemor tarixi",
     "openCount": "Bemor tarixi · {count} ta tashrif",
     "firstVisit": "Birinchi tashrif: bemor bu klinikaga avval kelmagan, oldingi maʼlumot yoʻq.",
+    "onlyPapers": "Bu dasturda birinchi tashrif, lekin avvalgi {count} ta qogʻozi bor.",
+    "papersTitle": "Eski qogʻozlar",
+    "papersAll": "Hamma qogʻozlar ({count})",
     "summary": "{count} ta tashrif · birinchi: {date}",
     "fullRecord": "Toʻliq karta",
     "dxTitle": "Doimiy tashxislar",

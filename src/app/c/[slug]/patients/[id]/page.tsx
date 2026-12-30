@@ -97,7 +97,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
         <CardBody>
           <DescriptionList
             items={[
-              { label: t("clinic.patients.colVisits"), value: visit.visits > 0 ? t("clinic.patients.visitsCount", { count: visit.visits }) : t("clinic.patients.noVisits") },
+              { label: t("clinic.patients.colVisits"), value: visit.visits > 0 ? t("clinic.patients.visitsCount", { count: visit.visits }) : visit.papers ? t("clinic.patients.seenOnPaper", { count: visit.papers.count, date: format.dateTime(visit.papers.last, { dateStyle: "medium", timeZone: tz }) }) : t("clinic.patients.noVisits") },
               {
                 label: t("clinic.patients.lastVisit"),
                 value: visit.last ? `${format.dateTime(visit.last.at, { dateStyle: "medium", timeStyle: "short", timeZone: tz })} · ${visit.last.doctor}${visit.last.service ? ` · ${visit.last.service}` : ""}` : "—",

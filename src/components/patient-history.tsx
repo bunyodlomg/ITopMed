@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Activity, ChevronDown, ClipboardList, FileHeart, HeartPulse, Pill, Stethoscope } from "lucide-react";
+import { ArrowDown, ArrowUp, Activity, ChevronDown, ClipboardList, FileHeart, FileText, HeartPulse, Pill, Stethoscope } from "lucide-react";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
@@ -26,7 +26,7 @@ export async function PatientHistory({ data, slug, patientId, timeZone, canPrint
   return (
     <div className="space-y-3 text-[0.875rem]">
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <p className="min-w-0 text-[0.8125rem] text-text-2">{first ? t("firstVisit") : t("summary", { count: data.visitCount, date: data.firstAt ? date(data.firstAt) : "—" })}</p>
+        <p className="min-w-0 text-[0.8125rem] text-text-2">{first ? t(data.paperCount ? "onlyPapers" : "firstVisit", { count: data.paperCount }) : t("summary", { count: data.visitCount, date: data.firstAt ? date(data.firstAt) : "—" })}</p>
         <Link href={`/c/${slug}/patients/${patientId}/record`} className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] px-3 text-[0.8125rem] font-semibold text-accent hover:bg-accent-soft">
           <FileHeart aria-hidden className="size-4" /> {t("fullRecord")}
         </Link>
@@ -144,6 +144,31 @@ export async function PatientHistory({ data, slug, patientId, timeZone, canPrint
               );
             })}
           </ul>
+        </Block>
+      ) : null}
+
+      {data.papers.length ? (
+        <Block icon={<FileText aria-hidden className="size-4" />} title={t("papersTitle")}>
+          <ul className="space-y-1.5">
+            {data.papers.map((p, i) => (
+              <li key={p.id}>
+                <details open={first && i === 0} className="group rounded-[8px] border border-border open:bg-surface-2">
+                  <summary className="flex cursor-pointer list-none items-start gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
+                    <span className="w-[4.5rem] shrink-0 pt-px text-[0.78125rem] tabular-nums text-text-3">{short(p.at)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium leading-snug group-open:whitespace-normal">{p.gist || p.title}</span>
+                      {p.gist ? <span className="block truncate text-[0.75rem] text-text-3">{p.title}</span> : null}
+                    </span>
+                    <ChevronDown aria-hidden className="mt-0.5 size-4 shrink-0 text-text-3 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="border-t border-border px-3 pb-3 pt-2">
+                    <p className="whitespace-pre-wrap break-words text-[0.8125rem] leading-snug text-text-2">{p.text}</p>
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ul>
+          <Link href={`/c/${slug}/patients/${patientId}/papers`} className="mt-2 inline-flex min-h-9 items-center text-[0.8125rem] font-semibold text-accent hover:underline">{t("papersAll", { count: data.paperCount })}</Link>
         </Block>
       ) : null}
     </div>

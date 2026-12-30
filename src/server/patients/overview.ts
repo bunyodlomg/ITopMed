@@ -1,6 +1,7 @@
 import "server-only";
 import type { ClinicContext } from "../auth/clinic-auth";
 import { inClinic, requirePermission } from "../clinic/context";
+import { sequential } from "../db";
 import { addDays, localToInstant, todayIn } from "../scheduling/time";
 
 /**
@@ -18,6 +19,8 @@ export interface PatientVisitSummary {
   next: { at: Date; doctor: string } | null;
   /** Today's counted visits, newest first (for historyBefore). */
   todays: { at: Date; doctor: string; service: string | null }[];
+  /** Papers from before the program (the doctor's Word archive), how many and the latest day: such a patient is not a first-timer. */
+  papers: { count: number; last: Date } | null;
 }
 
 /**
@@ -42,14 +45,16 @@ export async function patientVisitSummaries(ctx: ClinicContext, patientIds: stri
   const day = todayIn(tz);
   const from = localToInstant(day, 0, tz);
   const to = localToInstant(addDays(day, 1), 0, tz);
-  const rows = await inClinic(ctx, (tx) =>
+  const [rows, papers] = await inClinic(ctx, (tx) => sequential([
     tx.appointment.findMany({
       where: { tenantId: ctx.tenant.id, patientId: { in: ids }, status: { not: "CANCELLED" } },
       select: { patientId: true, startsAt: true, status: true, service: { select: { name: true } }, doctor: { select: { membership: { select: { user: { select: { fullName: true } } } } } } },
       orderBy: { startsAt: "desc" },
     }),
-  );
-  for (const id of ids) out.set(id, { visits: 0, last: null, earlier: 0, lastEarlier: null, today: false, next: null, todays: [] });
+    tx.importedPaper.groupBy({ by: ["patientId"], where: { tenantId: ctx.tenant.id, patientId: { in: ids } }, _count: { _all: true }, _max: { paperDate: true } }),
+  ] as const));
+  for (const id of ids) out.set(id, { visits: 0, last: null, earlier: 0, lastEarlier: null, today: false, next: null, todays: [], papers: null });
+  for (const p of papers) if (p._max.paperDate) out.get(p.patientId)!.papers = { count: p._count._all, last: p._max.paperDate };
   const now = new Date();
   for (const a of rows) {
     const s = out.get(a.patientId)!;
@@ -78,7 +83,8 @@ const listSelect = { id: true, mrn: true, lastName: true, firstName: true, middl
 /**
  * The patient list without a search: the latest registrations, today's patients,
  * patients with an unpaid bill (only for people who see bills), new this month,
- * or "mine": the patients the signed-in doctor has seen, the latest visit first.
+ * or "mine": the patients the signed-in doctor has seen (in the program, or on a paper of their own
+ * Word archive), the latest visit first. A patient with a paper from before this month is not "new".
  */
 export async function listPatients(ctx: ClinicContext, filter: PatientListFilter, take = 50) {
   requirePermission(ctx, "patients.read");
@@ -91,8 +97,11 @@ export async function listPatients(ctx: ClinicContext, filter: PatientListFilter
       if (!own) return [];
       // Grouped by PostgreSQL: Prisma's `distinct` would load every visit the doctor ever had.
       const seen = await tx.$queryRaw<{ patientId: string }[]>`
-        SELECT "patientId" FROM "Encounter" WHERE "tenantId" = ${ctx.tenant.id}::uuid AND "doctorProfileId" = ${own.id}::uuid
-        GROUP BY "patientId" ORDER BY max("startedAt") DESC LIMIT ${take}`;
+        SELECT "patientId" FROM (
+          SELECT "patientId", max("startedAt") AS at FROM "Encounter" WHERE "tenantId" = ${ctx.tenant.id}::uuid AND "doctorProfileId" = ${own.id}::uuid GROUP BY "patientId"
+          UNION ALL
+          SELECT "patientId", max("paperDate") AS at FROM "ImportedPaper" WHERE "tenantId" = ${ctx.tenant.id}::uuid AND "createdById" = ${ctx.principal.user.id}::uuid GROUP BY "patientId"
+        ) s GROUP BY "patientId" ORDER BY max(at) DESC, "patientId" LIMIT ${take}`;
       const order = new Map(seen.map((e, i) => [e.patientId, i]));
       const rows = await tx.patient.findMany({ where: { ...base, id: { in: [...order.keys()] } }, select: listSelect });
       return rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
@@ -112,7 +121,8 @@ export async function listPatients(ctx: ClinicContext, filter: PatientListFilter
     }
     if (filter === "new") {
       const monthStart = `${day.slice(0, 8)}01` as typeof day;
-      return tx.patient.findMany({ where: { ...base, createdAt: { gte: localToInstant(monthStart, 0, tz) } }, select: listSelect, orderBy: { createdAt: "desc" }, take });
+      const from = localToInstant(monthStart, 0, tz);
+      return tx.patient.findMany({ where: { ...base, createdAt: { gte: from }, importedPapers: { none: { tenantId: ctx.tenant.id, paperDate: { lt: from } } } }, select: listSelect, orderBy: { createdAt: "desc" }, take });
     }
     return tx.patient.findMany({ where: base, select: listSelect, orderBy: { createdAt: "desc" }, take });
   });

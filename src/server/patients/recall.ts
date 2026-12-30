@@ -39,10 +39,12 @@ export async function recallList(ctx: ClinicContext, list: RecallList): Promise<
   const now = Prisma.sql`(now() AT TIME ZONE 'UTC')`;
   const scoped = ctx.branchIds;
   const free = Prisma.sql`NOT coalesce(v.booked, false)`;
+  const last = Prisma.sql`coalesce(v.last, CASE WHEN p.phone IS NOT NULL THEN w.last END)`;
   const [where, order] = {
-    absent: [Prisma.sql`v.last < ${now} - make_interval(days => ${ABSENT_DAYS}::int) AND ${free}`, Prisma.sql`v.last DESC`],
+    // The last visit may be on a paper from before the program; without a phone there is nobody to call.
+    absent: [Prisma.sql`${last} < ${now} - make_interval(days => ${ABSENT_DAYS}::int) AND ${free}`, Prisma.sql`${last} DESC`],
     no_show: [Prisma.sql`v.missed >= 2 AND ${free}`, Prisma.sql`v.missed DESC, v.last DESC NULLS LAST`],
-    no_visit: [Prisma.sql`v.last IS NULL AND p."createdAt" > ${now} - interval '365 days' AND ${free}`, Prisma.sql`p."createdAt" DESC`],
+    no_visit: [Prisma.sql`v.last IS NULL AND w.last IS NULL AND p."createdAt" > ${now} - interval '365 days' AND ${free}`, Prisma.sql`p."createdAt" DESC`],
     // Only patients whose real birthday is known; the days still ahead this month come first.
     birthday: [
       Prisma.sql`NOT p."birthYearOnly" AND extract(month FROM p."birthDate") = extract(month FROM ${today}::date)`,
@@ -62,10 +64,12 @@ export async function recallList(ctx: ClinicContext, list: RecallList): Promise<
         SELECT "patientId", sum("totalMinor" - "paidMinor")::bigint AS owed FROM "Invoice"
         WHERE "tenantId" = ${t} AND ${seesMoney}::boolean AND status IN ('ISSUED', 'PARTIALLY_PAID') AND (${scoped}::uuid[] IS NULL OR "branchId" = ANY(${scoped}::uuid[]))
         GROUP BY "patientId"
+      ), w AS MATERIALIZED (
+        SELECT "patientId", max("paperDate") AS last FROM "ImportedPaper" WHERE "tenantId" = ${t} GROUP BY "patientId"
       )
       SELECT p.id, p.mrn, p."lastName", p."firstName", p."middleName", p.phone, p."birthDate", p."birthYearOnly",
-             v.last AS "lastVisit", coalesce(v.missed, 0) AS "noShows", d.owed AS "debtMinor", (count(*) OVER ())::int AS total
-      FROM "Patient" p LEFT JOIN v ON v."patientId" = p.id LEFT JOIN d ON d."patientId" = p.id
+             ${last} AS "lastVisit", coalesce(v.missed, 0) AS "noShows", d.owed AS "debtMinor", (count(*) OVER ())::int AS total
+      FROM "Patient" p LEFT JOIN v ON v."patientId" = p.id LEFT JOIN d ON d."patientId" = p.id LEFT JOIN w ON w."patientId" = p.id
       WHERE p."tenantId" = ${t} AND p.status = 'ACTIVE' AND ${where}
         AND NOT EXISTS (SELECT 1 FROM "Admission" a WHERE a."patientId" = p.id AND a.outcome = 'DIED')
       ORDER BY ${order}, p.id LIMIT ${TAKE}`,

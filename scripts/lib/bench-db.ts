@@ -56,6 +56,10 @@ const TABLES = [
    SELECT ${U("u", "(ak * 2 + x)")}, nextval('"AuditEvent_seq_seq"'), tid, 'USER', uid, CASE x WHEN 0 THEN 'patient.viewed' ELSE 'invoice.issued' END, st FROM bench_a, generate_series(0, 1) x`,
   `INSERT INTO "Notification"(id,"tenantId","patientId",channel,kind,status,"dedupeKey","dueAt","createdAt","updatedAt")
    SELECT ${U("o", "ak")}, tid, ${U("p", "key")}, 'SMS', 'APPOINTMENT_REMINDER', 'SENT', 'b' || ak, st, st, st FROM bench_a WHERE v = 1`,
+  // The first doctor's Word archive: 15,000 papers of ordinary length in the big clinic.
+  `INSERT INTO "ImportedPaper"(id,"tenantId","patientId","paperDate",title,"sourceName",sha256,text,"createdById","createdAt")
+   SELECT ${U("w", "ak")}, tid, ${U("p", "key")}, st - interval '700 days', 'Sintetik qog‘oz', 'sintetik.docx', md5('w' || ak) || md5('x' || ak), (SELECT string_agg(md5((ak * 40 + g)::text), ' ') FROM generate_series(1, 60) g),
+     (SELECT m."userId" FROM "DoctorProfile" d JOIN "Membership" m ON m.id = d."membershipId" WHERE d.id = did), ${NOW} FROM bench_a WHERE v = 2 OR n % 4 = 0`,
 ];
 
 async function fill() {

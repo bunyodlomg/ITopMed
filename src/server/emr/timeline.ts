@@ -4,6 +4,7 @@ import type { RequestMeta } from "../auth/platform-auth";
 import { inClinic } from "../clinic/context";
 import { sequential } from "../db";
 import { DIAGNOSTIC_FIELDS, type DiagnosticKindKey } from "@/lib/diagnostics";
+import { paperBody, paperGist, viewPaper } from "@/lib/paper-archive";
 import type { TemplateField } from "@/lib/diagnostic-template";
 import { addDays, instantToLocalDate, localToInstant } from "../scheduling/time";
 import { withRecordAccess } from "./access";
@@ -65,6 +66,9 @@ export interface PatientTimeline {
   vitals: { at: Date; sys: number | null; dia: number | null; hr: number | null; weight: number | null }[];
   studies: TimelineStudy[];
   visits: TimelineVisit[];
+  /** Papers from before the program (the doctor's Word archive): how many, and the newest ones to read beside the visit. */
+  paperCount: number;
+  papers: { id: string; at: Date; title: string; gist: string; text: string }[];
 }
 
 const num = (v: unknown): number | null => {
@@ -98,7 +102,7 @@ export function studyValues(kind: DiagnosticKindKey, data: Record<string, unknow
 export async function patientTimeline(ctx: ClinicContext, patientId: string, meta: RequestMeta, opts: { excludeEncounterId?: string } = {}): Promise<PatientTimeline> {
   return withRecordAccess(ctx, patientId, meta, { auditView: false }, async (tx) => {
     const notThis = opts.excludeEncounterId ? { id: { not: opts.excludeEncounterId } } : {};
-    const [visitCount, first, encounters, diagnoses, vitals, studies] = await sequential([
+    const [visitCount, first, encounters, diagnoses, vitals, studies, paperCount, papers] = await sequential([
       tx.encounter.count({ where: { patientId, ...notThis } }),
       tx.encounter.findFirst({ where: { patientId, ...notThis }, orderBy: { startedAt: "asc" }, select: { startedAt: true } }),
       tx.encounter.findMany({
@@ -118,6 +122,8 @@ export async function patientTimeline(ctx: ClinicContext, patientId: string, met
       tx.diagnosis.findMany({ where: { patientId, status: "ACTIVE" }, orderBy: { recordedAt: "asc" }, select: { icd10Code: true, description: true, kind: true, recordedAt: true } }),
       tx.vitalSign.findMany({ where: { patientId, kind: { in: ["SYSTOLIC_BP", "DIASTOLIC_BP", "HEART_RATE", "WEIGHT"] } }, orderBy: { measuredAt: "desc" }, take: 160, select: { kind: true, value: true, measuredAt: true } }),
       tx.diagnosticResult.findMany({ where: { patientId, enteredInErrorAt: null }, orderBy: { performedAt: "desc" }, take: 40, select: { id: true, kind: true, title: true, data: true, conclusion: true, templateSnapshot: true, performedAt: true, performedById: true, encounterId: true } }),
+      tx.importedPaper.count({ where: { tenantId: ctx.tenant.id, patientId } }),
+      tx.importedPaper.findMany({ where: { tenantId: ctx.tenant.id, patientId }, orderBy: [{ paperDate: "desc" }, { id: "desc" }], take: 8, select: { id: true, paperDate: true, title: true, text: true } }),
     ] as const);
     const names = new Map((await tx.user.findMany({ where: { id: { in: [...new Set(studies.map((s) => s.performedById))] } }, select: { id: true, fullName: true } })).map((u) => [u.id, u.fullName]));
 
@@ -181,6 +187,11 @@ export async function patientTimeline(ctx: ClinicContext, patientId: string, met
 
     return {
       visitCount,
+      paperCount,
+      papers: papers.map((p) => {
+        const v = viewPaper(p.text, [ctx.tenant.name]);
+        return { id: p.id, at: p.paperDate, title: v.title || p.title, gist: paperGist(v), text: paperBody(p.text) };
+      }),
       firstAt: first?.startedAt ?? null,
       activeDx,
       lastRx,

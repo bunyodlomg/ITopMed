@@ -58,6 +58,7 @@ async function cases(big: { slug: string; login: string; doctor: string }) {
   const { liveFingerprint } = (await import("../src/server/clinic/live").catch(() => ({ liveFingerprint: null }))) as { liveFingerprint: null | ((c: unknown) => Promise<unknown>) };
   const { listBranches } = await import("../src/server/clinic/admin");
   const { listServices } = await import("../src/server/clinic/resources");
+  const { recallList } = await import("../src/server/patients/recall");
   const { addDays, todayIn } = await import("../src/server/scheduling/time");
 
   const actor = await f.platformActor();
@@ -93,6 +94,10 @@ async function cases(big: { slug: string; login: string; doctor: string }) {
   await measure("search: phone", () => patients.searchPatients(reception, "9989007919"));
   await measure("search: name + year", () => patients.searchPatients(reception, "Karimov 1958"));
   await measure("patients: recent", () => listPatients(reception, "recent"));
+  await measure("patients: new this month", () => listPatients(reception, "new"));
+  await measure("patients: the doctor's own", () => listPatients(doctor, "mine"));
+  await measure("call back: never came", () => recallList(reception, "no_visit"));
+  await measure("call back: long absent", () => recallList(reception, "absent"));
   await measure("patients: with debt", () => listPatients(reception, "debt"));
   await measure("owner: income of 14 days", () => desk.incomeSummary(owner));
   await measure("owner: control centre", () => controlCenter(owner));

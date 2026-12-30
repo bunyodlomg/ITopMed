@@ -79,7 +79,7 @@ export async function PatientPicker({
   keep: Record<string, string | undefined>;
   baseHref: string;
   /** Visit counts and the last visit (optional), shown under each match. */
-  visits?: Map<string, { visits: number; last: { at: Date; doctor: string } | null; today: boolean }>;
+  visits?: Map<string, { visits: number; last: { at: Date; doctor: string } | null; today: boolean; papers: { count: number; last: Date } | null }>;
   timeZone?: string;
 }) {
   const t = await getTranslations();
@@ -113,7 +113,9 @@ export async function PatientPicker({
                     <p className="text-[0.78125rem] text-text-2">
                       {visits.get(p.id)!.last
                         ? t("clinic.patients.lastVisitShort", { date: format.dateTime(visits.get(p.id)!.last!.at, { dateStyle: "medium", timeZone }), doctor: visits.get(p.id)!.last!.doctor }) + ` · ${t("clinic.patients.visitsCount", { count: visits.get(p.id)!.visits })}`
-                        : t("clinic.patients.noVisits")}
+                        : visits.get(p.id)!.papers
+                          ? t("clinic.patients.seenOnPaper", { count: visits.get(p.id)!.papers!.count, date: format.dateTime(visits.get(p.id)!.papers!.last, { dateStyle: "medium", timeZone }) })
+                          : t("clinic.patients.noVisits")}
                       {visits.get(p.id)!.today ? ` · ${t("clinic.patients.todayBadge")}` : ""}
                     </p>
                   ) : null}

@@ -149,6 +149,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
   const bmiNow = bmiCalc({ weightKg: latest.get("WEIGHT"), heightCm: latest.get("HEIGHT") });
   const year = Number(instantToLocalDate(new Date(), tz).slice(0, 4));
   const age = year - e.patient.birthDate.getUTCFullYear();
+  const papersBefore = visits.get(e.patient.id)?.papers;
   const visit = historyBefore(visits.get(e.patient.id), appt?.startsAt ?? e.startedAt ?? new Date());
 
   const note = e.notes.find((n) => n.status === "DRAFT" && n.authorId === ctx.principal.user.id) ?? null;
@@ -496,7 +497,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
     ...(labPanel ? [{ key: "lab" as const, label: tv("rail.lab"), count: referral?.items.length || undefined, content: labPanel }] : []),
     ...(todayPanel ? [{ key: "today" as const, label: tv("rail.today"), count: todayTasks.filter((x) => !x.done).length || undefined, content: todayPanel }] : []),
     // Always there (a first visit says so), so the doctor never wonders where the history went.
-    ...([{ key: "history" as const, label: tv("rail.history"), count: past.visitCount || undefined, content: <PatientHistory data={past} slug={s} patientId={e.patient.id} timeZone={tz} canPrint={canPrintHere} /> }]),
+    ...([{ key: "history" as const, label: tv("rail.history"), count: past.visitCount + past.paperCount || undefined, content: <PatientHistory data={past} slug={s} patientId={e.patient.id} timeZone={tz} canPrint={canPrintHere} /> }]),
   ];
   const firstTab: RailTab["key"] = sheetOpen && !initial.plan.trim() && !activeRx.length ? "templates" : sheetOpen ? "rx" : "history";
 
@@ -554,6 +555,8 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
               </p>
               {visit.lastEarlier ? (
                 <span className="text-[0.8125rem] text-text-3">{t("clinic.patients.returning", { count: visit.earlier, date: format.dateTime(visit.lastEarlier.at, { dateStyle: "medium", timeZone: tz }), doctor: visit.lastEarlier.doctor })}</span>
+              ) : papersBefore ? (
+                <span className="text-[0.8125rem] text-text-3">{t("clinic.patients.seenOnPaper", { count: papersBefore.count, date: format.dateTime(papersBefore.last, { dateStyle: "medium", timeZone: tz }) })}</span>
               ) : (
                 <span className="inline-flex rounded-[6px] bg-accent-soft px-2.5 py-0.5 text-[0.78125rem] font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>
               )}

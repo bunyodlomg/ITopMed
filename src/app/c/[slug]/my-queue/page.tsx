@@ -104,7 +104,9 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                           const h = historyBefore(history.get(a.patientId), a.startsAt);
                           return h.lastEarlier
                             ? t("clinic.patients.returning", { count: h.earlier, date: format.dateTime(h.lastEarlier.at, { dateStyle: "medium", timeZone: ctx.tenant.timezone }), doctor: h.lastEarlier.doctor })
-                            : <span className="font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>;
+                            : history.get(a.patientId)?.papers
+                              ? t("clinic.patients.seenOnPaper", { count: history.get(a.patientId)!.papers!.count, date: format.dateTime(history.get(a.patientId)!.papers!.last, { dateStyle: "medium", timeZone: ctx.tenant.timezone }) })
+                              : <span className="font-semibold text-accent">{t("clinic.patients.firstVisit")}</span>;
                         })()}
                       </p>
                       {/* A returning patient's main diagnosis: who is coming in, before opening anything */}
