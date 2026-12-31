@@ -9,6 +9,7 @@ import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, EmptyState, PageH
 import { PageTabs, activeTab } from "@/components/ui/toolbar";
 import { roleLabel } from "@/lib/role-label";
 import { requireClinic } from "@/server/auth/guards";
+import { usualDayStart } from "@/server/clinic/doctors";
 import { listKits } from "@/server/clinic/kits/install";
 import { listClinicModules } from "@/server/clinic/practice";
 import { WORKPLACES, WORK_DAYS, workplaces } from "@/server/clinic/structure";
@@ -34,6 +35,7 @@ export default async function StructurePage({ params, searchParams }: { params: 
   // The side panel opens over the part it was opened from.
   const here = tab === TABS[0] ? path : `${path}?tab=${tab}`;
   const add = WORKPLACES.find((w) => w === sp.add);
+  const dayStart = canAdd && add ? await usualDayStart(ctx) : "";
   const field = SPECIALTIES.find((s) => s === sp.field);
   const moduleOf = (key: string) => modules.find((m) => m.key === key);
   const spec = (s: string) => t(`specialties.${s}` as never);
@@ -212,6 +214,7 @@ export default async function StructurePage({ params, searchParams }: { params: 
             password={suggestPassword()}
             workplaces={WORKPLACES.map((w) => ({ value: w, label: roleLabel(t as never, w) }))}
             specialties={[{ value: "", label: "—" }, ...SPECIALTIES.map((s) => ({ value: s, label: spec(s) }))]}
+            dayStart={dayStart}
             days={WORK_DAYS.map((d) => ({ value: d, label: t(`structure.days.${d}`) }))}
           />
         </Drawer>

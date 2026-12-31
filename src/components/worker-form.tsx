@@ -8,7 +8,7 @@ import { Form, SelectField, SubmitButton, TextField } from "@/components/ui/form
 type Option = { value: string; label: string };
 
 /** One form for any workplace: a doctor also gets a field, a cabinet and working hours. */
-export function WorkerForm({ slug, workplace, specialty, password, workplaces, specialties, days }: { slug: string; workplace: string; specialty: string; password: string; workplaces: Option[]; specialties: Option[]; days: Option[] }) {
+export function WorkerForm({ slug, workplace, specialty, password, workplaces, specialties, days, dayStart }: { slug: string; workplace: string; specialty: string; password: string; workplaces: Option[]; specialties: Option[]; days: Option[]; dayStart: string }) {
   const t = useTranslations();
   const [place, setPlace] = useState(workplace);
   const doctor = place === "doctor" || place === "head_doctor";
@@ -30,7 +30,7 @@ export function WorkerForm({ slug, workplace, specialty, password, workplaces, s
           <TextField name="cabinet" label={t("structure.cabinet")} optionalLabel={t("common.optional")} autoComplete="off" />
           <SelectField name="days" label={t("structure.workDays")} defaultValue="mon_sat" options={days} />
           <div className="grid grid-cols-2 gap-3">
-            <TextField name="start" type="time" label={t("structure.from")} defaultValue="09:00" />
+            <TextField name="start" type="time" label={t("structure.from")} defaultValue={dayStart} />
             <TextField name="end" type="time" label={t("structure.to")} defaultValue="18:00" />
           </div>
         </>

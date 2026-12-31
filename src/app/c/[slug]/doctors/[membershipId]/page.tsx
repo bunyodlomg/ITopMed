@@ -6,7 +6,7 @@ import { Form, SelectField, SubmitButton, TextField } from "@/components/ui/form
 import { Alert, Badge, Card, CardBody, CardHeader, PageHeader, buttonClass } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
 import { canUseBranch, listOperationalBranches } from "@/server/clinic/context";
-import { EXCEPTION_KINDS, doctorSlots, getDoctorDetail, listDoctors } from "@/server/clinic/doctors";
+import { EXCEPTION_KINDS, doctorSlots, getDoctorDetail, listDoctors, usualDayStart } from "@/server/clinic/doctors";
 import { listDepartments, listRooms, listServices } from "@/server/clinic/resources";
 import { SPECIALTIES } from "@/server/scheduling/specialties";
 import { canSetCommission } from "@/server/billing/earnings";
@@ -31,13 +31,14 @@ export default async function DoctorPage({ params, searchParams }: { params: Pro
   const sp = await searchParams;
   const date = isLocalDate(sp.date) ? sp.date : todayIn(tz);
 
-  const [departments, detail, branches, rooms, services, names] = await Promise.all([
+  const [departments, detail, branches, rooms, services, names, dayStart] = await Promise.all([
     listDepartments(ctx),
     doctor.profile ? getDoctorDetail(ctx, doctor.profile.id) : null,
     listOperationalBranches(ctx),
     listRooms(ctx),
     ctx.permissions.has("services.read") ? listServices(ctx) : Promise.resolve([]),
     weekdayNames(),
+    usualDayStart(ctx),
   ]);
   const slots = doctor.profile ? await doctorSlots(ctx, doctor.profile.id, date) : [];
   const usableBranches = branches.filter((b) => canUseBranch(ctx, b.id));
@@ -114,7 +115,7 @@ export default async function DoctorPage({ params, searchParams }: { params: Pro
                   <p className="text-[0.875rem] font-semibold">{t("clinic.doctors.addBlock")}</p>
                   <div className="grid gap-4 sm:grid-cols-5">
                     <SelectField name="weekday" label={t("clinic.doctors.weekday")} options={[1, 2, 3, 4, 5, 6, 7].map((d) => ({ value: String(d), label: names[d]! }))} />
-                    <TextField name="start" type="time" label={t("clinic.doctors.start")} defaultValue="09:00" />
+                    <TextField name="start" type="time" label={t("clinic.doctors.start")} defaultValue={dayStart} />
                     <TextField name="end" type="time" label={t("clinic.doctors.end")} defaultValue="13:00" />
                     <SelectField name="branchId" label={t("clinic.doctors.branch")} options={usableBranches.map((b) => ({ value: b.id, label: b.name }))} />
                     <SelectField name="roomId" label={t("clinic.doctors.room")} defaultValue="" options={[{ value: "", label: t("clinic.doctors.noRoom") }, ...rooms.map((r) => ({ value: r.id, label: `${r.name} · ${r.branch.name}` }))]} />

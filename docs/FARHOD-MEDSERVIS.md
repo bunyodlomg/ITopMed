@@ -74,7 +74,7 @@ Faqat klinika egasi bajara oladi (dastur va ma'lumotlar bazasi ikkalasi tekshira
 4. **Sozlamalar** bo'limida:
    - klinika manzili va telefonini yozing;
    - **"Hujjat blanki"** → logotip va litsenziya qatori.
-5. **Shifokorlar va jadval** → ish kunlari va soatlarini tekshiring. Standart: Du–Ju, 9:00–18:00. Shanba ishlasa, qo'shing.
+5. **Shifokorlar va jadval** → ish kunlari va soatlarini tekshiring. Farhod aka: Du–Ju, 8:00–18:00. Shanba ishlasa, qo'shing.
 6. **Shablonlar** → **"Kardiolog ko'ruvi"** → kerak bo'lsa pastiga qo'shimcha qator yozing. Masalan: `Tel: +998 .. ... .. .. (Telegram savollar uchun)`.
 7. Brauzer menyusidan **"Ilovani o'rnatish"** ni tanlang — ish stolida ITop Med belgisi paydo bo'ladi.
 

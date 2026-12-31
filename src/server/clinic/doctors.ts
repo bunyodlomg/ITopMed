@@ -6,7 +6,7 @@ import type { RequestMeta } from "../auth/platform-auth";
 import type { Tx } from "../db";
 import { blocksOverlap, daySlots } from "../scheduling/availability";
 import { SPECIALTIES } from "../scheduling/specialties";
-import { addDays, dbDateToLocalDate, isLocalDate, isoWeekday, localDateToDbDate, localToInstant, parseHm, todayIn, type LocalDate } from "../scheduling/time";
+import { addDays, dbDateToLocalDate, isLocalDate, formatHm, isoWeekday, localDateToDbDate, localToInstant, parseHm, todayIn, type LocalDate } from "../scheduling/time";
 import { busyIntervals } from "../appointments/appointments";
 import { uuidv7 } from "../security/crypto";
 import { DomainError } from "../tenancy/provisioning";
@@ -176,6 +176,16 @@ export const scheduleBlockSchema = z
     if (startMinute === null || endMinute === null || startMinute >= endMinute) return z.NEVER;
     return { weekday: v.weekday, startMinute, endMinute, branchId: v.branchId, roomId: v.roomId };
   });
+
+/** When the clinic's doctors usually start ("08:00"), offered in the forms that add working hours; 09:00 in a clinic without any. */
+export async function usualDayStart(ctx: ClinicContext): Promise<string> {
+  if (!canReadSchedules(ctx)) throw new DomainError("errors.forbidden");
+  const firsts = await inClinic(ctx, (tx) => tx.workSchedule.groupBy({ by: ["doctorProfileId", "weekday"], where: { tenantId: ctx.tenant.id }, _min: { startMinute: true } }));
+  const days = new Map<number, number>();
+  for (const f of firsts) days.set(f._min.startMinute!, (days.get(f._min.startMinute!) ?? 0) + 1);
+  const [usual] = [...days].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  return formatHm(usual?.[0] ?? 9 * 60);
+}
 
 /** Adds a weekly working block. A doctor cannot be in two places at once (any branch). */
 export async function addScheduleBlock(ctx: ClinicContext, profileId: string, raw: unknown, meta: RequestMeta) {
