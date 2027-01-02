@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { explain } from "@/server/auth/explain";
 import { getTranslations } from "next-intl/server";
@@ -36,7 +37,32 @@ export default async function TemplateEditPage({ params, searchParams }: { param
   const study = template && kind === "DIAGNOSTIC" ? parseTemplateContent(template.content) : null;
   const note = template && kind === "NOTE" ? parseNoteContent(template.content) : null;
   const back = `/c/${ctx.tenant.slug}/templates`;
+  const initialName = template ? (isNew ? t("templates.copyName", { name: template.name }) : template.name) : "";
   const services = ctx.permissions.has("services.read") ? await listServices(ctx) : [];
+
+  /** Whom the template is offered to: specialty and service, after the field given. */
+  const belongs = (first: ReactNode) => (
+    <>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {first}
+        <SelectField
+          name="specialty"
+          label={t("templates.specialty")}
+          defaultValue={template?.specialty ?? ""}
+          options={[{ value: "", label: t("templates.allSpecialties") }, ...SPECIALTIES.map((x) => ({ value: x, label: t(`specialties.${x}`) }))]}
+        />
+        {services.length ? (
+          <SelectField
+            name="serviceId"
+            label={t("templates.service")}
+            defaultValue={template?.serviceId ?? ""}
+            options={[{ value: "", label: t("templates.anyService") }, ...services.filter((x) => !x.archivedAt || x.id === template?.serviceId).map((x) => ({ value: x.id, label: x.name }))]}
+          />
+        ) : null}
+      </div>
+      {services.length ? <p className="-mt-3 text-[0.78125rem] text-text-3">{t("templates.serviceHint")}</p> : null}
+    </>
+  );
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
@@ -58,33 +84,16 @@ export default async function TemplateEditPage({ params, searchParams }: { param
             <input type="hidden" name="id" value={isNew ? "" : template!.id} />
             <input type="hidden" name="kind" value={kind} />
             <fieldset disabled={!canWrite} className="space-y-5">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TextField name="name" label={t("templates.name")} defaultValue={template ? (isNew ? t("templates.copyName", { name: template.name }) : template.name) : undefined} required />
-                <SelectField
-                  name="specialty"
-                  label={t("templates.specialty")}
-                  defaultValue={template?.specialty ?? ""}
-                  options={[{ value: "", label: t("templates.allSpecialties") }, ...SPECIALTIES.map((x) => ({ value: x, label: t(`specialties.${x}`) }))]}
-                />
-                {services.length ? (
-                  <SelectField
-                    name="serviceId"
-                    label={t("templates.service")}
-                    defaultValue={template?.serviceId ?? ""}
-                    options={[{ value: "", label: t("templates.anyService") }, ...services.filter((x) => !x.archivedAt || x.id === template?.serviceId).map((x) => ({ value: x.id, label: x.name }))]}
-                  />
-                ) : null}
-              </div>
-              {services.length ? <p className="-mt-3 text-[0.78125rem] text-text-3">{t("templates.serviceHint")}</p> : null}
+              {kind === "PRESCRIPTION" ? null : belongs(<TextField name="name" label={t("templates.name")} defaultValue={initialName || undefined} required />)}
               {kind === "PRESCRIPTION" ? (
-                <>
-                  <TextAreaField name="dxPrimary" label={t("visitSheet.dxPrimary")} rows={2} defaultValue={scheme?.dxPrimary} />
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <TextAreaField name="dxSecondary" label={t("visitSheet.dxSecondary")} rows={2} defaultValue={scheme?.dxSecondary} optionalLabel={t("common.optional")} />
-                    <TextAreaField name="dxComplication" label={t("visitSheet.dxComplication")} rows={2} defaultValue={scheme?.dxComplication} optionalLabel={t("common.optional")} />
-                  </div>
-                  <TreatmentTemplateEditor slug={ctx.tenant.slug} initial={scheme?.items ?? []} initialPlan={scheme?.plan ?? ""} tabletWord={t("clinic.rx.tabletWord")} />
-                </>
+                <TreatmentTemplateEditor
+                  slug={ctx.tenant.slug}
+                  name={initialName}
+                  initial={scheme ?? { items: [] }}
+                  tabletWord={t("clinic.rx.tabletWord")}
+                  more={belongs(null)}
+                  moreOpen={Boolean(scheme?.dxSecondary || scheme?.dxComplication || template?.specialty || template?.serviceId)}
+                />
               ) : kind === "DIAGNOSTIC" ? (
                 <>
                   <SelectField name="study" label={t("templates.study")} defaultValue={study?.study ?? "ULTRASOUND"} options={DIAGNOSTIC_KINDS.map((k) => ({ value: k, label: t(`diagnostics.kind.${k}`) }))} />
@@ -112,7 +121,12 @@ export default async function TemplateEditPage({ params, searchParams }: { param
                 NOTE_SECTIONS.map((s) => <TextAreaField key={s} name={s} label={t(`noteSection.${s}`)} rows={3} defaultValue={note?.[s]} />)
               )}
             </fieldset>
-            {canWrite ? <SubmitButton>{t("common.save")}</SubmitButton> : null}
+            {canWrite ? (
+              // Always in reach: a long treatment is not scrolled through to be saved.
+              <div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t border-border bg-surface py-3 max-lg:bottom-14">
+                <SubmitButton>{t(kind === "PRESCRIPTION" ? "templates.saveTemplate" : "common.save")}</SubmitButton>
+              </div>
+            ) : null}
           </Form>
         </CardBody>
       </Card>

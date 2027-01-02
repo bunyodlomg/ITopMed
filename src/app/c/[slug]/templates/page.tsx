@@ -19,15 +19,16 @@ export const unstable_dynamicStaleTime = 300;
 const plain = (s: string) => s.toLowerCase().replace(/[ʻʼ'’`‘]/g, "");
 
 /** The clinic's own templates: treatments first (the doctor writes those), then notes, documents and study forms. */
-export default async function TemplatesPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ panel?: string; q?: string }> }) {
+export default async function TemplatesPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ panel?: string; q?: string; saved?: string }> }) {
   const { slug } = await params;
-  const { panel, q = "" } = await searchParams;
+  const { panel, saved, q = "" } = await searchParams;
   const ctx = await requireClinic(slug, "clinic.settings.read", "emr.write");
   const [t, all] = await Promise.all([getTranslations(), listTemplates(ctx)]);
   const canManage = ctx.permissions.has("clinic.settings.manage");
   const base = `/c/${ctx.tenant.slug}/templates`;
   const words = plain(q.slice(0, 100)).split(/\s+/).filter(Boolean);
   const list = words.length ? all.filter((x) => { const text = plain(`${x.name} ${x.content}`); return words.every((w) => text.includes(w)); }) : all;
+  const savedOne = saved ? all.find((x) => x.id === saved) : undefined;
   const mayNew = (kind: (typeof all)[number]["kind"]) => mayWriteTemplate(ctx, kind);
   const docs = list.filter((x) => x.kind === "DOCUMENT");
   const notes = list.filter((x) => x.kind === "NOTE");
@@ -93,6 +94,7 @@ export default async function TemplatesPage({ params, searchParams }: { params: 
           ) : null
         }
       />
+      {savedOne ? <Alert tone="success">{t(savedOne.kind === "PRESCRIPTION" || savedOne.kind === "NOTE" ? "templates.savedNew" : "templates.saved", { name: savedOne.name })}</Alert> : null}
       <div className="flex flex-wrap items-center gap-3">
         {all.length ? <SearchBox placeholder={t("templates.search")} label={t("templates.search")} clearLabel={t("common.clearSearch")} /> : null}
         {mayNew("PRESCRIPTION") ? (

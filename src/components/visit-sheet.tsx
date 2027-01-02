@@ -2,6 +2,7 @@
 
 import { keepOnScreen } from "@/components/ui/more-menu";
 import { AArrowDown, AArrowUp, Plus, X, CalendarClock, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardCopy, FileText, History, LayoutList, List, ListOrdered, MessageSquareText, Pill, Printer, RotateCcw, Save, Search, Sparkles, Stethoscope, Undo2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { exec, typeInto, useLineSuggest } from "@/components/line-suggest";
 import { NextPlan, type PlanOption } from "@/components/next-plan";
@@ -1303,6 +1304,17 @@ const TPL_FIRST = 5;
 function TemplatesPanel({ treatments, onTreatment, treatmentBusy, manageHref, suggestedName, blocks, onBlock, mine, clinic, onMine, onHideMine, onClinic, formId, canSave, pageHasText }: { treatments: TemplateCard[]; onTreatment: (key: string) => void; treatmentBusy?: boolean; manageHref?: string; suggestedName: string; blocks: { label: string; line: string }[]; onBlock: (line: string) => void; mine: TemplateCard[]; clinic: TemplateCard[]; onMine: (key: string) => void; onHideMine?: (key: string) => void; onClinic: (key: string) => void; formId?: string; canSave: boolean; pageHasText: boolean }) {
   const t = useTranslations("visitSheet");
   const [q, setQ] = useState("");
+  const router = useRouter();
+  const awaited = useRef(false);
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState !== "visible" || !awaited.current) return;
+      awaited.current = false;
+      router.refresh();
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [router]);
   const [typedName, setName] = useState<string | null>(null);
   // The diagnosis names the template until the doctor writes another name.
   const name = typedName ?? suggestedName;
@@ -1436,9 +1448,15 @@ function TemplatesPanel({ treatments, onTreatment, treatmentBusy, manageHref, su
           <div className="flex items-center justify-between gap-2">
             {heading("rail-tpl-treat", t("treat.title"), tr.length)}
             {manageHref ? (
-              <a href={manageHref} target="_blank" rel="noopener" className="rounded-[6px] px-1.5 py-1 text-[0.8125rem] font-medium text-accent hover:bg-accent-soft">
-                {t("treat.manage")}
-              </a>
+              // In a tab of their own: the patient's sheet stays as it is, and brings the new template on return.
+              <span className="flex gap-1" onClick={() => (awaited.current = true)}>
+                <a href={`${manageHref}/new?kind=PRESCRIPTION`} target="_blank" rel="noopener" className="rounded-[6px] px-1.5 py-1 text-[0.8125rem] font-medium text-accent hover:bg-accent-soft">
+                  + {t("treat.new")}
+                </a>
+                <a href={manageHref} target="_blank" rel="noopener" className="rounded-[6px] px-1.5 py-1 text-[0.8125rem] font-medium text-accent hover:bg-accent-soft">
+                  {t("treat.manage")}
+                </a>
+              </span>
             ) : null}
           </div>
           {tr.length ? (

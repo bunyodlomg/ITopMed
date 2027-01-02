@@ -3911,15 +3911,22 @@
       "up": "{name}: yuqoriga",
       "down": "{name}: pastga",
       "remove": "{name}: olib tashlash",
-      "add": "Dori qoʻshish",
-      "addPlaceholder": "Masalan: Konkor 5 mg 1 tab 1 mahal 8:00 30 kun",
       "addButton": "Qoʻshish",
-      "unread": "Dori nomi topilmadi: nomini va dozasini yozing.",
       "planHint": "Dorilardan keyin yoziladigan gaplar (parhez, tahlil), har biri alohida qatorda.",
-      "bulk": "Hammasini birdan yozish",
-      "bulkHint": "Qogʻozdagidek, har biri alohida qatorda yozing yoki Worddan nusxalab qoʻying. Dorilar roʻyxatga, qolgan gaplar tavsiyalarga tushadi.",
-      "bulkButton": "Shablonga joylash",
-      "bulkDone": "{meds} ta dori va {advice} ta tavsiya joylandi. Tekshirib, keyin saqlang."
+      "bulk": "Davolashni yozing",
+      "bulkHint": "Qogʻozdagidek, har biri alohida qatorda. Worddan nusxalab qoʻysa ham boʻladi.",
+      "stepDx": "Tashxis va nomi",
+      "dxPlaceholder": "Masalan: Gipertoniya kasalligi, 2-bosqich",
+      "nameHint": "Tashxisdan oʻzi olinadi, xohlasangiz qisqaroq yozing.",
+      "addMore": "Yana qoʻshish",
+      "bulkPlaceholder": "Konkor 5 mg 1 tab 1 mahal 8:00 30 kun\nTivortin 100,0 venaga 5 kun\nTuzsiz parhez",
+      "understood": "Dastur shunday tushundi:",
+      "asAdvice": "Tavsiya:",
+      "isMedicine": "Bu dori",
+      "edit": "{name}: oʻzgartirish",
+      "forDays": "{count} kun",
+      "planPlaceholder": "Masalan: Tuzsiz parhez",
+      "more": "Qoʻshimcha: hamroh kasallik, asorat, mutaxassislik"
     },
     "doctorSubtitle": "Davolash va yozuv shablonlarini oʻzingiz yozing: qabulda bir bosishda varaqqa tushadi.",
     "writeNew": "Yangi davolash shabloni yozish",
@@ -3929,7 +3936,9 @@
     "copy": "Nusxa olib yangisini yozish",
     "copyName": "{name} (nusxa)",
     "readOnly": "Bu shablonni boshqa odam yozgan. Oʻzgartirish uchun undan nusxa oling — nusxasi sizniki boʻladi.",
-    "schemesEmpty": "Hali davolash shabloni yoʻq. Tashxis va dorilarni bir marta yozing — keyin har bir bemorga bir bosishda qoʻyiladi."
+    "schemesEmpty": "Hali davolash shabloni yoʻq. Tashxis va dorilarni bir marta yozing — keyin har bir bemorga bir bosishda qoʻyiladi.",
+    "saveTemplate": "Shablonni saqlash",
+    "savedNew": "«{name}» saqlandi. Endi qabulda «Shablonlar» roʻyxatida chiqadi."
   },
   "connect": {
     "title": "Qurilmani ulash",
@@ -5013,7 +5022,8 @@
       "allergy": "dorilar yozilmadi: bemorda allergiya bor ({list}).",
       "anyway": "Baribir yozish",
       "failed": "saqlanmadi: internetni tekshirib, qayta urining.",
-      "retry": "Qayta urinish"
+      "retry": "Qayta urinish",
+      "new": "Yangi"
     }
   },
   "reportEditor": {

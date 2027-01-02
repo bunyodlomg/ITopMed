@@ -102,7 +102,8 @@ export async function saveTemplateAction(_: FormState, fd: FormData): Promise<Fo
     return toFormState(e, fd);
   }
   revalidatePath(`/c/${slug}/templates`, "layout");
-  if (!s("id")) redirect(`/c/${slug}/templates/${id}`);
+  // A new one: back to the list, where it stands and the next can be written.
+  if (!s("id")) redirect(`/c/${slug}/templates?saved=${id}`);
   return { ok: true, message: "templates.saved", nonce: Date.now() };
 }
 

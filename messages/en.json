@@ -3911,15 +3911,22 @@
       "up": "{name}: move up",
       "down": "{name}: move down",
       "remove": "{name}: remove",
-      "add": "Add a medicine",
-      "addPlaceholder": "For example: Konkor 5 mg 1 tab 1 mahal 8:00 30 kun",
       "addButton": "Add",
-      "unread": "No medicine recognised: write its name and dose.",
       "planHint": "What is written after the medicines (diet, tests), each on its own line.",
-      "bulk": "Write it all at once",
-      "bulkHint": "Write as on paper, one per line, or paste from Word. Medicines go to the list, the rest to the recommendations.",
-      "bulkButton": "Put into the template",
-      "bulkDone": "Medicines: {meds}, recommendations: {advice}. Check them, then save."
+      "bulk": "Write the treatment",
+      "bulkHint": "As on paper, one per line. Pasting from Word works too.",
+      "stepDx": "Diagnosis and name",
+      "dxPlaceholder": "For example: Hypertension, stage 2",
+      "nameHint": "Taken from the diagnosis; write a shorter one if you like.",
+      "addMore": "Add more",
+      "bulkPlaceholder": "Concor 5 mg 1 tab 8:00 30 days\nTivortin 100.0 iv 5 days\nSalt-free diet",
+      "understood": "Understood as:",
+      "asAdvice": "Advice:",
+      "isMedicine": "It is a medicine",
+      "edit": "{name}: edit",
+      "forDays": "{count, plural, one {# day} other {# days}}",
+      "planPlaceholder": "For example: Salt-free diet",
+      "more": "More: accompanying illness, complication, specialty"
     },
     "doctorSubtitle": "Write your own treatment and note templates: one tap puts them into a visit.",
     "writeNew": "Write a new treatment template",
@@ -3929,7 +3936,9 @@
     "copy": "Copy into a new one",
     "copyName": "{name} (copy)",
     "readOnly": "Someone else wrote this template. To change it, copy it: the copy is yours.",
-    "schemesEmpty": "No treatment templates yet. Write the diagnosis and medicines once, then use them with one tap."
+    "schemesEmpty": "No treatment templates yet. Write the diagnosis and medicines once, then use them with one tap.",
+    "saveTemplate": "Save template",
+    "savedNew": "“{name}” is saved. It is now in the Templates list of a visit."
   },
   "connect": {
     "title": "Connect this device",
@@ -5013,7 +5022,8 @@
       "allergy": "medicines not prescribed: the patient has an allergy ({list}).",
       "anyway": "Prescribe anyway",
       "failed": "not saved: check the connection and try again.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "new": "New"
     }
   },
   "reportEditor": {
