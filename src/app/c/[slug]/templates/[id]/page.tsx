@@ -7,6 +7,7 @@ import { Alert, ButtonLink, Card, CardBody, CardHeader, PageHeader, buttonClass 
 import { requireClinic } from "@/server/auth/guards";
 import { listServices } from "@/server/clinic/resources";
 import { PLACEHOLDERS, getTemplate, mayWriteTemplate, parseNoteContent } from "@/server/clinic/templates";
+import { doctorLines } from "@/server/emr/doctor-lines";
 import { NOTE_SECTIONS } from "@/server/emr/record";
 import { SPECIALTIES } from "@/server/scheduling/specialties";
 import { archiveTemplateAction, saveTemplateAction } from "../../../../practice-actions";
@@ -37,7 +38,10 @@ export default async function TemplateEditPage({ params, searchParams }: { param
   const study = template && kind === "DIAGNOSTIC" ? parseTemplateContent(template.content) : null;
   const note = template && kind === "NOTE" ? parseNoteContent(template.content) : null;
   const back = `/c/${ctx.tenant.slug}/templates`;
-  const initialName = template ? (isNew ? t("templates.copyName", { name: template.name }) : template.name) : "";
+  // The doctor's own medicines, put into the template by one tap.
+  const lines = kind === "PRESCRIPTION" && canWrite && ctx.permissions.has("emr.write") ? await doctorLines(ctx) : null;
+  const followsDiagnosis = Boolean(scheme?.dxPrimary && template?.name === scheme.dxPrimary.split("\n")[0]!.trim().slice(0, 120));
+  const initialName = template ? (isNew && !followsDiagnosis ? t("templates.copyName", { name: template.name }) : template.name) : "";
   const services = ctx.permissions.has("services.read") ? await listServices(ctx) : [];
 
   /** Whom the template is offered to: specialty and service, after the field given. */
@@ -90,9 +94,11 @@ export default async function TemplateEditPage({ params, searchParams }: { param
                   slug={ctx.tenant.slug}
                   name={initialName}
                   initial={scheme ?? { items: [] }}
+                  mine={lines?.meds}
+                  isNew={isNew && !scheme}
                   tabletWord={t("clinic.rx.tabletWord")}
                   more={belongs(null)}
-                  moreOpen={Boolean(scheme?.dxSecondary || scheme?.dxComplication || template?.specialty || template?.serviceId)}
+                  moreOpen={Boolean(scheme?.dxSecondary || scheme?.dxComplication || template?.serviceId)}
                 />
               ) : kind === "DIAGNOSTIC" ? (
                 <>

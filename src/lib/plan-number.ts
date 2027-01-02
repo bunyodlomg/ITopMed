@@ -1,5 +1,5 @@
 /** A recommendation line without the number or bullet the doctor typed ("2) Parhez" → "Parhez"). */
-export const planLineText = (line: string) => line.trim().replace(/^(?:\d{1,2}\s*[.)]\s*|[-•*·]\s+)/, "").trim();
+export const planLineText = (line: string) => line.trim().replace(/^(?:\d{1,2}\s*[.)](?!\d)\s*|[-•*·]\s+)/, "").trim();
 
 /**
  * The visit paper's "Recommendations" as one numbered list going on after the medicines above it,

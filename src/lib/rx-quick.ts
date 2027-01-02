@@ -96,7 +96,7 @@ const tidy = (s: string) =>
 export function parseQuickLine(raw: string): QuickLine | null {
   const source = raw.trim();
   // "1.", "6)", "- ", "• " numbering off.
-  let s = source.replace(/^(?:\d{1,2}\s*[.)]\s*|[-•*·]\s+)/, "").trim();
+  let s = source.replace(/^(?:\d{1,2}\s*[.)](?!\d)\s*|[-•*·]\s+)/, "").trim();
   if (!s) return null;
 
   let longTerm = false;
@@ -210,7 +210,7 @@ export function parseQuickLine(raw: string): QuickLine | null {
  * Null once the dose, hours, days or a way of taking follow, or when the line is a sentence.
  */
 export function quickNameTyped(line: string): string | null {
-  const s = line.trim().replace(/^(?:\d{1,2}\s*[.)]\s*|[-•*·]\s+)/, "").replace(TABLET_PREFIX, "").replace(FORM_PREFIX, "").trim();
+  const s = line.trim().replace(/^(?:\d{1,2}\s*[.)](?!\d)\s*|[-•*·]\s+)/, "").replace(TABLET_PREFIX, "").replace(FORM_PREFIX, "").trim();
   if (s.length < 2 || s.split(/\s+/).length > 4 || !/\p{L}{2}/u.test(s)) return null;
   const q = parseQuickLine(line);
   if (q?.kind !== "rx") return s;
