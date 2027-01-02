@@ -596,6 +596,8 @@ export interface MoneyStatus {
   services: string[];
   /** The same services as bill lines, for taking one off. */
   lines: { id: string; serviceId: string | null; description: string; totalMinor: bigint; refundMinor: bigint }[];
+  /** A consultation on today's bills is a free return visit. */
+  freeVisit: boolean;
 }
 
 const OPEN: InvoiceStatus[] = ["ISSUED", "PARTIALLY_PAID", "PAID"];
@@ -615,18 +617,22 @@ export async function todayMoney(ctx: ClinicContext, patientIds: string[]): Prom
   const from = localToInstant(day, 0, ctx.tenant.timezone);
   const to = localToInstant(addDays(day, 1), 0, ctx.tenant.timezone);
   // The lines of today's bills only: an old patient's history is needed for the sums, not line by line.
-  const { invoices, linesOf } = await inClinic(ctx, async (tx) => {
+  const { invoices, linesOf, freeBills } = await inClinic(ctx, async (tx) => {
     const invoices = await tx.invoice.findMany({
       where: { tenantId: ctx.tenant.id, patientId: { in: patientIds }, status: { in: OPEN }, ...(ctx.branchIds ? { branchId: { in: ctx.branchIds } } : {}) },
       select: { id: true, patientId: true, totalMinor: true, paidMinor: true, currency: true, issuedAt: true },
     });
     const ids = invoices.filter((i) => i.issuedAt && i.issuedAt >= from && i.issuedAt < to).map((i) => i.id);
     const lines = ids.length
-      ? await tx.invoiceLine.findMany({ where: { tenantId: ctx.tenant.id, invoiceId: { in: ids } }, select: { id: true, invoiceId: true, serviceId: true, description: true, totalMinor: true }, orderBy: { createdAt: "asc" } })
+      ? await tx.invoiceLine.findMany({ where: { tenantId: ctx.tenant.id, invoiceId: { in: ids } }, select: { id: true, invoiceId: true, serviceId: true, description: true, totalMinor: true, discountKind: true }, orderBy: { createdAt: "asc" } })
       : [];
     const linesOf = new Map<string, { id: string; serviceId: string | null; description: string; totalMinor: bigint }[]>();
-    for (const { invoiceId, ...l } of lines) linesOf.set(invoiceId, [...(linesOf.get(invoiceId) ?? []), l]);
-    return { invoices, linesOf };
+    const freeBills = new Set<string>();
+    for (const { invoiceId, discountKind, ...l } of lines) {
+      linesOf.set(invoiceId, [...(linesOf.get(invoiceId) ?? []), l]);
+      if (discountKind === "FOLLOW_UP" || discountKind === "FOLLOW_UP_EXCEPTION") freeBills.add(invoiceId);
+    }
+    return { invoices, linesOf, freeBills };
   });
   for (const i of invoices) {
     const lines = linesOf.get(i.id) ?? [];
@@ -634,7 +640,8 @@ export async function todayMoney(ctx: ClinicContext, patientIds: string[]): Prom
     if (over > 0n) credit.set(i.patientId, (credit.get(i.patientId) ?? 0n) + over);
     else debt.set(i.patientId, (debt.get(i.patientId) ?? 0n) - over);
     if (lines.length) {
-      const m = today.get(i.patientId) ?? { totalMinor: 0n, paidMinor: 0n, currency: i.currency, services: [], lines: [] };
+      const m = today.get(i.patientId) ?? { totalMinor: 0n, paidMinor: 0n, currency: i.currency, services: [], lines: [], freeVisit: false };
+      m.freeVisit ||= freeBills.has(i.id);
       m.totalMinor += i.totalMinor;
       m.paidMinor += minBig(i.paidMinor, i.totalMinor);
       m.services.push(...lines.map((l) => l.description));

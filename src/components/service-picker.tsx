@@ -134,7 +134,9 @@ export function ServicePicker({
     return i < 0 ? 99 : i;
   };
   const ordered = q.trim() || !suggest?.popular?.length ? found : [...found].sort((a, b) => rank(a.id) - rank(b.id));
-  const visible = [...ordered.filter((s) => !otherSexService(s.name, sex)), ...ordered.filter((s) => otherSexService(s.name, sex))];
+  // What is free for this patient today stands first, so nobody has to look for it.
+  const fits = ordered.filter((s) => !otherSexService(s.name, sex));
+  const visible = [...fits.filter((s) => s.freeUntil), ...fits.filter((s) => !s.freeUntil), ...ordered.filter((s) => otherSexService(s.name, sex))];
   const popularSet = new Set((suggest?.popular ?? []).slice(0, 4));
   const lastServices = (suggest?.last?.serviceIds ?? []).map((id) => services.find((s) => s.id === id)).filter((s): s is PickerService => !!s);
   const lastAll = lastServices.length > 0 && lastServices.every((s) => chosen.has(s.id));

@@ -17,6 +17,8 @@ import { PortalAccessCard } from "@/components/portal-staff";
 import { getPortalAccount } from "@/server/portal/staff";
 import { todayMoney } from "@/server/reception/desk";
 import { moneyFormatter } from "@/components/money";
+import { FreeVisitCard } from "@/components/free-visit";
+import { followUpStatus, seesFreeVisits } from "@/server/billing/rules";
 import { ageOn, patientVisitSummaries } from "@/server/patients/overview";
 import { todayIn } from "@/server/scheduling/time";
 import { DeletePatientCard } from "./delete-card";
@@ -40,6 +42,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
   const deskFiles = canAddPatientFile(ctx) && !ctx.permissions.has("emr.read") ? await listPatientFiles(ctx, p.id) : null;
   const isDoctor = ctx.permissions.has("emr.write") && (await getMyDoctorProfileId(ctx)) !== null;
   const visit = (await patientVisitSummaries(ctx, [p.id])).get(p.id)!;
+  const followUp = p.status === "ACTIVE" && seesFreeVisits(ctx) ? await followUpStatus(ctx, p.id) : null;
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
@@ -91,6 +94,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
           ) : null}
         </div>
       ) : null}
+      <FreeVisitCard status={followUp} />
 
       <Card>
         <CardHeader title={t("clinic.patients.visitsTitle")} />

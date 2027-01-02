@@ -7,7 +7,6 @@ import { moneyFormatter } from "@/components/money";
 import { minorToDecimalString } from "@/lib/money";
 import { PatientPicker, formatBirthDate, patientName } from "@/components/patients";
 import { ageOn, patientVisitSummaries } from "@/server/patients/overview";
-import { CatalogName } from "@/components/catalog-name";
 import { ServicePicker } from "@/components/service-picker";
 import { labItemName } from "@/lib/lab-catalog";
 import { deskSuggestions } from "@/server/reception/suggest";
@@ -28,8 +27,10 @@ import { searchPatients } from "@/server/patients/patients";
 import { CancelService } from "@/components/cancel-service";
 import { mayCancelServices } from "@/server/billing/cancel-service";
 import { todayMoney } from "@/server/reception/desk";
-import { followUpStatus, priceRulesFor } from "@/server/billing/rules";
-import { listBenefitCategories } from "@/server/clinic/pricing";
+import { followUpStatus, freeVisitsOf, priceRulesFor } from "@/server/billing/rules";
+import { FreeVisitBadge, FreeVisitCard, freeDay } from "@/components/free-visit";
+import { freeUntilOf } from "@/lib/free-until";
+import { getFreeFollowUpDays, listBenefitCategories } from "@/server/clinic/pricing";
 import { listTemplates } from "@/server/clinic/templates";
 import { todayIn } from "@/server/scheduling/time";
 import { cancelServiceAction, deskCheckInAction, payDebtAction } from "../../../desk-actions";
@@ -94,7 +95,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
   const done = sp.done ? queue.find((a) => a.id === sp.done) : undefined;
   const finished = queue.filter((a) => a.status === "COMPLETED").map((a) => a.id);
   // Independent reads, each in its own transaction: run side by side instead of one after another.
-  const [visitInfo, { today: paidToday, debt, credit }, encounters, suggestions, lastVitals, followUp, rules, doneInvoice] = await Promise.all([
+  const [visitInfo, { today: paidToday, debt, credit }, encounters, suggestions, lastVitals, followUp, freeVisits, followUpDays, rules, doneInvoice] = await Promise.all([
     patientVisitSummaries(ctx, [...(results ?? []).map((r) => r.id), ...(chosen ? [chosen.id] : [])]),
     todayMoney(ctx, [...new Set([...queue.map((a) => a.patientId), ...(chosen ? [chosen.id] : [])])]),
     canPrint && finished.length
@@ -108,12 +109,16 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
           (rows) => new Map(rows.reverse().map((v) => [v.kind as string, v.value.toString().replace(/.0+$/, "")])),
         )
       : Promise.resolve(new Map<string, string>()),
-    chosen && canBill ? followUpStatus(ctx, chosen.id) : Promise.resolve(null),
+    // Free return visits are dates, not sums: shown at every desk, also where a cashier bills.
+    chosen ? followUpStatus(ctx, chosen.id) : Promise.resolve(null),
+    freeVisitsOf(ctx, [...queue.map((a) => a.patientId), ...(results ?? []).map((r) => r.id)]),
+    chosen || !canBill ? Promise.resolve(0) : getFreeFollowUpDays(ctx),
     canBill ? priceRulesFor(ctx, chosen?.id ?? null) : Promise.resolve(undefined),
     done ? withAppContext(db, (tx) => tx.invoice.findUnique({ where: { appointmentId: done.id }, select: { id: true, totalMinor: true, paidMinor: true, currency: true } })).catch(() => null) : Promise.resolve(null),
   ]);
   // What is free for this patient today shows as free, and the total leaves it out.
-  const freeUntil = new Map((followUp?.free ?? []).map((f) => [f.serviceId, format.dateTime(f.until, { dateStyle: "medium", timeZone: tz })]));
+  const freeUntil = await freeUntilOf(followUp);
+  const doneFree = done ? freeVisits.get(done.patientId)?.[0] : undefined;
   const priced = pricedServices.map((s) => ({ id: s.id, name: s.name, priceMinor: s.priceMinor.toString(), currency: s.currency, freeUntil: freeUntil.get(s.id), consultation: s.kind === "CONSULTATION" }));
   const chosenVisits = chosen ? visitInfo.get(chosen.id) : undefined;
   // Header figures: today's queue, who is still waiting (checked in, not yet called), money.
@@ -166,6 +171,8 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
   const showAll = sp.all === "1";
   const shownRows = (key: string, rows: Row[]) => (key === "done" && !showAll && rows.length > DONE_SHOWN ? rows.slice(-DONE_SHOWN) : rows);
   const canCancel = mayCancelServices(ctx);
+  // Billed today: the row says what was paid; "free" is for those who came back.
+  const freshlyPaid = (patientId: string) => freeVisits.get(patientId)?.[0]?.paidOn === today;
   const queueRow = (a: Row, group: string) => {
     const m = paidToday.get(a.patientId);
     const owes = debt.get(a.patientId) ?? 0n;
@@ -211,7 +218,9 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                 {t("clinic.queue.etaShort", { time: format.dateTime(roundUp5(eta.get(a.id)!.at), { timeStyle: "short", timeZone: tz }), ahead: eta.get(a.id)!.ahead })}
               </span>
             ) : null}
-            {m ? (
+            {/* A free return is said as such: "paid" would be untrue, and "nothing" a question at the desk. */}
+            {m?.freeVisit ? <Badge tone="success">{t("clinic.freeVisit.freeToday")}</Badge> : group === "waiting" || group === "inRoom" || group === "booked" ? freshlyPaid(a.patientId) ? null : <FreeVisitBadge visits={freeVisits.get(a.patientId)} /> : null}
+            {m && !(m.freeVisit && m.totalMinor === 0n) ? (
               m.paidMinor >= m.totalMinor ? (
                 <Badge tone="success">{t("clinic.desk.payPaid")}</Badge>
               ) : canPay ? (
@@ -295,6 +304,8 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                 {doneInvoice && doneInvoice.totalMinor > doneInvoice.paidMinor && !canPay ? (
                   <p className="mt-1 text-[0.9375rem] font-semibold text-warning">{t("clinic.desk.payAtCashier", { amount: money(doneInvoice.totalMinor - doneInvoice.paidMinor, doneInvoice.currency) })}</p>
                 ) : null}
+                {paidToday.get(done.patientId)?.freeVisit ? <p className="mt-1 text-[0.9375rem] font-semibold text-success">{t("clinic.freeVisit.freeToday")}</p> : null}
+                {doneFree ? <p className="mt-1 text-[0.875rem] text-text-2">{t("clinic.freeVisit.after", { date: await freeDay(doneFree.lastDay) })}</p> : null}
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -318,6 +329,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
         <div className="min-w-0 space-y-4">
         {/* Above the steps: a chosen patient opens on step 2, and the way back must be seen there too. */}
         {chosen ? <PickedByItself patientId={chosen.id} backHref={`${base}/desk`} /> : null}
+        <FreeVisitCard status={followUp} />
         <DeskWizard key={done?.id ?? chosen?.id ?? "new"} steps={wizardSteps} initial={chosen ? 1 : 0} formId="desk-form" patientLabel={chosen ? patientName(chosen) : undefined} services={priced} rules={rules} currency={ctx.tenant.currency}>
         {!chosen ? (
           <Card data-step={0} className="bg-transparent shadow-none!">
@@ -325,7 +337,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
             <h2 className="sr-only">{t("clinic.desk.step1")}</h2>
             <CardBody className="pb-0!">
               <p className="sr-only">{t("clinic.desk.searchHint")}</p>
-              <PatientPicker results={results} q={sp.q ?? ""} keep={{}} baseHref={`${base}/desk`} visits={visitInfo} timeZone={tz} />
+              <PatientPicker results={results} q={sp.q ?? ""} keep={{}} baseHref={`${base}/desk`} visits={visitInfo} free={freeVisits} timeZone={tz} />
             </CardBody>
           </Card>
         ) : null}
@@ -423,15 +435,7 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
                     }}
                   /> : <Alert tone="warning">{t("clinic.desk.noPrices")}</Alert>}
                 {unpriced > 0 ? <p className="text-[0.78125rem] text-text-3">{t("clinic.desk.unpriced", { count: unpriced })}</p> : null}
-                {followUp?.free.length ? (
-                  <Alert tone="success">
-                    {followUp.free.map((f) => (
-                      <p key={f.serviceId}>
-                        <span className="font-semibold"><CatalogName name={f.name} /></span> · {t("clinic.desk.followUpFree", { date: freeUntil.get(f.serviceId)! })}
-                      </p>
-                    ))}
-                  </Alert>
-                ) : null}
+                {followUpDays > 0 ? <p className="text-[0.8125rem] text-text-2">{t("clinic.freeVisit.rule", { count: followUpDays })}</p> : null}
                 {canFreeVisit ? (
                   <details className="rounded-[8px] border border-border px-3 py-2">
                     <summary className="cursor-pointer text-[0.8125rem] font-medium">{t("clinic.desk.freeVisit")}</summary>

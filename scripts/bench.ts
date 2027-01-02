@@ -47,6 +47,7 @@ async function cases(big: { slug: string; login: string; doctor: string }) {
   const auth = await import("../src/server/auth/clinic-auth");
   const { listDay } = await import("../src/server/appointments/appointments");
   const desk = await import("../src/server/reception/desk");
+  const { followUpStatus, freeVisitsOf } = await import("../src/server/billing/rules");
   const patients = await import("../src/server/patients/patients");
   const { listPatients, patientVisitSummaries } = await import("../src/server/patients/overview");
   const { getMyDoctorProfileId, listDoctors } = await import("../src/server/clinic/doctors");
@@ -89,6 +90,9 @@ async function cases(big: { slug: string; login: string; doctor: string }) {
   const all = (await listDay(reception, today)).map((r) => r.patientId);
   await measure("desk: day list", () => listDay(reception, today));
   await measure("desk: money of the day", () => desk.todayMoney(reception, all));
+  await measure("desk: free return visits of the day", () => freeVisitsOf(reception, all));
+  await measure("desk: one patient's free visit", () => followUpStatus(reception, all[0]!));
+  await measure("patients: free return visit now", () => listPatients(reception, "free"));
   await measure("cashier: debtors", () => desk.listDebtors(reception));
   await measure("cashier: money to give back", () => desk.listCreditors(reception));
   await measure("search: name", () => patients.searchPatients(reception, "karimovab ali"));

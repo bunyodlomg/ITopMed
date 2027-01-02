@@ -4,6 +4,8 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Letterhead } from "@/components/letterhead";
 import { PAPER_PREVIEW, PaperStyle, paperFrom } from "@/components/paper";
 import { patientName } from "@/components/patients";
+import { freeDay } from "@/components/free-visit";
+import { freeVisitsOf } from "@/server/billing/rules";
 import { AutoPrint, PrintButton } from "@/components/print-button";
 import { buttonClass } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
@@ -30,6 +32,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
         startsAt: true,
         checkedInAt: true,
         branchId: true,
+        patientId: true,
         patient: { select: { lastName: true, firstName: true, middleName: true } },
         doctor: { select: { specialty: true, membership: { select: { user: { select: { fullName: true } } } } } },
         room: { select: { name: true } },
@@ -39,6 +42,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
   if (!a || !canUseBranch(ctx, a.branchId)) notFound();
   const [t, format, head] = await Promise.all([getTranslations(), getFormatter(), getLetterhead(ctx)]);
   const tz = ctx.tenant.timezone;
+  const free = (await freeVisitsOf(ctx, [a.patientId])).get(a.patientId)?.[0];
   const when = a.checkedInAt ?? a.startsAt;
   // About when the patient goes in (the doctor's queue right now); only while waiting today.
   const eta = a.status === "CHECKED_IN" && instantToLocalDate(when, tz) === todayIn(tz) ? queueEta(await listDay(ctx, todayIn(tz), { doctorProfileId: a.doctorProfileId }), new Date()).get(id) : undefined;
@@ -74,6 +78,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
             <p className="text-[0.78125rem]">{t("clinic.queue.ticketAhead", { count: eta.ahead })}</p>
           </div>
         ) : null}
+        {free ? <p className="text-[0.875rem] font-bold">{t("clinic.freeVisit.paper", { date: await freeDay(free.lastDay) })}</p> : null}
         <p className="border-t border-dashed border-border pt-2 text-[0.75rem] text-text-3">{t("clinic.desk.ticketHint")}</p>
       </article>
     </div>

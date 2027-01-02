@@ -900,7 +900,8 @@
         "debt": "Qarzi borlar",
         "new": "Shu oy yangi",
         "mine": "Mening bemorlarim",
-        "all": "Hammasi"
+        "all": "Hammasi",
+        "free": "Bepul muddatda"
       },
       "filterLabel": "Bemorlar roʻyxati",
       "filterTitle": {
@@ -909,7 +910,8 @@
         "debt": "Toʻlanmagan hisobi bor bemorlar",
         "new": "Shu oy roʻyxatga olinganlar",
         "mine": "Men koʻrgan bemorlar — oxirgi qabul birinchi",
-        "all": "Hammasi"
+        "all": "Hammasi",
+        "free": "Hozir bepul qayta kela oladigan bemorlar"
       },
       "searchTips": "Qidirish: familiya yoki ism, telefon, karta raqami (P-000123), tugʻilgan yil (1958), familiya + yil (Rahimov 1958), sana (14.03.1962), JShShIR.",
       "colVisits": "Tashriflar",
@@ -1907,7 +1909,6 @@
       "referralDetailHint": "Masalan: Dr. Karimov yoki Instagram",
       "benefit": "Imtiyozli toifa",
       "noBenefit": "Imtiyoz yoʻq",
-      "followUpFree": "Bepul qayta koʻrik: {date} gacha — koʻrik avtomatik bepul hisoblanadi.",
       "freeNow": "Bepul",
       "freeUntil": "{date} gacha",
       "freeVisit": "Istisno: bepul qayta koʻrik",
@@ -2038,7 +2039,10 @@
       "packageServices": "Paketdagi xizmatlar (kamida 2 ta)",
       "addPackage": "Paketni saqlash",
       "saved": "Saqlandi.",
-      "archived": "Olib tashlandi."
+      "archived": "Olib tashlandi.",
+      "followUpApplies": "Qoida shu koʻriklarga taalluqli:",
+      "followUpNone": "«Konsultatsiya» turidagi, narxi qoʻyilgan xizmat yoʻq, shuning uchun qoida hech narsaga qoʻllanmaydi. Koʻrik xizmatining turini «Xizmatlar» sahifasida «Konsultatsiya» qiling.",
+      "followUpOff": "Qoida oʻchirilgan: har bir koʻrik pullik. Yoqish uchun kun sonini yozing (masalan, 10)."
     },
     "deskPrint": {
       "title": "Hujjatni hozircha chop etib boʻlmaydi",
@@ -2521,7 +2525,9 @@
       "picked": "Bazadan topildi va tanlandi",
       "seen": "{count} marta kelgan, oxirgisi {date}",
       "notSeen": "Hali kelmagan",
-      "today": "bugun navbatda"
+      "today": "bugun navbatda",
+      "free": "bepul koʻrik: yana {count} kun",
+      "freeLast": "bepul koʻrik: bugun oxirgi kun"
     },
     "base": {
       "total": "Jami bemorlar",
@@ -2593,6 +2599,22 @@
         "study": "Tekshiruv",
         "lab": "Tahlil"
       }
+    },
+    "freeVisit": {
+      "title": "Bepul qayta koʻrik",
+      "freeTitle": "Koʻrik BEPUL — yana {count} kun",
+      "lastDayTitle": "Koʻrik BEPUL — bugun oxirgi kun",
+      "daysUnit": "{count, plural, one { kun} other { kun}}",
+      "freeLine": "pullik koʻrik {paid} kuni boʻlgan, oxirgi bepul kun — {until}",
+      "endedTitle": "Bepul muddat tugagan — koʻrik pullik",
+      "endedLine": "pullik koʻrik {paid} kuni boʻlgan, oxirgi bepul kun {until} edi",
+      "neverTitle": "Koʻrik pullik",
+      "rule": "Koʻrik uchun toʻlangach, {count} kun ichida qayta koʻrik bepul.",
+      "badge": "Bepul koʻrik: yana {count} kun",
+      "badgeLast": "Bepul koʻrik: bugun oxirgi kun",
+      "freeToday": "Bepul qayta koʻrik",
+      "paper": "Qayta koʻrik bepul. Oxirgi bepul kun: {date}",
+      "after": "Qayta kelsa bepul — oxirgi bepul kun: {date}"
     }
   },
   "status": {

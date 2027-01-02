@@ -9,8 +9,9 @@ import { SexChoice } from "@/components/sex-choice";
 import { Form, SelectField, SubmitButton, TextField } from "@/components/ui/form";
 import { Alert, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
-import { freeUntilByService } from "@/lib/free-until";
-import { priceRulesFor } from "@/server/billing/rules";
+import { FreeVisitCard } from "@/components/free-visit";
+import { freeUntilOf } from "@/lib/free-until";
+import { followUpStatus, freeVisitsOf, priceRulesFor, seesFreeVisits } from "@/server/billing/rules";
 import { getMyDoctorProfileId } from "@/server/clinic/doctors";
 import { listServices } from "@/server/clinic/resources";
 import { withAppContext } from "@/server/db";
@@ -53,15 +54,17 @@ export default async function DoctorIntakePage({ params, searchParams }: { param
       : null;
   const results = !chosen && sp.q ? await searchPatients(ctx, sp.q) : null;
   const canBill = (ctx.permissions.has("billing.charge") || ctx.permissions.has("billing.invoice")) && (ctx.permissions.has("services.read") || ctx.permissions.has("services.manage"));
-  const [branches, services, rules, visits, free, billed, sums] = await Promise.all([
+  const [branches, services, rules, visits, followUp, freeVisits, billed, sums] = await Promise.all([
     intakeBranches(ctx),
     canBill ? listServices(ctx) : Promise.resolve([]),
     canBill ? priceRulesFor(ctx, chosen?.id ?? null) : Promise.resolve(undefined),
     patientVisitSummaries(ctx, [...(results ?? []).map((r) => r.id), ...(chosen ? [chosen.id] : [])]),
-    chosen && canBill ? freeUntilByService(ctx, chosen.id) : Promise.resolve(new Map<string, string>()),
+    chosen && seesFreeVisits(ctx) ? followUpStatus(ctx, chosen.id) : Promise.resolve(null),
+    freeVisitsOf(ctx, (results ?? []).map((r) => r.id)),
     chosen && canBill ? servicesBilledToday(ctx, chosen.id) : Promise.resolve(new Set<string>()),
     chosen ? todayMoney(ctx, [chosen.id]) : Promise.resolve(null),
   ]);
+  const free = await freeUntilOf(followUp);
   const priced = services
     .filter((s) => s.priceMinor > 0n)
     .map((s) => ({ id: s.id, name: s.name, priceMinor: s.priceMinor.toString(), currency: s.currency, freeUntil: free.get(s.id), consultation: s.kind === "CONSULTATION" }));
@@ -76,7 +79,7 @@ export default async function DoctorIntakePage({ params, searchParams }: { param
       {!chosen ? (
         <Card>
           <CardBody>
-            <PatientPicker results={results} q={sp.q ?? ""} keep={{}} baseHref={here} visits={visits} timeZone={tz} />
+            <PatientPicker results={results} q={sp.q ?? ""} keep={{}} baseHref={here} visits={visits} free={freeVisits} timeZone={tz} />
           </CardBody>
         </Card>
       ) : null}
@@ -96,6 +99,7 @@ export default async function DoctorIntakePage({ params, searchParams }: { param
                 </p>
                 <p>{last ? t("clinic.patients.lastVisitShort", { date: format.dateTime(last.at, { dateStyle: "medium", timeZone: tz }), doctor: last.doctor }) : papers ? t("clinic.patients.seenOnPaper", { count: papers.count, date: format.dateTime(papers.last, { dateStyle: "medium", timeZone: tz }) }) : t("clinic.patients.firstVisit")}</p>
                 {owes > 0n ? <p className="font-semibold text-danger">{t("clinic.desk.hasDebt", { amount: money(owes, ctx.tenant.currency) })}</p> : null}
+                <div className="pt-2 text-text"><FreeVisitCard status={followUp} /></div>
               </div>
             ) : (
               <>

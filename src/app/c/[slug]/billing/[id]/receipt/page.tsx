@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
 import { patientName } from "@/components/patients";
+import { freeDay } from "@/components/free-visit";
+import { freeVisitsOf } from "@/server/billing/rules";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { MoneyReceipt } from "@/components/money-receipt";
 import { PAPER_PREVIEW, PaperStyle, paperFrom } from "@/components/paper";
@@ -28,6 +30,7 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
   const payments = inv.payments.filter((p) => p.amountMinor > p.refundedMinor);
   const lastPaid = payments.reduce<Date | null>((d, p) => (!d || p.receivedAt > d ? p.receivedAt : d), null);
   const left = inv.totalMinor - inv.paidMinor;
+  const free = (await freeVisitsOf(ctx, [inv.patient.id])).get(inv.patient.id)?.find((f) => inv.lines.some((l) => l.serviceId === f.serviceId));
 
   return (
     <div className={`mx-auto space-y-4 print:max-w-none ${width === "a4" ? "max-w-md" : PAPER_PREVIEW[width]}`}>
@@ -57,6 +60,7 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
           // Several payments: each with its own day and time.
           payments: payments.map((p) => ({ label: payments.length > 1 ? `${t(`paymentMethod.${p.method}`)} · ${when(p.receivedAt)}` : t(`paymentMethod.${p.method}`), amountMinor: p.amountMinor - p.refundedMinor })),
           owedMinor: left > 0n ? left : 0n,
+          freeUntil: free ? await freeDay(free.lastDay) : undefined,
           toReturn: left < 0n ? { label: t("credit.toReturn"), amountMinor: -left } : undefined,
         }}
       />

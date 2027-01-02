@@ -9,6 +9,8 @@ import { doctorSlots, listDoctors } from "@/server/clinic/doctors";
 import { listServices } from "@/server/clinic/resources";
 import { withAppContext } from "@/server/db";
 import { searchPatients } from "@/server/patients/patients";
+import { FreeVisitCard } from "@/components/free-visit";
+import { followUpStatus, freeVisitsOf, seesFreeVisits } from "@/server/billing/rules";
 import { isLocalDate, todayIn } from "@/server/scheduling/time";
 import { bookAction } from "../../../care-actions";
 import { Fresh } from "@/components/fresh";
@@ -41,6 +43,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       )
     : null;
   const results = !patient && q.trim().length >= 2 ? await searchPatients(ctx, q) : null;
+  // "Will I have to pay?" is asked when booking by phone, too.
+  const [followUp, freeVisits] = await Promise.all([patient && seesFreeVisits(ctx) ? followUpStatus(ctx, patient.id) : null, freeVisitsOf(ctx, (results ?? []).map((r) => r.id))]);
   const doctor = bookable.find((d) => d.profile!.id === doctorId);
   const slots = doctor ? await doctorSlots(ctx, doctor.profile!.id, date) : [];
   const keep = { doctor: doctorId, date, service: serviceId || undefined };
@@ -54,6 +58,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <CardHeader title={t("clinic.booking.patient")} />
         <CardBody>
           {patient ? (
+            <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="font-medium">{patientName(patient)}</p>
@@ -65,8 +70,10 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                 {t("clinic.booking.change")}
               </Link>
             </div>
+            <FreeVisitCard status={followUp} />
+            </div>
           ) : (
-            <PatientPicker results={results} q={q} keep={keep} baseHref={base} />
+            <PatientPicker results={results} q={q} keep={keep} baseHref={base} free={freeVisits} />
           )}
         </CardBody>
       </Card>

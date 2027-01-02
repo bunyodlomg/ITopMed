@@ -900,7 +900,8 @@
         "debt": "With debt",
         "new": "New this month",
         "mine": "My patients",
-        "all": "All"
+        "all": "All",
+        "free": "Free period"
       },
       "filterLabel": "Patient list",
       "filterTitle": {
@@ -909,7 +910,8 @@
         "debt": "Patients with an unpaid bill",
         "new": "Registered this month",
         "mine": "Patients I have seen — latest visit first",
-        "all": "All"
+        "all": "All",
+        "free": "Patients who can come back free now"
       },
       "searchTips": "Search: surname or name, phone, card number (P-000123), birth year (1958), surname + year (Rahimov 1958), date (14.03.1962), PINFL.",
       "colVisits": "Visits",
@@ -1907,7 +1909,6 @@
       "referralDetailHint": "E.g. Dr Karimov or Instagram",
       "benefit": "Privileged category",
       "noBenefit": "No privilege",
-      "followUpFree": "Free follow-up until {date} — the visit is free automatically.",
       "freeNow": "Free",
       "freeUntil": "until {date}",
       "freeVisit": "Exception: free follow-up",
@@ -2038,7 +2039,10 @@
       "packageServices": "Services in the package (at least 2)",
       "addPackage": "Save package",
       "saved": "Saved.",
-      "archived": "Removed."
+      "archived": "Removed.",
+      "followUpApplies": "The rule applies to these visits:",
+      "followUpNone": "There is no priced service of the kind “Consultation”, so the rule applies to nothing. Set the service kind on the Services page.",
+      "followUpOff": "The rule is off: every visit is paid. To switch it on, enter a number of days (for example 10)."
     },
     "deskPrint": {
       "title": "The document cannot be printed yet",
@@ -2521,7 +2525,9 @@
       "picked": "Found in the clinic and chosen",
       "seen": "{count, plural, one {Seen once} other {Seen # times}}, latest {date}",
       "notSeen": "Not seen yet",
-      "today": "in today's queue"
+      "today": "in today's queue",
+      "free": "{count, plural, one {free visit: # more day} other {free visit: # more days}}",
+      "freeLast": "free visit: today is the last day"
     },
     "base": {
       "total": "All patients",
@@ -2593,6 +2599,22 @@
         "study": "Study",
         "lab": "Lab tests"
       }
+    },
+    "freeVisit": {
+      "title": "Free return visit",
+      "freeTitle": "{count, plural, one {Visit is FREE — # more day} other {Visit is FREE — # more days}}",
+      "lastDayTitle": "Visit is FREE — today is the last day",
+      "daysUnit": "{count, plural, one { day} other { days}}",
+      "freeLine": "paid visit on {paid}, last free day {until}",
+      "endedTitle": "The free period is over — the visit is paid",
+      "endedLine": "paid visit on {paid}, the last free day was {until}",
+      "neverTitle": "The visit is paid",
+      "rule": "{count, plural, one {Once the visit is paid for, a return within # day is free.} other {Once the visit is paid for, a return within # days is free.}}",
+      "badge": "{count, plural, one {Free visit: # more day} other {Free visit: # more days}}",
+      "badgeLast": "Free visit: today is the last day",
+      "freeToday": "Free return visit",
+      "paper": "Free return visit, last day: {date}",
+      "after": "A return visit is free, last free day: {date}"
     }
   },
   "status": {

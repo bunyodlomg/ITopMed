@@ -17,6 +17,8 @@ interface Found {
   visits: number;
   last: string | null;
   today: boolean;
+  /** Days left of the free return period (0 = today is the last one); null = the visit is paid. */
+  freeDays: number | null;
 }
 
 const FIELDS = ["lastName", "firstName", "birthDate", "phone"] as const;
@@ -141,6 +143,7 @@ export function KnownPatients({ url, chooseHref }: { url: string; chooseHref: st
                     <span className="block break-words text-[0.8125rem] text-text-2">
                       {[p.mrn, p.phone, p.visits ? t("seen", { count: p.visits, date: p.last ?? "—" }) : t("notSeen"), p.today ? t("today") : null].filter(Boolean).join(" · ")}
                     </span>
+                    {p.freeDays !== null ? <span className="block text-[0.8125rem] font-semibold text-success">{p.freeDays > 0 ? t("free", { count: p.freeDays }) : t("freeLast")}</span> : null}
                   </span>
                   <span className="shrink-0 text-[0.8125rem] font-semibold text-accent">{t("take")}</span>
                 </button>

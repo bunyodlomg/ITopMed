@@ -2,6 +2,8 @@ import { ConciergeBell, FileHeart, FileUp, UserPlus, Users } from "lucide-react"
 import { IntentLink } from "@/components/ui/intent-link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { moneyFormatter } from "@/components/money";
+import { FreeVisitBadge } from "@/components/free-visit";
+import { freeVisitsOf, seesFreeVisits } from "@/server/billing/rules";
 import { formatBirthDate, patientName } from "@/components/patients";
 import { Alert, Badge, ButtonLink, Card, CardHeader, EmptyState, PageHeader, Table, Td, Th, buttonClass } from "@/components/ui/primitives";
 import { SearchBox } from "@/components/ui/search-box";
@@ -18,7 +20,7 @@ import { Fresh } from "@/components/fresh";
 /** Coming back shows the screen at once; <Fresh /> then brings it up to date. */
 export const unstable_dynamicStaleTime = 300;
 
-const FILTERS: (PatientListFilter | "all")[] = ["all", "mine", "recent", "today", "debt", "new"];
+const FILTERS: (PatientListFilter | "all")[] = ["all", "mine", "recent", "today", "free", "debt", "new"];
 
 /**
  * Patients: search (name, phone, card number, birth year or date, PINFL), or a
@@ -35,7 +37,7 @@ export default async function PatientsPage({ params, searchParams }: { params: P
   const seesMoney = ctx.permissions.has("billing.read") || ctx.permissions.has("billing.charge");
   // Doctors start from the patients they have seen; the front desk from the latest registrations.
   const isClinician = ctx.permissions.has("emr.write");
-  const offered = (f: PatientListFilter | "all") => (f !== "debt" || seesMoney) && (f !== "mine" || isClinician);
+  const offered = (f: PatientListFilter | "all") => (f !== "debt" || seesMoney) && (f !== "free" || seesFreeVisits(ctx)) && (f !== "mine" || isClinician);
   const fallback: PatientListFilter = isClinician && !ctx.permissions.has("queue.manage") ? "mine" : "recent";
   const filter = FILTERS.find((f) => f === sp.f && offered(f)) ?? fallback;
   // Everybody, page by page, with the base in figures above (on the first page, before a filter narrows it).
@@ -50,7 +52,7 @@ export default async function PatientsPage({ params, searchParams }: { params: P
   ]);
   const rows = everybody?.rows ?? listed ?? [];
   const ids = rows.map((r) => r.id);
-  const [visits, debts] = await Promise.all([patientVisitSummaries(ctx, ids), seesMoney ? todayMoney(ctx, ids).then((m) => m.debt) : Promise.resolve(new Map<string, bigint>())]);
+  const [visits, freeVisits, debts] = await Promise.all([patientVisitSummaries(ctx, ids), freeVisitsOf(ctx, ids), seesMoney ? todayMoney(ctx, ids).then((m) => m.debt) : Promise.resolve(new Map<string, bigint>())]);
   const base = `/c/${ctx.tenant.slug}/patients`;
   const tz = ctx.tenant.timezone;
   const today = todayIn(tz);
@@ -128,6 +130,7 @@ export default async function PatientsPage({ params, searchParams }: { params: P
                       <p className="font-mono text-[0.75rem] text-text-3">{p.mrn}</p>
                       <div className="mt-1 flex flex-wrap gap-1.5">
                         {v?.today ? <Badge tone="accent">{t("clinic.patients.todayBadge")}</Badge> : null}
+                        <FreeVisitBadge visits={freeVisits.get(p.id)} />
                         {owes > 0n ? <Badge tone="danger">{t("clinic.desk.debtShort", { amount: money(owes, ctx.tenant.currency) })}</Badge> : null}
                       </div>
                     </Td>

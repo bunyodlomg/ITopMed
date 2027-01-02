@@ -1,5 +1,5 @@
 import "server-only";
-import type { DiscountKind } from "@/generated/prisma/client";
+import type { DiscountKind, Prisma } from "@/generated/prisma/client";
 import { percentOf, type PriceRules } from "@/lib/price-rules";
 import type { ClinicContext } from "../auth/clinic-auth";
 import type { RequestMeta } from "../auth/platform-auth";
@@ -18,7 +18,8 @@ import { uuidv7 } from "../security/crypto";
  *              first, paid consultation is free (N = clinic setting, default 10),
  *              however often the patient comes back; after that one more paid
  *              consultation opens the next N days. Counted in the clinic's own
- *              calendar days: paid on the 1st, free through the whole of the 11th;
+ *              calendar days: paid on the 1st, free through the whole of the 11th.
+ *              A consultation that cost nothing (discounted to zero) opens none;
  *  - FOLLOW_UP_EXCEPTION  free outside that period - only with the
  *              billing.free_visit permission, a written reason, and who allowed it.
  * Per line the single best rule wins (rules never add up). Staff discounts
@@ -47,21 +48,25 @@ function freePeriodStart(days: number, tz: string): Date {
   return localToInstant(addDays(todayIn(tz), -days), 0, tz);
 }
 
+/** A consultation that opens a free period: it stands on a real bill and was not itself free. */
+function opensFreePeriod(tenantId: string, patientIds: string[]) {
+  return {
+    tenantId,
+    totalMinor: { gt: 0n },
+    OR: [{ discountKind: null }, { discountKind: { in: ["MANUAL", "BENEFIT", "PACKAGE"] } }],
+    invoice: { tenantId, patientId: { in: patientIds }, status: { in: ["ISSUED", "PARTIALLY_PAID", "PAID"] } },
+  } satisfies Prisma.InvoiceLineWhereInput;
+}
+
 /**
  * Was this consultation already paid for within `days`? The anchor is the last
  * consultation of the same service that was not itself free.
  */
-async function withinFreePeriod(tx: Tx, patientId: string, serviceId: string, days: number, invoiceId: string, tz: string): Promise<boolean> {
+async function withinFreePeriod(tx: Tx, tenantId: string, patientId: string, serviceId: string, days: number, invoiceId: string, tz: string): Promise<boolean> {
   if (days <= 0) return false;
   const since = freePeriodStart(days, tz);
   const anchor = await tx.invoiceLine.findFirst({
-    where: {
-      serviceId,
-      invoiceId: { not: invoiceId },
-      createdAt: { gte: since },
-      OR: [{ discountKind: null }, { discountKind: { in: ["MANUAL", "BENEFIT", "PACKAGE"] } }],
-      invoice: { patientId, status: { in: ["ISSUED", "PARTIALLY_PAID", "PAID"] } },
-    },
+    where: { ...opensFreePeriod(tenantId, [patientId]), serviceId, invoiceId: { not: invoiceId }, createdAt: { gte: since } },
     select: { id: true },
   });
   return Boolean(anchor);
@@ -101,7 +106,7 @@ export async function applyPriceRules(ctx: ClinicContext, invoiceId: string, opt
         if (line.serviceId && p.items.some((i) => i.serviceId === line.serviceId)) candidates.push({ kind: "PACKAGE", discountMinor: percentOf(gross, p.discountPercent), reason: `Paket: ${p.name}` });
       }
       if (line.serviceId && line.service?.kind === "CONSULTATION") {
-        if (await withinFreePeriod(tx, inv.patientId, line.serviceId, days, inv.id, ctx.tenant.timezone)) {
+        if (await withinFreePeriod(tx, ctx.tenant.id, inv.patientId, line.serviceId, days, inv.id, ctx.tenant.timezone)) {
           candidates.push({ kind: "FOLLOW_UP", discountMinor: gross, reason: `Qayta ko'rik (${days} kun ichida)` });
         } else if (opts.freeVisit) {
           candidates.push({ kind: "FOLLOW_UP_EXCEPTION", discountMinor: gross, reason: `Bepul qayta ko'rik (istisno): ${opts.freeVisit.reason.trim().slice(0, 200)}`, approvedById: ctx.principal.user.id });
@@ -168,25 +173,94 @@ export async function priceRulesFor(ctx: ClinicContext, patientId: string | null
   });
 }
 
+/** One paid consultation and the free period it opened. Days are the clinic's calendar days. */
+export interface FreeVisit {
+  serviceId: string;
+  name: string;
+  /** The day it was billed. */
+  paidOn: string;
+  /** The last day a return costs nothing (that whole day included). */
+  lastDay: string;
+  /** Days left after today: 0 = today is the last one. */
+  daysLeft: number;
+}
+
+/** Dates only, no sums: whoever receives or books patients may see them, with or without access to bills. */
+export function seesFreeVisits(ctx: ClinicContext): boolean {
+  return (["billing.read", "billing.invoice", "billing.charge", "queue.manage", "appointments.manage"] as const).some((p) => ctx.permissions.has(p));
+}
+
+function freeVisit(l: { createdAt: Date; service: { id: string; name: string } }, days: number, tz: string): FreeVisit {
+  const paidOn = instantToLocalDate(l.createdAt, tz);
+  const lastDay = addDays(paidOn, days);
+  return { serviceId: l.service.id, name: l.service.name, paidOn, lastDay, daysLeft: Math.round((Date.parse(lastDay) - Date.parse(todayIn(tz))) / 86_400_000) };
+}
+
+const freeVisitSelect = { createdAt: true, service: { select: { id: true, name: true } }, invoice: { select: { patientId: true } } } as const;
+
 /**
- * Which consultations are free for this patient today, each with its last free day: the screens
- * show them as free, so nobody asks the patient for money the bill will not have.
+ * Who among these patients may come back free today, for lists and queues: patient id -> their free
+ * consultations, the longest lasting first. Empty for people who neither bill nor receive patients.
  */
-export async function followUpStatus(ctx: ClinicContext, patientId: string): Promise<{ days: number; free: { serviceId: string; name: string; until: Date }[] }> {
-  requirePermission(ctx, "billing.read", "billing.invoice", "billing.charge");
+export async function freeVisitsOf(ctx: ClinicContext, patientIds: string[]): Promise<Map<string, FreeVisit[]>> {
+  const out = new Map<string, FreeVisit[]>();
+  const ids = [...new Set(patientIds)];
+  if (!ids.length || !seesFreeVisits(ctx)) return out;
   return inClinic(ctx, async (tx) => {
     const days = await freeFollowUpDays(tx, ctx.tenant.id);
-    if (days <= 0) return { days, free: [] };
+    if (days <= 0) return out;
     const tz = ctx.tenant.timezone;
-    const since = freePeriodStart(days, tz);
     const paid = await tx.invoiceLine.findMany({
-      where: { createdAt: { gte: since }, service: { kind: "CONSULTATION" }, OR: [{ discountKind: null }, { discountKind: { in: ["MANUAL", "BENEFIT", "PACKAGE"] } }], invoice: { patientId, status: { in: ["ISSUED", "PARTIALLY_PAID", "PAID"] } } },
+      where: { ...opensFreePeriod(ctx.tenant.id, ids), createdAt: { gte: freePeriodStart(days, tz) }, service: { kind: "CONSULTATION" } },
       orderBy: { createdAt: "desc" },
-      select: { createdAt: true, service: { select: { id: true, name: true } } },
+      select: freeVisitSelect,
     });
-    // Newest first: the first line of a service is the one that counts. Noon: shown as a date in the clinic's time zone.
-    const free = new Map<string, { serviceId: string; name: string; until: Date }>();
-    for (const l of paid) if (l.service && !free.has(l.service.id)) free.set(l.service.id, { serviceId: l.service.id, name: l.service.name, until: localToInstant(addDays(instantToLocalDate(l.createdAt, tz), days), 12 * 60, tz) });
-    return { days, free: [...free.values()] };
+    // Newest first: the first line of a service is the one that counts.
+    for (const l of paid) {
+      const list = out.get(l.invoice.patientId) ?? [];
+      if (l.service && !list.some((f) => f.serviceId === l.service!.id)) list.push(freeVisit({ createdAt: l.createdAt, service: l.service }, days, tz));
+      out.set(l.invoice.patientId, list);
+    }
+    return out;
+  });
+}
+
+/** Patients who may come back free today, the latest payment first (the patient list's filter). */
+export async function freeVisitPatientIds(tx: Tx, ctx: ClinicContext, take: number): Promise<string[]> {
+  const days = await freeFollowUpDays(tx, ctx.tenant.id);
+  if (days <= 0) return [];
+  const rows = await tx.$queryRaw<{ patientId: string }[]>`
+    SELECT i."patientId" FROM "InvoiceLine" l
+      JOIN "Invoice" i ON i.id = l."invoiceId" AND i."tenantId" = ${ctx.tenant.id}::uuid
+      JOIN "Service" s ON s.id = l."serviceId" AND s."tenantId" = ${ctx.tenant.id}::uuid
+     WHERE l."tenantId" = ${ctx.tenant.id}::uuid AND l."createdAt" >= ${freePeriodStart(days, ctx.tenant.timezone)}
+       AND s.kind = 'CONSULTATION' AND l."totalMinor" > 0
+       AND (l."discountKind" IS NULL OR l."discountKind" IN ('MANUAL', 'BENEFIT', 'PACKAGE'))
+       AND i.status IN ('ISSUED', 'PARTIALLY_PAID', 'PAID')
+     GROUP BY i."patientId" ORDER BY max(l."createdAt") DESC, i."patientId" LIMIT ${take}`;
+  return rows.map((r) => r.patientId);
+}
+
+export interface FollowUpStatus {
+  /** The clinic's free period (0 = the rule is off). */
+  days: number;
+  /** Consultations that are free for this patient today. */
+  free: FreeVisit[];
+  /** Nothing is free: the last paid consultation, whose free period is over (null = never paid for one). */
+  ended: FreeVisit | null;
+}
+
+/**
+ * Where one patient stands today: free until when, or to pay and since when. The screens show it
+ * before anyone asks for money, so nobody is asked for a sum the bill will not have.
+ */
+export async function followUpStatus(ctx: ClinicContext, patientId: string): Promise<FollowUpStatus> {
+  if (!seesFreeVisits(ctx)) throw new DomainError("errors.forbidden");
+  const free = (await freeVisitsOf(ctx, [patientId])).get(patientId) ?? [];
+  return inClinic(ctx, async (tx) => {
+    const days = await freeFollowUpDays(tx, ctx.tenant.id);
+    if (days <= 0 || free.length) return { days, free, ended: null };
+    const last = await tx.invoiceLine.findFirst({ where: { ...opensFreePeriod(ctx.tenant.id, [patientId]), service: { kind: "CONSULTATION" } }, orderBy: { createdAt: "desc" }, select: freeVisitSelect });
+    return { days, free, ended: last?.service ? freeVisit({ createdAt: last.createdAt, service: last.service }, days, ctx.tenant.timezone) : null };
   });
 }

@@ -2,6 +2,8 @@ import { IntentLink as Link } from "@/components/ui/intent-link";
 import { LiveSearchInput } from "./live-search";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { LOCALES, LOCALE_NATIVE_NAMES } from "@/i18n/config";
+import type { FreeVisit } from "@/server/billing/rules";
+import { FreeVisitBadge } from "./free-visit";
 import { SelectField, TextField } from "./ui/form";
 import { buttonClass } from "./ui/primitives";
 
@@ -72,6 +74,7 @@ export async function PatientPicker({
   keep,
   baseHref,
   visits,
+  free,
   timeZone = "UTC",
 }: {
   results: { id: string; mrn: string; lastName: string; firstName: string; middleName: string | null; birthDate: Date; birthYearOnly?: boolean; phone?: string | null }[] | null;
@@ -80,6 +83,8 @@ export async function PatientPicker({
   baseHref: string;
   /** Visit counts and the last visit (optional), shown under each match. */
   visits?: Map<string, { visits: number; last: { at: Date; doctor: string } | null; today: boolean; papers: { count: number; last: Date } | null }>;
+  /** Free return visits (freeVisitsOf): who owes nothing for the visit today. */
+  free?: Map<string, FreeVisit[]>;
   timeZone?: string;
 }) {
   const t = await getTranslations();
@@ -119,6 +124,7 @@ export async function PatientPicker({
                       {visits.get(p.id)!.today ? ` · ${t("clinic.patients.todayBadge")}` : ""}
                     </p>
                   ) : null}
+                  <FreeVisitBadge visits={free?.get(p.id)} />
                 </div>
                 <Link href={params({ patient: p.id, q: "" })} className={buttonClass("secondary", "sm")}>
                   {t("clinic.booking.choosePatient")}

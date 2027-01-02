@@ -20,6 +20,8 @@ export interface MoneyReceiptData {
   owedMinor: bigint;
   /** Money waiting to be handed back, with its wording (kept out of the texts sent to the browser). */
   toReturn?: { label: string; amountMinor: bigint };
+  /** The last day a return visit is free, already formatted (the patient takes it home). */
+  freeUntil?: string;
 }
 
 function Row({ label, value, strong = false }: { label: ReactNode; value: string; strong?: boolean }) {
@@ -79,6 +81,7 @@ export async function MoneyReceipt({ head, data, width, money }: { head: Letterh
         {data.toReturn ? <Row strong label={data.toReturn.label} value={money(data.toReturn.amountMinor)} /> : null}
       </div>
       <div className="break-inside-avoid space-y-1 pt-2.5 text-center">
+        {data.freeUntil ? <p className="pb-1 text-[0.875rem] font-bold">{t("clinic.freeVisit.paper", { date: data.freeUntil })}</p> : null}
         <p className="text-[0.875rem] font-bold">{t("clinic.checkout.thanks")}</p>
         {head.taxId ? <p className="text-[0.6875rem]">{t("clinic.inventory.taxId")} {head.taxId}</p> : null}
         <p className="text-[0.6875rem]">{t("clinic.billing.receiptNotFiscal")}</p>

@@ -46,6 +46,7 @@ Arxitektura bitta:
   - birinchi pullik ko'rikdan keyin 10 kun ichida bepul (kunlar sonini klinika egasi o'zgartiradi);
   - keyin odatdagi narx;
   - istisno faqat ruxsati bor xodim tomonidan, sabab va kim ruxsat bergani bilan.
+  - bemor tanlanishi bilan ko'rinadi: necha kun qoldi, oxirgi bepul kun yoki muddat tugagani — Qabulxona, navbat, qabulga yozish, Kassa, shifokor navbati, bemor kartasi; **Bemorlar → Bepul muddatda** ro'yxati; talon va chekda oxirgi bepul kun.
 - ✅ 58 va 80 mm termoprinter cheki. Chek fiskal emas.
 
 ## 5. Shifokor ko'rigi

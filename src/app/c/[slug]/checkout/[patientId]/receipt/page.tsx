@@ -5,6 +5,8 @@ import { moneyFormatter } from "@/components/money";
 import { MoneyReceipt } from "@/components/money-receipt";
 import { PAPER_PREVIEW, PaperStyle, paperFrom } from "@/components/paper";
 import { patientName } from "@/components/patients";
+import { freeDay } from "@/components/free-visit";
+import { freeVisitsOf } from "@/server/billing/rules";
 import { AutoPrint, PrintButton } from "@/components/print-button";
 import { buttonClass } from "@/components/ui/primitives";
 import { paidEarlier } from "@/lib/receipt";
@@ -25,6 +27,7 @@ export default async function CheckoutReceiptPage({ params, searchParams }: { pa
   if (!account || account.paidToday.length === 0) notFound();
   const [t, format, money, head] = await Promise.all([getTranslations(), getFormatter(), moneyFormatter(), getLetterhead(ctx)]);
   const paid = account.paidToday.reduce((s, p) => s + p.amountMinor, 0n);
+  const free = (await freeVisitsOf(ctx, [account.patient.id])).get(account.patient.id)?.[0];
   const byMethod = new Map<string, bigint>();
   for (const p of account.paidToday) byMethod.set(p.method, (byMethod.get(p.method) ?? 0n) + p.amountMinor);
   const total = account.paidTodayLines.reduce((s, l) => s + l.totalMinor, 0n);
@@ -56,6 +59,7 @@ export default async function CheckoutReceiptPage({ params, searchParams }: { pa
           paidMinor: paid,
           payments: [...byMethod].map(([m, amountMinor]) => ({ label: t(`paymentMethod.${m}` as never), amountMinor })),
           owedMinor: account.owedMinor,
+          freeUntil: free ? await freeDay(free.lastDay) : undefined,
           toReturn: account.creditMinor > 0n ? { label: t("credit.toReturn"), amountMinor: account.creditMinor } : undefined,
         }}
       />

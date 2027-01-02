@@ -6,6 +6,8 @@ import { FinanceNav } from "@/components/finance-nav";
 import { myShifts } from "@/server/billing/cash";
 import { DebtPayment } from "@/components/debt-payment";
 import { moneyFormatter } from "@/components/money";
+import { FreeVisitCard } from "@/components/free-visit";
+import { followUpStatus } from "@/server/billing/rules";
 import { parseMoney } from "@/lib/money";
 import { patientName } from "@/components/patients";
 import { Form, SubmitButton } from "@/components/ui/form";
@@ -42,6 +44,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
   // Nobody chosen: the first of today's patients waiting to pay opens at once (one click less per patient).
   const patientId = chosen ?? (!sp.q && !sp.paid && !sp.returned ? (creditors[0]?.patient.id ?? debtors.find((d) => d.today)?.patient.id) : undefined);
   const account = patientId ? await patientAccount(ctx, patientId) : null;
+  const followUp = account ? await followUpStatus(ctx, account.patient.id) : null;
   const todayCount = debtors.filter((d) => d.today).length;
   const keepQ = sp.q ? `&q=${encodeURIComponent(sp.q)}` : "";
   // "120 000" from the payment redirect, shown with the currency like every other sum.
@@ -251,6 +254,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                     ) : undefined
                   }
                 />
+                {followUp?.free.length ? <CardBody className="pb-0!"><FreeVisitCard status={followUp} /></CardBody> : null}
                 {account.open.length === 0 ? (
                   <CardBody>
                     <Alert tone="success">{t("clinic.checkout.allPaid")}</Alert>

@@ -1,7 +1,8 @@
 import { getTranslations } from "next-intl/server";
+import { CatalogName } from "@/components/catalog-name";
 import { moneyFormatter } from "@/components/money";
 import { CheckboxGroup, Form, SubmitButton, TextField } from "@/components/ui/form";
-import { Badge, Card, CardBody, CardHeader, PageHeader } from "@/components/ui/primitives";
+import { Alert, Badge, Card, CardBody, CardHeader, PageHeader } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
 import { getFreeFollowUpDays, listBenefitCategories, listPackages } from "@/server/clinic/pricing";
 import { listServices } from "@/server/clinic/resources";
@@ -15,6 +16,7 @@ export default async function DiscountsPage({ params }: { params: Promise<{ slug
   const canManage = ctx.permissions.has("services.manage");
   const isOwner = ctx.roleKeys.includes("clinic_owner");
   const priced = services.filter((s) => s.priceMinor > 0n);
+  const visits = priced.filter((s) => s.kind === "CONSULTATION");
   const hidden = <input type="hidden" name="$slug" value={ctx.tenant.slug} />;
 
   return (
@@ -31,6 +33,16 @@ export default async function DiscountsPage({ params }: { params: Promise<{ slug
             </fieldset>
             {isOwner ? <SubmitButton variant="secondary">{t("common.save")}</SubmitButton> : <p className="text-[0.8125rem] text-text-2">{t("clinic.policy.ownerOnly")}</p>}
           </Form>
+          {/* Said plainly, so a rule that applies to nothing is seen here and not at the desk. */}
+          {days === 0 ? (
+            <Alert tone="warning" className="mt-4">{t("clinic.pricing.followUpOff")}</Alert>
+          ) : visits.length ? (
+            <p className="mt-4 text-[0.875rem]">
+              <span className="text-text-2">{t("clinic.pricing.followUpApplies")}</span> <span className="font-semibold">{visits.map((s, i) => <span key={s.id}>{i ? ", " : ""}<CatalogName name={s.name} /></span>)}</span>
+            </p>
+          ) : (
+            <Alert tone="warning" className="mt-4">{t("clinic.pricing.followUpNone")}</Alert>
+          )}
         </CardBody>
       </Card>
 

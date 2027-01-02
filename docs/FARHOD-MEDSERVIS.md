@@ -85,6 +85,7 @@ Faqat klinika egasi bajara oladi (dastur va ma'lumotlar bazasi ikkalasi tekshira
 - **Qabulxona** (rol: Registrator) — bemorni yozadi, xizmatlarni belgilaydi, bosim/vazn/bo'y/pulsni yozadi, talon beradi. Registrator roliga qo'shilgan: «Xizmatlarni hisobga qo'shish» (`billing.charge`) va «Hayotiy ko'rsatkichlarni kiritish» (`vitals.write`). Pul olmaydi, tibbiy yozuvlarni ko'rmaydi.
 - **Kassa** (rol: Kassir) — **Kassa: to'lov** sahifasida bemorning hamma to'lanmagan xizmatlari: to'liq / aralash / bir qismi, chek; kun boshida smenani ochadi, oxirida yopadi.
 - Yangi xodim: **Xodimlar → Xodim qo'shish** → ism, rol, login, parol.
+- **Bepul qayta ko'rik (10 kun):** ko'rik uchun to'lagan bemor 10 kun ichida qayta kelsa, ko'rik bepul; keyin bir marta to'laydi va yana 10 kun bepul. Qabulxonada bemor tanlanganda tepada yashil («Ko'rik BEPUL — yana N kun») yoki sariq («Bepul muddat tugagan») yozuv chiqadi, navbatda «Bepul qayta ko'rik». Tekshiruvlar (EKG, EhoKG, UTT) har doim pullik. Kun soni: **Xizmatlar → Chegirmalar** (faqat klinika egasi).
 - **Login va parol** (29.11.2026): **Xodimlar** → xodimni oching → **Login va parol** kartasida loginni ham, parolni ham Farhod aka o'zi o'zgartiradi. Xodimning ochiq seanslari yopiladi.
 - **O'z login va parolim:** Farhod aka **Xodimlar** ro'yxatidan o'zini ochadi → **Mening login va parolim** → hozirgi parolni yozib saqlaydi.
 - **Bo'limlar:** **Rollar** sahifasida kassa va qabulxona rolini ochib, qaysi bo'limlar ko'rinishini belgilaydi. Yangi rol yaratish yoki keraksiz rolni o'chirish ham shu yerda.

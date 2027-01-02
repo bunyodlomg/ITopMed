@@ -2,6 +2,7 @@ import "server-only";
 import type { ClinicContext } from "../auth/clinic-auth";
 import { inClinic, requirePermission } from "../clinic/context";
 import { sequential } from "../db";
+import { freeVisitPatientIds, seesFreeVisits } from "../billing/rules";
 import { addDays, localToInstant, todayIn } from "../scheduling/time";
 
 /**
@@ -76,13 +77,13 @@ export async function patientVisitSummaries(ctx: ClinicContext, patientIds: stri
   return out;
 }
 
-export type PatientListFilter = "mine" | "recent" | "today" | "debt" | "new";
+export type PatientListFilter = "mine" | "recent" | "today" | "free" | "debt" | "new";
 
 const listSelect = { id: true, mrn: true, lastName: true, firstName: true, middleName: true, birthDate: true, birthYearOnly: true, sex: true, phone: true, status: true, createdAt: true } as const;
 
 /**
  * The patient list without a search: the latest registrations, today's patients,
- * patients with an unpaid bill (only for people who see bills), new this month,
+ * patients with an unpaid bill (only for people who see bills), those whose return visit is free now, new this month,
  * or "mine": the patients the signed-in doctor has seen (in the program, or on a paper of their own
  * Word archive), the latest visit first. A patient with a paper from before this month is not "new".
  */
@@ -113,6 +114,13 @@ export async function listPatients(ctx: ClinicContext, filter: PatientListFilter
         orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
         take,
       });
+    }
+    if (filter === "free") {
+      if (!seesFreeVisits(ctx)) return [];
+      // The latest payment first: the most days left.
+      const order = new Map((await freeVisitPatientIds(tx, ctx, take)).map((id, i) => [id, i]));
+      const rows = await tx.patient.findMany({ where: { ...base, id: { in: [...order.keys()] } }, select: listSelect });
+      return rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
     }
     if (filter === "debt" && (ctx.permissions.has("billing.read") || ctx.permissions.has("billing.charge"))) {
       const owing = await tx.$queryRaw<{ patientId: string }[]>`
