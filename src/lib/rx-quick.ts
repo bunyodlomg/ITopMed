@@ -27,6 +27,8 @@ export interface QuickRx {
   route: RxRoute | null;
   /** How many times a day (from "2 махал" or from the clock times). */
   perDay: number | null;
+  /** Not taken every day, or counted in hours, as written ("ҳар 2 кунда 1 маҳал", "ҳафтада 2 марта", "ҳар 8 соатда"); "" = daily. */
+  every: string;
   /** "08:30, 20:30" */
   times: string;
   durationDays: number | null;
@@ -52,6 +54,29 @@ const ROUTES: [RxRoute, RegExp][] = [
   ["topical", word(`сиртдан|sirtdan|суртиш|surtish|наружно|on\\s*the\\s*skin`)],
   ["oral", word(`ичишга|ichishga|оғиз\\s*орқали|og[ʻ'’]?iz\\s*orqali|перорально|внутрь|by\\s*mouth`)],
 ];
+
+const COUNT = `(?:\\d+(?:\\s*-\\s*\\d+)?|бир|bir|икки|ikki|уч|uch)\\s*-?\\s*(?:махал|маҳал|mahal|марта|marta|кун|kun)(?!${W})`;
+/** A rhythm that is not "so many times a day". It must never be read as a daily one. */
+const INTERVAL = new RegExp(
+  `(?<![${L}\\d])(?:${[
+    // ҳар 2 кунда (1 маҳал) · 3 кунда 1 марта · ҳар 8 соатда
+    `(?:ҳар|хар|har)\\s+\\d+\\s*-?\\s*(?:кунда|kunda|соатда|soatda|ҳафтада|хафтада|haftada)(?:\\s+${COUNT})?`,
+    `\\d+\\s*-?\\s*(?:кунда|kunda|ҳафтада|хафтада|haftada)\\s+${COUNT}`,
+    // ҳафтада 2 марта · ҳафтасига 3 кун · 2 марта ҳафтада · ҳар ҳафта · ойда 1 марта
+    `(?:(?:ҳар|хар|har)\\s+)?(?:ҳафта|хафта|hafta|ой|oy)(?:да|сига|da|siga)\\s+${COUNT}`,
+    `${COUNT}\\s+(?:ҳафта|хафта|hafta|ой|oy)(?:да|сига|da|siga)`,
+    `(?:ҳар|хар|har)\\s+(?:ҳафта|хафта|hafta|ой|oy)(?:да|da)?`,
+    `(?:кун|kun)\\s*-?\\s*(?:ора|ora)(?:лаб|lab)?(?:\\s+${COUNT})?`,
+    `(?:\\d+\\s*раз\\S*\\s+|раз\\s+)в\\s+(?:\\d+\\s*(?:дн\\S*|нед\\S*)|неделю|месяц)`,
+    `(?:\\d+\\s*раз\\S*\\s+)?(?:через\\s+день|кажд\\S*\\s+\\d+\\s*(?:дн\\S*|час\\S*|нед\\S*)|еженедельно)`,
+    `every\\s+(?:other\\s+day|\\d+\\s*(?:days?|hours?|weeks?)|week|month)`,
+    `(?:\\d+\\s*times?|once|twice)\\s+(?:(?:a|per|every)\\s+(?:week|month|\\d+\\s*days)|weekly)`,
+  ].join("|")})(?!${W})`,
+  "i",
+);
+
+/** Whether a stored "how often" is a rhythm of days, weeks or hours and not a count for every day. */
+export const isInterval = (frequency: string | null | undefined): boolean => INTERVAL.test(frequency ?? "");
 
 /** Words that begin a note ("қон босими назоратида", "ovqatdan keyin", "ЭКГ динамикасига қараб"). */
 const NOTE_START = new RegExp(
@@ -99,8 +124,16 @@ export function parseQuickLine(raw: string): QuickLine | null {
   let s = source.replace(/^(?:\d{1,2}\s*[.)](?!\d)\s*|[-•*·]\s+)/, "").trim();
   if (!s) return null;
 
+  const plain = s;
+  let every = "";
+  let r = cut(s, INTERVAL);
+  if (r.m) {
+    every = r.m[0].replace(/\s+/g, " ").trim();
+    s = r.rest;
+  }
+
   let longTerm = false;
-  let r = cut(s, /(?:доимий|doimiy|доимо|doimo|постоянно|длительно|uzoq\s*muddat|узоқ\s*муддат|long[-\s]?term)\S*/i);
+  r = cut(s, /(?:доимий|doimiy|доимо|doimo|постоянно|длительно|uzoq\s*muddat|узоқ\s*муддат|long[-\s]?term)\S*/i);
   if (r.m) {
     longTerm = true;
     s = r.rest;
@@ -192,16 +225,26 @@ export function parseQuickLine(raw: string): QuickLine | null {
     }
   }
 
-  const note = tidy(tail.replace(/^[\s.]*да\b/i, ""));
+  // "… ҳар 2 кунда 1/2 таб": the amount written after the rhythm.
+  let after = tail;
+  if (!dose && every) {
+    const d = cut(tail, new RegExp(`(?<![\\d.,/])${NUMBER}\\s*(?:таб|tab|капс|kaps|caps)[${L}]*\\.?(?!${W})`, "i"));
+    if (d.m) {
+      dose = d.m[0].trim();
+      after = d.rest.replace(/\u0000/g, " ");
+    }
+  }
+
+  const note = tidy(after.replace(/^[\s.]*да\b/i, ""));
   if (times.length && !perDay) perDay = times.length;
 
-  const isRx = Boolean(dose || route || times.length || perDay || durationDays || tablet || longTerm);
-  if (!isRx || !head || head.length < 2) return { kind: "advice", source, text: tidy(s.replace(/\u0000/g, " ")) || source };
+  const isRx = Boolean(dose || route || times.length || perDay || durationDays || tablet || longTerm || every);
+  if (!isRx || !head || head.length < 2) return { kind: "advice", source, text: every ? tidy(plain) : tidy(s.replace(/\u0000/g, " ")) || source };
 
   return {
     kind: "rx",
     source,
-    rx: { drug: tidy(head), inn, dose, tablet, route, perDay, times: times.join(", "), durationDays, longTerm, note },
+    rx: { drug: tidy(head), inn, dose, tablet, route, perDay, every, times: times.join(", "), durationDays, longTerm, note },
   };
 }
 
@@ -216,7 +259,7 @@ export function quickNameTyped(line: string): string | null {
   if (q?.kind !== "rx") return s;
   const r = q.rx;
   // A bare number may still be the strength ("Конкор 2,5").
-  return r.route || r.times || r.perDay || r.durationDays || r.longTerm || /\p{L}/u.test(r.dose) ? null : s;
+  return r.route || r.times || r.perDay || r.every || r.durationDays || r.longTerm || /\p{L}/u.test(r.dose) ? null : s;
 }
 
 export function parseQuickLines(text: string): QuickLine[] {

@@ -70,10 +70,11 @@ export function useQuickToLine(tabletWord: string): (q: QuickRx) => RxLine {
       drug: q.drug,
       inn: q.inn,
       dose,
-      frequency: t("perDay", { count: q.perDay ?? 1 }),
+      // A rhythm of days or weeks stays as written, its hours with it: hours of their own would mean every day.
+      frequency: q.every ? [q.every, q.times || (q.perDay ? t("perDay", { count: q.perDay }) : "")].filter(Boolean).join(", ") : t("perDay", { count: q.perDay ?? 1 }),
       route: q.route ? t(`routeWord.${q.route}`) : "",
       durationDays: q.durationDays ? String(q.durationDays) : "",
-      times: q.times,
+      times: q.every ? "" : q.times,
       instructions: [q.note, q.longTerm ? t("daysLongTermNote") : ""].filter(Boolean).join(", "),
       medicineId: "",
     };

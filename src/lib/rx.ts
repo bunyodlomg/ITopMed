@@ -1,3 +1,4 @@
+import { isInterval } from "./rx-quick";
 import { courseTotal, slotsOf, type Slot } from "./rx-schedule";
 import { toUzLatin } from "./uz-script";
 
@@ -53,7 +54,7 @@ export function rxPaperLine(p: { drug: string; inn?: string | null; dose: string
   const dose = p.dose.replace(/(tabletka(?:lar)?|tablets?|таблетка(?:лар)?|таблетки|табл)\.?/giu, w.tabShort).trim();
   const times = slots.map((s) => s.time.replace(/^0(\d)/, "$1")).join("-");
   const course = p.durationDays ? (w.months && p.durationDays >= 30 && p.durationDays % 30 === 0 ? w.months(p.durationDays / 30) : w.days(p.durationDays)) : null;
-  const line = [tablet ? w.tabPrefix : null, rxDrugLabel(p), dose, slots.length ? w.perDay(slots.length) : p.frequency, times ? w.at(times) : null, p.route, p.instructions, course]
+  const line = [tablet ? w.tabPrefix : null, rxDrugLabel(p), dose, slots.length && !isInterval(p.frequency) ? w.perDay(slots.length) : p.frequency, times ? w.at(times) : null, p.route, p.instructions, course]
     .map((x) => x?.trim())
     .filter(Boolean)
     .join(" ");
@@ -67,8 +68,10 @@ export function rxPaperLine(p: { drug: string; inn?: string | null; dose: string
  */
 export function rxHowText(p: { dose: string; frequency?: string | null; times?: string | null; route?: string | null; durationDays?: number | null; instructions?: string | null }, w: RxWords): string {
   const slots = slotsOf(p.times);
-  const when = slots.length ? slots.map((s) => `${w.slot[s.slot].toLocaleLowerCase()} ${s.time}`).join(", ") : (p.frequency ?? "");
-  const perDay = slots.length || null;
+  // "Twice a week" is never told as hours alone: the patient would take it every day.
+  const rhythm = isInterval(p.frequency);
+  const when = slots.length ? [...(rhythm ? [p.frequency] : []), ...slots.map((s) => `${w.slot[s.slot].toLocaleLowerCase()} ${s.time}`)].join(", ") : (p.frequency ?? "");
+  const perDay = rhythm ? null : slots.length || null;
   const total = perDay ? courseTotal(p.dose, perDay, p.durationDays) : null;
   const head = [p.dose.trim(), when].filter(Boolean).join(" — ");
   return [head, p.route, p.instructions, p.durationDays ? (w.months && p.durationDays >= 30 && p.durationDays % 30 === 0 ? w.months(p.durationDays / 30) : w.days(p.durationDays)) : null, total ? w.total(total.amount, total.unit) : null]

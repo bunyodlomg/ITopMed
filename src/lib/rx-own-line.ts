@@ -1,5 +1,9 @@
+import { isInterval } from "./rx-quick";
 import { parseTimes } from "./rx-schedule";
 import type { RxLine } from "./treatment-assist";
+
+/** "2 маҳал", "кунига 2 марта", "2 раза в день": a plain count for every day. */
+const DAILY = /^(?:кунига|kuniga|суткада|в\s*день)?\s*(\d)\s*-?\s*(?:махал|mahal|маҳал|марта|marta|раз\S*|times?)(?:\s*(?:кунига|kuniga|в\s*день|a\s*day|daily))?$/i;
 
 /**
  * The doctor's own earlier medicine brought back into the writing field: as one line of their shorthand
@@ -9,7 +13,8 @@ import type { RxLine } from "./treatment-assist";
 export function rxOwnLine(l: RxLine): string {
   const cyr = /[а-яёўқғҳ]/i.test(l.drug);
   const times = parseTimes(l.times);
-  const perDay = times.length || Number(/\d+/.exec(l.frequency)?.[0] ?? 0);
+  // Anything but a plain daily count is written out as it is: "ҳар 2 кунда 1 маҳал" is not "2 маҳал".
+  const perDay = isInterval(l.frequency) ? 0 : times.length || Number(DAILY.exec(l.frequency.trim())?.[1] ?? 0);
   const days = Number(l.durationDays) || 0;
   const tablet = /(^|[\s\d½¼¾/])(?:tab|таб)/iu.test(l.dose);
   const course = !days ? "" : days >= 30 && days % 30 === 0 ? `${days / 30} ${cyr ? "ой" : "oy"}` : `${days} ${cyr ? "кун" : "kun"}`;
@@ -54,6 +59,8 @@ export function mergePicked(source: string, now: RxLine | null, p: PickedLine, p
   if (now.inn) out.inn = now.inn;
   // Another strength is another entry of the base.
   if (out.drug !== p.line.drug) out.medicineId = "";
+  // The hours of a rhythm are written in it.
+  if (isInterval(out.frequency) && out.frequency !== p.line.frequency) out.times = now.times;
   // "2 mahal" left in the text beside one hour or three: the hours are what the patient follows.
   const n = parseTimes(out.times).length;
   if (n && out.times !== p.line.times) out.frequency = perDay(n);
