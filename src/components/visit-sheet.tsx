@@ -1448,17 +1448,17 @@ function TemplatesPanel({ treatments, onTreatment, treatmentBusy, manageHref, su
           <div className="flex items-center justify-between gap-2">
             {heading("rail-tpl-treat", t("treat.title"), tr.length)}
             {manageHref ? (
-              // In a tab of their own: the patient's sheet stays as it is, and brings the new template on return.
-              <span className="flex gap-1" onClick={() => (awaited.current = true)}>
-                <a href={`${manageHref}/new?kind=PRESCRIPTION`} target="_blank" rel="noopener" className="rounded-[6px] px-1.5 py-1 text-[0.8125rem] font-medium text-accent hover:bg-accent-soft">
-                  + {t("treat.new")}
-                </a>
-                <a href={manageHref} target="_blank" rel="noopener" className="rounded-[6px] px-1.5 py-1 text-[0.8125rem] font-medium text-accent hover:bg-accent-soft">
-                  {t("treat.manage")}
-                </a>
-              </span>
+              <a href={manageHref} target="_blank" rel="noopener" onClick={() => (awaited.current = true)} className="rounded-[6px] px-1.5 py-1 text-[0.8125rem] font-medium text-accent hover:bg-accent-soft">
+                {t("treat.manage")}
+              </a>
             ) : null}
           </div>
+          {manageHref && !s ? (
+            // In a tab of its own: the patient's sheet stays as it is, and brings the new template on return.
+            <a href={`${manageHref}/new?kind=PRESCRIPTION`} target="_blank" rel="noopener" onClick={() => (awaited.current = true)} className={buttonClass("secondary", "md", "w-full border-accent! text-accent!")}>
+              <Plus aria-hidden className="size-4" /> {t("treat.new")}
+            </a>
+          ) : null}
           {tr.length ? (
             <ul className="space-y-2">
               {tr.map((x) => (

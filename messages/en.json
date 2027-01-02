@@ -3883,7 +3883,7 @@
     "defaultConclusion": "Default conclusion",
     "schemes": "Treatment templates",
     "schemesHint": "A diagnosis together with its medicines: one click puts them on the visit sheet, then anything can be changed. Diagnoses and doses are written by the doctor.",
-    "newScheme": "New treatment template",
+    "newScheme": "Create a new template",
     "import": "Import",
     "export": "Export",
     "importTitle": "Load templates from a file",
@@ -3929,7 +3929,7 @@
       "more": "More: accompanying illness, complication, specialty"
     },
     "doctorSubtitle": "Write your own treatment and note templates: one tap puts them into a visit.",
-    "writeNew": "Write a new treatment template",
+    "writeNew": "Create a new template",
     "search": "Template, diagnosis or medicine",
     "nothingFound": "Nothing found.",
     "mine": "Mine",
@@ -5015,7 +5015,7 @@
     "treat": {
       "title": "Treatment templates",
       "manage": "Edit",
-      "none": "None yet. Write a patient's diagnosis and medicines, then press “Save as template” below: next time one click brings them.",
+      "none": "None yet. Press “Create a new template” above, or write for a patient and press “Save as template” below: next time one click brings it.",
       "sending": "being written…",
       "added": "{count, plural, =0 {on the sheet.} one {on the sheet, # medicine prescribed.} other {on the sheet, # medicines prescribed.}} Change what you need.",
       "others": "{count, plural, one {# medicine written earlier is still on the sheet.} other {# medicines written earlier are still on the sheet.}}",
@@ -5023,7 +5023,7 @@
       "anyway": "Prescribe anyway",
       "failed": "not saved: check the connection and try again.",
       "retry": "Try again",
-      "new": "New"
+      "new": "Create a new template"
     }
   },
   "reportEditor": {

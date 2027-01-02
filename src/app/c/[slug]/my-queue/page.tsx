@@ -6,6 +6,7 @@ import { lastMainDiagnoses } from "@/server/emr/timeline";
 import { moneyFormatter } from "@/components/money";
 import { patientName } from "@/components/patients";
 import { FreeVisitBadge } from "@/components/free-visit";
+import { mayWriteTemplate } from "@/server/clinic/templates";
 import { mayGiveRelief } from "@/server/billing/relief";
 import { freeVisitsOf } from "@/server/billing/rules";
 import { todayMoney, todayVitals } from "@/server/reception/desk";
@@ -193,9 +194,16 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
     <div className="mx-auto w-full max-w-[65rem] space-y-5">
       <PageHeader title={t("clinic.visit.myQueue")} count={mine.length} description={t("clinic.visit.myQueueSubtitle")}
         action={profileId ? (
-          <ButtonLink href={`/c/${ctx.tenant.slug}/my-queue/new`} variant={focusId ? "secondary" : "primary"}>
-            <UserPlus aria-hidden className="size-4" /> {t("clinic.visit.intake.button")}
-          </ButtonLink>
+          <>
+            {mayWriteTemplate(ctx, "PRESCRIPTION") ? (
+              <ButtonLink href={`/c/${ctx.tenant.slug}/templates/new?kind=PRESCRIPTION`} variant="secondary">
+                <Plus aria-hidden className="size-4" /> {t("templates.writeNew")}
+              </ButtonLink>
+            ) : null}
+            <ButtonLink href={`/c/${ctx.tenant.slug}/my-queue/new`} variant={focusId ? "secondary" : "primary"}>
+              <UserPlus aria-hidden className="size-4" /> {t("clinic.visit.intake.button")}
+            </ButtonLink>
+          </>
         ) : undefined}
       />
       {sp.finished ? (

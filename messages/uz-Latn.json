@@ -3883,7 +3883,7 @@
     "defaultConclusion": "Standart xulosa",
     "schemes": "Davolash shablonlari",
     "schemesHint": "Tashxis va unga beriladigan dorilar birga: qabulda bir bosishda varaqqa tushadi, keyin oʻzgartirsa boʻladi. Tashxis va dozalarni shifokor oʻzi yozadi.",
-    "newScheme": "Yangi davolash shabloni",
+    "newScheme": "Yangi shablon yaratish",
     "import": "Import",
     "export": "Eksport",
     "importTitle": "Shablonlarni fayldan yuklash",
@@ -3929,7 +3929,7 @@
       "more": "Qoʻshimcha: hamroh kasallik, asorat, mutaxassislik"
     },
     "doctorSubtitle": "Davolash va yozuv shablonlarini oʻzingiz yozing: qabulda bir bosishda varaqqa tushadi.",
-    "writeNew": "Yangi davolash shabloni yozish",
+    "writeNew": "Yangi shablon yaratish",
     "search": "Shablon, tashxis yoki dori nomi",
     "nothingFound": "Hech narsa topilmadi.",
     "mine": "Meniki",
@@ -5015,7 +5015,7 @@
     "treat": {
       "title": "Davolash shablonlari",
       "manage": "Tahrirlash",
-      "none": "Hali yoʻq. Bemorga tashxis va dorilarni yozing, pastdagi “Shablon sifatida saqlash”ni bosing: keyingi safar bir bosishda chiqadi.",
+      "none": "Hali yoʻq. Yuqoridagi “Yangi shablon yaratish”ni bosing yoki bemorga yozib, pastdagi “Shablon sifatida saqlash”ni bosing: keyingi safar bir bosishda chiqadi.",
       "sending": "yozilmoqda…",
       "added": "{count, plural, =0 {varaqqa qoʻyildi.} other {varaqqa qoʻyildi, # ta dori yozildi.}} Kerakli joyini oʻzgartiring.",
       "others": "Varaqda avval yozilgan yana {count} ta dori bor, ular qoldi.",
@@ -5023,7 +5023,7 @@
       "anyway": "Baribir yozish",
       "failed": "saqlanmadi: internetni tekshirib, qayta urining.",
       "retry": "Qayta urinish",
-      "new": "Yangi"
+      "new": "Yangi shablon yaratish"
     }
   },
   "reportEditor": {
