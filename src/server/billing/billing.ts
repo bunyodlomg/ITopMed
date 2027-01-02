@@ -21,7 +21,7 @@ export const VOID_REASONS = ["CREATED_IN_ERROR", "DUPLICATE", "SERVICE_CANCELLED
 const idempotencyKey = z.uuid("validation.invalid");
 
 /** Status after a change of the paid amount. */
-function statusFor(total: bigint, paid: bigint): InvoiceStatus {
+export function statusFor(total: bigint, paid: bigint): InvoiceStatus {
   if (paid <= 0n) return "ISSUED";
   return paid >= total ? "PAID" : "PARTIALLY_PAID";
 }
@@ -159,6 +159,13 @@ export async function removeInvoiceLine(ctx: ClinicContext, lineId: string, meta
   });
 }
 
+/** The next bill number of the clinic's year; held until the transaction ends. */
+export async function nextInvoiceNumber(tx: Tx, ctx: ClinicContext): Promise<string> {
+  const year = instantToLocalDate(new Date(), ctx.tenant.timezone).slice(0, 4);
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`invoice-number:${ctx.tenant.id}:${year}`}, 0))`;
+  return `INV-${year}-${String((await lastNumber(tx, "Invoice", ctx.tenant.id, `INV-${year}-`)) + 1).padStart(6, "0")}`;
+}
+
 /** Freezes the invoice and assigns its sequential number (per clinic and year). */
 export async function issueInvoice(ctx: ClinicContext, invoiceId: string, meta: RequestMeta): Promise<string> {
   requirePermission(ctx, "billing.invoice", "billing.charge");
@@ -170,9 +177,7 @@ export async function issueInvoice(ctx: ClinicContext, invoiceId: string, meta: 
     const lineCount = await tx.invoiceLine.count({ where: { invoiceId: inv.id } });
     if (lineCount === 0 || inv.totalMinor < 0n) throw new DomainError("errors.emptyInvoice");
     const settled = inv.totalMinor === 0n;
-    const year = instantToLocalDate(new Date(), ctx.tenant.timezone).slice(0, 4);
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`invoice-number:${ctx.tenant.id}:${year}`}, 0))`;
-    const number = `INV-${year}-${String((await lastNumber(tx, "Invoice", ctx.tenant.id, `INV-${year}-`)) + 1).padStart(6, "0")}`;
+    const number = await nextInvoiceNumber(tx, ctx);
     await tx.invoice.update({ where: { id: inv.id }, data: { status: settled ? "PAID" : "ISSUED", number, issuedAt: new Date() } });
     await auditClinic(tx, ctx, meta, { action: "invoice.issued", entityType: "Invoice", entityId: inv.id, metadata: { number, totalMinor: inv.totalMinor.toString(), currency: inv.currency } });
     return number;

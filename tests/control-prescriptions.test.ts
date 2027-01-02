@@ -150,8 +150,8 @@ describe("prescriptions", () => {
     const appt = await registerWalkIn(s.reception.ctx, { patientId: s.patientId, doctorProfileId: s.profileId, branchId: s.branch.id }, META);
     const enc = await startVisit(s.doctorCtx, appt, META);
     const text = ["Bisoprolol 5 mg | bisoprolol | 1 tabletka | kuniga 1 marta | 08:00 | 30 | ovqatdan keyin", "Trombonet 75 mg | klopidogrel | 1 tabletka | kuniga 1 marta | 20:00", "Veroshpiron 25 mg | spironolakton | 1/2 tabletka | kuniga 1 marta"].join("\n");
-    // Only administrators write schemes; every line must be a valid prescription.
-    await expect(saveTemplate(s.doctorCtx, null, { kind: "PRESCRIPTION", name: "Synthetic AG scheme", schemeText: text }, META)).rejects.toThrow("errors.forbidden");
+    // The front desk writes no schemes; every line must be a valid prescription.
+    await expect(saveTemplate(s.reception.ctx, null, { kind: "PRESCRIPTION", name: "Synthetic AG scheme", schemeText: text }, META)).rejects.toThrow("errors.forbidden");
     await expect(saveTemplate(s.a.ctx, null, { kind: "PRESCRIPTION", name: "Broken", schemeText: "Bisoprolol 5 mg | | 1 tabletka" }, META)).rejects.toThrow();
     await expect(saveTemplate(s.a.ctx, null, { kind: "PRESCRIPTION", name: "Bad time", schemeText: "Bisoprolol | | 1 | daily | 25:00" }, META)).rejects.toThrow();
     const scheme = await saveTemplate(s.a.ctx, null, { kind: "PRESCRIPTION", name: "Synthetic AG scheme", schemeText: text }, META);

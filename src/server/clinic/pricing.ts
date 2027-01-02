@@ -95,6 +95,33 @@ export async function getFreeFollowUpDays(ctx: ClinicContext): Promise<number> {
   return inClinic(ctx, async (tx) => (await tx.clinicPolicy.findUnique({ where: { tenantId: ctx.tenant.id }, select: { freeFollowUpDays: true } }))?.freeFollowUpDays ?? 10);
 }
 
+/** Priced services with the free return period the owner gave each (null = the clinic's general rule). */
+export async function listReturnDays(ctx: ClinicContext) {
+  requirePermission(ctx, "services.read", "services.manage", "billing.invoice");
+  return inClinic(ctx, (tx) =>
+    tx.service.findMany({ where: { tenantId: ctx.tenant.id, archivedAt: null, priceMinor: { gt: 0n } }, orderBy: [{ kind: "asc" }, { name: "asc" }], select: { id: true, name: true, kind: true, followUpDays: true } }),
+  );
+}
+
+const daysField = z.union([z.literal("").transform(() => null), z.coerce.number().int("validation.invalid").min(0, "validation.range").max(90, "validation.range")]);
+export const returnDaysSchema = z.record(uuid, daysField);
+
+/** service id -> days ("" = back to the general rule). Only what differs is written. The owner only. */
+export async function saveReturnDays(ctx: ClinicContext, raw: unknown, meta: RequestMeta) {
+  requirePermission(ctx, "clinic.settings.manage");
+  if (!ctx.roleKeys.includes("clinic_owner")) throw new DomainError("errors.ownerOnly");
+  const input = returnDaysSchema.parse(raw);
+  await inClinic(ctx, async (tx) => {
+    const rows = await tx.service.findMany({ where: { tenantId: ctx.tenant.id, id: { in: Object.keys(input) }, archivedAt: null }, select: { id: true, followUpDays: true } });
+    for (const s of rows) {
+      const days = input[s.id] ?? null;
+      if (days === s.followUpDays) continue;
+      await tx.service.update({ where: { id: s.id }, data: { followUpDays: days }, select: { id: true } });
+      await auditClinic(tx, ctx, meta, { action: "pricing.service_return_days", entityType: "Service", entityId: s.id, metadata: { from: s.followUpDays, to: days } });
+    }
+  });
+}
+
 /** Free follow-up period: the owner only (it is money). */
 export async function saveFreeFollowUpDays(ctx: ClinicContext, raw: unknown, meta: RequestMeta) {
   requirePermission(ctx, "clinic.settings.manage");

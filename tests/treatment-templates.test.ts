@@ -4,7 +4,7 @@ import { addStaffMember, listBranches, listStaff } from "@/server/clinic/admin";
 import { saveDoctorProfile } from "@/server/clinic/doctors";
 import { importPriceList } from "@/server/clinic/price-list";
 import { listServices } from "@/server/clinic/resources";
-import { exportTemplates, listTemplates, readTemplateFile, saveTemplate } from "@/server/clinic/templates";
+import { archiveTemplate, exportTemplates, listTemplates, readTemplateFile, saveTemplate } from "@/server/clinic/templates";
 import { addPrescription, addPrescriptions, cancelPrescriptions } from "@/server/emr/prescriptions";
 import { countMedicines } from "@/server/emr/medicines";
 import { addAllergy, getEncounter, startVisit } from "@/server/emr/record";
@@ -93,10 +93,9 @@ describe("treatment templates", () => {
   });
 
   it("the sheet saved as a template: diagnosis, this visit's medicines, bare advice lines; the same name is updated", async () => {
-    if (!c.doctor.permissions.has("clinic.settings.manage")) {
-      await expect(saveVisitAsTemplate(c.doctor, c.enc, "X", { dxPrimary: "A", dxSecondary: "", dxComplication: "", plan: "" }, META)).rejects.toThrow("errors.forbidden");
-    }
-    const boss = { ...c.doctor, permissions: new Set([...c.doctor.permissions, "clinic.settings.manage" as const]) } as typeof c.doctor;
+    // An ordinary doctor, without the clinic's settings.
+    const boss = c.doctor;
+    expect(boss.permissions.has("clinic.settings.manage")).toBe(false);
     const sheet = { dxPrimary: "IHD, class 2", dxSecondary: "", dxComplication: "", plan: "2. Diet\n3. ECG" };
     expect(await saveVisitAsTemplate(boss, c.enc, "Mine", sheet, META)).toBe("treatment");
     expect(await saveVisitAsTemplate(boss, c.enc, "Mine", { ...sheet, dxPrimary: "IHD, class 3" }, META)).toBe("treatment");
@@ -105,5 +104,23 @@ describe("treatment templates", () => {
     expect(mine[0]!.specialty).toBe("cardiology");
     const got = parseSchemeContent(mine[0]!.content);
     expect([got.dxPrimary, got.plan, got.items.map((i) => i.drug)]).toEqual(["IHD, class 3", "Diet\nECG", ["Aspirin 100 mg"]]);
+  });
+
+  it("a doctor writes, changes and archives their own templates; the clinic's own they may only copy", async () => {
+    const scheme = (name: string) => ({ kind: "PRESCRIPTION" as const, name, specialty: "", dxPrimary: "Synthetic", plan: "", schemeText: "Aspirin 100 mg | | 1 tabletka | kuniga 1 marta" });
+    const mine = await saveTemplate(c.doctor, null, scheme("Own"), META);
+    await saveTemplate(c.doctor, mine, scheme("Own, corrected"), META);
+    const clinics = await saveTemplate(c.owner, null, scheme("Clinic's"), META);
+    await expect(saveTemplate(c.doctor, clinics, scheme("Taken over"), META)).rejects.toThrow();
+    await expect(archiveTemplate(c.doctor, clinics, META)).rejects.toThrow();
+    await expect(saveTemplate(c.doctor, null, { kind: "DOCUMENT", name: "Paper", body: "x" }, META)).rejects.toThrow("errors.forbidden");
+    // Another kind under the same id must not turn a treatment into something else.
+    await expect(saveTemplate(c.doctor, mine, { kind: "NOTE", name: "Other", note: { complaints: "a", history: "", examination: "", assessment: "", plan: "" } }, META)).rejects.toThrow();
+    // Whoever manages the clinic changes the doctor's too.
+    await saveTemplate(c.owner, mine, scheme("Own, by the owner"), META);
+    const names = (await listTemplates(c.doctor)).map((x) => x.name);
+    expect(names).toEqual(expect.arrayContaining(["Own, by the owner", "Clinic's"]));
+    await archiveTemplate(c.doctor, mine, META);
+    expect((await listTemplates(c.doctor)).some((x) => x.id === mine)).toBe(false);
   });
 });

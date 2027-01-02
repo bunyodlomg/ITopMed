@@ -2,10 +2,10 @@ import { notFound } from "next/navigation";
 import { explain } from "@/server/auth/explain";
 import { getTranslations } from "next-intl/server";
 import { Form, SelectField, SubmitButton, TextAreaField, TextField } from "@/components/ui/form";
-import { ButtonLink, Card, CardBody, CardHeader, PageHeader, buttonClass } from "@/components/ui/primitives";
+import { Alert, ButtonLink, Card, CardBody, CardHeader, PageHeader, buttonClass } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
 import { listServices } from "@/server/clinic/resources";
-import { PLACEHOLDERS, getTemplate, parseNoteContent } from "@/server/clinic/templates";
+import { PLACEHOLDERS, getTemplate, mayWriteTemplate, parseNoteContent } from "@/server/clinic/templates";
 import { NOTE_SECTIONS } from "@/server/emr/record";
 import { SPECIALTIES } from "@/server/scheduling/specialties";
 import { archiveTemplateAction, saveTemplateAction } from "../../../../practice-actions";
@@ -15,21 +15,23 @@ import { parseSchemeContent } from "@/lib/rx-scheme";
 import { TreatmentTemplateEditor } from "@/components/treatment-template-editor";
 
 /** Create (`/templates/new?kind=…`) or edit a template. */
-export default async function TemplateEditPage({ params, searchParams }: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ kind?: string }> }) {
+export default async function TemplateEditPage({ params, searchParams }: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ kind?: string; from?: string }> }) {
   const { slug, id } = await params;
-  const ctx = await requireClinic(slug, "clinic.settings.read");
-  const canManage = ctx.permissions.has("clinic.settings.manage");
+  const ctx = await requireClinic(slug, "clinic.settings.read", "emr.write");
   const t = await getTranslations();
   const isNew = id === "new";
-  if (isNew && !canManage) notFound();
-  const template = isNew
+  const { kind: requested, from } = await searchParams;
+  // "new?from=…" starts from another template's text; saving makes a template of one's own.
+  const source = isNew ? from : id;
+  const template = !source
     ? null
-    : await getTemplate(ctx, id).catch((e) => {
+    : await getTemplate(ctx, source).catch((e) => {
         explain(slug, e);
         throw e;
       });
-  const requested = (await searchParams).kind;
   const kind = template?.kind ?? (requested === "NOTE" || requested === "DIAGNOSTIC" || requested === "PRESCRIPTION" ? requested : "DOCUMENT");
+  const canWrite = mayWriteTemplate(ctx, kind, isNew ? undefined : template!.createdById);
+  if (isNew && !canWrite) notFound();
   const scheme = template && kind === "PRESCRIPTION" ? parseSchemeContent(template.content) : null;
   const study = template && kind === "DIAGNOSTIC" ? parseTemplateContent(template.content) : null;
   const note = template && kind === "NOTE" ? parseNoteContent(template.content) : null;
@@ -43,15 +45,21 @@ export default async function TemplateEditPage({ params, searchParams }: { param
         title={isNew ? t(kind === "NOTE" ? "templates.newNote" : kind === "DIAGNOSTIC" ? "templates.newStudy" : kind === "PRESCRIPTION" ? "templates.newScheme" : "templates.newDocument") : template!.name}
         action={<ButtonLink href={back} variant="secondary">{t("templates.back")}</ButtonLink>}
       />
+      {!canWrite ? (
+        <Alert tone="neutral">
+          <p>{t("templates.readOnly")}</p>
+          {mayWriteTemplate(ctx, kind) ? <ButtonLink href={`${back}/new?kind=${kind}&from=${template!.id}`} size="sm" className="mt-3">{t("templates.copy")}</ButtonLink> : null}
+        </Alert>
+      ) : null}
       <Card>
         <CardBody>
           <Form action={saveTemplateAction}>
             <input type="hidden" name="$slug" value={ctx.tenant.slug} />
             <input type="hidden" name="id" value={isNew ? "" : template!.id} />
             <input type="hidden" name="kind" value={kind} />
-            <fieldset disabled={!canManage} className="space-y-5">
+            <fieldset disabled={!canWrite} className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-2">
-                <TextField name="name" label={t("templates.name")} defaultValue={template?.name} required />
+                <TextField name="name" label={t("templates.name")} defaultValue={template ? (isNew ? t("templates.copyName", { name: template.name }) : template.name) : undefined} required />
                 <SelectField
                   name="specialty"
                   label={t("templates.specialty")}
@@ -75,8 +83,7 @@ export default async function TemplateEditPage({ params, searchParams }: { param
                     <TextAreaField name="dxSecondary" label={t("visitSheet.dxSecondary")} rows={2} defaultValue={scheme?.dxSecondary} optionalLabel={t("common.optional")} />
                     <TextAreaField name="dxComplication" label={t("visitSheet.dxComplication")} rows={2} defaultValue={scheme?.dxComplication} optionalLabel={t("common.optional")} />
                   </div>
-                  <TreatmentTemplateEditor slug={ctx.tenant.slug} initial={scheme?.items ?? []} tabletWord={t("clinic.rx.tabletWord")} />
-                  <TextAreaField name="plan" label={t("visitSheet.plan")} hint={t("templates.editor.planHint")} rows={4} defaultValue={scheme?.plan} optionalLabel={t("common.optional")} />
+                  <TreatmentTemplateEditor slug={ctx.tenant.slug} initial={scheme?.items ?? []} initialPlan={scheme?.plan ?? ""} tabletWord={t("clinic.rx.tabletWord")} />
                 </>
               ) : kind === "DIAGNOSTIC" ? (
                 <>
@@ -105,11 +112,11 @@ export default async function TemplateEditPage({ params, searchParams }: { param
                 NOTE_SECTIONS.map((s) => <TextAreaField key={s} name={s} label={t(`noteSection.${s}`)} rows={3} defaultValue={note?.[s]} />)
               )}
             </fieldset>
-            {canManage ? <SubmitButton>{t("common.save")}</SubmitButton> : null}
+            {canWrite ? <SubmitButton>{t("common.save")}</SubmitButton> : null}
           </Form>
         </CardBody>
       </Card>
-      {canManage && !isNew ? (
+      {canWrite && !isNew ? (
         <Card>
           <CardHeader title={t("templates.archiveTitle")} description={t("templates.archiveHint")} />
           <CardBody>

@@ -6,6 +6,7 @@ import { lastMainDiagnoses } from "@/server/emr/timeline";
 import { moneyFormatter } from "@/components/money";
 import { patientName } from "@/components/patients";
 import { FreeVisitBadge } from "@/components/free-visit";
+import { mayGiveRelief } from "@/server/billing/relief";
 import { freeVisitsOf } from "@/server/billing/rules";
 import { todayMoney, todayVitals } from "@/server/reception/desk";
 import { historyBefore, patientVisitSummaries } from "@/server/patients/overview";
@@ -155,9 +156,13 @@ export default async function MyQueuePage({ params, searchParams }: { params: Pr
                       ) : null}
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         {money_?.freeVisit ? <Badge chip tone="success">{t("clinic.freeVisit.freeToday")}</Badge> : a.status === "BOOKED" || a.status === "CHECKED_IN" || a.status === "IN_PROGRESS" ? freeVisits.get(a.patientId)?.[0]?.paidOn === todayIn(tz) ? null : <FreeVisitBadge chip visits={freeVisits.get(a.patientId)} /> : null}
-                        {money_ && !(money_.freeVisit && money_.totalMinor === 0n) ? money_.paidMinor >= money_.totalMinor ? <Badge chip tone="success">{t("clinic.desk.payPaid")}</Badge> : <Badge chip tone="warning">{t("clinic.desk.paidOf", { paid: money(money_.paidMinor, ctx.tenant.currency), total: money(money_.totalMinor, ctx.tenant.currency) })}</Badge> : null}
+                        {money_?.relief ? <Badge chip tone="success">{t(money_.totalMinor === 0n ? "clinic.relief.badgeFree" : "clinic.relief.badge")}</Badge> : null}
+                        {money_ && !((money_.freeVisit || money_.relief) && money_.totalMinor === 0n) ? money_.paidMinor >= money_.totalMinor ? <Badge chip tone="success">{t("clinic.desk.payPaid")}</Badge> : <Badge chip tone="warning">{t("clinic.desk.paidOf", { paid: money(money_.paidMinor, ctx.tenant.currency), total: money(money_.totalMinor, ctx.tenant.currency) })}</Badge> : null}
                         {credit.has(a.patientId) ? <Badge chip tone="accent">{t("credit.badge", { amount: money(credit.get(a.patientId)!, ctx.tenant.currency) })}</Badge> : null}
                         {(debt.get(a.patientId) ?? 0n) > 0n ? <Badge chip tone="danger">{t("clinic.desk.debtShort", { amount: money(debt.get(a.patientId)!, ctx.tenant.currency) })}</Badge> : null}
+                        {(debt.get(a.patientId) ?? 0n) > 0n && mayGiveRelief(ctx) ? (
+                          <Link href={`/c/${ctx.tenant.slug}/patients/${a.patientId}?relief=1#relief`} className="text-[0.8125rem] font-semibold text-accent hover:underline">{t("clinic.relief.link")}</Link>
+                        ) : null}
                       </div>
                     </div>
                   </div>

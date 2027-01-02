@@ -270,14 +270,32 @@ export async function getTemplate(ctx: ClinicContext, id: string) {
   return t;
 }
 
+/** What a doctor writes for their own work: treatments and visit notes. Papers and study forms are the clinic's. */
+const DOCTOR_KINDS: TemplateKind[] = ["PRESCRIPTION", "NOTE"];
+
+/**
+ * Whoever manages the clinic changes every template. A doctor makes treatment and note templates and
+ * changes those they made themselves; the others they use, or copy into one of their own.
+ */
+export function mayWriteTemplate(ctx: ClinicContext, kind: TemplateKind, createdById?: string): boolean {
+  if (ctx.permissions.has("clinic.settings.manage")) return true;
+  return ctx.permissions.has("emr.write") && DOCTOR_KINDS.includes(kind) && (createdById === undefined || createdById === ctx.principal.user.id);
+}
+
+/** The same rule as a filter, so that a changed row is one this person may change. */
+function writable(ctx: ClinicContext) {
+  return ctx.permissions.has("clinic.settings.manage") ? {} : { createdById: ctx.principal.user.id, kind: { in: DOCTOR_KINDS } };
+}
+
 export async function saveTemplate(ctx: ClinicContext, id: string | null, raw: unknown, meta: RequestMeta): Promise<string> {
-  requirePermission(ctx, "clinic.settings.manage");
+  requirePermission(ctx, "clinic.settings.manage", "emr.write");
   const input = templateSchema.parse(raw);
+  if (!mayWriteTemplate(ctx, input.kind)) throw new DomainError("errors.forbidden");
   return inClinic(ctx, async (tx) => {
     if (input.serviceId && !(await tx.service.findFirst({ where: { id: input.serviceId, archivedAt: null }, select: { id: true } }))) throw new DomainError("errors.notFound");
     if (id) {
       if (!z.uuid().safeParse(id).success) throw new DomainError("errors.notFound");
-      const r = await tx.clinicTemplate.updateMany({ where: { id, tenantId: ctx.tenant.id, archivedAt: null }, data: { name: input.name, specialty: input.specialty, serviceId: input.serviceId, content: input.content } });
+      const r = await tx.clinicTemplate.updateMany({ where: { AND: [{ id, tenantId: ctx.tenant.id, archivedAt: null, kind: input.kind }, writable(ctx)] }, data: { name: input.name, specialty: input.specialty, serviceId: input.serviceId, content: input.content } });
       if (r.count !== 1) throw new DomainError("errors.notFound");
       await auditClinic(tx, ctx, meta, { action: "template.updated", entityType: "ClinicTemplate", entityId: id, metadata: { kind: input.kind } });
       return id;
@@ -290,10 +308,10 @@ export async function saveTemplate(ctx: ClinicContext, id: string | null, raw: u
 }
 
 export async function archiveTemplate(ctx: ClinicContext, id: string, meta: RequestMeta) {
-  requirePermission(ctx, "clinic.settings.manage");
+  requirePermission(ctx, "clinic.settings.manage", "emr.write");
   if (!z.uuid().safeParse(id).success) throw new DomainError("errors.notFound");
   await inClinic(ctx, async (tx) => {
-    const r = await tx.clinicTemplate.updateMany({ where: { id, tenantId: ctx.tenant.id, archivedAt: null }, data: { archivedAt: new Date() } });
+    const r = await tx.clinicTemplate.updateMany({ where: { AND: [{ id, tenantId: ctx.tenant.id, archivedAt: null }, writable(ctx)] }, data: { archivedAt: new Date() } });
     if (r.count !== 1) throw new DomainError("errors.notFound");
     await auditClinic(tx, ctx, meta, { action: "template.archived", entityType: "ClinicTemplate", entityId: id });
   });

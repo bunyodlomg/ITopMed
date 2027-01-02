@@ -2,7 +2,7 @@ import type { WorkMode } from "@/server/clinic/work-mode";
 
 /** Screens of each work mode, by the path under /c/<slug> ("" is the dashboard). */
 const MODE_PAGES: Record<Exclude<WorkMode, "general" | "admin">, readonly string[]> = {
-  doctor: ["my-queue", "patients", "medicines", "analysis", "inpatient", "my-schedule"],
+  doctor: ["my-queue", "patients", "medicines", "templates", "analysis", "inpatient", "my-schedule"],
   desk: ["desk", "queue", "patients", "appointments", "checkout", "day-report", "recall", "feedback"],
   cashier: ["checkout", "cash", "billing", "payment-plans", "day-report", "reports"],
 };

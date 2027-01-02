@@ -72,7 +72,8 @@ export default async function ClinicLayout({ children, params }: { children: Rea
     ...(can("audit.read") ? [{ href: `${base}/control`, label: t("nav.control"), icon: "shield" as const, group: "admin" as const }] : []),
     ...(can("clinic.settings.read") ? [{ href: `${base}/structure`, label: t("nav.structure"), icon: "clinics" as const, group: "clinic" as const }] : []),
     ...(can("clinic.settings.read") ? [{ href: `${base}/settings`, label: t("nav.settings"), icon: "settings" as const, group: "admin" as const }] : []),
-    ...(can("clinic.settings.read") ? [{ href: `${base}/templates`, label: t("nav.templates"), icon: "activity" as const, group: "admin" as const }] : []),
+    // A doctor writes their own treatment templates: with their daily work, not among the settings.
+    ...(can("clinic.settings.read") || can("emr.write") ? [{ href: `${base}/templates`, label: t("nav.templates"), icon: "activity" as const, group: can("clinic.settings.read") ? ("admin" as const) : ("care" as const) }] : []),
     ...(can("clinic.settings.read") ? [{ href: `${base}/facilities`, label: t("nav.facilities"), icon: "facilities" as const, group: "admin" as const }] : []),
     ...(can("clinic.settings.read") ? [{ href: `${base}/branches`, label: t("nav.branches"), icon: "branches" as const, group: "admin" as const }] : []),
     ...(can("roles.manage") ? [{ href: `${base}/roles`, label: t("nav.roles"), icon: "roles" as const, group: "admin" as const }] : []),

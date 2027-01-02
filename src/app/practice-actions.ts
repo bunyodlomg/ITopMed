@@ -77,7 +77,8 @@ export async function policyAction(_: FormState, fd: FormData): Promise<FormStat
 
 export async function saveTemplateAction(_: FormState, fd: FormData): Promise<FormState> {
   const slug = String(fd.get("$slug") ?? "");
-  const ctx = await requireClinic(slug, "clinic.settings.manage");
+  // A doctor writes treatments and notes of their own; the service decides which (mayWriteTemplate).
+  const ctx = await requireClinic(slug, "clinic.settings.manage", "emr.write");
   const kind = String(fd.get("kind") ?? "");
   const s = (k: string) => String(fd.get(k) ?? "");
   let id: string;
@@ -107,7 +108,7 @@ export async function saveTemplateAction(_: FormState, fd: FormData): Promise<Fo
 
 export async function archiveTemplateAction(_: FormState, fd: FormData): Promise<FormState> {
   const slug = String(fd.get("$slug") ?? "");
-  const ctx = await requireClinic(slug, "clinic.settings.manage");
+  const ctx = await requireClinic(slug, "clinic.settings.manage", "emr.write");
   try {
     await archiveTemplate(ctx, String(fd.get("id") ?? ""), await requestMeta());
   } catch (e) {

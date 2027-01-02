@@ -6,7 +6,7 @@ import { cancelService } from "@/server/billing/cancel-service";
 import { followUpStatus, freeVisitsOf } from "@/server/billing/rules";
 import { addStaffMember, listBranches, listStaff } from "@/server/clinic/admin";
 import { saveDoctorProfile } from "@/server/clinic/doctors";
-import { saveFreeFollowUpDays, savePackage } from "@/server/clinic/pricing";
+import { saveFreeFollowUpDays, savePackage, saveReturnDays } from "@/server/clinic/pricing";
 import { listPatients } from "@/server/patients/overview";
 import { importPriceList } from "@/server/clinic/price-list";
 import { listServices } from "@/server/clinic/resources";
@@ -185,7 +185,7 @@ describe("free return visit within 10 days", () => {
     expect(await followUpStatus(s.desk, s.patient())).toEqual({ days: 10, free: [], ended: null });
     const first = await s.come([CARDIO]);
     await s.billedAt(first.id, 3, 9 * 60);
-    const on = { serviceId: s.sid(CARDIO), name: CARDIO, paidOn: s.inDays(-3), lastDay: s.inDays(7), daysLeft: 7 };
+    const on = { serviceId: s.sid(CARDIO), name: CARDIO, consultation: true, paidOn: s.inDays(-3), lastDay: s.inDays(7), daysLeft: 7 };
     expect(await followUpStatus(s.desk, s.patient())).toEqual({ days: 10, free: [on], ended: null });
     await s.billedAt(first.id, 10, 9 * 60);
     expect((await followUpStatus(s.desk, s.patient())).free[0]).toMatchObject({ lastDay: s.inDays(0), daysLeft: 0 });
@@ -218,6 +218,31 @@ describe("free return visit within 10 days", () => {
     expect((await todayMoney(s.desk, [s.patient()])).today.get(s.patient())).toMatchObject({ freeVisit: true, totalMinor: 0n });
     await s.billedAt(first.id, 11, 9 * 60);
     expect(await listPatients(s.desk, "free")).toEqual([]);
+  });
+
+  it("the owner decides for each service: a repeat ECG free within its own days, a visit longer or always paid", async () => {
+    const s = await setup();
+    await expect(saveReturnDays(s.desk, { [s.sid("EKG")]: "5" }, META)).rejects.toThrow("errors.forbidden");
+    await expect(saveReturnDays(s.owner, { [s.sid("EKG")]: "91" }, META)).rejects.toThrow();
+    await saveReturnDays(s.owner, { [s.sid("EKG")]: "5", [s.sid(NEURO)]: "0" }, META);
+    const first = await s.come([CARDIO, NEURO, "EKG"]);
+    await s.billedAt(first.id, 5, 9 * 60);
+    expect((await followUpStatus(s.desk, s.patient())).free.map((f) => [f.name, f.daysLeft, f.consultation])).toEqual([[CARDIO, 5, true], ["EKG", 0, false]]);
+    // Lists and queues speak of visits only.
+    expect((await freeVisitsOf(s.desk, [s.patient()])).get(s.patient())?.map((f) => f.name)).toEqual([CARDIO]);
+    const again = await s.come(["EKG", NEURO]);
+    expect([again.line("EKG").totalMinor, again.line("EKG").discountKind, again.line(NEURO).totalMinor]).toEqual([0n, "FOLLOW_UP", PRICE]);
+    expect((await todayMoney(s.desk, [s.patient()])).today.get(s.patient())?.freeVisit).toBe(false);
+    await s.billedAt(first.id, 6, 9 * 60);
+    await s.billedAt(again.id, 1, 9 * 60);
+    expect((await s.come(["EKG"])).totalMinor).toBe(3_000_000n);
+    // A visit with a longer period of its own, even with the clinic's rule off; "" gives the general rule back.
+    await saveFreeFollowUpDays(s.owner, { freeFollowUpDays: 0 }, META);
+    await saveReturnDays(s.owner, { [s.sid(CARDIO)]: "30", [s.sid("EKG")]: "" }, META);
+    await s.billedAt(first.id, 25, 9 * 60);
+    expect((await listPatients(s.desk, "free")).map((p) => p.id)).toEqual([s.patient()]);
+    expect((await s.come([CARDIO])).totalMinor).toBe(0n);
+    expect((await listServices(s.owner)).find((x) => x.name === "EKG")).toMatchObject({ followUpDays: null });
   });
 
   it("another clinic never sees or uses the free period", async () => {

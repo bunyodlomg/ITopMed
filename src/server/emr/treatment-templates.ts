@@ -13,7 +13,7 @@ import { schemeLines } from "@/lib/rx-scheme";
  * brought up to date instead of a second one appearing beside it.
  */
 export async function saveVisitAsTemplate(ctx: ClinicContext, encounterId: string, name: string, sheet: { dxPrimary: string; dxSecondary: string; dxComplication: string; plan: string }, meta: RequestMeta): Promise<"treatment" | "note"> {
-  requirePermission(ctx, "clinic.settings.manage");
+  requirePermission(ctx, "clinic.settings.manage", "emr.write");
   const me = ctx.principal.user.id;
   const { meds, old, specialty } = await inClinic(ctx, async (tx) => ({
     meds: await tx.prescription.findMany({ where: { tenantId: ctx.tenant.id, encounterId, prescribedById: me, status: "ACTIVE" }, orderBy: { id: "asc" } }),

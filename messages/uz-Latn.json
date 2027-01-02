@@ -2042,7 +2042,13 @@
       "archived": "Olib tashlandi.",
       "followUpApplies": "Qoida shu koʻriklarga taalluqli:",
       "followUpNone": "«Konsultatsiya» turidagi, narxi qoʻyilgan xizmat yoʻq, shuning uchun qoida hech narsaga qoʻllanmaydi. Koʻrik xizmatining turini «Xizmatlar» sahifasida «Konsultatsiya» qiling.",
-      "followUpOff": "Qoida oʻchirilgan: har bir koʻrik pullik. Yoqish uchun kun sonini yozing (masalan, 10)."
+      "followUpOff": "Qoida oʻchirilgan: har bir koʻrik pullik. Yoqish uchun kun sonini yozing (masalan, 10).",
+      "returnTitle": "Har bir xizmat uchun alohida: qayta kelsa bepulmi?",
+      "returnHint": "EKG, EhoKG, UTT va boshqalar: toʻlangandan keyin necha kun ichida qayta qilinsa bepul boʻlishini yozing. 0 — har doim pullik. Boʻsh — umumiy qoida (koʻriklar yuqoridagi kunlar boʻyicha, qolganlari pullik).",
+      "returnFree": "Bepul qaytish bor",
+      "returnPaid": "Har doim pullik",
+      "dayUnit": "kun",
+      "daysShort": "{count} kun"
     },
     "deskPrint": {
       "title": "Hujjatni hozircha chop etib boʻlmaydi",
@@ -2614,7 +2620,37 @@
       "badgeLast": "Bepul koʻrik: bugun oxirgi kun",
       "freeToday": "Bepul qayta koʻrik",
       "paper": "Qayta koʻrik bepul. Oxirgi bepul kun: {date}",
-      "after": "Qayta kelsa bepul — oxirgi bepul kun: {date}"
+      "after": "Qayta kelsa bepul — oxirgi bepul kun: {date}",
+      "testsTitle": "Bepul qayta tekshiruv",
+      "testLine": "qayta qilinsa bepul, oxirgi bepul kun — {until}"
+    },
+    "relief": {
+      "title": "Bemor toʻlay olmaydimi? Yengillik berish",
+      "hint": "Bepul qiling yoki qancha toʻlashini yozing — qolganidan voz kechiladi, qarz qolmaydi.",
+      "services": "Qaysi xizmatlarga",
+      "how": "Qanday",
+      "mode": {
+        "free": "Bepul",
+        "part": "Bir qismini toʻlaydi"
+      },
+      "pays": "Bemor yana qancha toʻlaydi",
+      "reason": "Sababi",
+      "reasons": {
+        "HARDSHIP": "Sharoiti ogʻir",
+        "SHORT_OF_MONEY": "Puli yetmadi",
+        "OTHER": "Boshqa"
+      },
+      "note": "Izoh (kasalligi haqida yozmang)",
+      "willPay": "Bemor toʻlaydi",
+      "waived": "Voz kechiladi",
+      "tooMuch": "Bu xizmatlar uchun toʻlanmagani {amount}. Undan kamroq summa yozing.",
+      "submit": "Yengillik berish",
+      "final": "Keyin qaytarib boʻlmaydi. Kim berganini klinika egasi «Nazorat» sahifasida koʻradi.",
+      "done": "Yengillik berildi: {amount} soʻmdan voz kechildi. Qarz qolmadi.",
+      "doneLeft": "Yengillik berildi: {amount} soʻmdan voz kechildi. Toʻlash kerak: {left}.",
+      "badge": "Yengillik berilgan",
+      "badgeFree": "Yengillik: bepul",
+      "link": "Toʻlay olmaydimi?"
     }
   },
   "status": {
@@ -2924,7 +2960,9 @@
     "payoutInFuture": "Toʻlov sanasi bugundan keyin boʻlmasin.",
     "invitesOff": "Taklif xabarlari oʻchirilgan. Ularni Integratsiyalar sahifasida yoqish mumkin.",
     "archiveFirst": "Bu klinikada bemorlar bor. Avval klinikani arxivlang, keyin oʻchiring.",
-    "clinicBusy": "Klinikada hozir ish ketyapti, hech narsa oʻchirilmadi. Birozdan keyin qayta urinib koʻring."
+    "clinicBusy": "Klinikada hozir ish ketyapti, hech narsa oʻchirilmadi. Birozdan keyin qayta urinib koʻring.",
+    "reliefChanged": "Hisob hozirgina oʻzgardi. Sahifani yangilab, qaytadan tanlang.",
+    "reliefNothing": "Bemor toʻlaydigan summa qarzidan kam boʻlishi kerak."
   },
   "supportScope": {
     "CONFIGURATION": "Sozlamalar",
@@ -2969,7 +3007,7 @@
     "lab_verify": "Tahlil natijalarini tasdiqlash",
     "documents_read": "Tibbiy hujjatlarni koʻrish",
     "documents_print": "Tayyor hujjatlarni chop etish (qabulxona)",
-    "billing_free_visit": "Bepul qayta koʻrik (istisno, sababi bilan)",
+    "billing_free_visit": "Bepul qayta koʻrik va toʻlay olmaganlarga yengillik (sababi bilan)",
     "documents_upload": "Tibbiy hujjatlarni yuklash",
     "prescriptions_write": "Retsept yozish",
     "billing_read": "Hisob-fakturalarni koʻrish",
@@ -3154,7 +3192,8 @@
     "CREATED_IN_ERROR": "Xato yaratilgan",
     "DUPLICATE": "Takroriy",
     "SERVICE_CANCELLED": "Xizmat bekor qilindi",
-    "OTHER": "Boshqa"
+    "OTHER": "Boshqa",
+    "REISSUED": "Yengillik bilan qayta chiqarildi"
   },
   "expenseCategory": {
     "SALARY": "Ish haqi",
@@ -3740,7 +3779,9 @@
     "activityLog": "Faoliyat jurnali",
     "breakGlass": "Tibbiy kartaga favqulodda kirish (30 kun)",
     "supportAccess": "ITop Med qo'llab-quvvatlashining faol kirishi",
-    "period": "Ko'rsatkichlar klinika valyutasi va vaqt mintaqasida; \"30 kun\" — oxirgi 30 kun."
+    "period": "Ko'rsatkichlar klinika valyutasi va vaqt mintaqasida; \"30 kun\" — oxirgi 30 kun.",
+    "reliefs": "Toʻlay olmaganlarga yengillik (30 kun)",
+    "noReliefs": "Yengillik berilmagan."
   },
   "templates": {
     "title": "Shablonlar",
@@ -3874,8 +3915,21 @@
       "addPlaceholder": "Masalan: Konkor 5 mg 1 tab 1 mahal 8:00 30 kun",
       "addButton": "Qoʻshish",
       "unread": "Dori nomi topilmadi: nomini va dozasini yozing.",
-      "planHint": "Dorilardan keyin yoziladigan gaplar (parhez, tahlil), har biri alohida qatorda."
-    }
+      "planHint": "Dorilardan keyin yoziladigan gaplar (parhez, tahlil), har biri alohida qatorda.",
+      "bulk": "Hammasini birdan yozish",
+      "bulkHint": "Qogʻozdagidek, har biri alohida qatorda yozing yoki Worddan nusxalab qoʻying. Dorilar roʻyxatga, qolgan gaplar tavsiyalarga tushadi.",
+      "bulkButton": "Shablonga joylash",
+      "bulkDone": "{meds} ta dori va {advice} ta tavsiya joylandi. Tekshirib, keyin saqlang."
+    },
+    "doctorSubtitle": "Davolash va yozuv shablonlarini oʻzingiz yozing: qabulda bir bosishda varaqqa tushadi.",
+    "writeNew": "Yangi davolash shabloni yozish",
+    "search": "Shablon, tashxis yoki dori nomi",
+    "nothingFound": "Hech narsa topilmadi.",
+    "mine": "Meniki",
+    "copy": "Nusxa olib yangisini yozish",
+    "copyName": "{name} (nusxa)",
+    "readOnly": "Bu shablonni boshqa odam yozgan. Oʻzgartirish uchun undan nusxa oling — nusxasi sizniki boʻladi.",
+    "schemesEmpty": "Hali davolash shabloni yoʻq. Tashxis va dorilarni bir marta yozing — keyin har bir bemorga bir bosishda qoʻyiladi."
   },
   "connect": {
     "title": "Qurilmani ulash",
@@ -5273,7 +5327,9 @@
     "tenant_network_changed": "Klinika tarmogʻi oʻzgartirildi",
     "tenant_owner_account_created": "Ega hisobi ochildi",
     "tenant_suspended_for_debt": "Klinika qarz uchun toʻxtatildi",
-    "tenant_suspended_trial_over": "Sinov tugagani uchun toʻxtatildi"
+    "tenant_suspended_trial_over": "Sinov tugagani uchun toʻxtatildi",
+    "invoice_relief_given": "Yengillik berildi (toʻlay olmagan bemor)",
+    "pricing_service_return_days": "Xizmatning bepul qaytish muddati oʻzgartirildi"
   },
   "history": {
     "title": "Bemor tarixi",

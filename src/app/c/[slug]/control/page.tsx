@@ -106,6 +106,20 @@ export default async function ControlCenterPage({ params }: { params: Promise<{ 
                 ))}
               </ul>
               <div className="border-t border-border pt-3">
+                <p className="mb-2 font-medium">{t("control.reliefs")}</p>
+                {c.reliefs.length === 0 ? <p className="text-text-2">{t("control.noReliefs")}</p> : null}
+                <ul className="space-y-1.5">
+                  {c.reliefs.map((r, i) => (
+                    <li key={i} className="flex flex-wrap justify-between gap-x-3">
+                      <span className="min-w-0 text-text-2">
+                        {r.name ?? t("control.unknownStaff")} · {t("control.times", { count: r.count })}
+                      </span>
+                      <span className="whitespace-nowrap tabular-nums">−{money(r.amountMinor, c.money!.currency)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="border-t border-border pt-3">
                 <p className="mb-2 font-medium">{t("control.refunds")}</p>
                 {c.refunds.length === 0 ? <p className="text-text-2">{t("control.noRefunds")}</p> : null}
                 <ul className="space-y-1.5">

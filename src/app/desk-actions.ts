@@ -9,6 +9,7 @@ import { saveLetterhead } from "@/server/clinic/branding";
 import { importPriceList } from "@/server/clinic/price-list";
 import { requestMeta } from "@/server/http";
 import { cancelService, returnCredit } from "@/server/billing/cancel-service";
+import { giveRelief } from "@/server/billing/relief";
 import { replaceService, replacementOptions } from "@/server/billing/replace-service";
 import { addExtraServices, approvePatientDebt, deskCheckIn, payPatientDebt } from "@/server/reception/desk";
 import { doctorIntake, firstTarget } from "@/server/reception/doctor-intake";
@@ -181,6 +182,22 @@ export async function returnCreditAction(_: FormState, fd: FormData): Promise<Fo
   }
   revalidatePath(`/c/${slug}`, "layout");
   redirect(`/c/${slug}/checkout?patient=${encodeURIComponent(patientId)}&returned=${encodeURIComponent(plainAmount(r.refundedMinor, r.currency))}`);
+}
+
+/** A patient who cannot pay: the rest of the chosen services is waived, no debt stays. */
+export async function reliefAction(_: FormState, fd: FormData): Promise<FormState> {
+  const { slug, ctx } = await clinicFrom(fd);
+  const patientId = String(fd.get("patientId") ?? "");
+  let r: Awaited<ReturnType<typeof giveRelief>>;
+  try {
+    r = await giveRelief(ctx, { patientId, lineIds: fd.getAll("lineIds").map(String), pays: fd.get("mode") === "part" ? String(fd.get("pays") ?? "") : "", reason: fd.get("reason"), note: String(fd.get("note") ?? "") }, await requestMeta());
+  } catch (e) {
+    return toFormState(e, fd);
+  }
+  // Every open list shows the new bill: desk, cashier, doctor's queue.
+  revalidatePath(`/c/${slug}`, "layout");
+  const to = fd.get("$from") === "checkout" ? `/c/${slug}/checkout?patient=${encodeURIComponent(patientId)}&` : `/c/${slug}/patients/${encodeURIComponent(patientId)}?`;
+  redirect(`${to}relieved=${encodeURIComponent(plainAmount(r.waivedMinor, r.currency))}`);
 }
 
 /** The services another one can be replaced with, for the × dialog. */

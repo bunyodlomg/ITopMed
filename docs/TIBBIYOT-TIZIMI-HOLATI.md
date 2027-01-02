@@ -43,7 +43,7 @@ Arxitektura bitta:
   - har bir chegirmaga sabab;
   - paketlar (hamma xizmatlari birga olinsa — paket foizi).
 - ✅ Bepul qayta ko'rik:
-  - birinchi pullik ko'rikdan keyin 10 kun ichida bepul (kunlar sonini klinika egasi o'zgartiradi);
+  - birinchi pullik ko'rikdan keyin 10 kun ichida bepul (kunlar sonini klinika egasi o'zgartiradi; EKG, EhoKG, UTT kabi har bir xizmatga alohida kun ham berish mumkin);
   - keyin odatdagi narx;
   - istisno faqat ruxsati bor xodim tomonidan, sabab va kim ruxsat bergani bilan.
   - bemor tanlanishi bilan ko'rinadi: necha kun qoldi, oxirgi bepul kun yoki muddat tugagani — Qabulxona, navbat, qabulga yozish, Kassa, shifokor navbati, bemor kartasi; **Bemorlar → Bepul muddatda** ro'yxati; talon va chekda oxirgi bepul kun.

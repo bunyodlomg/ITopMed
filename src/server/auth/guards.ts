@@ -35,8 +35,8 @@ const getClinicContext = cache(async (slug: string) => {
   return resolveClinic(p, slug);
 });
 
-/** Every clinic page and action calls this first: membership + tenant status + permission. */
-export async function requireClinic(slug: string, permission?: Permission) {
+/** Every clinic page and action calls this first: membership + tenant status + permission (any one of several). */
+export async function requireClinic(slug: string, permission?: Permission, ...orAnyOf: Permission[]) {
   const ctx = await getClinicContext(slug);
   if (!ctx) {
     // A member of a stopped clinic is told so on the clinic list; anyone else learns nothing about it.
@@ -47,6 +47,6 @@ export async function requireClinic(slug: string, permission?: Permission) {
   await stopIfAlreadyDone(ctx); // a form sent again after its answer was lost
   // A member without the permission is told so (and which one) instead of a bare "not found";
   // someone who is not a member of the clinic still learns nothing about it.
-  if (permission && !ctx.permissions.has(permission)) explainCode(ctx.tenant.slug, "errors.noPermission", permission);
+  if (permission && ![permission, ...orAnyOf].some((p) => ctx.permissions.has(p))) explainCode(ctx.tenant.slug, "errors.noPermission", permission);
   return ctx;
 }

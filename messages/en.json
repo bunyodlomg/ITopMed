@@ -2042,7 +2042,13 @@
       "archived": "Removed.",
       "followUpApplies": "The rule applies to these visits:",
       "followUpNone": "There is no priced service of the kind “Consultation”, so the rule applies to nothing. Set the service kind on the Services page.",
-      "followUpOff": "The rule is off: every visit is paid. To switch it on, enter a number of days (for example 10)."
+      "followUpOff": "The rule is off: every visit is paid. To switch it on, enter a number of days (for example 10).",
+      "returnTitle": "For each service: is a repeat free?",
+      "returnHint": "ECG, echo, ultrasound and others: for how many days after payment a repeat is free. 0 means always paid. Empty means the general rule (visits by the days above, the rest paid).",
+      "returnFree": "Free repeat",
+      "returnPaid": "Always paid",
+      "dayUnit": "days",
+      "daysShort": "{count, plural, one {# day} other {# days}}"
     },
     "deskPrint": {
       "title": "The document cannot be printed yet",
@@ -2614,7 +2620,37 @@
       "badgeLast": "Free visit: today is the last day",
       "freeToday": "Free return visit",
       "paper": "Free return visit, last day: {date}",
-      "after": "A return visit is free, last free day: {date}"
+      "after": "A return visit is free, last free day: {date}",
+      "testsTitle": "Free repeat test",
+      "testLine": "free if repeated, last free day {until}"
+    },
+    "relief": {
+      "title": "Patient cannot pay? Give relief",
+      "hint": "Make it free or write what they will pay: the rest is waived and no debt is left.",
+      "services": "For which services",
+      "how": "How",
+      "mode": {
+        "free": "Free",
+        "part": "Pays a part"
+      },
+      "pays": "How much the patient will still pay",
+      "reason": "Reason",
+      "reasons": {
+        "HARDSHIP": "Hardship",
+        "SHORT_OF_MONEY": "Short of money",
+        "OTHER": "Other"
+      },
+      "note": "Note (nothing about the illness)",
+      "willPay": "Patient pays",
+      "waived": "Waived",
+      "tooMuch": "{amount} is unpaid for these services. Write a smaller sum.",
+      "submit": "Give relief",
+      "final": "This cannot be undone. The clinic owner sees who gave it on the Control page.",
+      "done": "Relief given: {amount} waived. No debt is left.",
+      "doneLeft": "Relief given: {amount} waived. Left to pay: {left}.",
+      "badge": "Relief given",
+      "badgeFree": "Relief: free",
+      "link": "Cannot pay?"
     }
   },
   "status": {
@@ -2924,7 +2960,9 @@
     "payoutInFuture": "The payment date cannot be after today.",
     "invitesOff": "Invitations are switched off. They can be switched on in Integrations.",
     "archiveFirst": "This clinic has patients. Archive it first, then delete it.",
-    "clinicBusy": "The clinic is in use right now, so nothing was deleted. Try again a little later."
+    "clinicBusy": "The clinic is in use right now, so nothing was deleted. Try again a little later.",
+    "reliefChanged": "The bill has just changed. Refresh the page and choose again.",
+    "reliefNothing": "What the patient pays must be less than what is owed."
   },
   "supportScope": {
     "CONFIGURATION": "Configuration",
@@ -2969,7 +3007,7 @@
     "lab_verify": "Verify lab results",
     "documents_read": "View medical documents",
     "documents_print": "Print finished documents (front desk)",
-    "billing_free_visit": "Free follow-up visit (exception with a reason)",
+    "billing_free_visit": "Free follow-up visits and relief for patients who cannot pay (with a reason)",
     "documents_upload": "Upload medical documents",
     "prescriptions_write": "Write prescriptions",
     "billing_read": "View invoices",
@@ -3154,7 +3192,8 @@
     "CREATED_IN_ERROR": "Created in error",
     "DUPLICATE": "Duplicate",
     "SERVICE_CANCELLED": "Service cancelled",
-    "OTHER": "Other"
+    "OTHER": "Other",
+    "REISSUED": "Issued again with relief"
   },
   "expenseCategory": {
     "SALARY": "Salaries",
@@ -3740,7 +3779,9 @@
     "activityLog": "Activity log",
     "breakGlass": "Emergency record access (30 days)",
     "supportAccess": "Active ITop Med support access",
-    "period": "Figures in the clinic's currency and time zone; \"30 days\" means the last 30 days."
+    "period": "Figures in the clinic's currency and time zone; \"30 days\" means the last 30 days.",
+    "reliefs": "Relief for patients who could not pay (30 days)",
+    "noReliefs": "No relief was given."
   },
   "templates": {
     "title": "Templates",
@@ -3874,8 +3915,21 @@
       "addPlaceholder": "For example: Konkor 5 mg 1 tab 1 mahal 8:00 30 kun",
       "addButton": "Add",
       "unread": "No medicine recognised: write its name and dose.",
-      "planHint": "What is written after the medicines (diet, tests), each on its own line."
-    }
+      "planHint": "What is written after the medicines (diet, tests), each on its own line.",
+      "bulk": "Write it all at once",
+      "bulkHint": "Write as on paper, one per line, or paste from Word. Medicines go to the list, the rest to the recommendations.",
+      "bulkButton": "Put into the template",
+      "bulkDone": "Medicines: {meds}, recommendations: {advice}. Check them, then save."
+    },
+    "doctorSubtitle": "Write your own treatment and note templates: one tap puts them into a visit.",
+    "writeNew": "Write a new treatment template",
+    "search": "Template, diagnosis or medicine",
+    "nothingFound": "Nothing found.",
+    "mine": "Mine",
+    "copy": "Copy into a new one",
+    "copyName": "{name} (copy)",
+    "readOnly": "Someone else wrote this template. To change it, copy it: the copy is yours.",
+    "schemesEmpty": "No treatment templates yet. Write the diagnosis and medicines once, then use them with one tap."
   },
   "connect": {
     "title": "Connect this device",
@@ -5273,7 +5327,9 @@
     "tenant_network_changed": "Clinic's network changed",
     "tenant_owner_account_created": "Owner account created",
     "tenant_suspended_for_debt": "Clinic stopped for debt",
-    "tenant_suspended_trial_over": "Clinic stopped: trial over"
+    "tenant_suspended_trial_over": "Clinic stopped: trial over",
+    "invoice_relief_given": "Relief given (patient could not pay)",
+    "pricing_service_return_days": "Free repeat period of a service changed"
   },
   "history": {
     "title": "Patient history",

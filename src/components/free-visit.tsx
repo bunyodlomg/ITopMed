@@ -14,9 +14,19 @@ export async function freeDay(day: string): Promise<string> {
  * many days are left, or to pay and since when. Nothing when the clinic has the rule switched off.
  */
 export async function FreeVisitCard({ status }: { status: FollowUpStatus | null }) {
-  if (!status || status.days <= 0) return null;
+  const tests = status?.free.filter((f) => !f.consultation) ?? [];
+  const free = status?.free.filter((f) => f.consultation) ?? [];
+  if (!status || (status.days <= 0 && !status.free.length)) return null;
   const t = await getTranslations("clinic.freeVisit");
-  const { days, free, ended } = status;
+  const { days, ended } = status;
+  // ECG, echo… the owner gave a period of their own: free beside the visit, or while the visit itself is paid.
+  const testLines = await Promise.all(
+    tests.map(async (f) => (
+      <p key={f.serviceId} className="break-words text-[0.875rem]">
+        <span className="font-semibold"><CatalogName name={f.name} /></span>: {t("testLine", { until: await freeDay(f.lastDay) })}
+      </p>
+    )),
+  );
   if (free.length) {
     const left = free[0]!.daysLeft;
     return (
@@ -43,11 +53,24 @@ export async function FreeVisitCard({ status }: { status: FollowUpStatus | null 
               </p>
             )),
           )}
+          {testLines}
         </div>
       </section>
     );
   }
+  const freeTests = tests.length ? (
+    <section role="status" aria-label={t("testsTitle")} className="flex items-start gap-3 rounded-[10px] border border-success/40 bg-success-soft px-4 py-3">
+      <Gift aria-hidden className="mt-0.5 size-5 shrink-0 text-success" />
+      <div className="min-w-0 space-y-0.5">
+        <p className="text-[0.875rem] font-semibold text-success">{t("testsTitle")}</p>
+        {testLines}
+      </div>
+    </section>
+  ) : null;
+  if (days <= 0) return freeTests;
   return (
+    <>
+    {freeTests}
     <section role="status" aria-label={t("title")} className={`flex items-start gap-3 rounded-[10px] border px-4 py-3 ${ended ? "border-warning/40 bg-warning-soft" : "border-border bg-surface-2"}`}>
       <Wallet aria-hidden className={`mt-0.5 size-5 shrink-0 ${ended ? "text-warning" : "text-text-2"}`} />
       <div className="min-w-0 space-y-0.5 text-[0.875rem]">
@@ -60,6 +83,7 @@ export async function FreeVisitCard({ status }: { status: FollowUpStatus | null 
         <p>{t("rule", { count: days })}</p>
       </div>
     </section>
+    </>
   );
 }
 

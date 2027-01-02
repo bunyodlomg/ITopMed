@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, FileText, FolderHeart, LayoutGrid, ListChecks, Plus, Printer, Stethoscope, UserRoundPlus, X } from "lucide-react";
+import { ArrowLeft, Check, FileText, FolderHeart, HeartHandshake, LayoutGrid, ListChecks, Plus, Printer, Stethoscope, UserRoundPlus, X } from "lucide-react";
 import { Letterhead } from "@/components/letterhead";
 import { WorkRail, type RailTab } from "@/components/work-rail";
 import { getLetterhead } from "@/server/clinic/branding";
@@ -32,7 +32,7 @@ import { referralsOf } from "@/server/appointments/refer";
 import { returnVisitOf } from "@/server/appointments/return-visit";
 import type { ClinicContext } from "@/server/auth/clinic-auth";
 import { printOnlyAtDesk } from "@/server/clinic/policy";
-import { listTemplates, templatesForVisit, visitPapers } from "@/server/clinic/templates";
+import { listTemplates, mayWriteTemplate, templatesForVisit, visitPapers } from "@/server/clinic/templates";
 import { withAppContext } from "@/server/db";
 import { frequentDiagnoses } from "@/server/emr/assist";
 import { doctorLines } from "@/server/emr/doctor-lines";
@@ -50,6 +50,7 @@ import { addDays, instantToLocalDate } from "@/server/scheduling/time";
 import { cancelPrescriptionAction, changePrescriptionAction, hideSuggestionAction, nextPlanAction, openTaskAction, physioPhraseAction, prescriptionAction, removePatientFileAction, quickRxAction, undoRxAction, visitSheetAction, vitalsAction } from "../../../../care-actions";
 import { labReferralAction } from "../../../../lab-actions";
 import { cancelServiceAction, extraServicesAction } from "../../../../desk-actions";
+import { mayGiveRelief } from "@/server/billing/relief";
 import { priceRulesFor } from "@/server/billing/rules";
 import { freeUntilByService } from "@/lib/free-until";
 import { ServicePicker, type PickerService } from "@/components/service-picker";
@@ -488,6 +489,11 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
           </ul>
         ) : null}
         {addService}
+        {mayGiveRelief(ctx) ? (
+          <ButtonLink href={`/c/${s}/patients/${e.patient.id}?relief=1#relief`} variant="ghost" className="w-full">
+            <HeartHandshake aria-hidden className="size-4" /> {t("clinic.relief.title")}
+          </ButtonLink>
+        ) : null}
       </div>
     ) : null;
 
@@ -626,7 +632,7 @@ export async function VisitSheetPage({ ctx, data, meta }: { ctx: ClinicContext; 
             minNextVisit={addDays(today, 1)}
             assist={assist}
             owner={ctx.principal.user.id}
-            canSaveTemplate={ctx.permissions.has("clinic.settings.manage")}
+            canSaveTemplate={mayWriteTemplate(ctx, "PRESCRIPTION")}
             treatments={canPrescribe ? { list: schemes, action: quickRxAction, undoAction: undoRxAction, allergies: allergies.map((a) => a.substance) } : null}
             paper={paper}
             canAddService={addable.length > 0}

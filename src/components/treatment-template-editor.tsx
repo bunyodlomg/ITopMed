@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ListPlus, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { useQuickToLine } from "@/components/rx-quick-write";
@@ -20,12 +20,16 @@ const input = "h-10 w-full min-w-0 rounded-[8px] border border-border-strong bg-
 /**
  * The medicines of a treatment template: a numbered list, each line corrected in place, moved or taken
  * off; a new one is written the way the doctor writes it on paper, the clinic's base offering names.
+ * A whole treatment can also be written or pasted at once: its medicines become lines, the rest advice.
  * The form gets them as the template's text lines (see src/lib/rx-scheme.ts).
  */
-export function TreatmentTemplateEditor({ slug, initial, tabletWord }: { slug: string; initial: RxSchemeItem[]; tabletWord: string }) {
+export function TreatmentTemplateEditor({ slug, initial, initialPlan, tabletWord }: { slug: string; initial: RxSchemeItem[]; initialPlan: string; tabletWord: string }) {
   const t = useTranslations("clinic.rx");
   const te = useTranslations("templates.editor");
   const tErr = useTranslations();
+  const [plan, setPlan] = useState(initialPlan);
+  const [bulk, setBulk] = useState("");
+  const [placed, setPlaced] = useState<{ meds: number; advice: number } | null>(null);
   const id = useId();
   const next = useRef(initial.length);
   const [rows, setRows] = useState<Row[]>(() => initial.map((it, i) => ({ ...(Object.fromEntries(FIELDS.map((k) => [k, it[k] ?? ""])) as Required<RxSchemeItem>), key: i })));
@@ -49,12 +53,25 @@ export function TreatmentTemplateEditor({ slug, initial, tabletWord }: { slug: s
       out.splice(i + by, 0, r!);
       return out;
     });
+  const append = (meds: ReturnType<typeof toLine>[]) => {
+    const fresh = meds.map((m) => ({ ...(Object.fromEntries(FIELDS.map((k) => [k, m[k]])) as Required<RxSchemeItem>), key: next.current++ }));
+    setRows((old) => [...old, ...fresh]);
+  };
+  const placeAll = () => {
+    const lines = parseQuickLines(bulk);
+    const meds = lines.flatMap((p) => (p.kind === "rx" ? [toLine(p.rx)] : []));
+    const advice = lines.flatMap((p) => (p.kind === "advice" ? [p.text] : []));
+    if (!lines.length) return;
+    append(meds);
+    if (advice.length) setPlan((old) => [old.trimEnd(), ...advice].filter(Boolean).join("\n"));
+    setPlaced({ meds: meds.length, advice: advice.length });
+    setBulk("");
+  };
   const add = () => {
     const meds = parseQuickLines(text).flatMap((p) => (p.kind === "rx" ? [toLine(p.rx)] : []));
     setUnread(!meds.length && Boolean(text.trim()));
     if (!meds.length) return;
-    const fresh = meds.map((m) => ({ ...(Object.fromEntries(FIELDS.map((k) => [k, m[k]])) as Required<RxSchemeItem>), key: next.current++ }));
-    setRows((old) => [...old, ...fresh]);
+    append(meds);
     setText("");
     setChosen("");
     box.current?.focus();
@@ -77,6 +94,19 @@ export function TreatmentTemplateEditor({ slug, initial, tabletWord }: { slug: s
     <fieldset className="space-y-3">
       <legend className="text-[0.9375rem] font-semibold">{te("meds")}</legend>
       <input type="hidden" name="schemeText" value={value} />
+      <div className="space-y-2 rounded-[10px] border border-border-strong p-3">
+        <label htmlFor={`${id}-bulk`} className="block text-[0.875rem] font-medium">
+          {te("bulk")}
+        </label>
+        <p id={`${id}-bulk-hint`} className="text-[0.8125rem] text-text-2">
+          {te("bulkHint")}
+        </p>
+        <textarea id={`${id}-bulk`} aria-describedby={`${id}-bulk-hint`} rows={4} value={bulk} spellCheck={false} placeholder={te("addPlaceholder")} onChange={(e) => setBulk(e.target.value)} className={cx(input, "h-auto min-h-24 resize-y py-2 leading-relaxed")} />
+        <button type="button" onClick={placeAll} disabled={!bulk.trim()} className={buttonClass("secondary", "md")}>
+          <ListPlus aria-hidden className="size-4" /> {te("bulkButton")}
+        </button>
+        <p role="status" className="text-[0.8125rem] text-success empty:hidden">{placed ? te("bulkDone", placed) : ""}</p>
+      </div>
       {rows.length ? (
         <ol className="space-y-2.5">
           {rows.map((r, i) => (
@@ -172,6 +202,16 @@ export function TreatmentTemplateEditor({ slug, initial, tabletWord }: { slug: s
             ))}
           </ul>
         ) : null}
+      </div>
+      <div className="space-y-1.5 pt-2">
+        <label htmlFor={`${id}-plan`} className="block text-[0.875rem] font-medium">
+          {tErr("visitSheet.plan")} <span className="font-normal text-text-2">({tErr("common.optional")})</span>
+        </label>
+        <p id={`${id}-plan-hint`} className="text-[0.8125rem] text-text-2">
+          {te("planHint")}
+        </p>
+        <textarea id={`${id}-plan`} name="plan" aria-describedby={`${id}-plan-hint`} rows={5} value={plan} onChange={(e) => setPlan(e.target.value)} className={cx(input, "h-auto min-h-24 resize-y py-2 leading-relaxed")} />
+        {result.fieldErrors?.plan ? <p role="alert" className="text-[0.8125rem] font-medium text-danger">{tErr(result.fieldErrors.plan as never, result.messageValues as never)}</p> : null}
       </div>
     </fieldset>
   );

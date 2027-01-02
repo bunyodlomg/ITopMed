@@ -4,19 +4,20 @@ import { moneyFormatter } from "@/components/money";
 import { CheckboxGroup, Form, SubmitButton, TextField } from "@/components/ui/form";
 import { Alert, Badge, Card, CardBody, CardHeader, PageHeader } from "@/components/ui/primitives";
 import { requireClinic } from "@/server/auth/guards";
-import { getFreeFollowUpDays, listBenefitCategories, listPackages } from "@/server/clinic/pricing";
+import { getFreeFollowUpDays, listBenefitCategories, listPackages, listReturnDays } from "@/server/clinic/pricing";
 import { listServices } from "@/server/clinic/resources";
-import { archiveBenefitAction, archivePackageAction, benefitAction, followUpAction, packageAction } from "../../../../pricing-actions";
+import { archiveBenefitAction, archivePackageAction, benefitAction, followUpAction, packageAction, returnDaysAction } from "../../../../pricing-actions";
 
 /** Services → Discounts: privileged categories, packages, free follow-up period. */
 export default async function DiscountsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const ctx = await requireClinic(slug, "services.read");
-  const [t, money, benefits, packages, services, days] = await Promise.all([getTranslations(), moneyFormatter(), listBenefitCategories(ctx), listPackages(ctx), listServices(ctx), getFreeFollowUpDays(ctx)]);
+  const [t, money, benefits, packages, services, days, periods] = await Promise.all([getTranslations(), moneyFormatter(), listBenefitCategories(ctx), listPackages(ctx), listServices(ctx), getFreeFollowUpDays(ctx), listReturnDays(ctx)]);
   const canManage = ctx.permissions.has("services.manage");
   const isOwner = ctx.roleKeys.includes("clinic_owner");
   const priced = services.filter((s) => s.priceMinor > 0n);
-  const visits = priced.filter((s) => s.kind === "CONSULTATION");
+  // What the rule reaches today: each with the days that count for it.
+  const reached = periods.map((s) => ({ ...s, days: s.followUpDays ?? (s.kind === "CONSULTATION" ? days : 0) })).filter((s) => s.days > 0);
   const hidden = <input type="hidden" name="$slug" value={ctx.tenant.slug} />;
 
   return (
@@ -34,17 +35,47 @@ export default async function DiscountsPage({ params }: { params: Promise<{ slug
             {isOwner ? <SubmitButton variant="secondary">{t("common.save")}</SubmitButton> : <p className="text-[0.8125rem] text-text-2">{t("clinic.policy.ownerOnly")}</p>}
           </Form>
           {/* Said plainly, so a rule that applies to nothing is seen here and not at the desk. */}
-          {days === 0 ? (
+          {days === 0 && !reached.length ? (
             <Alert tone="warning" className="mt-4">{t("clinic.pricing.followUpOff")}</Alert>
-          ) : visits.length ? (
+          ) : reached.length ? (
             <p className="mt-4 text-[0.875rem]">
-              <span className="text-text-2">{t("clinic.pricing.followUpApplies")}</span> <span className="font-semibold">{visits.map((s, i) => <span key={s.id}>{i ? ", " : ""}<CatalogName name={s.name} /></span>)}</span>
+              <span className="text-text-2">{t("clinic.pricing.followUpApplies")}</span> <span className="font-semibold">{reached.map((s, i) => <span key={s.id}>{i ? ", " : ""}<CatalogName name={s.name} /> ({t("clinic.pricing.daysShort", { count: s.days })})</span>)}</span>
             </p>
           ) : (
             <Alert tone="warning" className="mt-4">{t("clinic.pricing.followUpNone")}</Alert>
           )}
         </CardBody>
       </Card>
+
+      {periods.length ? (
+        <Card>
+          <CardHeader title={t("clinic.pricing.returnTitle")} description={t("clinic.pricing.returnHint")} />
+          <CardBody>
+            <Form action={returnDaysAction} className="space-y-4">
+              {hidden}
+              <fieldset disabled={!isOwner}>
+                <legend className="sr-only">{t("clinic.pricing.returnTitle")}</legend>
+                <ul className="divide-y divide-border rounded-[8px] border border-border">
+                  {periods.map((s) => {
+                    const usual = s.kind === "CONSULTATION" ? days : 0;
+                    return (
+                      <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5">
+                        <label htmlFor={`days-${s.id}`} className="min-w-0 flex-1 break-words text-[0.9375rem] font-medium"><CatalogName name={s.name} /></label>
+                        <span className="flex items-center gap-2 text-[0.875rem] text-text-2">
+                          {(s.followUpDays ?? usual) > 0 ? <Badge tone="success">{t("clinic.pricing.returnFree")}</Badge> : <Badge tone="neutral">{t("clinic.pricing.returnPaid")}</Badge>}
+                          <input id={`days-${s.id}`} name={`days_${s.id}`} inputMode="numeric" pattern="[0-9]{0,2}" autoComplete="off" defaultValue={s.followUpDays ?? ""} placeholder={String(usual)} className="h-10 w-16 rounded-[8px] border border-border-strong bg-surface px-3 text-center tabular-nums text-text focus:border-brand-ink focus:outline-none focus:ring-[3px] focus:ring-[var(--focus-field)] disabled:bg-sunken" />
+                          {t("clinic.pricing.dayUnit")}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </fieldset>
+              {isOwner ? <SubmitButton variant="secondary">{t("common.save")}</SubmitButton> : <p className="text-[0.8125rem] text-text-2">{t("clinic.policy.ownerOnly")}</p>}
+            </Form>
+          </CardBody>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader title={t("clinic.pricing.benefitsTitle")} description={t("clinic.pricing.benefitsHint")} />

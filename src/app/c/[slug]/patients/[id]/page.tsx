@@ -18,13 +18,15 @@ import { getPortalAccount } from "@/server/portal/staff";
 import { todayMoney } from "@/server/reception/desk";
 import { moneyFormatter } from "@/components/money";
 import { FreeVisitCard } from "@/components/free-visit";
+import { ReliefCard } from "@/components/relief-card";
+import { reliefOffer } from "@/server/billing/relief";
 import { followUpStatus, seesFreeVisits } from "@/server/billing/rules";
 import { ageOn, patientVisitSummaries } from "@/server/patients/overview";
 import { todayIn } from "@/server/scheduling/time";
 import { DeletePatientCard } from "./delete-card";
 import { PatientNav } from "@/components/patient-nav";
 
-export default async function PatientPage({ params, searchParams }: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ registered?: string; saved?: string; booked?: string }> }) {
+export default async function PatientPage({ params, searchParams }: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ registered?: string; saved?: string; booked?: string; relieved?: string; relief?: string }> }) {
   const { slug, id } = await params;
   const ctx = await requireClinic(slug, "patients.read");
   const [t, format, sp] = await Promise.all([getTranslations(), getFormatter(), searchParams]);
@@ -42,6 +44,8 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
   const deskFiles = canAddPatientFile(ctx) && !ctx.permissions.has("emr.read") ? await listPatientFiles(ctx, p.id) : null;
   const isDoctor = ctx.permissions.has("emr.write") && (await getMyDoctorProfileId(ctx)) !== null;
   const visit = (await patientVisitSummaries(ctx, [p.id])).get(p.id)!;
+  const relief = p.status === "ACTIVE" && owes > 0n ? await reliefOffer(ctx, p.id) : null;
+  const relieved = sp.relieved && /^[\d ]{1,20}$/.test(sp.relieved) ? sp.relieved : null;
   const followUp = p.status === "ACTIVE" && seesFreeVisits(ctx) ? await followUpStatus(ctx, p.id) : null;
 
   return (
@@ -83,6 +87,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
       {sp.registered ? <Alert tone="success">{t("clinic.patients.registered", { mrn: sp.registered })}</Alert> : null}
       {sp.saved ? <Alert tone="success">{t("clinic.patients.saved")}</Alert> : null}
       {sp.booked ? <Alert tone="success">{t("clinic.booking.booked")}</Alert> : null}
+      {relieved ? <Alert tone="success">{t(owes > 0n && money ? "clinic.relief.doneLeft" : "clinic.relief.done", { amount: relieved, left: money ? money(owes, ctx.tenant.currency) : "" })}</Alert> : null}
       {owes > 0n && money ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-danger bg-danger-soft px-5 py-3" role="status">
           <p className="text-[0.875rem] font-semibold text-danger">{t("clinic.desk.hasDebt", { amount: money(owes, ctx.tenant.currency) })}</p>
@@ -94,6 +99,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
           ) : null}
         </div>
       ) : null}
+      <ReliefCard offer={relief} slug={ctx.tenant.slug} patientId={p.id} from="patient" open={sp.relief === "1"} />
       <FreeVisitCard status={followUp} />
 
       <Card>

@@ -152,7 +152,7 @@ export async function dayReport(ctx: ClinicContext, day: string): Promise<DayRep
     const billsBy = new Map<string, typeof bills>();
     for (const b of bills) billsBy.set(b.patientId, [...(billsBy.get(b.patientId) ?? []), b]);
     const billsOf = (id: string) => billsBy.get(id) ?? [];
-    const freeReturn = (id: string) => billsOf(id).some((b) => b.lines.some((l) => l.discountKind === "FOLLOW_UP" || l.discountKind === "FOLLOW_UP_EXCEPTION"));
+    const freeReturn = (id: string) => billsOf(id).some((b) => b.lines.some((l) => (l.discountKind === "FOLLOW_UP" || l.discountKind === "FOLLOW_UP_EXCEPTION") && l.service?.kind === "CONSULTATION"));
     const returning = new Set([...visits.filter((v) => v.source === "FOLLOW_UP").map((v) => v.patientId), ...[...seen].filter(freeReturn)]);
     const billedMinor = bills.reduce((s, b) => s + b.totalMinor, 0n);
     const paidMinor = bills.reduce((s, b) => s + min(b.paidMinor, b.totalMinor), 0n);

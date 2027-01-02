@@ -689,6 +689,9 @@ model Service {
   durationMinutes Int         @default(20)
   priceMinor      BigInt
   currency        String      @default("UZS")
+  /// The same service again within this many days of a paid one is free. 0 = always paid.
+  /// Null: consultations follow the clinic's rule (ClinicPolicy.freeFollowUpDays), others are always paid.
+  followUpDays    Int?
   archivedAt      DateTime?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
@@ -918,6 +921,8 @@ enum DiscountKind {
   PACKAGE
   FOLLOW_UP
   FOLLOW_UP_EXCEPTION
+  /// The patient cannot pay (all of it): the service costs less or nothing, and no debt is left.
+  RELIEF
 }
 
 model Patient {
@@ -1463,6 +1468,8 @@ enum VoidReason {
   DUPLICATE
   SERVICE_CANCELLED
   OTHER
+  /// Issued again with a relief (src/server/billing/relief.ts); never chosen by hand.
+  REISSUED
 }
 
 /// Lines can change only while DRAFT (trigger). Totals are recomputed by the

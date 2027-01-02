@@ -7,6 +7,8 @@ import { myShifts } from "@/server/billing/cash";
 import { DebtPayment } from "@/components/debt-payment";
 import { moneyFormatter } from "@/components/money";
 import { FreeVisitCard } from "@/components/free-visit";
+import { ReliefCard } from "@/components/relief-card";
+import { reliefOffer } from "@/server/billing/relief";
 import { followUpStatus } from "@/server/billing/rules";
 import { parseMoney } from "@/lib/money";
 import { patientName } from "@/components/patients";
@@ -30,7 +32,7 @@ const UUID = /^[0-9a-f-]{36}$/;
  * one stands above them, in blue: the cashier confirms and hands the money
  * back. Money and service names only, no clinical content.
  */
-export default async function CheckoutPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; patient?: string; paid?: string; returned?: string }> }) {
+export default async function CheckoutPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; patient?: string; paid?: string; returned?: string; relieved?: string; relief?: string }> }) {
   const { slug } = await params;
   const ctx = await requireClinic(slug, "billing.payment");
   const sp = await searchParams;
@@ -42,9 +44,10 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
   const creditors = await listCreditors(ctx);
   const creditOf = new Set(creditors.map((c) => c.patient.id));
   // Nobody chosen: the first of today's patients waiting to pay opens at once (one click less per patient).
-  const patientId = chosen ?? (!sp.q && !sp.paid && !sp.returned ? (creditors[0]?.patient.id ?? debtors.find((d) => d.today)?.patient.id) : undefined);
+  const patientId = chosen ?? (!sp.q && !sp.paid && !sp.returned && !sp.relieved ? (creditors[0]?.patient.id ?? debtors.find((d) => d.today)?.patient.id) : undefined);
   const account = patientId ? await patientAccount(ctx, patientId) : null;
   const followUp = account ? await followUpStatus(ctx, account.patient.id) : null;
+  const relief = account && account.owedMinor > 0n ? await reliefOffer(ctx, account.patient.id) : null;
   const todayCount = debtors.filter((d) => d.today).length;
   const keepQ = sp.q ? `&q=${encodeURIComponent(sp.q)}` : "";
   // "120 000" from the payment redirect, shown with the currency like every other sum.
@@ -54,6 +57,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
   };
   const paidMsg = fromUrl(sp.paid);
   const returnedMsg = fromUrl(sp.returned);
+  const relievedMsg = fromUrl(sp.relieved);
   // The drawer at a glance: is a shift open (cash needs one) and how much should be in it.
   const shifts = ctx.permissions.has("cash.shift") ? (await myShifts(ctx)).filter((s) => s.status === "OPEN") : null;
 
@@ -107,7 +111,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
         )
       ) : null}
 
-      {debtors.length === 0 && creditors.length === 0 && !sp.q && !account && !paidMsg && !returnedMsg ? (
+      {debtors.length === 0 && creditors.length === 0 && !sp.q && !account && !paidMsg && !returnedMsg && !relievedMsg ? (
         // Nothing to take: one calm message instead of an empty list beside an empty panel.
         <Card>
           <EmptyState icon={<CheckCircle2 className="size-6 text-success" />} title={t("clinic.checkout.nobody")} description={t("clinic.checkout.nobodyHint")} />
@@ -164,7 +168,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-1">
                         <span className="text-[0.9375rem] font-bold tabular-nums text-danger">{money(d.owedMinor, d.currency)}</span>
-                        <Badge chip tone="danger">{t("credit.debtor")}</Badge>
+                        <Badge chip={!on} tone="danger">{t("credit.debtor")}</Badge>
                         {d.approved ? <Badge tone="warning">{t("clinic.checkout.approvedShort")}</Badge> : null}
                         {creditOf.has(d.patient.id) ? <Badge tone="accent">{t("credit.toReturn")}</Badge> : null}
                       </span>
@@ -196,6 +200,13 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
             <p className="flex items-center gap-2 rounded-[var(--radius-card)] border border-accent bg-accent-soft px-5 py-4 text-[0.9375rem] font-semibold" role="status">
               <CheckCircle2 aria-hidden className="size-5 shrink-0 text-accent" />
               {t("credit.returnedDone", { amount: returnedMsg })}
+            </p>
+          ) : null}
+
+          {relievedMsg ? (
+            <p className="flex items-center gap-2 rounded-[var(--radius-card)] border border-success bg-success-soft px-5 py-4 text-[0.9375rem] font-semibold" role="status">
+              <CheckCircle2 aria-hidden className="size-5 shrink-0 text-success" />
+              {t(account && account.owedMinor > 0n ? "clinic.relief.doneLeft" : "clinic.relief.done", { amount: relievedMsg, left: account ? money(account.owedMinor, account.currency) : "" })}
             </p>
           ) : null}
 
@@ -307,6 +318,8 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                   </>
                 )}
               </Card>
+
+              <ReliefCard offer={relief} slug={ctx.tenant.slug} patientId={account.patient.id} from="checkout" open={sp.relief === "1"} />
 
               {account.owedMinor > 0n ? (
                 <Card>

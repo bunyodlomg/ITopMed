@@ -63,6 +63,7 @@ export async function controlCenter(ctx: ClinicContext) {
     let shiftDifferences: { cashier: string | null; closedAt: Date; differenceMinor: bigint; currency: string }[] = [];
     let discounts: StaffAmount[] = [];
     let refunds: StaffAmount[] = [];
+    let reliefs: StaffAmount[] = [];
     let voids = 0;
     if (finance) {
       const net = async (from: Date, to: Date) => {
@@ -100,20 +101,28 @@ export async function controlCenter(ctx: ClinicContext) {
 
       const disc = await tx.invoiceLine.groupBy({
         by: ["createdById"],
-        where: { tenantId: t, discountMinor: { gt: 0n }, createdAt: { gte: since30 }, invoice: { currency: cur, status: { not: "VOID" } } },
+        // A relief is listed by itself, under whoever allowed it.
+        where: { tenantId: t, discountMinor: { gt: 0n }, OR: [{ discountKind: null }, { discountKind: { not: "RELIEF" } }], createdAt: { gte: since30 }, invoice: { currency: cur, status: { not: "VOID" } } },
         _count: { _all: true },
         _sum: { discountMinor: true, totalMinor: true },
       });
       discounts = disc
         .map((d) => ({ userId: d.createdById, name: null, count: d._count._all, amountMinor: d._sum.discountMinor ?? 0n, grossMinor: (d._sum.totalMinor ?? 0n) + (d._sum.discountMinor ?? 0n) }))
         .sort((a, b) => Number(b.amountMinor - a.amountMinor));
+      const waived = await tx.invoiceLine.groupBy({
+        by: ["discountApprovedById"],
+        where: { tenantId: t, discountKind: "RELIEF", createdAt: { gte: since30 }, invoice: { currency: cur, status: { not: "VOID" } } },
+        _count: { _all: true },
+        _sum: { discountMinor: true },
+      });
+      reliefs = waived.map((d) => ({ userId: d.discountApprovedById, name: null, count: d._count._all, amountMinor: d._sum.discountMinor ?? 0n })).sort((a, b) => Number(b.amountMinor - a.amountMinor));
       const ref = await tx.refund.groupBy({ by: ["createdById"], where: { tenantId: t, reason: { not: "MOVED_TO_BILL" }, createdAt: { gte: since30 }, payment: { currency: cur } }, _count: { _all: true }, _sum: { amountMinor: true } });
       refunds = ref.map((r) => ({ userId: r.createdById, name: null, count: r._count._all, amountMinor: r._sum.amountMinor ?? 0n })).sort((a, b) => Number(b.amountMinor - a.amountMinor));
-      voids = await tx.invoice.count({ where: { tenantId: t, status: "VOID", voidedAt: { gte: since30 } } });
+      voids = await tx.invoice.count({ where: { tenantId: t, status: "VOID", voidReason: { not: "REISSUED" }, voidedAt: { gte: since30 } } });
     }
 
     // Names of the people involved (staff of this clinic only).
-    const ids = new Set<string>([...draftNotes.map((d) => d.authorId), ...shifts.map((s) => s.cashier ?? ""), ...shiftDifferences.map((s) => s.cashier ?? ""), ...discounts.map((d) => d.userId ?? ""), ...refunds.map((r) => r.userId ?? "")].filter(Boolean));
+    const ids = new Set<string>([...draftNotes.map((d) => d.authorId), ...shifts.map((s) => s.cashier ?? ""), ...shiftDifferences.map((s) => s.cashier ?? ""), ...discounts.map((d) => d.userId ?? ""), ...refunds.map((r) => r.userId ?? ""), ...reliefs.map((r) => r.userId ?? "")].filter(Boolean));
     const users = ids.size ? await tx.user.findMany({ where: { id: { in: [...ids] }, memberships: { some: { tenantId: t } } }, select: { id: true, fullName: true } }) : [];
     const nameOf = (id: string | null) => (id ? (users.find((u) => u.id === id)?.fullName ?? null) : null);
 
@@ -127,6 +136,7 @@ export async function controlCenter(ctx: ClinicContext) {
       shifts: shifts.map((s) => ({ ...s, cashier: nameOf(s.cashier) })),
       shiftDifferences: shiftDifferences.map((s) => ({ ...s, cashier: nameOf(s.cashier) })),
       discounts: discounts.map((d) => ({ ...d, name: nameOf(d.userId) })),
+      reliefs: reliefs.map((r) => ({ ...r, name: nameOf(r.userId) })),
       refunds: refunds.map((r) => ({ ...r, name: nameOf(r.userId) })),
       voids,
     };

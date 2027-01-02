@@ -220,7 +220,8 @@ export default async function DeskPage({ params, searchParams }: { params: Promi
             ) : null}
             {/* A free return is said as such: "paid" would be untrue, and "nothing" a question at the desk. */}
             {m?.freeVisit ? <Badge tone="success">{t("clinic.freeVisit.freeToday")}</Badge> : group === "waiting" || group === "inRoom" || group === "booked" ? freshlyPaid(a.patientId) ? null : <FreeVisitBadge visits={freeVisits.get(a.patientId)} /> : null}
-            {m && !(m.freeVisit && m.totalMinor === 0n) ? (
+            {m?.relief ? <Badge tone="success">{t(m.totalMinor === 0n ? "clinic.relief.badgeFree" : "clinic.relief.badge")}</Badge> : null}
+            {m && !((m.freeVisit || m.relief) && m.totalMinor === 0n) ? (
               m.paidMinor >= m.totalMinor ? (
                 <Badge tone="success">{t("clinic.desk.payPaid")}</Badge>
               ) : canPay ? (
